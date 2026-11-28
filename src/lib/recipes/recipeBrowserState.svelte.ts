@@ -96,6 +96,7 @@ export class RecipeBrowserState {
   private recipeSearchRequest = 0;
   private specialAbortController: AbortController | null = null;
   private specialRequest = 0;
+  private visibleSpecial = '';
   private specialCache = new Map<
     string,
     {
@@ -208,6 +209,7 @@ export class RecipeBrowserState {
       const active = this.context.active();
       const detailReady = this.context.detailReady?.() ?? true;
       if (!active || !detailReady || !this.recipeSearchReady) {
+        if (!active || !detailReady) this.visibleSpecial = '';
         this.recipeAbortController?.abort();
         this.specialAbortController?.abort();
         return;
@@ -421,6 +423,7 @@ export class RecipeBrowserState {
 
   selectRecipeType(type: string) {
     const wasSpecial = this.showingSpecial;
+    this.visibleSpecial = '';
     this.specialType = '';
     this.specialScope = 'item';
     this.type = type;
@@ -465,7 +468,10 @@ export class RecipeBrowserState {
   }
 
   async refresh() {
-    if (!(this.context.detailReady?.() ?? true)) return;
+    if (!(this.context.detailReady?.() ?? true)) {
+      this.visibleSpecial = '';
+      return;
+    }
     const repository = this.context.repository();
     const selected = this.context.selected();
     const mode = this.context.mode();
@@ -519,6 +525,14 @@ export class RecipeBrowserState {
       ? this.specialType
       : '';
     const specialScope: SpecialScope = specialType && this.specialScope === 'all' ? 'all' : 'item';
+    const impression = JSON.stringify([
+      repository.datasetId,
+      entryId,
+      view,
+      specialType,
+      specialScope,
+    ]);
+    if (impression !== this.visibleSpecial) this.visibleSpecial = '';
     this.specialType = specialType;
     this.specialScope = specialType ? specialScope : 'item';
     if (!specialType && this.context.specialType?.()) this.notifySpecialNavigation();
@@ -582,7 +596,12 @@ export class RecipeBrowserState {
               specialController.signal,
             );
           }
-          if (specialRequest !== this.specialRequest || request !== this.recipeRequest) return;
+          if (
+            specialController.signal.aborted ||
+            specialRequest !== this.specialRequest ||
+            request !== this.recipeRequest
+          )
+            return;
           const ordered = [...loaded].sort(
             (left, right) =>
               (left.order ?? 0) - (right.order ?? 0) || left.id.localeCompare(right.id),
@@ -596,14 +615,17 @@ export class RecipeBrowserState {
           };
           this.specialTotalShards = Math.max(this.specialTotalShards, 1);
           this.specialLoadedShards = this.specialTotalShards;
-          trackEvent('special_viewed', {
-            special_type: specialType,
-            scope: specialScope,
-            view,
-            item_name: this.context.selected().name,
-            dataset_version: repository.gtnhVersion,
-            record_count: ordered.length,
-          });
+          if (ordered.length && this.visibleSpecial !== impression) {
+            this.visibleSpecial = impression;
+            trackEvent('special_viewed', {
+              special_type: specialType,
+              scope: specialScope,
+              view,
+              item_name: this.context.selected().name,
+              dataset_version: repository.gtnhVersion,
+              record_count: ordered.length,
+            });
+          }
         }
         if (specialScope === 'item' && this.specialRecords.length === 0) {
           this.specialType = '';

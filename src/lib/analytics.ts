@@ -40,11 +40,23 @@ const EVENTS: ReadonlySet<string> = new Set(EVENT_NAMES);
 const MAX_PENDING_EVENTS = 50;
 const MAX_SEARCH_LENGTH = 120;
 type Properties = Record<string, string | number | boolean>;
-let client: Pick<PostHog, 'capture'> | undefined;
-let scheduled = false;
-let failed = false;
-let watchingInstalls = false;
-const pending: Array<{ name: EventName; properties: Properties }> = [];
+interface Capture {
+  name: EventName;
+  properties: Properties;
+  timestamp: Date;
+}
+class DocumentAnalytics {
+  readonly id = crypto.randomUUID();
+  client?: Pick<PostHog, 'capture'>;
+  scheduled = false;
+  failed = false;
+  watchingInstalls = false;
+  pending: Capture[] = [];
+}
+function documentAnalytics(): DocumentAnalytics {
+  const owner = window as Window & { __gtnhAnalytics?: DocumentAnalytics };
+  return (owner.__gtnhAnalytics ??= new DocumentAnalytics());
+}
 
 export function analyticsSearch(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, MAX_SEARCH_LENGTH);
@@ -114,9 +126,9 @@ export function analyticsUrl(value: string): string {
   }
 }
 
-function send(name: EventName, properties: Properties) {
+function send(state: DocumentAnalytics, event: Capture) {
   try {
-    client?.capture(name, properties);
+    state.client?.capture(event.name, event.properties, { timestamp: event.timestamp });
   } catch {
     /* Analytics must never affect browsing. */
   }
@@ -141,23 +153,25 @@ function sanitizeUrlProperties(properties: Record<string, unknown>) {
 }
 
 export function initializeAnalytics() {
-  if (!enabled() || scheduled || failed) return;
-  scheduled = true;
-  if (!watchingInstalls && typeof window !== 'undefined') {
-    watchingInstalls = true;
-    window.addEventListener('appinstalled', () => trackEvent('pwa_installed'));
+  if (!enabled()) return;
+  const state = documentAnalytics();
+  if (state.scheduled || state.failed) return;
+  state.scheduled = true;
+  if (!state.watchingInstalls && typeof window !== 'undefined') {
+    state.watchingInstalls = true;
+    window.addEventListener('appinstalled', () => trackEvent('pwa_installed'), { once: true });
   }
   const start = () => {
     if (!enabled()) {
-      pending.length = 0;
-      scheduled = false;
+      state.pending.length = 0;
+      state.scheduled = false;
       return;
     }
     void import('posthog-js/dist/module.slim')
       .then(({ default: posthog }) => {
         if (!enabled()) {
-          pending.length = 0;
-          scheduled = false;
+          state.pending.length = 0;
+          state.scheduled = false;
           return;
         }
         posthog.init(PROJECT_TOKEN, {
@@ -185,18 +199,18 @@ export function initializeAnalytics() {
             return event;
           },
           loaded: (instance) => {
-            client = instance;
+            state.client = instance;
             if (!enabled()) {
-              pending.length = 0;
+              state.pending.length = 0;
               return;
             }
-            for (const event of pending.splice(0)) send(event.name, event.properties);
+            for (const event of state.pending.splice(0)) send(state, event);
           },
         });
       })
       .catch(() => {
-        failed = true;
-        pending.length = 0;
+        state.failed = true;
+        state.pending.length = 0;
       });
   };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(start, { timeout: 2000 });
@@ -204,7 +218,9 @@ export function initializeAnalytics() {
 }
 
 export function trackEvent(name: EventName, properties: Properties = {}) {
-  if (!enabled() || failed) return;
+  if (!enabled()) return;
+  const state = documentAnalytics();
+  if (state.failed) return;
   const clean = Object.fromEntries(
     Object.entries(properties).filter(
       ([, value]) => typeof value !== 'number' || Number.isFinite(value),
@@ -212,12 +228,24 @@ export function trackEvent(name: EventName, properties: Properties = {}) {
   );
   const event = {
     name,
-    properties: { ...clean, is_pwa: inInstalledApp(), $current_url: analyticsUrl(location.href) },
+    timestamp: new Date(),
+    properties: {
+      document_id: state.id,
+      shell_revision: typeof __SHELL_REVISION__ === 'string' ? __SHELL_REVISION__ : 'unknown',
+      ...clean,
+      is_pwa: inInstalledApp(),
+      $current_url: analyticsUrl(location.href),
+    },
   };
-  if (client) send(event.name, event.properties);
+  if (state.client) send(state, event);
   else {
-    if (pending.length >= MAX_PENDING_EVENTS) pending.shift();
-    pending.push(event);
+    if (state.pending.length >= MAX_PENDING_EVENTS) {
+      // The document can produce only one install confirmation. Keep it through slow SDK startup.
+      const oldest = state.pending.findIndex((capture) => capture.name !== 'pwa_installed');
+      if (oldest < 0) return;
+      state.pending.splice(oldest, 1);
+    }
+    state.pending.push(event);
     initializeAnalytics();
   }
 }

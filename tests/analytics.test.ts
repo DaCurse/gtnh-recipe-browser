@@ -8,6 +8,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
   vi.stubEnv('PROD', true);
+  vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal(
     'location',
     new URL(
@@ -36,6 +37,9 @@ describe('focused analytics', () => {
     initializeAnalytics();
     initializeAnalytics();
     browser.dispatchEvent(new Event('appinstalled'));
+    vi.resetModules();
+    (await import('../src/lib/analytics')).initializeAnalytics();
+    browser.dispatchEvent(new Event('appinstalled'));
     standalone = true;
     trackEvent('item_viewed');
     standalone = false;
@@ -43,7 +47,9 @@ describe('focused analytics', () => {
     trackEvent('quest_viewed');
     await vi.runAllTimersAsync();
     await vi.dynamicImportSettled();
-    expect(sdk.capture.mock.calls).toEqual([
+    browser.dispatchEvent(new Event('appinstalled'));
+    expect(sdk.init).toHaveBeenCalledTimes(1);
+    expect(sdk.capture.mock.calls.map((call) => call.slice(0, 2))).toEqual([
       ['pwa_installed', expect.objectContaining({ is_pwa: false })],
       ['item_viewed', expect.objectContaining({ is_pwa: true })],
       ['quest_viewed', expect.objectContaining({ is_pwa: true })],
@@ -51,6 +57,28 @@ describe('focused analytics', () => {
     vi.stubGlobal('navigator', { doNotTrack: '1' });
     browser.dispatchEvent(new Event('appinstalled'));
     expect(sdk.capture).toHaveBeenCalledTimes(3);
+  });
+
+  it('preserves an install and occurrence time through queue overflow and resets on a new document', async () => {
+    const { initializeAnalytics, trackEvent } = await import('../src/lib/analytics');
+    initializeAnalytics();
+    const installedAt = new Date();
+    window.dispatchEvent(new Event('appinstalled'));
+    vi.setSystemTime(new Date(installedAt.getTime() + 30000));
+    for (let index = 0; index < 55; index++) trackEvent('item_viewed', { index });
+    await vi.runAllTimersAsync();
+    await vi.dynamicImportSettled();
+    expect(sdk.capture).toHaveBeenCalledTimes(50);
+    const [, first, options] = sdk.capture.mock.calls[0]!;
+    expect(options.timestamp).toEqual(installedAt);
+    expect(sdk.capture.mock.calls[1]![1].index).toBe(6);
+    vi.stubGlobal('window', new EventTarget());
+    initializeAnalytics();
+    window.dispatchEvent(new Event('appinstalled'));
+    await vi.runAllTimersAsync();
+    await vi.dynamicImportSettled();
+    expect(sdk.capture.mock.calls.at(-1)?.[1].document_id).not.toBe(first.document_id);
+    expect(sdk.capture.mock.calls.filter(([name]) => name === 'pwa_installed')).toHaveLength(2);
   });
 
   it.each(['catalog_search', 'quest_search'] as const)(
@@ -75,6 +103,7 @@ describe('focused analytics', () => {
       expect(sdk.capture).toHaveBeenLastCalledWith(
         event,
         expect.objectContaining({ query: 'iron', result_count: 3 }),
+        expect.anything(),
       );
       report(' IRON ', 'catalog', { result_count: 3 });
       await vi.advanceTimersByTimeAsync(2000);
@@ -163,10 +192,14 @@ describe('focused analytics', () => {
     trackEvent('$pageview');
     await vi.runAllTimersAsync();
     await vi.dynamicImportSettled();
-    expect(sdk.capture).toHaveBeenCalledWith('$pageview', {
-      is_pwa: false,
-      $current_url: 'https://dacurse.github.io/gtnh-recipe-browser/',
-    });
+    expect(sdk.capture).toHaveBeenCalledWith(
+      '$pageview',
+      expect.objectContaining({
+        is_pwa: false,
+        $current_url: 'https://dacurse.github.io/gtnh-recipe-browser/',
+      }),
+      expect.objectContaining({ timestamp: expect.any(Date) }),
+    );
   });
   it('queues early completed events and loads the SDK without blocking callers', async () => {
     const { trackEvent } = await import('../src/lib/analytics');
@@ -175,12 +208,17 @@ describe('focused analytics', () => {
     await vi.runAllTimersAsync();
     await vi.dynamicImportSettled();
     expect(sdk.init).toHaveBeenCalledOnce();
-    expect(sdk.capture).toHaveBeenCalledWith('chain_search_completed', {
-      duration_ms: 123,
-      route_count: 8,
-      is_pwa: false,
-      $current_url: 'https://dacurse.github.io/gtnh-recipe-browser/?page=finder&finder-mode=chain',
-    });
+    expect(sdk.capture).toHaveBeenCalledWith(
+      'chain_search_completed',
+      expect.objectContaining({
+        duration_ms: 123,
+        route_count: 8,
+        is_pwa: false,
+        $current_url:
+          'https://dacurse.github.io/gtnh-recipe-browser/?page=finder&finder-mode=chain',
+      }),
+      expect.objectContaining({ timestamp: expect.any(Date) }),
+    );
     const config = sdk.init.mock.calls[0]![1];
     expect(config).toMatchObject({
       api_host: 'https://us.i.posthog.com',

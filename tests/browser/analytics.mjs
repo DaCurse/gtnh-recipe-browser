@@ -54,9 +54,11 @@ try {
   });
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
-  const waitEvent = async (name, predicate = () => true) => {
+  const waitEvent = async (name, predicate = () => true, occurrence = 1) => {
     const deadline = Date.now() + 120000;
-    while (!events.some((event) => event.event === name && predicate(event.properties))) {
+    const matching = () =>
+      events.filter((event) => event.event === name && predicate(event.properties));
+    while (matching().length < occurrence) {
       if (Date.now() > deadline)
         throw new Error(
           `Missing event: ${name}; received ${events.map((event) => event.event).join(', ')}`,
@@ -64,16 +66,23 @@ try {
       await page.waitForTimeout(100);
     }
     console.log(`Verified analytics: ${name}`);
-    return events.find((event) => event.event === name && predicate(event.properties));
+    return matching()[occurrence - 1];
   };
   await page.goto(`${production}/?search=IRon#private-route`, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
   await waitEvent('$pageview', (properties) => properties.screen === 'catalog');
-  await waitEvent('catalog_search', (properties) => properties.query === 'iron');
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('appinstalled'));
+    window.dispatchEvent(new Event('appinstalled'));
+  });
+  await waitEvent('pwa_installed');
+  assert.equal(events.filter((e) => e.event === 'catalog_search').length, 0);
   await page.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('ir');
   await page.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('iro');
   await page.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('IRON');
-  await page.waitForTimeout(1600);
+  await waitEvent('catalog_search', (properties) => properties.query === 'iron');
+  assert.equal(events.filter((e) => e.event === 'pwa_installed').length, 1);
+  assert.equal(events.filter((e) => e.event === 'catalog_search').length, 1);
   assert(
     !events.some(
       (event) => event.event === 'catalog_search' && ['ir', 'iro'].includes(event.properties.query),
@@ -157,7 +166,7 @@ try {
   await page.getByRole('button', { name: 'Stop searching', exact: true }).click();
   await waitEvent('chain_more_requested');
   await waitEvent('chain_more_stopped');
-  await page.goto(`${production}/?page=quests&chapter=q0&quest=q0`);
+  await page.goto(`${production}/?page=quests&quest-version=2.9.0&chapter=q0&quest=q0`);
   await page.locator('.quest-description').waitFor({ timeout: 120000 });
   await waitEvent('questbook_loaded');
   await waitEvent(
@@ -179,19 +188,80 @@ try {
       if (!image.naturalWidth) throw new Error('Production quest frame failed to decode');
     }
   });
+  const chapterViews = () => events.filter((row) => row.event === 'quest_chapter_viewed').length;
+  const beforeSearch = chapterViews();
+  await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
+  await waitEvent('quest_map_fullscreen', (props) => props.enabled === true);
+  await page.evaluate(() => document.exitFullscreen());
+  await waitEvent(
+    'quest_map_fullscreen',
+    (props) => props.enabled === false && props.trigger === 'browser',
+  );
   await page.locator('.desktop-search input').fill('hammer');
   await waitEvent(
     'quest_search',
     (properties) => properties.query === 'hammer' && properties.result_count > 0,
   );
-  await page.goto(`${production}/?item=i:minecraft:apple:0&view=recipes`);
+  assert.equal(chapterViews(), beforeSearch);
+  assert.deepEqual(
+    events
+      .filter((row) => row.event === 'quest_map_fullscreen')
+      .map((row) => row.properties.enabled),
+    [true, false],
+  );
+  await page.locator('.desktop-search input').fill('');
+  await page.waitForFunction(() => !!document.querySelector('.quest-node'));
+  await waitEvent('quest_chapter_viewed', () => true, beforeSearch + 1);
+  assert.equal(chapterViews(), beforeSearch + 1);
+  const originalSize = page.viewportSize();
+  await page.setViewportSize({ width: 900, height: 400 });
+  await waitEvent('quest_map_fullscreen', (p) => p.trigger === 'landscape' && p.enabled);
+  await page
+    .locator('.quest-chapter:not(.selected)')
+    .first()
+    .evaluate((button) => button.click());
+  await waitEvent('quest_chapter_viewed', () => true, beforeSearch + 2);
+  await page.setViewportSize(originalSize);
+  await waitEvent('quest_map_fullscreen', (p) => p.trigger === 'landscape' && !p.enabled);
+  assert.deepEqual(
+    events
+      .filter(
+        (row) => row.event === 'quest_map_fullscreen' && row.properties.trigger === 'landscape',
+      )
+      .map((row) => row.properties.enabled),
+    [true, false],
+  );
+  await page.getByRole('button', { name: /Open dataset manager/ }).click();
+  const manager = page.getByRole('dialog', { name: 'Dataset manager' });
+  await manager.getByRole('button', { name: 'Questbook', exact: true }).click();
+  const choose = manager
+    .locator('section:visible article')
+    .filter({ hasText: '2.8.0' })
+    .getByRole('button', { name: 'Use version' });
+  const blockQuest = '**/quests/*.mpk';
+  await page.route(blockQuest, (route) => route.abort());
+  await choose.click();
+  await waitEvent('questbook_load_failed');
+  assert.equal(events.filter((row) => row.event === 'quest_version_changed').length, 0);
+  await page.unroute(blockQuest);
+  await choose.click();
+  await waitEvent(
+    'quest_version_changed',
+    (props) => props.previous_version === '2.9.0' && props.quest_version === '2.8.0',
+  );
+  assert.equal(events.filter((row) => row.event === 'quest_version_changed').length, 1);
+  await page.goto(
+    `${production}/?version=2.9.0-v7-ra1cc5062aef3&item=i:minecraft:apple:0&view=recipes`,
+  );
   const questTab = page.locator('.special-tab[aria-label="Quests"]');
   await questTab.waitFor({ timeout: 120000 });
   await questTab.click();
   await waitEvent('special_viewed', (properties) => properties.special_type === 'quests');
   const questName = page.locator('.quest-name-link').first();
   await questName.waitFor();
-  const questLabel = await questName.innerText();
+  const questLabel = (await questName.innerText()).trim();
+  await questTab.click();
+  await questName.waitFor();
   await questName.tap();
   await waitEvent(
     'quest_touch_preview',
@@ -200,6 +270,20 @@ try {
       properties.chapter_name &&
       properties.quest_version === '2.9.0',
   );
+  assert.equal(
+    events.filter(
+      (row) => row.event === 'special_viewed' && row.properties.special_type === 'quests',
+    ).length,
+    1,
+  );
+  await page
+    .locator('.special-tab')
+    .filter({ hasText: /LootBags/i })
+    .click();
+  await waitEvent('special_viewed', (props) => props.special_type !== 'quests');
+  await questTab.click();
+  await waitEvent('special_viewed', (props) => props.special_type === 'quests', 2);
+  await questName.tap();
   await questName.tap();
   await waitEvent(
     'quest_link_opened',
@@ -209,7 +293,9 @@ try {
       properties.chapter_name &&
       properties.quest_version === '2.9.0',
   );
-  await page.goto(`${production}/?item=i:minecraft:apple:0&view=recipes&special=quests`);
+  await page.goto(
+    `${production}/?version=2.9.0-v7-ra1cc5062aef3&item=i:minecraft:apple:0&view=recipes&special=quests`,
+  );
   const reward = page.locator('.quest-linked-goods .special-good').first();
   await reward.waitFor({ timeout: 120000 });
   await reward.tap();
@@ -245,6 +331,7 @@ try {
     !events.some((event) => ['$autocapture', '$snapshot', '$exception'].includes(event.event)),
   );
   assert.deepEqual(errors, []);
+  await context.unrouteAll({ behavior: 'wait' });
   await context.close();
 
   for (const preference of ['blocked', 'dnt']) {
@@ -269,6 +356,7 @@ try {
     if (preference === 'dnt') assert.equal(requests, 0);
     else assert(requests > 0);
     assert.deepEqual(pageErrors, []);
+    await isolated.unrouteAll({ behavior: 'wait' });
     await isolated.close();
   }
   console.log(

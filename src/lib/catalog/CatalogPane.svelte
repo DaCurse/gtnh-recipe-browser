@@ -60,6 +60,7 @@
       : 'grid',
   );
   function setLayout(next: 'list' | 'grid') {
+    if (layout === next) return;
     layout = next;
     hideTooltip();
     clearItemTouch();
@@ -74,6 +75,7 @@
   let sort = $state<CatalogSort>('mixed');
   let shuffleSeed = $state(0);
   function changeSort(next: CatalogSort, reshuffle = false) {
+    if (sort === next && !reshuffle) return;
     sort = next;
     if (reshuffle) shuffleSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     hideTooltip();
@@ -141,10 +143,19 @@
   const needsOreDictionary = $derived(parseCatalogSearchQuery(query).needsOreDictionary);
   let guideOpen = $state(false);
   let guideOpener = $state<HTMLButtonElement>();
+  let editedQuery = $state<string>();
+  function editQuery(value: string) {
+    editedQuery = value;
+    query = value;
+  }
+  // Route restoration can replace the input without an edit.
+  $effect(() => {
+    if (editedQuery !== query) editedQuery = undefined;
+  });
   const reportSearch = createSearchReporter('catalog_search');
   $effect(() =>
     reportSearch(
-      query,
+      editedQuery === query ? query : '',
       searchContext,
       { search_context: searchContext, result_count: searchTotal },
       !searchPending && !searchLoadingMore,
@@ -552,12 +563,12 @@
     </svg>
     <HighlightedSearchInput
       bind:input={searchInput}
-      bind:value={query}
+      bind:value={() => query, editQuery}
       placeholder="Search items, fluids, or @mod…"
       label="Search catalog"
     />
     {#if query}
-      <button class="clear-search" onclick={() => (query = '')} aria-label="Clear search">
+      <button class="clear-search" onclick={() => editQuery('')} aria-label="Clear search">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m7 7 10 10M17 7 7 17"></path>
         </svg>
