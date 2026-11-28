@@ -92,7 +92,7 @@
   async function chooseQuest(version: QuestVersion) {
     choosingQuest = version.version;
     try {
-      await questbook.selectVersion(version.version, recipeVersion);
+      await questbook.selectVersion(version.version, recipeVersion, selectedQuest);
       if (questbook.status === 'ready') {
         rememberedQuest = version.version;
         questCached = {

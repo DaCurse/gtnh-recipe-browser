@@ -42,7 +42,7 @@ class QuestbookState {
       '';
     this.query = params.get('quest-search') ?? '';
   }
-  async load(recipeVersion: string, selected?: string): Promise<void> {
+  async load(recipeVersion: string, selected?: string): Promise<boolean | undefined> {
     if (
       (this.status === 'loading' && !selected) ||
       (this.status === 'ready' && (!selected || selected === this.version))
@@ -94,6 +94,7 @@ class QuestbookState {
       } catch {
         /* Optional preference. */
       }
+      return true;
     } catch (error) {
       if (generation === this.generation) {
         trackEvent('questbook_load_failed', {
@@ -166,14 +167,19 @@ class QuestbookState {
     this.searchLimit = 60;
     this.write(true);
   }
-  async selectVersion(version: string, recipeVersion: string): Promise<void> {
-    trackEvent('quest_version_changed', { previous_version: this.version, quest_version: version });
+  async selectVersion(version: string, recipeVersion: string, previous: string): Promise<void> {
+    if (this.status === 'ready' && version === this.version) return;
     this.questId = '';
     this.chapterId = '';
     this.query = '';
     this.cameras.clear();
     const viewingQuests = new URL(location.href).searchParams.get('page') === 'quests';
-    await this.load(recipeVersion, version);
+    if (!(await this.load(recipeVersion, version))) return;
+    if (previous !== this.version)
+      trackEvent('quest_version_changed', {
+        previous_version: previous,
+        quest_version: this.version,
+      });
     if (viewingQuests) this.write();
   }
 }

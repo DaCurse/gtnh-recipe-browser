@@ -25,9 +25,27 @@
     questbook.query.trim() && repository ? repository.search(questbook.query) : [],
   );
   let viewed = '';
+  let editedQuery = $state<string>();
+  let mapFullscreen = false;
+  function reportFullscreen(enabled: boolean, trigger: string) {
+    if (mapFullscreen === enabled) return;
+    mapFullscreen = enabled;
+    trackEvent('quest_map_fullscreen', { enabled, trigger });
+  }
+  $effect(() => {
+    if (questbook.status !== 'ready' || quest || questbook.query.trim() || !chapter)
+      reportFullscreen(false, 'navigation');
+  });
+  // Route restoration can replace the input without an edit.
+  $effect(() => {
+    if (editedQuery !== questbook.query) editedQuery = undefined;
+  });
   const reportSearch = createSearchReporter('quest_search');
   $effect(() => {
-    if (questbook.status !== 'ready' || !repository) return;
+    if (questbook.status !== 'ready' || !repository || (!quest && questbook.query.trim())) {
+      viewed = '';
+      return;
+    }
     const key = `${questbook.version}:${quest?.id ?? chapter?.id ?? ''}:${Boolean(quest)}`;
     if (viewed === key) return;
     viewed = key;
@@ -42,7 +60,7 @@
   });
   $effect(() =>
     reportSearch(
-      questbook.query,
+      editedQuery === questbook.query ? questbook.query : '',
       questbook.version,
       { result_count: matches.length, quest_version: questbook.version },
       questbook.status === 'ready',
@@ -69,6 +87,7 @@
     questbook.open(id);
   }
   function search(query: string) {
+    editedQuery = query;
     clearPreview();
     questbook.search(query);
   }
@@ -91,6 +110,7 @@
     window.addEventListener('popstate', pop);
     return () => {
       clearPreview();
+      reportFullscreen(false, 'navigation');
       window.removeEventListener('popstate', pop);
     };
   });
@@ -225,6 +245,7 @@
               <small>{chapter.quests.length} quests</small>
             </div>
             {#key chapter.id}<QuestCanvas
+                {reportFullscreen}
                 {chapter}
                 {repository}
                 preview={pointerPreview}

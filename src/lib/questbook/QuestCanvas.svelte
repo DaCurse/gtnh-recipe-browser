@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { trackEvent } from '../analytics';
   import QuestIcon from './QuestIcon.svelte';
   import { questbook } from './state.svelte';
   import { focusedQuestCamera, placementVisible, questBounds, questEdges } from './layout';
@@ -15,7 +14,9 @@
     activate,
     clearPreview,
     pointerKind,
+    reportFullscreen,
   }: {
+    reportFullscreen: (enabled: boolean, trigger: string) => void;
     chapter: QuestChapter;
     repository: QuestRepository;
     preview: (id: string, event: PointerEvent) => void;
@@ -30,12 +31,12 @@
   let landscape = $state(false);
   let landscapeDismissed = $state(false);
   const fullscreen = $derived(manualFullscreen || (landscape && !landscapeDismissed));
-  async function toggleFullscreen() {
+  async function toggleFullscreen(trigger: 'button' | 'keyboard') {
     clearPreview();
     const entering = !fullscreen;
     manualFullscreen = entering;
     landscapeDismissed = !entering;
-    trackEvent('quest_map_fullscreen', { enabled: entering, trigger: 'button' });
+    reportFullscreen(entering, trigger);
     fullscreenRoot = container.closest<HTMLElement>('.app-shell') ?? container;
     if (!entering && document.fullscreenElement === fullscreenRoot) await document.exitFullscreen();
     else if (entering && fullscreenRoot.requestFullscreen) {
@@ -54,12 +55,13 @@
       landscape = orientation.matches;
       landscapeDismissed = false;
       clearPreview();
-      if (landscape) trackEvent('quest_map_fullscreen', { enabled: true, trigger: 'landscape' });
+      reportFullscreen(fullscreen, 'landscape');
     };
     const fullscreenChanged = () => {
       if (!document.fullscreenElement && manualFullscreen) {
         manualFullscreen = false;
         landscapeDismissed = true;
+        reportFullscreen(false, 'browser');
       }
     };
     changed();
@@ -197,7 +199,7 @@
   }
   function key(event: KeyboardEvent) {
     if (event.key === 'Escape' && fullscreen) {
-      void toggleFullscreen();
+      void toggleFullscreen('keyboard');
       return;
     }
     const moves: Record<string, [number, number]> = {
@@ -230,7 +232,8 @@
 
 <svelte:window
   onkeydown={(event) => {
-    if (event.key === 'Escape' && fullscreen && event.target !== element) void toggleFullscreen();
+    if (event.key === 'Escape' && fullscreen && event.target !== element)
+      void toggleFullscreen('keyboard');
   }}
 />
 
@@ -272,7 +275,7 @@
       title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
       aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
       aria-pressed={fullscreen}
-      onclick={toggleFullscreen}
+      onclick={() => toggleFullscreen('button')}
       ><svg viewBox="0 0 20 20" aria-hidden="true"
         ><path
           d={fullscreen
