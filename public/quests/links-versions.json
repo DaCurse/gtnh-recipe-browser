@@ -44,6 +44,17 @@
         "bytes": 333373,
         "encoding": "gzip"
       }
+    },
+    {
+      "recipeDatasetId": "2.9.2-v7-r07a69d535c26",
+      "version": "2.9.2",
+      "root": {
+        "id": "quest-links-26a8e4147f1f",
+        "url": "./26a8e4147f1f8824d1cde3ce41178f2a4f4d0276e09922ef755586a3eedf0257.links.mpk",
+        "sha256": "26a8e4147f1f8824d1cde3ce41178f2a4f4d0276e09922ef755586a3eedf0257",
+        "bytes": 333528,
+        "encoding": "gzip"
+      }
     }
   ]
 }

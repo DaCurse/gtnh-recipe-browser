@@ -2,6 +2,17 @@
   "schemaVersion": 1,
   "versions": [
     {
+      "id": "quests-2.9.2-72ad2c7d9e07",
+      "version": "2.9.2",
+      "questCount": 3809,
+      "chapterCount": 46,
+      "sourceCommit": "9372f3afde6c7140ee27715c3e388587e8f7d6a4",
+      "sha256": "72ad2c7d9e07fb4042408acb66f24ab7ede6a968a75fa8d6b47c680bb44935b9",
+      "bytes": 1670371,
+      "url": "./72ad2c7d9e07fb4042408acb66f24ab7ede6a968a75fa8d6b47c680bb44935b9.mpk",
+      "encoding": "gzip"
+    },
+    {
       "id": "quests-2.9.1-2f46ac8b3175",
       "version": "2.9.1",
       "questCount": 3816,

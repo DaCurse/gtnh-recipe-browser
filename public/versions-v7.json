@@ -1,11 +1,20 @@
 {
   "schemaVersion": 1,
   "rollout": {
-    "epoch": 7,
-    "targetDatasetId": "2.9.1-v7-r93a8937a283c"
+    "epoch": 8,
+    "targetDatasetId": "2.9.2-v7-r07a69d535c26"
   },
-  "generatedAt": "2026-11-23T11:36:40.349Z",
+  "generatedAt": "2026-11-30T00:16:46.688Z",
   "versions": [
+    {
+      "datasetId": "2.9.2-v7-r07a69d535c26",
+      "gtnhVersion": "2.9.2",
+      "revision": "07a69d535c26",
+      "publishedAt": "2026-11-30T00:16:46.688Z",
+      "packManifestUrl": "./data/2.9.2-v7-r07a69d535c26/pack-manifest.json",
+      "catalogBytes": 9931190,
+      "offlineBytes": 92345008
+    },
     {
       "datasetId": "2.9.1-v7-r93a8937a283c",
       "gtnhVersion": "2.9.1",
