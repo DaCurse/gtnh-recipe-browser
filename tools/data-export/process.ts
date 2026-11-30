@@ -247,7 +247,7 @@ if (!resumeProcessed) {
       '--previous',
       previousData,
     ],
-    repositoryRoot,
+    processorDirectory,
     {
       // Keep transient hash/remap allocations from exhausting a 16 GiB WSL environment.
       // .NET environment-variable percentages use hexadecimal notation: 0x32 = 50%.

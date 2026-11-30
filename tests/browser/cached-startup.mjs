@@ -105,7 +105,7 @@ try {
   };
   await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
-  await waitForCache((key) => /^prepared-v5:[a-f0-9]{64}$/.test(key));
+  await waitForCache((key) => /^prepared-v\d+:[a-f0-9]{64}$/.test(key));
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.waitForTimeout(500);
   await waitForVerifiedAssets();
@@ -153,7 +153,9 @@ try {
   await page.locator('.item-tile[aria-label="Iron Ingot"]').first().waitFor({ timeout: 60_000 });
   await page.locator('.mini-spinner').waitFor({ state: 'hidden', timeout: 60_000 });
   const firstSearchMilliseconds = Math.round(performance.now() - startSearch);
-  await waitForCache((key) => /^prepared-v5:[a-f0-9]{64}:search$/.test(key));
+  await waitForCache((key) =>
+    /^prepared-v\d+:[a-f0-9]{64}:search-syntax-v\d+:base:search$/.test(key),
+  );
   const searchNames = await page
     .locator('.item-tile')
     .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')));

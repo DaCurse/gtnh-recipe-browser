@@ -2,7 +2,8 @@ import { getContext, setContext } from 'svelte';
 import type { DatasetRepository } from '../dataset/dataset';
 import type { CatalogEntry } from '../types';
 
-type EntrySource = Pick<DatasetRepository, 'entryFor'>;
+type EntrySource = Pick<DatasetRepository, 'entryFor'> &
+  Partial<Pick<DatasetRepository, 'loadedTooltipEntry'>>;
 const sourceContext = Symbol('catalog-entry-source');
 
 export function provideCatalogEntrySource(source: () => EntrySource | null): void {
@@ -10,7 +11,7 @@ export function provideCatalogEntrySource(source: () => EntrySource | null): voi
 }
 
 /** One readiness policy for selected-item details and every floating tooltip. */
-export function useCatalogEntry(id: () => string | undefined) {
+export function useCatalogEntry(id: () => string | undefined, tooltip = false) {
   const getSource = getContext<(() => EntrySource | null) | undefined>(sourceContext);
   const source = $derived(getSource?.());
   const entryId = $derived(id());
@@ -22,6 +23,7 @@ export function useCatalogEntry(id: () => string | undefined) {
   }>();
   let attempt = $state(0);
   const active = $derived(Boolean(source && entryId && !entryId.startsWith('special:')));
+  const ready = $derived(tooltip && entryId ? source?.loadedTooltipEntry?.(entryId) : undefined);
   const current = $derived(
     result && result.id === entryId && result.source === source ? result : undefined,
   );
@@ -29,7 +31,7 @@ export function useCatalogEntry(id: () => string | undefined) {
     void attempt;
     const repository = source;
     const requestedId = entryId;
-    if (!repository || !requestedId || requestedId.startsWith('special:')) return;
+    if (ready || !repository || !requestedId || requestedId.startsWith('special:')) return;
     const controller = new AbortController();
     const load = async () => {
       try {
@@ -50,13 +52,13 @@ export function useCatalogEntry(id: () => string | undefined) {
   });
   return {
     get entry() {
-      return current?.entry;
+      return ready ?? current?.entry;
     },
     get active() {
       return active;
     },
     get loading() {
-      return active && !current;
+      return active && !ready && !current;
     },
     get error() {
       return current?.error ?? '';

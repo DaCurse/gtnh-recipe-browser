@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 /* global document, getComputedStyle, innerWidth, innerHeight, Image */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
+const [appUrl, playwrightModule, screenshots] = process.argv.slice(2);
 if (!playwrightModule)
   throw new Error(
     'Usage: node tests/browser/questbook.mjs <app-url> <playwright-module> [screenshots]',
   );
+const versions = await fetch(new URL('versions-v7.json', appUrl)).then((response) =>
+  response.json(),
+);
+const recipeDataset = (version) =>
+  versions.versions.find((row) => row.gtnhVersion === version).datasetId;
+const base = new URL(appUrl);
+base.searchParams.set('version', recipeDataset('2.9.0'));
 const { chromium } = await import(playwrightModule);
 const browser = await chromium.launch();
 if (screenshots) await mkdir(screenshots, { recursive: true });
@@ -32,7 +39,7 @@ try {
     await gate;
     await route.continue();
   });
-  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.goto(base.href, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.getByRole('link', { name: 'Open item catalogue', exact: true }).click();
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
   assert.equal(
@@ -89,18 +96,6 @@ try {
     await page.locator('.quest-toolbar').count(),
     0,
     'No redundant quest toolbar consumes vertical space',
-  );
-  assert.equal(
-    await page.locator('.primary-nav select[aria-label="Questbook version"]').count(),
-    1,
-    'Version picker is integrated in main navigation',
-  );
-  assert(
-    await page
-      .locator('.quest-version-control label')
-      .getByText('Quest version', { exact: true })
-      .isVisible(),
-    'Quest version has a visible label',
   );
   assert(
     await page
@@ -184,7 +179,7 @@ try {
     'Results include their chapter',
   );
   await search.fill('');
-  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  await page.getByRole('button', { name: 'Fit chapter', exact: true }).click();
   await page.mouse.move(1400, 980);
   if (screenshots) await page.screenshot({ path: `${screenshots}/quest-map-desktop.png` });
   await page.reload();
@@ -195,6 +190,25 @@ try {
     'Reload reads the verified quest pack from local storage',
   );
   const detailUrl = new URL(page.url());
+  detailUrl.searchParams.set('quest-version', '2.9.0');
+  const otherRecipes = new URL(base);
+  otherRecipes.searchParams.set('version', recipeDataset('2.8.0'));
+  await page.goto(otherRecipes.href, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Dataset 2\.8\.0\. Open dataset manager/ }).click();
+  const manager = page.getByRole('dialog', { name: 'Dataset manager' });
+  await manager.getByRole('button', { name: 'Questbook', exact: true }).click();
+  const selectedQuestbook = manager
+    .getByRole('region', { name: 'Questbook' })
+    .locator('article.active');
+  await selectedQuestbook.getByText('Quest data cached', { exact: true }).waitFor();
+  assert.match(await selectedQuestbook.getByRole('heading').innerText(), /^2\.9\.0\s*Selected$/);
+  assert.equal(await selectedQuestbook.getByRole('button').count(), 0);
+  await manager.getByRole('button', { name: 'Close dataset manager' }).click();
+  await page.getByRole('link', { name: 'Questbook Browser', exact: true }).click();
+  await page.locator('.quest-node').first().waitFor({ timeout: 60000 });
+  assert.equal(await page.locator('.quest-total').innerText(), '3,814 Quests');
+  assert.equal(questRequests.filter((url) => url.endsWith('.mpk')).length, 1);
+
   detailUrl.searchParams.set('quest', '00000000-0000-0000-0000-00000000000a');
   await page.goto(detailUrl.href);
   const desktopDescription = page.getByRole('region', { name: 'Quest description', exact: true });
@@ -245,6 +259,7 @@ try {
   mobile.on('pageerror', (error) => mobileErrors.push(error.message));
   const url = new URL(base);
   url.searchParams.set('page', 'quests');
+  url.searchParams.set('quest-version', '2.9.0');
   await mobile.goto(url.href);
   await mobile.locator('.quest-node').first().waitFor({ timeout: 120000 });
   assert(

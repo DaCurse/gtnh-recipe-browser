@@ -20,7 +20,6 @@ interface QuestCamera {
 }
 class QuestbookState {
   repository = $state.raw<QuestRepository>();
-  versions = $state<QuestVersion[]>([]);
   status = $state<'idle' | 'loading' | 'ready' | 'error'>('idle');
   progress = $state(0);
   error = $state('');
@@ -33,6 +32,20 @@ class QuestbookState {
   searchLimit = $state(60);
   readonly cameras = new Map<string, QuestCamera>();
   private generation = 0;
+  preferredVersion(versions: readonly QuestVersion[], recipeVersion: string, selected?: string) {
+    let remembered = '';
+    try {
+      remembered = localStorage.getItem('gtnh-quest-version') ?? '';
+    } catch {
+      /* Optional preference. */
+    }
+    const requested = new URL(location.href).searchParams.get('quest-version');
+    for (const candidate of [selected, requested, remembered, recipeVersion]) {
+      const match = versions.find((version) => version.version === candidate);
+      if (match) return match;
+    }
+    return versions[0];
+  }
   restore(params: URLSearchParams): void {
     this.questId = questLinkId(params.get('quest') ?? '') ?? '';
     this.chapterId =
@@ -55,20 +68,7 @@ class QuestbookState {
     this.error = '';
     try {
       const index = await questVersions();
-      this.versions = index.value.versions;
-      let remembered = '';
-      try {
-        remembered = localStorage.getItem('gtnh-quest-version') ?? '';
-      } catch {
-        /* Optional preference. */
-      }
-      const preferred =
-        selected ||
-        new URL(location.href).searchParams.get('quest-version') ||
-        remembered ||
-        recipeVersion;
-      const version =
-        this.versions.find((version) => version.version === preferred) ?? this.versions[0];
+      const version = this.preferredVersion(index.value.versions, recipeVersion, selected);
       if (!version) throw new Error('No questbook datasets are available');
       const repository = await loadQuestbook(version, index.url, (percent) => {
         if (generation === this.generation) this.progress = percent;

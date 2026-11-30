@@ -33,13 +33,25 @@ function partition(kind: 'groups' | 'details') {
     additionalMachineCapabilities: new Map(),
     ingredientGroups: new Map(kind === 'groups' ? ids.map((id) => [id, { id, itemIds: [] }]) : []),
     hydratedGroups: new Set(),
-    detailShard: vi.fn(() => gate),
+    detailShard: vi.fn(async () => new Map((await gate).map((record) => [record.id, record]))),
     groupShard: vi.fn(() => gate),
   });
   return { repository, ids, entries, release };
 }
 
 describe('concurrent partition hydration', () => {
+  it('materializes only the requested item and exposes it synchronously for tooltips', async () => {
+    const fixture = partition('details');
+    const [first, neighbor] = fixture.ids;
+    const writes = vi.spyOn(fixture.entries, 'set');
+    expect(fixture.repository.loadedTooltipEntry(first)).toBeUndefined();
+    fixture.release();
+    const loaded = await fixture.repository.entryFor(first);
+    expect(fixture.repository.loadedTooltipEntry(first)).toBe(loaded);
+    expect(fixture.repository.loadedTooltipEntry(neighbor)).toBeUndefined();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
   for (const kind of ['groups', 'details'] as const) {
     it(`applies a ${kind} partition once when many lookups wait on the same load`, async () => {
       const fixture = partition(kind);

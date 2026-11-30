@@ -8,7 +8,7 @@
     datasetVersion,
     activeDataset,
     datasetUpdateAvailable,
-    updateReady,
+    shellUpdating,
     landing = false,
     showProjectLinks = true,
     showHome,
@@ -18,7 +18,7 @@
     datasetVersion: string;
     activeDataset?: DatasetState;
     datasetUpdateAvailable: boolean;
-    updateReady: boolean;
+    shellUpdating: boolean;
     landing?: boolean;
     showProjectLinks?: boolean;
     showHome: () => void;
@@ -70,10 +70,8 @@
   </div>
 </header>
 
-{#if updateReady}
-  <button class="mc-button update-banner" onclick={() => location.reload()}>
-    A new app version is ready · Refresh
-  </button>
+{#if shellUpdating}
+  <div class="update-banner" role="status">Updating the app… This page will refresh shortly.</div>
 {/if}
 
 <style>
@@ -190,11 +188,17 @@
     stroke-linejoin: round;
   }
   .update-banner {
-    border: 0;
-    padding: 8px;
-    background: #bfc3c7;
-    color: #17191b;
-    cursor: pointer;
+    position: fixed;
+    z-index: 30;
+    inset: 12px 12px auto;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 8px 12px;
+    border: 1px solid #626973;
+    background: #17181b;
+    color: #f1f2f3;
+    font-size: 14px;
+    pointer-events: none;
   }
   .header-utilities {
     margin-left: auto;

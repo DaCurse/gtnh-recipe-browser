@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { decode } from '@msgpack/msgpack';
-import type { GeneratedPackManifest } from '../pack-builder/manifest';
-import { readLogicalAsset } from '../pack-builder/recordPages';
+import { readLogicalAsset, readReusePacks } from '../pack-builder/recordPages';
 import { decodeRecordPage, recordPageSelections } from '../../src/lib/dataset/recordPages';
 import { expandRelations, type PackedRelationList } from '../../src/lib/dataset/packedRelations';
 
@@ -16,8 +15,8 @@ let manifestBytes = 0;
 const datasets = [];
 let logicalReferencedBytes = 0;
 for (const path of paths) {
-  const bytes = await readFile(join(path, 'pack-manifest.json'));
-  const manifest = JSON.parse(bytes.toString()) as GeneratedPackManifest;
+  const { size: manifestSize } = await stat(join(path, 'pack-manifest.json'));
+  const [{ manifest, assetsDirectory }] = await readReusePacks([path]);
   const assets = [...manifest.recordPages, ...manifest.iconSheets];
   const unique = new Map(assets.map((asset) => [asset.sha256, asset.bytes]));
   const incremental = [...unique].filter(([hash]) => !seen.has(hash));
@@ -33,9 +32,10 @@ for (const path of paths) {
   const sizes = manifest.recordPages.map((page) => page.bytes).sort((a, b) => a - b);
   const decodedSizes = await Promise.all(
     manifest.recordPages.map(async (page) =>
-      decodeRecordPage(
-        gunzipSync(await readFile(join(path, 'assets', 'sha256', page.sha256))),
-      ).reduce((total, record) => total + record.byteLength, 0),
+      decodeRecordPage(gunzipSync(await readFile(join(assetsDirectory, page.sha256)))).reduce(
+        (total, record) => total + record.byteLength,
+        0,
+      ),
     ),
   );
   const quantiles = (values: number[]) => {
@@ -50,9 +50,7 @@ for (const path of paths) {
   const shardById = new Map(manifest.recipeShards.map((shard) => [shard.id, shard]));
   const groupProduction = new Map<string, string[]>();
   for (const descriptor of manifest.ingredientGroupShards) {
-    const value = decode(
-      await readLogicalAsset(descriptor, manifest, join(path, 'assets', 'sha256')),
-    ) as {
+    const value = decode(await readLogicalAsset(descriptor, manifest, assetsDirectory)) as {
       ingredientGroups: Array<{ id: string; productionShards: string[] }>;
       lists?: PackedRelationList[];
     };
@@ -62,9 +60,7 @@ for (const path of paths) {
   }
   const lookupFanout = { recipes: [] as number[], usages: [] as number[] };
   for (const descriptor of manifest.goodsDetailShards) {
-    const value = decode(
-      await readLogicalAsset(descriptor, manifest, join(path, 'assets', 'sha256')),
-    ) as {
+    const value = decode(await readLogicalAsset(descriptor, manifest, assetsDirectory)) as {
       goods: Array<{
         id: string;
         productionShards: string[];
@@ -103,10 +99,10 @@ for (const path of paths) {
     bootstrapPages: bootstrapIndexes.size,
     physicalPagesPerDetailPartition: quantiles(detailFanout),
     objects: unique.size,
-    manifestBytes: bytes.length,
+    manifestBytes: manifestSize,
     incrementalObjects: incremental.length,
     incrementalAssetBytes: incremental.reduce((sum, [, size]) => sum + size, 0),
-    incrementalStoredBytes: incremental.reduce((sum, [, size]) => sum + size, 0) + bytes.length,
+    incrementalStoredBytes: incremental.reduce((sum, [, size]) => sum + size, 0) + manifestSize,
     compressedPageBytes: quantiles(sizes),
     uncompressedPageBytes: quantiles(decodedSizes),
     oversizedSingletonPages: manifest.recordPages.filter((page) => page.oversizedSingleton).length,
@@ -119,7 +115,7 @@ for (const path of paths) {
     iconSheets: manifest.iconSheets.length,
   });
   for (const [hash, size] of unique) seen.set(hash, size);
-  manifestBytes += bytes.length;
+  manifestBytes += manifestSize;
 }
 const uniqueAssetBytes = [...seen.values()].reduce((a, b) => a + b, 0);
 const referencedObjectCount = datasets.reduce((total, dataset) => total + dataset.objects, 0);

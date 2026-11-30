@@ -11,6 +11,9 @@ const index = await fetch(new URL('versions-v7.json', appUrl)).then((response) =
 assert.equal(index.rollout?.targetDatasetId, targetId);
 const previous = index.versions.find((version) => version.datasetId === previousId);
 assert(previous, 'Previous selectable dataset must still be published');
+const previousBrowseUrl = new URL(appUrl);
+previousBrowseUrl.searchParams.set('page', 'items');
+previousBrowseUrl.searchParams.set('version', previousId);
 const browser = await chromium.launch({ headless: true });
 try {
   // The old-index response below must be deterministic: service-worker requests
@@ -31,7 +34,7 @@ try {
       body: JSON.stringify({ schemaVersion: 1, versions: [previous] }),
     }),
   );
-  await page.goto(`${appUrl}?version=${previousId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(previousBrowseUrl.href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
   await page.evaluate(
     (epoch) =>
@@ -105,7 +108,7 @@ try {
   );
   assert.equal(metadata.value, index.rollout.epoch);
   // A deliberate supported link then becomes the saved choice for later startup.
-  await page.goto(`${appUrl}?version=${previousId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(previousBrowseUrl.href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
   assert.equal(new URL(page.url()).searchParams.get('version'), previousId);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -118,7 +121,7 @@ try {
       .getByRole('dialog', { name: 'Dataset manager' })
       .locator('.dataset')
       .filter({ has: page.getByText(version.gtnhVersion, { exact: true }) });
-    await row.getByRole('button', { name: 'Switch', exact: true }).click();
+    await row.getByRole('button', { name: 'Use version', exact: true }).click();
     await page.waitForURL((url) => url.searchParams.get('version') === datasetId, {
       timeout: 120_000,
       waitUntil: 'domcontentloaded',

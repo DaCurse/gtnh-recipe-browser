@@ -259,6 +259,13 @@ const patchedQuestFactory = await readFile(
   ),
   'utf8',
 );
+const patchedQuestLineFactory = await readFile(
+  join(
+    patchedExporter,
+    'src/main/java/com/github/dcysteine/nesql/exporter/plugin/quest/factory/QuestLineFactory.java',
+  ),
+  'utf8',
+);
 const patchedItemFactory = await readFile(
   join(
     patchedExporter,
@@ -289,6 +296,7 @@ if (
   !patchedBuild.includes('com.github.GTNewHorizons:AspectRecipeIndex:') ||
   !patchedItem.includes('private String tooltip;') ||
   !patchedQuestFactory.includes('Skipping missing required quest {} referenced by quest {}') ||
+  !patchedQuestLineFactory.includes('Skipping missing quest {} placed in quest line {}') ||
   !patchedItemFactory.includes('RenderJob.ofItem(itemStack, item.getImageFilePath())') ||
   !patchedRenderJob.includes('job.imageFilePath = imageFilePath') ||
   !patchedRenderJob.includes('return imageFilePath;') ||

@@ -297,12 +297,18 @@ export class DatasetRepository {
   private readonly entriesById: Map<string, CatalogEntry>;
   private readonly goodsDetails = new Map<string, PackedGoodsDetail>();
   private readonly hydratedGroups = new Set<string>();
-  private readonly detailShards = new Map<string, Promise<PackedGoodsDetail[]>>();
+  private readonly detailShards = new Map<
+    string,
+    Promise<ReadonlyMap<string, PackedGoodsDetail>>
+  >();
   private readonly groupShards = new Map<
     string,
     Promise<Array<PackedOreDictionary | PackedIngredientGroup>>
   >();
-  private readonly reusableDetailShards = new Map<string, Promise<PackedGoodsDetail[]>>();
+  private readonly reusableDetailShards = new Map<
+    string,
+    Promise<ReadonlyMap<string, PackedGoodsDetail>>
+  >();
   private readonly reusableGroupShards = new Map<
     string,
     Promise<Array<PackedOreDictionary | PackedIngredientGroup>>
@@ -714,7 +720,7 @@ export class DatasetRepository {
 
   private async loadGoodsDetailShard(
     descriptor: NonNullable<DatasetManifest['goodsDetailShards']>[number],
-  ): Promise<PackedGoodsDetail[]> {
+  ): Promise<ReadonlyMap<string, PackedGoodsDetail>> {
     return this.readDecodedShard(descriptor, (raw) => {
       const value = raw as PackedGoodsDetailsShard;
       if (
@@ -742,15 +748,20 @@ export class DatasetRepository {
       const tooltips = new Map(
         (value.goodsTooltips ?? []).map((record) => [record.id, record.formats]),
       );
-      return expandRelations(value.goods, value.lists).map((record) => ({
-        ...record,
-        numericId: numericIds.get(record.id) ?? record.numericId,
-        tooltipFormats: tooltips.get(record.id) ?? [],
-        productionCount: record.productionCount ?? 0,
-        usageCount: record.usageCount ?? 0,
-        specialProductionCount: record.specialProductionCount ?? 0,
-        specialUsageCount: record.specialUsageCount ?? 0,
-      }));
+      return new Map(
+        expandRelations(value.goods, value.lists).map((record) => [
+          record.id,
+          {
+            ...record,
+            numericId: numericIds.get(record.id) ?? record.numericId,
+            tooltipFormats: tooltips.get(record.id) ?? [],
+            productionCount: record.productionCount ?? 0,
+            usageCount: record.usageCount ?? 0,
+            specialProductionCount: record.specialProductionCount ?? 0,
+            specialUsageCount: record.specialUsageCount ?? 0,
+          },
+        ]),
+      );
     });
   }
 
@@ -787,7 +798,7 @@ export class DatasetRepository {
 
   private detailShard(
     descriptor: NonNullable<DatasetManifest['goodsDetailShards']>[number],
-  ): Promise<PackedGoodsDetail[]> {
+  ): Promise<ReadonlyMap<string, PackedGoodsDetail>> {
     let pending = this.detailShards.get(descriptor.id);
     if (pending) return pending;
     const reusable = this.reusableDetailShards.get(descriptor.sha256);
@@ -813,7 +824,12 @@ export class DatasetRepository {
     return pending;
   }
 
-  /** Hydrate exactly one stable detail partition and overlay its catalog entries. */
+  loadedTooltipEntry(id: string): CatalogEntry | undefined {
+    if (this.goodsDetails.has(id) || this.hydratedGroups.has(id)) return this.entriesById.get(id);
+    return undefined;
+  }
+
+  /** Resolve the requested entry from its shared detail partition. */
   async entryFor(id: string, signal?: AbortSignal): Promise<CatalogEntry | undefined> {
     const entry = await this.loadEntry(id, signal);
     if (!entry) return undefined;
@@ -852,44 +868,41 @@ export class DatasetRepository {
         );
         if (!descriptor) throw new Error(`No goods-detail partition contains ${id}`);
         const details = await withAbort(this.detailShard(descriptor), signal);
-        // A concurrent lookup may already have applied this entire partition.
         if (this.goodsDetails.has(id)) return this.entriesById.get(id);
-        for (const detail of details) {
-          this.goodsDetails.set(detail.id, detail);
-          const target = this.entriesById.get(detail.id);
-          if (!target)
-            throw new Error(`${descriptor.id}: detail references unknown goods ${detail.id}`);
-          this.entriesById.set(detail.id, {
-            ...target,
-            numericId: detail.numericId,
-            unlocalizedName: detail.unlocalizedName,
-            nbt: detail.nbt ?? target.nbt,
-            rawTooltip: detail.tooltip ?? target.rawTooltip,
-            formattedTooltip: detail.tooltipFormats?.length
-              ? restoreMinecraftFormatting(
-                  detail.tooltip ?? target.rawTooltip ?? '',
-                  detail.tooltipFormats,
-                )
-              : undefined,
-            productionShards: detail.productionShards,
-            usageShards: detail.usageShards,
-            productionCount: detail.productionOreDictionaryId ? undefined : detail.productionCount,
-            usageCount: detail.usageCount,
-            specialProductionShards: detail.specialProductionShards,
-            specialUsageShards: detail.specialUsageShards,
-            specialProductionLookupIds: detail.specialProductionLookupIds,
-            specialUsageLookupIds: detail.specialUsageLookupIds,
-            specialProductionCounts: detail.specialProductionCounts,
-            specialUsageCounts: detail.specialUsageCounts,
-            specialProductionCount: detail.specialProductionCount,
-            specialUsageCount: detail.specialUsageCount,
-            productionOreDictionaryId: detail.productionOreDictionaryId,
-            oreDictionaryIds: detail.oreDictionaryIds,
-            container: detail.container,
-            containerItemIds: detail.containerItemIds,
-            machineCapabilities: detail.machineCapabilities,
-          });
-        }
+        const detail = details.get(id);
+        if (!detail) throw new Error(`${descriptor.id}: missing goods detail ${id}`);
+        this.goodsDetails.set(detail.id, detail);
+        const target = entry;
+        this.entriesById.set(detail.id, {
+          ...target,
+          numericId: detail.numericId,
+          unlocalizedName: detail.unlocalizedName,
+          nbt: detail.nbt ?? target.nbt,
+          rawTooltip: detail.tooltip ?? target.rawTooltip,
+          formattedTooltip: detail.tooltipFormats?.length
+            ? restoreMinecraftFormatting(
+                detail.tooltip ?? target.rawTooltip ?? '',
+                detail.tooltipFormats,
+              )
+            : undefined,
+          productionShards: detail.productionShards,
+          usageShards: detail.usageShards,
+          productionCount: detail.productionOreDictionaryId ? undefined : detail.productionCount,
+          usageCount: detail.usageCount,
+          specialProductionShards: detail.specialProductionShards,
+          specialUsageShards: detail.specialUsageShards,
+          specialProductionLookupIds: detail.specialProductionLookupIds,
+          specialUsageLookupIds: detail.specialUsageLookupIds,
+          specialProductionCounts: detail.specialProductionCounts,
+          specialUsageCounts: detail.specialUsageCounts,
+          specialProductionCount: detail.specialProductionCount,
+          specialUsageCount: detail.specialUsageCount,
+          productionOreDictionaryId: detail.productionOreDictionaryId,
+          oreDictionaryIds: detail.oreDictionaryIds,
+          container: detail.container,
+          containerItemIds: detail.containerItemIds,
+          machineCapabilities: detail.machineCapabilities,
+        });
       }
       return this.entriesById.get(id);
     }
@@ -1176,25 +1189,22 @@ export class DatasetRepository {
 
   private specialRecordIds(entryId: string, view: RecipeView): Set<string> | null {
     if (view === 'machineUsages') return null;
-    if (this.manifest.formatVersion === 7) {
-      const detail = this.goodsDetails.get(entryId);
-      const group = this.ingredientGroups.get(entryId);
-      const ids =
-        view === 'recipes'
-          ? (detail?.specialProductionMatchIds ?? group?.specialProductionMatchIds)
-          : (detail?.specialUsageMatchIds ?? group?.specialUsageMatchIds);
-      if (!ids) return null;
-      const matches = new Set(ids);
-      // Counts project explicit group references onto their registered members.
-      // Use the same aliases here when filtering records from those shards.
-      const item = this.entriesById.get(entryId);
-      if (item)
-        for (const id of detail?.oreDictionaryIds ?? []) {
-          if (specialGroupMatchesItem(id, item)) matches.add(id);
-        }
-      return matches;
-    }
-    return null;
+    const detail = this.goodsDetails.get(entryId);
+    const group = this.ingredientGroups.get(entryId);
+    const ids =
+      view === 'recipes'
+        ? (detail?.specialProductionMatchIds ?? group?.specialProductionMatchIds)
+        : (detail?.specialUsageMatchIds ?? group?.specialUsageMatchIds);
+    if (!ids) return null;
+    const matches = new Set(ids);
+    // Counts project explicit group references onto their registered members.
+    // Use the same aliases here when filtering records from those shards.
+    const item = this.entriesById.get(entryId);
+    if (item)
+      for (const id of detail?.oreDictionaryIds ?? []) {
+        if (specialGroupMatchesItem(id, item)) matches.add(id);
+      }
+    return matches;
   }
 
   private specialShardIdsForViewType(viewType: string): string[] {

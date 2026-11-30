@@ -1,3 +1,4 @@
+import { mapProgressively } from '../progressive';
 import {
   assembleRecordPages,
   decodeRecordPage,
@@ -93,28 +94,28 @@ async function readResponseBytes(
     return bytes;
   }
 
+  const bytes = new Uint8Array(asset.bytes);
   const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
   let loaded = 0;
   try {
     while (true) {
       abortIfNeeded(signal);
       const result = await reader.read();
       if (result.done) break;
-      chunks.push(result.value);
-      loaded += result.value.byteLength;
+      const end = loaded + result.value.byteLength;
+      if (end > bytes.byteLength) {
+        void reader.cancel().catch(() => {});
+        throw new Error(`${asset.id}: size mismatch`);
+      }
+      bytes.set(result.value, loaded);
+      loaded = end;
       onProgress?.({ loaded, total: asset.bytes, cached: false });
     }
   } finally {
     reader.releaseLock();
   }
   abortIfNeeded(signal);
-  const bytes = new Uint8Array(loaded);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  if (loaded !== bytes.byteLength) throw new Error(`${asset.id}: size mismatch`);
   return bytes;
 }
 
@@ -172,13 +173,17 @@ function loadPhysicalVerified(
   return pending;
 }
 
-function recordPageMap(manifest: RecordPageManifest): Map<number, DatasetAsset> {
+// Published manifests are immutable for the lifetime of a repository.
+const validatedPageLists = new WeakSet<readonly DatasetAsset[]>();
+
+function validatedRecordPages(manifest: RecordPageManifest): readonly DatasetAsset[] {
   if (!Array.isArray(manifest.recordPages)) {
     throw new Error('Manifest has no record-page list');
   }
-  const pages = new Map<number, DatasetAsset>();
+  const pages = manifest.recordPages;
+  if (validatedPageLists.has(pages)) return pages;
   const hashes = new Set<string>();
-  for (const [pageIndex, page] of manifest.recordPages.entries()) {
+  for (const page of pages) {
     if (
       !page ||
       typeof page.sha256 !== 'string' ||
@@ -195,8 +200,8 @@ function recordPageMap(manifest: RecordPageManifest): Map<number, DatasetAsset> 
       throw new Error(`Duplicate physical record page ${page.sha256}`);
     }
     hashes.add(page.sha256);
-    pages.set(pageIndex, page);
   }
+  validatedPageLists.add(pages);
   return pages;
 }
 
@@ -206,6 +211,7 @@ export async function decodePhysicalRecordPage(
   onProgress: AssetProgressHandler | undefined,
   signal?: AbortSignal,
 ): Promise<DecodedRecordPage> {
+  abortIfNeeded(signal);
   const cached = cachedDecodedRecordPage(page.sha256);
   if (cached) {
     onProgress?.({ loaded: page.bytes, total: page.bytes, cached: true });
@@ -260,48 +266,39 @@ async function fetchLogicalVerified(
     throw new Error(`${asset.id}: logical asset has no record-page segments`);
   }
 
-  const pagesByHash = recordPageMap(manifest);
-  const selectedPageIndices = [
-    ...new Set(recordPageSelections(asset).map((selection) => selection[0])),
-  ];
-  const selectedPages: DatasetAsset[] = [];
-  const selectedPageIndexByHash = new Map<string, number>();
-  for (const pageIndex of selectedPageIndices) {
-    const page = pagesByHash.get(pageIndex);
+  abortIfNeeded(signal);
+  const descriptors = validatedRecordPages(manifest);
+  const indices = new Set(recordPageSelections(asset).map(([index]) => index));
+  const selectedPages = Array.from(indices, (index) => {
+    const page = descriptors[index];
     if (!page)
       throw new Error(
-        `${asset.id}: record page index ${String(pageIndex)} is absent from the manifest`,
+        `${asset.id}: record page index ${String(index)} is absent from the manifest`,
       );
-    selectedPages.push(page);
-    selectedPageIndexByHash.set(page.sha256, pageIndex);
-  }
-  const total = selectedPages.reduce((sum, page) => sum + page.bytes, 0);
-  let completed = 0;
+    return { index, page };
+  });
+  const total = selectedPages.reduce((sum, { page }) => sum + page.bytes, 0);
+  let loadedTotal = 0;
   const pages = new Map<number, readonly Uint8Array[]>();
-  for (const page of selectedPages) {
-    abortIfNeeded(signal);
-    let pageLoaded = 0;
-    const decoded = await decodePhysicalRecordPage(
-      page,
-      manifestUrl,
-      ({ loaded, cached }) => {
-        pageLoaded = Math.max(pageLoaded, Math.min(page.bytes, loaded));
-        onProgress?.({
-          loaded: Math.min(total, completed + pageLoaded),
-          total,
-          cached,
-        });
-      },
-      signal,
-    );
-    const pageIndex = selectedPageIndexByHash.get(page.sha256);
-    if (pageIndex === undefined) throw new Error(`${asset.id}: record page index lookup failed`);
-    pages.set(pageIndex, decoded.records);
-    completed += page.bytes;
-    if (pageLoaded < page.bytes) {
-      onProgress?.({ loaded: Math.min(total, completed), total, cached: true });
-    }
-  }
+  await mapProgressively(
+    selectedPages,
+    2,
+    async ({ index, page }) => {
+      let pageLoaded = 0;
+      const report = ({ loaded, cached }: AssetLoadProgress) => {
+        const next = Math.max(pageLoaded, Math.min(page.bytes, loaded));
+        loadedTotal += next - pageLoaded;
+        pageLoaded = next;
+        onProgress?.({ loaded: loadedTotal, total, cached });
+      };
+      const decoded = await decodePhysicalRecordPage(page, manifestUrl, report, signal);
+      abortIfNeeded(signal);
+      pages.set(index, decoded.records);
+      if (pageLoaded < page.bytes) report({ loaded: page.bytes, total: page.bytes, cached: true });
+    },
+    undefined,
+    signal,
+  );
   const assembled = assembleRecordPages(asset, pages);
   await verifyAssetBytesAsync(asset, assembled);
   abortIfNeeded(signal);
@@ -309,7 +306,7 @@ async function fetchLogicalVerified(
 }
 
 /**
- * Fetch and verify an asset. Format-6 logical assets are reconstructed from
+ * Fetch and verify an asset. Format-7 logical assets are reconstructed from
  * record pages listed by the manifest; ordinary physical assets retain the
  * original URL/SHA behavior.
  *

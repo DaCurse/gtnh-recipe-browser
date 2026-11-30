@@ -1,3 +1,4 @@
+import { yieldToWorkerMessages } from './yieldToWorkerMessages';
 import { compareCatalogOrder } from '../lib/catalog/catalogOrder';
 import {
   buildCatalogSearchDocument,
@@ -41,10 +42,6 @@ let lastQuery: string | null = null;
 let lastMatches: CatalogSearchDocument[] = [];
 let searchToken = 0;
 
-function yieldToNewerRequests(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
-}
-
 async function search(
   request: Extract<WorkerRequest, { type: 'search' }>,
   token: number,
@@ -59,7 +56,7 @@ async function search(
         if (catalogDocumentMatches(entry, query)) matches.push(entry);
       }
       if (end < catalog.length) {
-        await yieldToNewerRequests();
+        await yieldToWorkerMessages();
         if (token !== searchToken || request.generation !== generation) return;
       }
     }

@@ -138,7 +138,7 @@
   let specialType = $state('');
   let specialScope = $state<SpecialScope>('item');
   let detailsOpen = $state(false);
-  let updateReady = $state(false);
+  let shellUpdating = $state(false);
   let sidebarWidth = $state(410);
   let sidebarResizing = $state(false);
   let searchInput = $state<HTMLInputElement>();
@@ -519,8 +519,9 @@
       15 * 60 * 1_000,
     );
     let disposed = false;
-    void initializeShellUpdate()
+    void initializeShellUpdate(() => (shellUpdating = true))
       .then(async () => {
+        if (disposed || shellUpdating) return;
         const startupSequence = datasetLoadSequence + 1;
         // Do not delay cached browsing while the current network policy arrives.
         const rollout = DatasetRepository.startupRollout(params.get('version') ?? undefined).catch(
@@ -601,7 +602,7 @@
     {datasetVersion}
     activeDataset={datasetManager.activeDataset}
     datasetUpdateAvailable={datasetManager.hasRevisionUpdate(repository?.datasetId)}
-    {updateReady}
+    {shellUpdating}
     showHome={showLanding}
     landing={landingOpen}
     showProjectLinks={!landingOpen}

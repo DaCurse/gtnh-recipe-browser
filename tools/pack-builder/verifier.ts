@@ -204,18 +204,13 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
     throw new Error('Manifest shared-layout fingerprint does not match its prefix map');
   }
   const assets: ImmutableAsset[] = [...manifest.recordPages, ...manifest.iconSheets];
-  const logicalFamilies =
-    formatVersion === 7
-      ? [
-          ...manifest.catalogAssets.map((asset) => [asset, 'bootstrap'] as const),
-          ...(manifest.goodsDetailShards ?? []).map((asset) => [asset, 'goods-details'] as const),
-          ...(manifest.ingredientGroupShards ?? []).map(
-            (asset) => [asset, 'ingredient-groups'] as const,
-          ),
-          ...manifest.recipeShards.map((asset) => [asset, 'recipes'] as const),
-          ...manifest.specialDataShards.map((asset) => [asset, 'special'] as const),
-        ]
-      : [];
+  const logicalFamilies = [
+    ...manifest.catalogAssets.map((asset) => [asset, 'bootstrap'] as const),
+    ...(manifest.goodsDetailShards ?? []).map((asset) => [asset, 'goods-details'] as const),
+    ...(manifest.ingredientGroupShards ?? []).map((asset) => [asset, 'ingredient-groups'] as const),
+    ...manifest.recipeShards.map((asset) => [asset, 'recipes'] as const),
+    ...manifest.specialDataShards.map((asset) => [asset, 'special'] as const),
+  ];
   for (const [logical, family] of logicalFamilies) {
     if (logical.family !== family || !logical.segments?.length) {
       throw new Error(`${logical.id}: invalid ${family} logical descriptor`);
@@ -641,7 +636,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
       detailIds.add(detail.id);
     }
   }
-  if (formatVersion === 7 && detailIds.size !== catalogItemIds.size) {
+  if (detailIds.size !== catalogItemIds.size) {
     throw new Error('Goods details do not cover exactly the bootstrap goods');
   }
 
