@@ -15,6 +15,9 @@ import {
 import type { GeneratedPackManifest, ImmutableAsset, RecordPageFamily } from './manifest';
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const partitioned = (family: RecordPageFamily) =>
+  family === 'goods-details' || family === 'ingredient-groups';
+const compressPage = (records: Uint8Array[]) => gzipSync(encode(records), { level: 9 });
 
 function collectionHeader(length: number, map = false): Uint8Array {
   if (length < 16) return Uint8Array.of((map ? 0x80 : 0x90) + length);
@@ -121,10 +124,13 @@ export async function buildRecordPages(
         throw new Error('Corrupt reusable record page');
       const records = decodeRecordPage(gunzipSync(compressed));
       existingRecords.set(asset.sha256, records);
-      records.forEach((record, index) => {
-        const scopedHash = `${asset.family ?? 'bootstrap'}:${digest(record)}`;
-        if (!locations.has(scopedHash)) locations.set(scopedHash, [asset.sha256, index]);
-      });
+      const family = asset.family ?? 'bootstrap';
+      if (!partitioned(family)) {
+        records.forEach((record, index) => {
+          const scopedHash = `${family}:${digest(record)}`;
+          if (!locations.has(scopedHash)) locations.set(scopedHash, [asset.sha256, index]);
+        });
+      }
       existing.set(asset.sha256, { asset, directory: pack.assetsDirectory });
     }
     const lazyAssets = [
@@ -140,19 +146,24 @@ export async function buildRecordPages(
         const page = pack.manifest.recordPages[pageIndex];
         const records = page ? existingRecords.get(page.sha256) : undefined;
         if (!page || !records) throw new Error(`${logical.id}: reusable record page is absent`);
+        if (first < 0 || first + count > records.length)
+          throw new Error(`${logical.id}: reusable record selection is invalid`);
+        if (page.family !== family)
+          throw new Error(`${logical.id}: reusable record page crosses load-family boundary`);
+        if (!partitioned(family)) continue;
         for (let index = first; index < first + count; index++) {
-          const record = records[index];
-          if (!record) throw new Error(`${logical.id}: reusable record selection is invalid`);
-          const key =
-            family === 'goods-details' || family === 'ingredient-groups'
-              ? `${family}:${logical.id}:${digest(record)}`
-              : `${family}:${digest(record)}`;
+          const key = `${family}:${logical.id}:${digest(records[index]!)}`;
           if (!locations.has(key)) locations.set(key, [page.sha256, index]);
         }
       }
     }
   }
-  const plans: Array<{ asset: ImmutableAsset; hashes: string[]; raw: Buffer }> = [];
+  // Only bootstrap pages can be repacked. Lazy reuse now needs just the record locations.
+  for (const [hash, { asset }] of existing) {
+    if ((asset.family ?? 'bootstrap') !== 'bootstrap') existingRecords.delete(hash);
+  }
+  const plans: Array<{ asset: ImmutableAsset; hashes: string[]; sha256: string; bytes: number }> =
+    [];
   let pending: Uint8Array[] = [];
   let pendingKeys: string[] = [];
   let pendingSize = 0;
@@ -160,11 +171,11 @@ export async function buildRecordPages(
   let pendingFamily: RecordPageFamily | undefined;
   const pages = new Map<string, ImmutableAsset>();
   await mkdir(directory, { recursive: true });
-  const flush = async () => {
+  const flush = async (compressed?: Uint8Array) => {
     if (!pending.length) return;
-    const bytes = gzipSync(encode(pending), { level: 9 });
+    const bytes = compressed ?? compressPage(pending);
     const hash = digest(bytes);
-    existingRecords.set(hash, pending.slice());
+    if (pendingFamily === 'bootstrap') existingRecords.set(hash, pending);
     await writeFile(join(directory, hash), bytes);
     pages.set(hash, {
       id: `page-${hash}`,
@@ -185,6 +196,34 @@ export async function buildRecordPages(
     pendingHashes.clear();
     pendingFamily = undefined;
   };
+  const compactPartition = async (family: RecordPageFamily, records: Map<string, Uint8Array>) => {
+    const reused = new Set<string>();
+    const added: Uint8Array[] = [];
+    for (const [key, record] of records) {
+      const location = locations.get(key);
+      if (location) reused.add(location[0]);
+      else added.push(record);
+    }
+    if (!reused.size || !added.length) return false;
+
+    const complete = [...records.values()];
+    const replacement = compressPage(complete);
+    const deltaBytes = compressPage(added).length;
+    const reusedBytes = [...reused].reduce(
+      (total, page) => total + existing.get(page)!.asset.bytes,
+      0,
+    );
+    const coldSavings = reusedBytes + deltaBytes - replacement.length;
+    const additionalUpgradeBytes = replacement.length - deltaBytes;
+    // Keep cheap deltas. Merge a changed partition into one request when the bytes
+    // saved for cold browsing cover the additional transfer for a warm upgrade.
+    if (coldSavings <= 0 || coldSavings < additionalUpgradeBytes) return false;
+    pendingFamily = family;
+    pending = complete;
+    pendingKeys = [...records.keys()];
+    await flush(replacement);
+    return true;
+  };
   for (const asset of assets) {
     const family = asset.family ?? 'bootstrap';
     if (pending.length > 0 && pendingFamily !== family) await flush();
@@ -194,16 +233,25 @@ export async function buildRecordPages(
     const records = recordsOf(decode(raw) as Record<string, unknown>);
     const reconstructed = Buffer.concat(records);
     if (!reconstructed.equals(raw)) throw new Error(`${asset.id}: record encoding changed`);
-    const isolated = family === 'goods-details' || family === 'ingredient-groups';
+    const isolated = partitioned(family);
     if (isolated) await flush();
     const recordKey = (record: Uint8Array) =>
       isolated ? `${family}:${asset.id}:${digest(record)}` : `${family}:${digest(record)}`;
     const hashes = records.map(recordKey);
+    plans.push({ asset, hashes, sha256: digest(raw), bytes: raw.length });
+    if (
+      isolated &&
+      raw.length <= RECORD_PAGE_TARGET_BYTES &&
+      (await compactPartition(
+        family,
+        new Map(hashes.map((hash, index) => [hash, records[index]!])),
+      ))
+    )
+      continue;
     // Reuse is global within a load family. Common headers may be shared,
     // but no selection can pull lazy records into bootstrap pages.
-    for (const record of records) {
-      const hash = digest(record);
-      const scopedHash = isolated ? `${family}:${asset.id}:${hash}` : `${family}:${hash}`;
+    for (const [index, record] of records.entries()) {
+      const scopedHash = hashes[index]!;
       if (locations.has(scopedHash) || pendingHashes.has(scopedHash)) continue;
       if (pendingSize + record.length > RECORD_PAGE_TARGET_BYTES) await flush();
       pendingFamily = family;
@@ -212,7 +260,6 @@ export async function buildRecordPages(
       pendingSize += record.length;
       pendingHashes.add(scopedHash);
     }
-    plans.push({ asset, hashes, raw });
     if (isolated) await flush();
   }
   await flush();
@@ -284,7 +331,7 @@ export async function buildRecordPages(
     selections = bootstrapSelections();
   }
   const used = new Map<string, number>();
-  for (const { asset, hashes, raw } of plans) {
+  for (const { asset, hashes, sha256, bytes } of plans) {
     const segments: RecordPageSelection[] = [];
     for (const hash of hashes) {
       const [page, index] = locations.get(hash)!;
@@ -297,8 +344,8 @@ export async function buildRecordPages(
     }
     Object.assign(asset, {
       segments: compactRecordPageSelections(segments),
-      sha256: digest(raw),
-      bytes: raw.length,
+      sha256,
+      bytes,
       encoding: 'identity',
       url: '',
     });

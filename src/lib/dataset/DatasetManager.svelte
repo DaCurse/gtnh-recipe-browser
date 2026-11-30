@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getCachedAsset } from './storage';
+  import { hasCachedAsset } from './storage';
   import { questVersions } from '../questbook/repository';
   import { questbook } from '../questbook/state.svelte';
   import type { QuestVersion } from '../questbook/types';
@@ -52,13 +52,8 @@
   let questIndexLoading = $state(true);
   let questIndexError = $state('');
   let choosingQuest = $state('');
-  let rememberedQuest = $state('');
   const selectedQuest = $derived(
-    questDatasets.find(
-      (version) => version.version === (questbook.version || rememberedQuest || recipeVersion),
-    )?.version ??
-      questDatasets[0]?.version ??
-      '',
+    questbook.preferredVersion(questDatasets, recipeVersion, questbook.version)?.version ?? '',
   );
   function formatBytes(bytes?: number): string {
     if (bytes === undefined || !Number.isFinite(bytes)) return '';
@@ -76,13 +71,13 @@
     questIndexError = '';
     try {
       const index = await questVersions();
-      questDatasets = index.value.versions;
       const cached = await Promise.all(
-        questDatasets.map(
-          async (version) => [version.sha256, !!(await getCachedAsset(version.sha256))] as const,
+        index.value.versions.map(
+          async (version) => [version.sha256, await hasCachedAsset(version.sha256)] as const,
         ),
       );
       questCached = Object.fromEntries(cached);
+      questDatasets = index.value.versions;
     } catch {
       questIndexError = 'Quest versions could not load.';
     } finally {
@@ -94,24 +89,16 @@
     try {
       await questbook.selectVersion(version.version, recipeVersion, selectedQuest);
       if (questbook.status === 'ready') {
-        rememberedQuest = version.version;
         questCached = {
           ...questCached,
-          [version.sha256]: !!(await getCachedAsset(version.sha256)),
+          [version.sha256]: await hasCachedAsset(version.sha256),
         };
       }
     } finally {
       choosingQuest = '';
     }
   }
-  onMount(() => {
-    try {
-      rememberedQuest = localStorage.getItem('gtnh-quest-version') ?? '';
-    } catch {
-      /* Optional preference. */
-    }
-    void refreshQuests();
-  });
+  onMount(() => void refreshQuests());
 </script>
 
 <svelte:window
@@ -250,6 +237,7 @@
         {#each questDatasets as version (version.sha256)}
           {@const current = version.version === selectedQuest}
           {@const ready = questbook.status === 'ready' && questbook.version === version.version}
+          {@const cached = ready || questCached[version.sha256]}
           <article class="dataset" class:active={current}>
             <div class="dataset-summary">
               <div>
@@ -258,9 +246,7 @@
                 </h4>
                 <small
                   >{version.questCount.toLocaleString()} quests · {version.chapterCount} chapters</small
-                ><small
-                  >{questCached[version.sha256] ? 'Quest data cached' : 'Not downloaded'}</small
-                >
+                ><small>{cached ? 'Quest data cached' : 'Not downloaded'}</small>
               </div>
               <span class="dataset-size">{formatBytes(version.bytes)}</span>
             </div>
@@ -269,7 +255,7 @@
                 max="100"
                 aria-label="Questbook download progress"
               ></progress>{/if}
-            {#if !current || !ready}<div class="dataset-actions">
+            {#if !current || (!cached && !questIndexLoading)}<div class="dataset-actions">
                 <button
                   class="mc-button compact"
                   disabled={questbook.status === 'loading' || !!choosingQuest}
@@ -277,7 +263,7 @@
                   >{choosingQuest === version.version
                     ? 'Loading…'
                     : current
-                      ? 'Load questbook'
+                      ? 'Download questbook'
                       : 'Use version'}</button
                 >
               </div>{/if}

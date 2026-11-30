@@ -1,3 +1,4 @@
+import { yieldToWorkerMessages } from './yieldToWorkerMessages';
 import {
   buildRecipeSearchDocument,
   matchesRecipeSearch,
@@ -27,29 +28,26 @@ let generation = 0;
 let catalog = new Map<string, RecipeSearchCatalogEntry>();
 let documentsById = new Map<string, RecipeSearchDocument>();
 let recordsById = new Map<string, RecipeSearchRecord>();
-let records: RecipeSearchRecord[] = [];
-let recordsDirty = false;
+const recordsByType = new Map<string, Map<string, RecipeSearchRecord>>();
+const sortedByType = new Map<string, RecipeSearchRecord[]>();
 let searchToken = 0;
 
-function sortedRecords(): RecipeSearchRecord[] {
-  if (recordsDirty) {
-    records = [...recordsById.values()].sort(
+function sortedRecords(type: string): readonly RecipeSearchRecord[] {
+  let sorted = sortedByType.get(type);
+  if (!sorted) {
+    sorted = Array.from(recordsByType.get(type)?.values() ?? []).sort(
       (left, right) => left.order - right.order || left.id.localeCompare(right.id),
     );
-    recordsDirty = false;
+    sortedByType.set(type, sorted);
   }
-  return records;
-}
-
-function yieldToNewerRequests(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return sorted;
 }
 
 async function search(
   request: Extract<WorkerRequest, { type: 'search' }>,
   token: number,
 ): Promise<void> {
-  const source = sortedRecords();
+  const source = sortedRecords(request.recipeType);
   const terms = recipeSearchTerms(request.query);
   const offset = Math.max(0, request.offset);
   const limit = Math.max(0, request.limit);
@@ -60,7 +58,6 @@ async function search(
     const end = Math.min(start + 2_000, source.length);
     for (let index = start; index < end; index += 1) {
       const record = source[index]!;
-      if (record.type !== request.recipeType) continue;
       if (terms.length) {
         let document = documentsById.get(record.id);
         if (!document) {
@@ -73,7 +70,7 @@ async function search(
       total += 1;
     }
     if (end < source.length) {
-      await yieldToNewerRequests();
+      await yieldToWorkerMessages();
       if (token !== searchToken || request.generation !== generation) return;
     }
   }
@@ -96,8 +93,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     catalog = new Map();
     documentsById = new Map();
     recordsById = new Map();
-    records = [];
-    recordsDirty = false;
+    recordsByType.clear();
+    sortedByType.clear();
     searchToken += 1;
     return;
   }
@@ -106,8 +103,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     generation = request.generation;
     documentsById = new Map();
     recordsById = new Map();
-    records = [];
-    recordsDirty = false;
+    recordsByType.clear();
+    sortedByType.clear();
     searchToken += 1;
     return;
   }
@@ -122,10 +119,18 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   }
   if (request.type === 'append') {
     for (const recipe of request.recipes) {
+      const previous = recordsById.get(recipe.id);
+      if (previous && previous.type !== recipe.type) {
+        recordsByType.get(previous.type)?.delete(recipe.id);
+        sortedByType.delete(previous.type);
+      }
+      let records = recordsByType.get(recipe.type);
+      if (!records) recordsByType.set(recipe.type, (records = new Map()));
+      records.set(recipe.id, recipe);
       recordsById.set(recipe.id, recipe);
+      sortedByType.delete(recipe.type);
       documentsById.delete(recipe.id);
     }
-    recordsDirty = true;
     searchToken += 1;
     return;
   }

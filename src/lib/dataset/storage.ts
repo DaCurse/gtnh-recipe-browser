@@ -387,6 +387,15 @@ export async function getCachedAsset(sha256: string): Promise<Uint8Array | null>
   }
 }
 
+export async function hasCachedAsset(sha256: string): Promise<boolean> {
+  if (!('indexedDB' in globalThis)) return false;
+  try {
+    return (await (await database()).count(ASSET_STORE, sha256)) > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function cacheAsset(sha256: string, bytes: Uint8Array): Promise<void> {
   if (!('indexedDB' in globalThis)) throw new Error('IndexedDB is unavailable');
   const stored = Uint8Array.from(bytes).buffer;

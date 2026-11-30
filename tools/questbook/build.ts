@@ -37,16 +37,18 @@ const [
   questReportPath,
   questRequestsPath,
   processedDataPath,
+  stagedDatasetId,
 ] = process.argv.slice(2);
 const sourcePins = new Map([
   ['2.8.0', 'c3ba07ccba1b772777f6fc57e53bb70c8547adb7'],
   ['2.9.0-RC-2', '76e9d6c22ffdb317324a3baf562c05796663ad39'],
   ['2.9.0', '79f9a03b5dd9e492d28998b9dee0ea1d1822a6b1'],
+  ['2.9.2', '9372f3afde6c7140ee27715c3e388587e8f7d6a4'],
   ['2.9.1', 'adce6fe0a22d4bb7c7cb73cff2efe112440ee68d'],
 ]);
 if (!questVersion || !modpackPath || !rendererPath || !sourcePins.has(questVersion))
   throw new Error(
-    'Usage: npm run build:quests -- <version> <pinned modpack checkout> <BetterQuesting checkout> [report requests processed-data]',
+    'Usage: npm run build:quests -- <version> <pinned modpack checkout> <BetterQuesting checkout> [report requests processed-data [staged-dataset-id]]',
   );
 if (Boolean(questReportPath) !== Boolean(questRequestsPath))
   throw new Error('Supply both the quest export report and its source requests');
@@ -68,14 +70,24 @@ if (sourceCommit !== sourcePins.get(questVersion))
   throw new Error(`Expected the pinned GTNH ${questVersion} source commit`);
 if (rendererCommit !== '81109f73cdeee72b26035d7937a170830a5074bf')
   throw new Error('Expected the pinned BetterQuesting renderer commit');
+if (stagedDatasetId && !/^[\w.-]+-v7-r[\da-f]+$/.test(stagedDatasetId))
+  throw new Error('Invalid staged dataset ID');
 const versions = JSON.parse(await readFile(join(publicRoot, 'versions-v7.json'), 'utf8'));
 const recipeVersion = versions.versions.find(
   (version: { gtnhVersion: string }) => version.gtnhVersion === questVersion,
 );
-if (!recipeVersion) throw new Error(`Missing ${questVersion} item dataset`);
-const manifestPath = join(publicRoot, recipeVersion.packManifestUrl);
+const manifestUrl = stagedDatasetId
+  ? `data/${stagedDatasetId}/pack-manifest.json`
+  : recipeVersion?.packManifestUrl;
+if (!manifestUrl) throw new Error(`Missing ${questVersion} item dataset`);
+const manifestPath = join(publicRoot, manifestUrl);
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as DatasetManifest &
   GeneratedPackManifest;
+if (
+  manifest.gtnhVersion !== questVersion ||
+  (stagedDatasetId && manifest.datasetId !== stagedDatasetId)
+)
+  throw new Error(`Recipe manifest does not match the requested GTNH ${questVersion} dataset`);
 const readAsset = async (asset: DatasetAsset) => {
   const store = join(publicRoot, 'assets/sha256');
   if (asset.segments) return readLogicalAsset(asset, manifest, store);

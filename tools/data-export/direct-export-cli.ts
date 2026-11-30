@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -179,6 +180,9 @@ export async function runDirectExportCli(args: string[] = process.argv.slice(2))
   }
   if (!options.sharedLayoutPath)
     throw new Error('--shared-layout is required for the canonical pack');
+  const sdk = spawnSync('dotnet', ['--list-sdks'], { encoding: 'utf8', windowsHide: true });
+  if (sdk.status !== 0 || !/^8\.0\.\d+\s/m.test(sdk.stdout ?? ''))
+    throw new Error('Put the .NET 8 SDK on PATH before starting the direct export');
   const result = await orchestrateDirectExport(options);
   process.stdout.write(
     `${JSON.stringify(

@@ -90,7 +90,7 @@ index 48a3bb9..0961c1f 100644
 -        Quest quest = entityManager.find(Quest.class, id);
 +        Quest quest = findQuestOrNull(questId);
 @@ -83,0 +82,6 @@ public class QuestFactory extends EntityFactory<Quest, String> {
-+    private Quest findQuestOrNull(UUID questId) {
++    Quest findQuestOrNull(UUID questId) {
 +        String encodedQuestId = UuidConverter.encodeUuid(questId);
 +        String id = IdPrefixUtil.QUEST.applyPrefix(encodedQuestId);
 +        return entityManager.find(Quest.class, id);
@@ -109,6 +109,19 @@ index 48a3bb9..0961c1f 100644
 +            }
 +            quest.addRequiredQuest(requiredQuest);
 +        }
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/quest/factory/QuestLineFactory.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/quest/factory/QuestLineFactory.java
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/quest/factory/QuestLineFactory.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/quest/factory/QuestLineFactory.java
+@@ -48 +48,8 @@ public class QuestLineFactory extends EntityFactory<QuestLine, String> {
+-            Quest quest = questFactory.findQuest(entry.getKey());
++            Quest quest = questFactory.findQuestOrNull(entry.getKey());
++            if (quest == null) {
++                logger.warn(
++                        "Skipping missing quest {} placed in quest line {}",
++                        entry.getKey(),
++                        questLineId);
++                continue;
++            }
 diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderJob.java b/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderJob.java
 index a4abc0d..ac001cf 100644
 --- a/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderJob.java

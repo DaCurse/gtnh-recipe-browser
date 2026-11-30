@@ -9,7 +9,7 @@ from PIL import Image
 
 PINNED_VERSIONS = {
     "Botania": {"1.13.37-GTNH", "1.13.42-GTNH", "1.13.44-GTNH"},
-    "BloodMagic": {"1.9.14", "1.9.16", "1.9.18"},
+    "BloodMagic": {"1.9.14", "1.9.16", "1.9.18", "1.9.19"},
     "TConstruct": {"1.14.118-GTNH", "1.14.123-GTNH", "1.14.124-GTNH"},
 }
 

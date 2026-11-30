@@ -122,6 +122,42 @@ describe('immutable record pages', () => {
       expect(createHash('sha256').update(bytes).digest('hex')).toBe(page.sha256);
     }
   });
+  it('compacts costly isolated deltas while keeping cheap changes on shared pages', async () => {
+    const fixture = (label: string) =>
+      Array.from({ length: 100 }, (_, index) => ({
+        id: index,
+        text: createHash('sha256').update(`${label}:${index}`).digest('hex'),
+      }));
+    const original = fixture('original');
+    const first = await directory();
+    const detail = { ...(await asset(first, original)), family: 'goods-details' as const };
+    const originalPages = await buildRecordPages([detail], first, '../..', []);
+    const prior = {
+      recordPages: originalPages,
+      goodsDetailShards: [detail],
+    } as GeneratedPackManifest;
+    for (const [changed, expectedPages] of [
+      [original, 1],
+      [[...original, ...fixture('delta').slice(0, 1)], 2],
+      [fixture('replacement'), 1],
+    ] as const) {
+      const next = await directory();
+      const logical = { ...(await asset(next, changed.slice())), family: 'goods-details' as const };
+      const pages = await buildRecordPages([logical], next, '../..', [
+        { manifest: prior, assetsDirectory: first },
+      ]);
+      expect(pages).toHaveLength(expectedPages);
+      const decoded = await readLogicalAsset(
+        logical,
+        { recordPages: pages } as GeneratedPackManifest,
+        next,
+      );
+      expect((decode(decoded) as { recipes: unknown[] }).recipes).toEqual(changed);
+      expect(pages.some(({ sha256 }) => sha256 === originalPages[0]?.sha256)).toBe(
+        changed === original || expectedPages === 2,
+      );
+    }
+  });
   it('keeps an oversized singleton intact and rejects invalid selections and missing membership', async () => {
     const path = await directory();
     const logical = await asset(path, [{ id: 'large', text: 'x'.repeat(4_500_000) }]);

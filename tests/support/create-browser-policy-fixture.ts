@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { decodeFormat5 } from '../pack-builder/decoder';
-import { argumentsMap, requiredArgument } from './lib';
+import { decodeFormat5 } from '../../tools/pack-builder/decoder';
+import { argumentsMap, requiredArgument } from '../../tools/data-export/lib';
 
 const SPRITE_SIZE = 32;
 const ATLAS_COLUMNS = 256;

@@ -20,7 +20,7 @@
     usageLabel?: string;
   } = $props();
   let dialog: HTMLDialogElement;
-  const detail = useCatalogEntry(() => entry.id);
+  const detail = useCatalogEntry(() => entry.id, true);
   onMount(() => {
     dialog.showModal();
     return () => {

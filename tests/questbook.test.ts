@@ -244,6 +244,7 @@ describe('published local 2.9.0 quest dataset', () => {
       versions: QuestVersion[];
     };
     expect(index.versions.map((version) => version.version)).toEqual([
+      '2.9.2',
       '2.9.1',
       '2.9.0',
       '2.9.0-RC-2',

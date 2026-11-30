@@ -57,6 +57,8 @@ one resolution per requested source path, preserve every resolved goods ID throu
 the processor, and include request/report/retention hashes in provenance. The
 quest pack importer can consume the same report and source request file to reuse
 the game's exact canonical IDs (including NBT and wildcard resolutions).
+The native exporter and quest pack importer log references to deleted quests and
+omit only those dangling prerequisites and chapter placements.
 
 Windows uses native x64 libraries, semicolon-separated classpaths and no Xvfb.
 Run build preparation with JDK 21 and the .NET 8 SDK on PATH. Keep all client,

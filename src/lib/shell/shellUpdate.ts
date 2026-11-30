@@ -1,9 +1,12 @@
 /** Register before dataset startup; an unreachable update server cannot block browsing. */
-export async function initializeShellUpdate(timeoutMs = 150): Promise<void> {
+export async function initializeShellUpdate(
+  onUpdating: () => void,
+  timeoutMs = 150,
+): Promise<void> {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
   const workers = navigator.serviceWorker;
   let reloading = false;
-  const initialController = workers.controller;
+  let previousController = workers.controller;
   const announce = (worker: ServiceWorker | null) => {
     if (!worker || worker.state === 'redundant') return;
     try {
@@ -12,11 +15,13 @@ export async function initializeShellUpdate(timeoutMs = 150): Promise<void> {
       // A worker can become redundant between inspection and announcement.
     }
   };
-  announce(initialController);
+  announce(previousController);
   const reload = () => {
     if (reloading) return;
     reloading = true;
-    location.reload();
+    onUpdating();
+    // Leave the status visible long enough to explain the automatic refresh.
+    window.setTimeout(() => location.reload(), 1200);
   };
   workers.addEventListener('message', (event: MessageEvent) => {
     if (event.data?.type === 'GTNH_SHELL_PROBE') {
@@ -24,7 +29,10 @@ export async function initializeShellUpdate(timeoutMs = 150): Promise<void> {
     }
   });
   workers.addEventListener('controllerchange', () => {
-    if (initialController && workers.controller !== initialController) reload();
+    const controller = workers.controller;
+    if (!controller) return;
+    if (previousController && controller !== previousController) reload();
+    previousController = controller;
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const update = async () => {

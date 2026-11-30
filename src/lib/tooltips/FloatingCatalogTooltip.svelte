@@ -27,7 +27,7 @@
     onPointerPresence?: (inside: boolean) => void;
   } = $props();
 
-  const detail = useCatalogEntry(() => entry.id);
+  const detail = useCatalogEntry(() => entry.id, true);
 </script>
 
 <FloatingTooltip

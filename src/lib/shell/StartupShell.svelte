@@ -6,9 +6,10 @@
 
 <div class="app-shell" data-startup-shell>
   <AppHeader
+    landing
     datasetVersion="…"
     datasetUpdateAvailable={false}
-    updateReady={false}
+    shellUpdating={false}
     showProjectLinks={false}
     showHome={noop}
     openDatasetManager={noop}

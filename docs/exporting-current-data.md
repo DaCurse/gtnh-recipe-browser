@@ -16,6 +16,9 @@ owned by the renderer JVM, suppresses console windows, streams logs, and returns
 the JVM's actual exit code. The OpenGL context still exists. Use `--windowed` for
 interactive debugging. Preparation and launch both disable pause-on-lost-focus
 in the disposable client's options, so Alt+Tab or hiding cannot pause automation.
+When using a private .NET installation on Windows, set `DOTNET_ROOT` and
+`DOTNET_ROOT_X64` to that same installation so the processor's app host can find
+its runtime.
 The default launcher and automation timeouts are 90 minutes to accommodate the
 full Windows export, including database post-processing. Both remain configurable
 with the direct-export timeout options.
@@ -23,7 +26,7 @@ with the direct-export timeout options.
 The current 2.9.0 profile uses the official runnable client ZIP at
 `https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.0_Java_17-26.zip`,
 747,848,389 bytes, SHA-256 `6d0ebe7e6be18fb74b4fc920916cc5710e142a3f885072d324da05244d398b16`.
-The default direct-export profile is 2.9.1. The 2.9.0 and 2.9.0-RC-2 profiles are also pinned.
+The default direct-export profile is 2.9.2. The 2.9.1, 2.9.0 and 2.9.0-RC-2 profiles are also pinned.
 
 The preparation/launch boundary inventories every native quest stack. The game
 loads exact typed NBT using BetterQuesting's decoder, retains rewards, choices,
@@ -34,14 +37,15 @@ explicitly marked unavailable instead of assigned substitute assets.
 Processing checks complete request coverage and rejects any resolved item lost
 by retention. The request/report digests are recorded in release provenance.
 
-After staging the verified recipe pack and selecting it in the local version
-index, build the separate quest dataset with the native resolution report:
+After staging the verified recipe pack, build the separate quest dataset with
+the native resolution report. Pass the staged dataset ID to build before activation.
+Omit it to use the recipe pack already in the version index.
 
 ```sh
 npm run build:quests -- <version> <modpack-checkout> <betterquesting-checkout> \
   <game-dir>/nesql/browser-export/browser-quest-items.json \
   <export-work-dir>/quest-item-requests.json \
-  <export-work-dir>/processed/data.bin
+  <export-work-dir>/processed/data.bin [<staged-dataset-id>]
 ```
 
 The builder verifies the processed database and atlas against the recipe
@@ -156,6 +160,9 @@ npm run export:process -- \
 Processing append-only extends the supplied published layout with the processed records and writes
 `shared-layout.json` beside the pack. It uses that same resolved layout and reuse list for both deterministic builds. The source exporter remains format5; `--reuse-packs`
 only affects format-7 record-page construction.
+For changed item-detail and ingredient-group partitions that fit on one page,
+the packer can replace a reused page plus delta. It does so when the reduction
+in cold-download bytes covers the extra transfer for a cached version upgrade.
 
 The canonical pack directory contains only `pack-manifest.json` and its local
 `assets/sha256/` object source. Run provenance stays beside the pack in the

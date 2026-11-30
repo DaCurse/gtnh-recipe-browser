@@ -129,8 +129,13 @@ void publicTypeCoverage;
 
 describe('direct export orchestration', () => {
   it('pins the reviewed current client profile', () => {
-    expect(getDirectExportProfile()).toEqual(DIRECT_EXPORT_PROFILES['2.9.1']);
-    expect(Object.keys(DIRECT_EXPORT_PROFILES).sort()).toEqual(['2.9.0', '2.9.0-RC-2', '2.9.1']);
+    expect(getDirectExportProfile()).toEqual(DIRECT_EXPORT_PROFILES['2.9.2']);
+    expect(Object.keys(DIRECT_EXPORT_PROFILES).sort()).toEqual([
+      '2.9.0',
+      '2.9.0-RC-2',
+      '2.9.1',
+      '2.9.2',
+    ]);
     expect(getDirectExportProfile('2.9.0')).toMatchObject({
       bytes: 747848389,
       sha256: '6d0ebe7e6be18fb74b4fc920916cc5710e142a3f885072d324da05244d398b16',
