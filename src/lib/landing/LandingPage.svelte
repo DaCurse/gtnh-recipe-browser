@@ -3,11 +3,11 @@
   import IconSkeleton from '../items/IconSkeleton.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
-  import ProjectLinks from '../shell/ProjectLinks.svelte';
+  import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
-  import { landingShowcase } from './landingShowcase';
+  import { landingShowcase, SHOWCASE_SLOTS_PER_ROW } from './landingShowcase';
   import { ItemTouch, openItemActions } from '../items/itemTouch.svelte';
   import { oreCycle } from '../items/oreCycle';
   import type { CatalogBrowseEntry, CatalogEntry, RecipeView } from '../types';
@@ -45,7 +45,7 @@
   const rows = $derived(landingShowcase(families, exactEntries));
   const loadingShowcase = $derived(loading && rows.every((row) => row.length === 0));
   const loadingPercent = $derived(Math.max(0, Math.min(100, Math.round(progress))));
-  const placeholderSlots = Array.from({ length: 20 }, (_, index) => index);
+  const placeholderSlots = Array.from({ length: SHOWCASE_SLOTS_PER_ROW }, (_, index) => index);
   const touch = new ItemTouch();
   let picker = $state<{ group: CatalogBrowseEntry; actions: boolean }>();
   function activate(family: CatalogBrowseEntry, entry: CatalogEntry, actions = false) {
@@ -130,7 +130,7 @@
   <section class="showcase" aria-label="Explore GTNH items" aria-busy={loadingShowcase}>
     {#if loadingShowcase}
       <div class="showcase-loading" role="status" aria-label="Loading item catalogue">
-        {#each [0, 1, 2, 3] as row (row)}
+        {#each rows.keys() as row (row)}
           <div class="row" class:reverse={row % 2 === 1}>
             <div class="track" aria-hidden="true">
               {#each [0, 1] as copy (copy)}
@@ -193,7 +193,7 @@
       {/each}
     {/if}
   </section>
-  <footer><span>GTNH Recipe Browser</span><ProjectLinks /></footer>
+  <AppFooter landing />
 </main>
 {#if tooltipEntry}<FloatingCatalogTooltip entry={tooltipEntry} x={tooltip.x} y={tooltip.y} />{/if}
 {#if picker}
@@ -227,7 +227,7 @@
   }
   .hero {
     text-align: center;
-    padding: clamp(32px, 5vh, 64px) 24px 20px;
+    padding: clamp(32px, 5vh, 64px) 24px 0;
     margin: auto auto 0;
     max-width: 850px;
   }
@@ -274,7 +274,7 @@
   }
   .landing-load {
     width: min(440px, calc(100% - 48px));
-    margin: 10px auto 4px;
+    margin: 2px auto 0;
     color: #858b92;
     font-size: 11px;
     line-height: 1.5;
@@ -286,7 +286,7 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 6px;
+    margin-bottom: 2px;
   }
   .landing-load-bar {
     height: 3px;
@@ -319,7 +319,7 @@
   .showcase {
     overflow: hidden;
     flex-shrink: 0;
-    padding: 14px 0 20px;
+    padding: 2px 0 20px;
     mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
   }
   .row {
@@ -363,33 +363,6 @@
     to {
       transform: translateX(-50%);
     }
-  }
-  footer {
-    margin-top: auto;
-    padding: 20px 28px;
-    border-top: 1px solid #ffffff0b;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-    color: #8b9095;
-    font-size: 12px;
-  }
-  footer :global(.project-links) {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  footer :global(a) {
-    color: #a4aab2;
-    text-decoration: none;
-  }
-  footer :global(svg) {
-    width: 14px;
-    height: 14px;
-    vertical-align: -2px;
-    fill: currentColor;
   }
   @media (prefers-reduced-motion: reduce) {
     .track,

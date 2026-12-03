@@ -260,6 +260,13 @@
   }
 }
 
+@media (min-width: 360px) and (max-width: 400px) {
+  :root .mc-theme .primary-nav .mc-button {
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+}
 :root .mc-theme .mc-button.map-control {
   width: 32px;
   min-width: 32px;

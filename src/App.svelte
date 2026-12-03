@@ -3,13 +3,14 @@
   import { trackEvent } from './lib/analytics';
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import AppHeader from './lib/shell/AppHeader.svelte';
+  import Feedback from './lib/feedback/Feedback.svelte';
   import ApplicationState from './lib/shell/ApplicationState.svelte';
   import CatalogPane from './lib/catalog/CatalogPane.svelte';
   import DatasetManager from './lib/dataset/DatasetManager.svelte';
   import { DatasetManagerState } from './lib/dataset/datasetManagerState.svelte';
   import ItemOverview from './lib/items/ItemOverview.svelte';
   import RecipeBrowser from './lib/recipes/RecipeBrowser.svelte';
-  import ProjectLinks from './lib/shell/ProjectLinks.svelte';
+  import AppFooter from './lib/shell/AppFooter.svelte';
   import LandingPage from './lib/landing/LandingPage.svelte';
   let finderModule: Promise<typeof import('./lib/finder/RecipeFinder.svelte')> | undefined;
   const loadFinder = () => (finderModule ??= import('./lib/finder/RecipeFinder.svelte'));
@@ -597,140 +598,148 @@
       />
     {/if}
   {/snippet}
-  <AppHeader
-    {navigation}
-    {datasetVersion}
-    activeDataset={datasetManager.activeDataset}
-    datasetUpdateAvailable={datasetManager.hasRevisionUpdate(repository?.datasetId)}
-    {shellUpdating}
-    showHome={showLanding}
-    landing={landingOpen}
-    showProjectLinks={!landingOpen}
-    openDatasetManager={() => datasetManager.show()}
-  />
+  <Feedback>
+    {#snippet children(openFeedback, invitation)}
+      <AppHeader
+        {openFeedback}
+        {navigation}
+        {datasetVersion}
+        activeDataset={datasetManager.activeDataset}
+        datasetUpdateAvailable={datasetManager.hasRevisionUpdate(repository?.datasetId)}
+        {shellUpdating}
+        showHome={showLanding}
+        landing={landingOpen}
+        showProjectLinks={!landingOpen}
+        openDatasetManager={() => datasetManager.show()}
+      />
+      {@render invitation()}
 
-  {#if landingOpen}
-    <LandingPage
-      exactEntries={entryById}
-      families={repository?.browseEntries ?? []}
-      loading={datasetStatus === 'loading'}
-      progress={datasetProgress}
-      itemsUrl={catalogUrl(navigationBase).href}
-      finderHref={finderUrl(navigationBase, { inputs: [], outputs: [] }).href}
-      questHref={questbook.url(navigationBase).href}
-      {finderDiscovered}
-      {questsDiscovered}
-      openQuests={showQuests}
-      openItems={() => showItemList(true)}
-      openFinder={() => showFinder({ inputs: [], outputs: [] })}
-      navigate={(id, view) => select(id, true, view)}
-    />
-  {:else if questsOpen}
-    {#await loadQuests()}
-      <main class="feature-loading" aria-label="Loading view" aria-busy="true">
-        <span class="spinner" aria-hidden="true"></span>
-      </main>
-    {:then view}
-      <view.default
-        recipeVersion={datasetVersion}
-        navigate={(id, view) => {
-          if (datasetStatus === 'ready' && !entryById.has(id)) return false;
-          select(id, true, view);
-          return true;
-        }}
-      />
-    {:catch}
-      <main class="feature-loading">
-        <p>This view could not load. <button onclick={() => location.reload()}>Reload</button></p>
-      </main>
-    {/await}
-  {:else if datasetStatus !== 'ready'}
-    <ApplicationState
-      status={datasetStatus}
-      stage={datasetStage}
-      progress={datasetProgress}
-      loadingVersion={datasetVersion === '…' ? undefined : datasetVersion}
-      error={datasetError}
-      retry={() => loadDataset(loadTargetDatasetId, loadPreserveSelection, loadTargetVersion)}
-    />
-  {:else if finderOpen && repository}
-    {#await loadFinder()}
-      <main class="feature-loading" aria-label="Loading view" aria-busy="true">
-        <span class="spinner" aria-hidden="true"></span>
-      </main>
-    {:then view}
-      <view.default
-        {repository}
-        mode={finderMode}
-        setMode={(next) => {
-          finderMode = next;
-          showFinder();
-        }}
-        constraints={finderConstraints}
-        change={showFinder}
-        navigate={(id, view) => select(id, true, view)}
-      />
-    {:catch}
-      <main class="feature-loading">
-        <p>This view could not load. <button onclick={() => location.reload()}>Reload</button></p>
-      </main>
-    {/await}
-  {:else if selected && repository}
-    <main
-      class:home-view={!detailsOpen}
-      class:resizing={sidebarResizing}
-      style:--sidebar-width={`${sidebarWidth}px`}
-    >
-      <CatalogPane
-        {selected}
-        {detailsOpen}
-        bind:query
-        bind:searchInput
-        catalog={repository.browseEntries}
-        entryById={repository.browseEntriesById}
-        exactEntryById={entryById}
-        loadSearchDocuments={(ore) => repository!.loadSearchDocuments(ore)}
-        bind:sidebarWidth
-        bind:sidebarResizing
-        select={(id) => select(id)}
-        navigate={(id, view) => select(id, true, view)}
-      />
-
-      <section class:mobile-visible={detailsOpen} class="detail">
-        <button class="mc-button back" onclick={() => showItemList()}>
-          <BackIcon />
-          Back to items
-        </button>
-        <ItemOverview
-          selected={itemOverviewSelected!}
-          loading={itemDataLoading}
-          error={itemDataError}
-          retry={() => selection.retry()}
-          {entryById}
+      {#if landingOpen}
+        <LandingPage
+          exactEntries={entryById}
+          families={repository?.browseEntries ?? []}
+          loading={datasetStatus === 'loading'}
+          progress={datasetProgress}
+          itemsUrl={catalogUrl(navigationBase).href}
+          finderHref={finderUrl(navigationBase, { inputs: [], outputs: [] }).href}
+          questHref={questbook.url(navigationBase).href}
+          {finderDiscovered}
+          {questsDiscovered}
+          openQuests={showQuests}
+          openItems={() => showItemList(true)}
+          openFinder={() => showFinder({ inputs: [], outputs: [] })}
           navigate={(id, view) => select(id, true, view)}
         />
-        <RecipeBrowser
-          {repository}
-          {selected}
-          {mode}
-          {recipeQuery}
-          {specialType}
-          {specialScope}
-          active={detailsOpen}
-          {itemDataLoading}
-          {itemDataError}
-          {setRecipeQuery}
-          {setMode}
-          {setSpecialNavigation}
-          navigate={(id, view) => select(id, true, view)}
-          openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
+      {:else if questsOpen}
+        {#await loadQuests()}
+          <main class="feature-loading" aria-label="Loading view" aria-busy="true">
+            <span class="spinner" aria-hidden="true"></span>
+          </main>
+        {:then view}
+          <view.default
+            recipeVersion={datasetVersion}
+            navigate={(id, view) => {
+              if (datasetStatus === 'ready' && !entryById.has(id)) return false;
+              select(id, true, view);
+              return true;
+            }}
+          />
+        {:catch}
+          <main class="feature-loading">
+            <p>
+              This view could not load. <button onclick={() => location.reload()}>Reload</button>
+            </p>
+          </main>
+        {/await}
+      {:else if datasetStatus !== 'ready'}
+        <ApplicationState
+          status={datasetStatus}
+          stage={datasetStage}
+          progress={datasetProgress}
+          loadingVersion={datasetVersion === '…' ? undefined : datasetVersion}
+          error={datasetError}
+          retry={() => loadDataset(loadTargetDatasetId, loadPreserveSelection, loadTargetVersion)}
         />
-      </section>
-    </main>
-  {/if}
-  {#if finderOpen && !landingOpen}
-    <footer class="finder-mobile-footer"><ProjectLinks /></footer>
-  {/if}
+      {:else if finderOpen && repository}
+        {#await loadFinder()}
+          <main class="feature-loading" aria-label="Loading view" aria-busy="true">
+            <span class="spinner" aria-hidden="true"></span>
+          </main>
+        {:then view}
+          <view.default
+            {repository}
+            mode={finderMode}
+            setMode={(next) => {
+              finderMode = next;
+              showFinder();
+            }}
+            constraints={finderConstraints}
+            change={showFinder}
+            navigate={(id, view) => select(id, true, view)}
+          />
+        {:catch}
+          <main class="feature-loading">
+            <p>
+              This view could not load. <button onclick={() => location.reload()}>Reload</button>
+            </p>
+          </main>
+        {/await}
+      {:else if selected && repository}
+        <main
+          class:home-view={!detailsOpen}
+          class:resizing={sidebarResizing}
+          style:--sidebar-width={`${sidebarWidth}px`}
+        >
+          <CatalogPane
+            {selected}
+            {detailsOpen}
+            bind:query
+            bind:searchInput
+            catalog={repository.browseEntries}
+            entryById={repository.browseEntriesById}
+            exactEntryById={entryById}
+            loadSearchDocuments={(ore) => repository!.loadSearchDocuments(ore)}
+            bind:sidebarWidth
+            bind:sidebarResizing
+            select={(id) => select(id)}
+            navigate={(id, view) => select(id, true, view)}
+          />
+
+          <section class:mobile-visible={detailsOpen} class="detail">
+            <button class="mc-button back" onclick={() => showItemList()}>
+              <BackIcon />
+              Back to items
+            </button>
+            <ItemOverview
+              selected={itemOverviewSelected!}
+              loading={itemDataLoading}
+              error={itemDataError}
+              retry={() => selection.retry()}
+              {entryById}
+              navigate={(id, view) => select(id, true, view)}
+            />
+            <RecipeBrowser
+              {repository}
+              {selected}
+              {mode}
+              {recipeQuery}
+              {specialType}
+              {specialScope}
+              active={detailsOpen}
+              {itemDataLoading}
+              {itemDataError}
+              {setRecipeQuery}
+              {setMode}
+              {setSpecialNavigation}
+              navigate={(id, view) => select(id, true, view)}
+              openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
+            />
+          </section>
+        </main>
+      {/if}
+      {#if !landingOpen}<AppFooter />{/if}
+    {/snippet}
+  </Feedback>
 </div>
 
 {#if datasetManager.open}
@@ -754,18 +763,3 @@
 {/if}
 
 <ItemTouchOverlay />
-
-<style>
-  .finder-mobile-footer {
-    display: none;
-  }
-  @media (max-width: 800px) {
-    .finder-mobile-footer {
-      display: flex;
-      flex: none;
-      justify-content: center;
-      padding: 4px 12px;
-      border-top: 1px solid #343a42;
-    }
-  }
-</style>

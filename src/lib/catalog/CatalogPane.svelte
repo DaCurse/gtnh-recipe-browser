@@ -8,7 +8,6 @@
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { minecraftHtmlPlainText } from '../ui/minecraftText';
-  import ProjectLinks from '../shell/ProjectLinks.svelte';
   import VariantPicker from './VariantPicker.svelte';
   import { resolveCatalogVariant } from './catalogVariants';
   import {
@@ -758,9 +757,6 @@
       {/if}
     {/if}
   </div>
-  <footer>
-    <ProjectLinks variant="mobile-sidebar-links" />
-  </footer>
   <button
     class="sidebar-resizer"
     aria-label="Resize item sidebar"

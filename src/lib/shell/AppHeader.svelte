@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import FeedbackButton from '../feedback/FeedbackButton.svelte';
   import ProjectLinks from './ProjectLinks.svelte';
   import type { DatasetState } from '../types';
 
@@ -13,6 +14,7 @@
     showProjectLinks = true,
     showHome,
     openDatasetManager,
+    openFeedback,
   }: {
     navigation?: Snippet;
     datasetVersion: string;
@@ -23,6 +25,7 @@
     showProjectLinks?: boolean;
     showHome: () => void;
     openDatasetManager: () => void;
+    openFeedback?: () => void;
   } = $props();
 </script>
 
@@ -47,6 +50,7 @@
     {#if showProjectLinks}
       <ProjectLinks variant="header-links" />
     {/if}
+    <FeedbackButton {openFeedback} />
     <button
       class:has-update={datasetUpdateAvailable}
       class="mc-button version"
@@ -212,6 +216,15 @@
       display: none;
     }
   }
+  @media (max-width: 400px) {
+    header:not(.landing) {
+      column-gap: 3px;
+      padding-inline: 4px;
+    }
+    header:not(.landing) .version {
+      width: 72px;
+    }
+  }
   @media (max-width: 800px) {
     header {
       padding: 0 8px;
@@ -230,6 +243,15 @@
     .landing .header-utilities {
       grid-column: 2;
       margin-left: 0;
+    }
+    .header-utilities {
+      gap: 0;
+    }
+    .landing .header-utilities :global([data-feedback-button]) {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
     }
     :global(header .primary-nav) {
       flex: 1;
