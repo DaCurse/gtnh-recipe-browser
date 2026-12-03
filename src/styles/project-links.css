@@ -19,14 +19,17 @@
   text-decoration: underline;
 }
 .project-links svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  fill: currentColor;
+}
+.project-links img {
   width: 17px;
   height: 17px;
   flex: 0 0 17px;
-  fill: currentColor;
+  image-rendering: pixelated;
 }
 .header-links {
   justify-self: end;
-}
-.mobile-sidebar-links {
-  display: none;
 }

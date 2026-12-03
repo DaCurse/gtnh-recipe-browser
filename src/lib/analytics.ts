@@ -1,8 +1,13 @@
 import type { PostHog } from 'posthog-js';
 
 // A public browser project token, not a personal API key.
-const PROJECT_TOKEN = 'phc_kkQg6nF27kwnPJFcKPhx46dRanV7zeWdnnAQCoRZQ5HX';
+export const PROJECT_TOKEN = 'phc_kkQg6nF27kwnPJFcKPhx46dRanV7zeWdnnAQCoRZQ5HX';
+export const POSTHOG_HOST = 'https://us.i.posthog.com';
+
 const EVENT_NAMES = [
+  'feedback_prompt_shown',
+  'feedback_form_opened',
+  'feedback_dismissed',
   '$pageview',
   'pwa_installed',
   'dataset_loaded',
@@ -175,7 +180,7 @@ export function initializeAnalytics() {
           return;
         }
         posthog.init(PROJECT_TOKEN, {
-          api_host: 'https://us.i.posthog.com',
+          api_host: POSTHOG_HOST,
           ui_host: 'https://us.posthog.com',
           defaults: '2026-08-30',
           autocapture: false,
@@ -217,7 +222,17 @@ export function initializeAnalytics() {
   else setTimeout(start, 0);
 }
 
+const interactionListeners = new Set<(name: EventName) => void>();
+
+export function observeAnalyticsInteractions(listener: (name: EventName) => void) {
+  interactionListeners.add(listener);
+  return () => {
+    interactionListeners.delete(listener);
+  };
+}
+
 export function trackEvent(name: EventName, properties: Properties = {}) {
+  for (const listener of interactionListeners) listener(name);
   if (!enabled()) return;
   const state = documentAnalytics();
   if (state.failed) return;

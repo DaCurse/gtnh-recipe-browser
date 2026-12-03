@@ -216,12 +216,6 @@ kbd {
   color: #c9cdd1;
   cursor: pointer;
 }
-aside footer {
-  display: none;
-  margin-top: auto;
-  padding: 0 14px;
-  border-top: 1px solid #34373a;
-}
 .item-grid.list-view {
   display: grid;
   grid-template-columns: 1fr;

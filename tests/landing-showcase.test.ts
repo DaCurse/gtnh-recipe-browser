@@ -31,10 +31,10 @@ describe('landing showcase families', () => {
     const tools = Array.from({ length: 500 }, (_, index) =>
       item(`tool-${index}`, 'sheet-0', 'tool'),
     );
-    const singles = Array.from({ length: 79 }, (_, index) => item(`single-${index}`));
+    const singles = Array.from({ length: 99 }, (_, index) => item(`single-${index}`));
     const rows = sample([...tools, ...singles]);
-    expect(rows.map((row) => row.length)).toEqual([20, 20, 20, 20]);
-    expect(new Set(rows.flat().map((entry) => entry.id)).size).toBe(80);
+    expect(rows.map((row) => row.length)).toEqual([20, 20, 20, 20, 20]);
+    expect(new Set(rows.flat().map((entry) => entry.id)).size).toBe(100);
     expect(rows.flat().filter((entry) => entry.variantKind !== 'single')).toHaveLength(1);
     expect(rows.flat().find((entry) => entry.variantKind !== 'single')?.variantIds).toHaveLength(
       500,
@@ -56,9 +56,9 @@ describe('landing showcase families', () => {
   });
 
   it('handles empty/small catalogues and excludes hidden or iconless entries', () => {
-    expect(sample([])).toEqual([[], [], [], []]);
+    expect(sample([])).toEqual([[], [], [], [], []]);
     expect(sample([item('one')]).flat()).toHaveLength(1);
-    expect(sample([item('one'), item('two')]).map((row) => row.length)).toEqual([1, 1, 0, 0]);
+    expect(sample([item('one'), item('two')]).map((row) => row.length)).toEqual([1, 1, 0, 0, 0]);
     expect(
       sample([
         { ...item('hidden'), searchable: false },
@@ -75,8 +75,8 @@ describe('landing showcase families', () => {
     const second = sample(entries, () => 0.99)
       .flat()
       .map((entry) => entry.id);
-    expect(first).toHaveLength(80);
-    expect(new Set(first).size).toBe(80);
+    expect(first).toHaveLength(100);
+    expect(new Set(first).size).toBe(100);
     expect(first).not.toEqual(second);
   });
 });

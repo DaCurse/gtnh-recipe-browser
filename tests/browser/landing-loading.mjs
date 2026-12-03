@@ -59,6 +59,7 @@ try {
   const originalProgress = Number(await progress.getAttribute('aria-valuenow'));
   assert(requests.size > 1, 'Network downloads start before opening the catalogue');
   assert.equal(await page.locator('.showcase-loading').count(), 1);
+  assert.equal(await page.locator('.showcase-loading .row').count(), 5);
   assert.equal(await progress.evaluate((node) => getComputedStyle(node).height), '3px');
   assert.match(
     await page.locator('.landing-load').innerText(),

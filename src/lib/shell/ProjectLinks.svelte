@@ -16,7 +16,8 @@
     </svg>
     GitHub
   </a>
-  <a href="https://github.com/ShadowTheAge/gtnh/" target="_blank" rel="noreferrer"
-    >Thanks to ShadowTheAge</a
-  >
+  <a href="https://github.com/ShadowTheAge/gtnh/" target="_blank" rel="noreferrer">
+    <img src="./assets/navigation/calculation-processor.png" width="17" height="17" alt="" />
+    Thanks to ShadowTheAge
+  </a>
 </nav>
