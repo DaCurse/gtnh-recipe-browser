@@ -37,8 +37,28 @@ describe('offline asset installation', () => {
 
     expect(maximum).toBe(3);
     expect(completed.size).toBe(5);
-    expect(persisted).toHaveLength(5);
-    expect(persisted.at(-1)).toBe(5);
+    expect(persisted).toEqual([5]);
+  });
+
+  it('checkpoints batches of durable assets and marks completion once', async () => {
+    const dataset = Array.from({ length: 35 }, (_, index) => ({
+      ...assets[0]!,
+      sha256: `hash-${index}`,
+    }));
+    const persisted: Array<[number, boolean]> = [];
+    await installOfflineAssets({
+      assets: dataset,
+      concurrency: 8,
+      load: async () => {},
+      persist: async (hashes, complete) => {
+        persisted.push([hashes.size, complete]);
+      },
+    });
+    expect(persisted).toEqual([
+      [16, false],
+      [32, false],
+      [35, true],
+    ]);
   });
 
   it('resumes verified assets without loading them again', async () => {
@@ -103,6 +123,29 @@ describe('offline asset installation', () => {
 
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     expect(saved).toEqual(new Set(['hash-0']));
+  });
+
+  it('saves completed in-flight work before returning a download failure', async () => {
+    const loaded: string[] = [];
+    const persisted: string[][] = [];
+    await expect(
+      installOfflineAssets({
+        assets,
+        concurrency: 2,
+        attempts: 1,
+        load: async (asset) => {
+          loaded.push(asset.id);
+          if (asset.id === 'asset-0') throw new Error('network failure');
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        },
+        persist: async (hashes, complete) => {
+          expect(complete).toBe(false);
+          persisted.push([...hashes]);
+        },
+      }),
+    ).rejects.toThrow('network failure');
+    expect(loaded).toEqual(['asset-0', 'asset-1']);
+    expect(persisted).toEqual([['hash-1']]);
   });
 
   it('reports aggregate byte progress without exceeding the pack size', async () => {
