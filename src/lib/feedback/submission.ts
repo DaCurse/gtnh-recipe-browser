@@ -35,14 +35,25 @@ export function createSubmission(
   };
 }
 
+const deliveryAttempts = new WeakMap<ReturnType<typeof createSubmission>, number>();
+
 export async function sendSubmission(submission: ReturnType<typeof createSubmission>) {
+  const attempt = (deliveryAttempts.get(submission) ?? 0) + 1;
+  deliveryAttempts.set(submission, attempt);
   const response = await fetch(POSTHOG_HOST + '/i/v1/analytics/events', {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + PROJECT_TOKEN, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: 'Bearer ' + PROJECT_TOKEN,
+      'Content-Type': 'application/json',
+      'PostHog-Sdk-Info': 'gtnh-recipe-browser-feedback/1.0.0',
+      'PostHog-Request-Id': submission.uuid,
+      'PostHog-Attempt': String(attempt),
+      'PostHog-Request-Timestamp': new Date().toISOString(),
+    },
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
     signal: AbortSignal.timeout(12_000),
-    body: JSON.stringify({ created_at: new Date().toISOString(), batch: [submission] }),
+    body: JSON.stringify({ created_at: submission.timestamp, batch: [submission] }),
   });
   if (!response.ok) throw new Error('Feedback request failed');
   const receipt = (await response.json()) as {
