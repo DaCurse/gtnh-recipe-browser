@@ -4,7 +4,6 @@ import { specialGoodsForDirection, specialGroupMatchesItem } from '../special/sp
 import { physicalDescriptorsFor, sharedPrefixIsPublished } from './datasetLayout';
 import { ingredientGroupPreview } from '../catalog/catalogMaterialization';
 import { matchesRecipeConstraints, type RecipeConstraints } from '../finder/recipeFinder';
-import { decode } from '@msgpack/msgpack';
 import {
   catalogIndexes,
   prepareCatalog,
@@ -18,15 +17,18 @@ import {
   preparedCatalogKey,
   type PreparedCatalog,
 } from '../catalog/preparedCatalogCache';
-import { decompress, fetchJsonNetworkFirst, fetchVerified, yieldToBrowser } from './datasetAssets';
+import {
+  decodeAssetPayload,
+  fetchJsonNetworkFirst,
+  fetchVerified,
+  yieldToBrowser,
+} from './datasetAssets';
 import { registerHighResolutionIcons } from '../items/highResolutionIcons';
 import type {
   DatasetAsset,
   DatasetManifest,
   PackedGoodsDetail,
-  PackedGoodsDetailsShard,
   PackedIngredientGroup,
-  PackedIngredientGroupsShard,
   PackedOreDictionary,
   PackedRecipe,
   PackedRecipeType,
@@ -36,11 +38,15 @@ import type {
   VersionsIndex,
 } from './datasetSchema';
 import { ingredientMatchesEntry } from '../items/oreDictionary';
-import { assetDigest, verifyAssetBytesAsync } from './integrity';
+import { verifyAssetBytesAsync } from './integrity';
 import type { ChainReference } from '../finder/recipeChain';
-import { expandRelations } from './packedRelations';
+import {
+  applyGoodsDetail,
+  decodeGoodsDetails,
+  decodeIngredientGroups,
+  descriptorForStableId,
+} from './entryShards';
 import { recordPageSelections } from './recordPages';
-import { restoreMinecraftFormatting } from '../ui/minecraftText';
 import { installOfflineAssets } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation';
@@ -177,21 +183,6 @@ async function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<
       },
     );
   });
-}
-
-function descriptorForStableId<T extends { prefix: string }>(
-  descriptors: readonly T[],
-  namespace: string,
-  id: string,
-): T | undefined {
-  const hash = assetDigest(new TextEncoder().encode(`${namespace}\0${id}`));
-  return [...descriptors]
-    .filter((descriptor) => hash.startsWith(descriptor.prefix))
-    .sort((left, right) => right.prefix.length - left.prefix.length)[0];
-}
-
-async function decodeAssetPayload(asset: DatasetAsset, bytes: Uint8Array): Promise<unknown> {
-  return decode(asset.encoding === 'gzip' ? await decompress(bytes) : bytes);
 }
 
 export interface DatasetLoadProgress {
@@ -497,6 +488,22 @@ export class DatasetRepository {
     }
   }
 
+  /** Read another version's entry without installing or activating its catalogue. */
+  static async comparisonEntry(
+    datasetId: string,
+    id: string,
+    active: DatasetRepository,
+    report: (percent: number) => void,
+    signal: AbortSignal,
+  ): Promise<CatalogEntry | undefined> {
+    if (datasetId === active.datasetId) return active.entryFor(id, signal);
+    const [{ readComparisonEntry }, index] = await withAbort(
+      Promise.all([import('./datasetComparison'), loadVersionsIndex(150)]),
+      signal,
+    );
+    return withAbort(readComparisonEntry(index, datasetId, id, report, signal), signal);
+  }
+
   private static async loadSelected(
     datasetId?: string,
     onProgress?: (progress: DatasetLoadProgress) => void,
@@ -722,45 +729,12 @@ export class DatasetRepository {
     descriptor: NonNullable<DatasetManifest['goodsDetailShards']>[number],
   ): Promise<ReadonlyMap<string, PackedGoodsDetail>> {
     return this.readDecodedShard(descriptor, (raw) => {
-      const value = raw as PackedGoodsDetailsShard;
-      if (
-        value.schemaVersion !== 6 ||
-        value.kind !== 'goodsDetails' ||
-        value.logicalId !== descriptor.logicalId ||
-        value.prefix !== descriptor.prefix ||
-        !Array.isArray(value.goods) ||
-        value.goods.length !== descriptor.recordCount
-      ) {
-        throw new Error(`${descriptor.id}: goods-detail identity mismatch`);
-      }
-      for (const detail of value.goods) {
-        if (
-          !this.goodsIds.has(detail.id) ||
-          descriptorForStableId(this.manifest.goodsDetailShards, 'goods', detail.id)?.id !==
-            descriptor.id
-        ) {
-          throw new Error(`${descriptor.id}: invalid goods-detail membership ${detail.id}`);
-        }
-      }
-      const numericIds = new Map(
-        (value.goodsMetadata ?? []).map((record) => [record.id, record.numericId]),
-      );
-      const tooltips = new Map(
-        (value.goodsTooltips ?? []).map((record) => [record.id, record.formats]),
-      );
-      return new Map(
-        expandRelations(value.goods, value.lists).map((record) => [
-          record.id,
-          {
-            ...record,
-            numericId: numericIds.get(record.id) ?? record.numericId,
-            tooltipFormats: tooltips.get(record.id) ?? [],
-            productionCount: record.productionCount ?? 0,
-            usageCount: record.usageCount ?? 0,
-            specialProductionCount: record.specialProductionCount ?? 0,
-            specialUsageCount: record.specialUsageCount ?? 0,
-          },
-        ]),
+      return decodeGoodsDetails(
+        raw,
+        descriptor,
+        (id) =>
+          this.goodsIds.has(id) &&
+          descriptorForStableId(this.manifest.goodsDetailShards, 'goods', id)?.id === descriptor.id,
       );
     });
   }
@@ -769,30 +743,15 @@ export class DatasetRepository {
     descriptor: NonNullable<DatasetManifest['ingredientGroupShards']>[number],
   ): Promise<Array<PackedOreDictionary | PackedIngredientGroup>> {
     return this.readDecodedShard(descriptor, (raw) => {
-      const value = raw as PackedIngredientGroupsShard;
-      if (
-        value.schemaVersion !== 6 ||
-        value.kind !== 'ingredientGroups' ||
-        value.logicalId !== descriptor.logicalId ||
-        value.prefix !== descriptor.prefix ||
-        !Array.isArray(value.ingredientGroups) ||
-        value.ingredientGroups.length !== descriptor.recordCount
-      ) {
-        throw new Error(`${descriptor.id}: ingredient-group identity mismatch`);
-      }
-      const groups = expandRelations(value.ingredientGroups, value.lists);
-      for (const group of groups) {
-        if (
-          !this.entriesById.has(group.id) ||
-          !isStringArray(group.itemIds) ||
-          group.itemIds.some((id) => !this.goodsIds.has(id)) ||
-          descriptorForStableId(this.manifest.ingredientGroupShards, 'oreDictionaries', group.id)
-            ?.id !== descriptor.id
-        ) {
-          throw new Error(`${descriptor.id}: invalid ingredient-group membership ${group.id}`);
-        }
-      }
-      return groups;
+      return decodeIngredientGroups(
+        raw,
+        descriptor,
+        (id, itemIds) =>
+          this.entriesById.has(id) &&
+          itemIds.every((memberId) => this.goodsIds.has(memberId)) &&
+          descriptorForStableId(this.manifest.ingredientGroupShards, 'oreDictionaries', id)?.id ===
+            descriptor.id,
+      );
     });
   }
 
@@ -873,36 +832,7 @@ export class DatasetRepository {
         if (!detail) throw new Error(`${descriptor.id}: missing goods detail ${id}`);
         this.goodsDetails.set(detail.id, detail);
         const target = entry;
-        this.entriesById.set(detail.id, {
-          ...target,
-          numericId: detail.numericId,
-          unlocalizedName: detail.unlocalizedName,
-          nbt: detail.nbt ?? target.nbt,
-          rawTooltip: detail.tooltip ?? target.rawTooltip,
-          formattedTooltip: detail.tooltipFormats?.length
-            ? restoreMinecraftFormatting(
-                detail.tooltip ?? target.rawTooltip ?? '',
-                detail.tooltipFormats,
-              )
-            : undefined,
-          productionShards: detail.productionShards,
-          usageShards: detail.usageShards,
-          productionCount: detail.productionOreDictionaryId ? undefined : detail.productionCount,
-          usageCount: detail.usageCount,
-          specialProductionShards: detail.specialProductionShards,
-          specialUsageShards: detail.specialUsageShards,
-          specialProductionLookupIds: detail.specialProductionLookupIds,
-          specialUsageLookupIds: detail.specialUsageLookupIds,
-          specialProductionCounts: detail.specialProductionCounts,
-          specialUsageCounts: detail.specialUsageCounts,
-          specialProductionCount: detail.specialProductionCount,
-          specialUsageCount: detail.specialUsageCount,
-          productionOreDictionaryId: detail.productionOreDictionaryId,
-          oreDictionaryIds: detail.oreDictionaryIds,
-          container: detail.container,
-          containerItemIds: detail.containerItemIds,
-          machineCapabilities: detail.machineCapabilities,
-        });
+        this.entriesById.set(detail.id, applyGoodsDetail(target, detail));
       }
       return this.entriesById.get(id);
     }

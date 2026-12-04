@@ -711,6 +711,7 @@
               Back to items
             </button>
             <ItemOverview
+              {repository}
               selected={itemOverviewSelected!}
               loading={itemDataLoading}
               error={itemDataError}

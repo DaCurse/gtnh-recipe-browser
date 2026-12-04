@@ -59,6 +59,7 @@
     "test:touch-items": "node tests/browser/touch-items.mjs",
     "test:touch-refinements": "node tests/browser/touch-refinements.mjs",
     "test:analytics": "node tests/browser/analytics.mjs",
+    "test:version-comparison": "node tests/browser/version-comparison.mjs",
     "test:feedback": "node tests/browser/feedback.mjs",
     "test:recipe-chain": "node tests/browser/recipe-chain.mjs",
     "test:recipe-finder": "node tests/browser/recipe-finder.mjs",

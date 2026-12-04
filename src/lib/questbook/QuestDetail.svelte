@@ -2,6 +2,7 @@
   import QuestIcon from './QuestIcon.svelte';
   import QuestText from './QuestText.svelte';
   import QuestSection from './QuestSection.svelte';
+  import QuestVersionComparison from './QuestVersionComparison.svelte';
   import BackIcon from '../ui/BackIcon.svelte';
   import { swipeBack } from '../ui/swipeBack';
   import type { Quest } from './types';
@@ -38,6 +39,9 @@
       <h1><QuestText text={quest.name} /></h1>
       {#if quest.secret}<small>Secret quest</small>{/if}
     </div>
+    {#key repository.version + quest.id}
+      <QuestVersionComparison id={quest.id} {repository} />
+    {/key}
   </header>
   <div class="quest-detail-columns">
     <div class="quest-left">
@@ -108,6 +112,7 @@
     font-size: 22px;
   }
   .quest-title > div {
+    flex: 1;
     min-width: 0;
   }
   h2 {

@@ -4,6 +4,8 @@
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import ItemVersionComparison from './ItemVersionComparison.svelte';
+  import type { DatasetRepository } from '../dataset/dataset';
   import { oreCycle } from './oreCycle';
   import type { CatalogEntry, RecipeView } from '../types';
 
@@ -13,6 +15,7 @@
     error = '',
     retry,
     entryById,
+    repository,
     navigate,
   }: {
     selected: CatalogEntry;
@@ -20,6 +23,7 @@
     error?: string;
     retry?: () => void;
     entryById: ReadonlyMap<string, CatalogEntry>;
+    repository: DatasetRepository;
     navigate: (id: string, view: RecipeView) => void;
   } = $props();
 
@@ -34,7 +38,12 @@
 </script>
 
 <div class="item-head" class:compact={selected.tooltipLayout === 'compact'}>
-  <ItemIcon entry={iconEntry} size={72} />
+  <div class="item-overview-actions">
+    <ItemIcon entry={iconEntry} size={72} />
+    {#key repository.datasetId + selected.id}
+      <ItemVersionComparison id={selected.id} {repository} />
+    {/key}
+  </div>
   <div class="item-overview">
     <CatalogTooltipContent entry={selected} {loading} {error} {retry} />
   </div>
@@ -85,3 +94,13 @@
     action={tooltipAction}
   />
 {/if}
+
+<style>
+  .item-overview-actions {
+    flex: none;
+    width: 72px;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+</style>

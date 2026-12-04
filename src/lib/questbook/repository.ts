@@ -14,6 +14,7 @@ export class QuestRepository {
   readonly chapters = new Map<string, QuestChapter>();
   readonly items = new Map<string, CatalogEntry>();
   readonly memberships = new Map<string, QuestChapter[]>();
+  private searchPreparation?: Promise<void>;
   private readonly searchText = new Map<string, string>();
   private constructor(readonly pack: QuestPack) {}
   static async load(
@@ -54,22 +55,37 @@ export class QuestRepository {
         repository.memberships.set(placement.id, memberships);
       }
     }
-    for (let start = 0; start < pack.quests.length; start += 100) {
-      for (const quest of pack.quests.slice(start, start + 100)) {
-        repository.quests.set(quest.id, quest);
-        repository.searchText.set(
+    for (const quest of pack.quests) repository.quests.set(quest.id, quest);
+    report(95);
+    if (
+      repository.quests.size !== pack.quests.length ||
+      repository.chapters.size !== pack.chapters.length
+    )
+      throw new Error('Duplicate questbook IDs');
+    return repository;
+  }
+  async prepareSearch(report: (percent: number) => void): Promise<void> {
+    if (this.searchText.size === this.quests.size) return;
+    this.searchPreparation ??= this.buildSearch(report);
+    return this.searchPreparation;
+  }
+
+  private async buildSearch(report: (percent: number) => void) {
+    for (let start = 0; start < this.pack.quests.length; start += 100) {
+      for (const quest of this.pack.quests.slice(start, start + 100)) {
+        this.searchText.set(
           quest.id,
           [
             plainQuestText(quest.name),
             plainQuestText(quest.description),
-            ...(repository.memberships.get(quest.id) ?? []).map((chapter) =>
+            ...(this.memberships.get(quest.id) ?? []).map((chapter) =>
               plainQuestText(chapter.name),
             ),
             ...[...quest.tasks, ...quest.rewards].flatMap((section) => [
               section.title,
               ...section.lines,
               ...section.items.map(
-                (item) => repository.items.get(item.goodsId)?.name ?? item.label ?? '',
+                (item) => this.items.get(item.goodsId)?.name ?? item.label ?? '',
               ),
             ]),
           ]
@@ -78,16 +94,11 @@ export class QuestRepository {
             .toLowerCase(),
         );
       }
-      report(Math.min(100, 85 + Math.round(((start + 100) / pack.quests.length) * 15)));
+      report(Math.min(100, 95 + Math.round(((start + 100) / this.pack.quests.length) * 5)));
       await yieldToBrowser();
     }
-    if (
-      repository.quests.size !== pack.quests.length ||
-      repository.chapters.size !== pack.chapters.length
-    )
-      throw new Error('Duplicate questbook IDs');
-    return repository;
   }
+
   get version(): string {
     return this.pack.version;
   }
@@ -109,7 +120,10 @@ export class QuestRepository {
 }
 
 let versionsPromise: Promise<{ url: string; value: QuestVersions }> | undefined;
-const loads = new Map<string, Promise<QuestRepository>>();
+const loads = new Map<
+  string,
+  { pending: Promise<QuestRepository>; progress: number; listeners: Set<(percent: number) => void> }
+>();
 export function questVersions(): Promise<{ url: string; value: QuestVersions }> {
   if (!versionsPromise) {
     const pending = fetchJsonNetworkFirst<QuestVersions>(
@@ -132,16 +146,34 @@ export function questVersions(): Promise<{ url: string; value: QuestVersions }> 
   }
   return versionsPromise;
 }
-export function loadQuestbook(
+export async function loadQuestbook(
   version: QuestVersion,
   indexUrl: string,
   report: (percent: number) => void,
+  prepareSearch = true,
 ): Promise<QuestRepository> {
-  let pending = loads.get(version.sha256);
-  if (!pending) {
-    pending = QuestRepository.load(version, indexUrl, report);
-    loads.set(version.sha256, pending);
-    void pending.catch(() => loads.delete(version.sha256));
+  let load = loads.get(version.sha256);
+  if (!load) {
+    const listeners = new Set<(percent: number) => void>();
+    const state = {
+      progress: 0,
+      listeners,
+      pending: QuestRepository.load(version, indexUrl, (percent) => {
+        state.progress = percent;
+        for (const listener of listeners) listener(percent);
+      }),
+    };
+    load = state;
+    loads.set(version.sha256, state);
+    void state.pending.catch(() => loads.delete(version.sha256));
   }
-  return pending;
+  report(load.progress);
+  load.listeners.add(report);
+  try {
+    const repository = await load.pending;
+    if (prepareSearch) await repository.prepareSearch(report);
+    return repository;
+  } finally {
+    load.listeners.delete(report);
+  }
 }

@@ -1,6 +1,9 @@
 import { applyCatalogOrder } from './catalogOrderIndex';
-import { decode } from '@msgpack/msgpack';
-import { decompress, decodePhysicalRecordPage, fetchVerified } from '../dataset/datasetAssets';
+import {
+  decodeAssetPayload,
+  decodePhysicalRecordPage,
+  fetchVerified,
+} from '../dataset/datasetAssets';
 import { goodsIdentityFromId } from '../items/goodsIdentity';
 import { physicalDescriptorsFor, sharedPrefixIsPublished } from '../dataset/datasetLayout';
 import { mapProgressively } from '../progressive';
@@ -79,8 +82,53 @@ type DecodedBootstrapAsset =
   | PackedCatalogRecipeRemaps
   | PackedCatalogSpecialMetadata;
 
-async function decodeAssetPayload(asset: DatasetAsset, bytes: Uint8Array): Promise<unknown> {
-  return decode(asset.encoding === 'gzip' ? await decompress(bytes) : bytes);
+export async function readCatalogAsset(
+  manifest: DatasetManifest,
+  manifestUrl: string,
+  asset: DatasetManifest['catalogAssets'][number],
+  readAsset?: (asset: DatasetAsset) => Promise<Uint8Array>,
+): Promise<DecodedBootstrapAsset> {
+  const value = (await decodeAssetPayload(
+    asset,
+    await (readAsset
+      ? readAsset(asset)
+      : fetchVerified(asset, manifestUrl, undefined, undefined, manifest)),
+  )) as DecodedBootstrapAsset;
+  if (
+    value.schemaVersion !== 6 ||
+    value.kind !== asset.role ||
+    value.logicalId !== asset.logicalId
+  ) {
+    throw new Error(`${asset.id}: bootstrap logical identity mismatch`);
+  }
+  if (
+    (asset.role === 'goods' || asset.role === 'goodsSearch') &&
+    (('prefix' in value ? value.prefix : undefined) !== asset.prefix ||
+      !sharedPrefixIsPublished(manifest, 'goods', 'goods', asset.prefix))
+  ) {
+    throw new Error(`${asset.id}: bootstrap partition identity mismatch`);
+  }
+  return value;
+}
+
+export function unpackBootstrapGood(
+  value: PackedCatalogGoods['goods'][number],
+  tooltip: string | null,
+): PackedGoods {
+  const identity = goodsIdentityFromId(value.id);
+  return {
+    ...identity,
+    ...value,
+    tooltip,
+    numericId: value.numericId,
+    damage: value.damage ?? identity.damage ?? 0,
+    unlocalizedName: value.unlocalizedName ?? '',
+    searchMask: value.searchMask ?? [],
+    productionShards: [],
+    usageShards: [],
+    productionCount: 0,
+    usageCount: 0,
+  };
 }
 
 async function loadCatalogBootstrap(
@@ -123,27 +171,7 @@ async function loadCatalogBootstrap(
     manifest.catalogAssets,
     3,
     async (asset) => {
-      const value = (await decodeAssetPayload(
-        asset,
-        await (readAsset
-          ? readAsset(asset)
-          : fetchVerified(asset, manifestUrl, undefined, undefined, manifest)),
-      )) as DecodedBootstrapAsset;
-      if (
-        value.schemaVersion !== 6 ||
-        value.kind !== asset.role ||
-        value.logicalId !== asset.logicalId
-      ) {
-        throw new Error(`${asset.id}: bootstrap logical identity mismatch`);
-      }
-      if (
-        (asset.role === 'goods' || asset.role === 'goodsSearch') &&
-        (('prefix' in value ? value.prefix : undefined) !== asset.prefix ||
-          !sharedPrefixIsPublished(manifest, 'goods', 'goods', asset.prefix))
-      ) {
-        throw new Error(`${asset.id}: bootstrap partition identity mismatch`);
-      }
-      return value;
+      return readCatalogAsset(manifest, manifestUrl, asset, readAsset);
     },
     ({ completed, total }) =>
       report(
@@ -175,22 +203,9 @@ async function loadCatalogBootstrap(
       throw new Error(`${value.id}: missing search tooltip`);
   }
   const goods = goodsAssets.flatMap((asset) =>
-    asset.goods.map((value): PackedGoods => {
-      const identity = goodsIdentityFromId(value.id);
-      return {
-        ...identity,
-        ...value,
-        tooltip: tooltips.get(value.tooltipId ?? '') ?? null,
-        numericId: value.numericId,
-        damage: value.damage ?? identity.damage ?? 0,
-        unlocalizedName: value.unlocalizedName ?? '',
-        searchMask: value.searchMask ?? [],
-        productionShards: [],
-        usageShards: [],
-        productionCount: 0,
-        usageCount: 0,
-      };
-    }),
+    asset.goods.map((value) =>
+      unpackBootstrapGood(value, tooltips.get(value.tooltipId ?? '') ?? null),
+    ),
   );
   return {
     catalog: {
