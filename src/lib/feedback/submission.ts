@@ -39,7 +39,35 @@ export async function sendSubmission(
   submission: ReturnType<typeof createSubmission>,
   attempt: number,
 ) {
-  const response = await fetch(POSTHOG_HOST + '/i/v1/analytics/events', {
+  const workerUrl = import.meta.env.VITE_FEEDBACK_WORKER_URL?.replace(/\/$/, '');
+  const response = workerUrl
+    ? await fetch(workerUrl + '/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(12_000),
+        body: JSON.stringify({
+          uuid: submission.uuid,
+          timestamp: submission.timestamp,
+          attempt,
+          message: submission.properties.message,
+          source: submission.properties.source,
+          category: submission.properties.category,
+        }),
+      })
+    : await sendDirect(submission, attempt);
+  if (!response.ok) throw new Error('Feedback request failed');
+  const receipt = (await response.json()) as {
+    results?: Record<string, { result: string }>;
+  };
+  if (receipt.results?.[submission.uuid]?.result !== 'ok') {
+    throw new Error('Feedback was not accepted');
+  }
+}
+
+function sendDirect(submission: ReturnType<typeof createSubmission>, attempt: number) {
+  return fetch(POSTHOG_HOST + '/i/v1/analytics/events', {
     method: 'POST',
     headers: {
       Authorization: 'Bearer ' + PROJECT_TOKEN,
@@ -54,11 +82,4 @@ export async function sendSubmission(
     signal: AbortSignal.timeout(12_000),
     body: JSON.stringify({ created_at: submission.timestamp, batch: [submission] }),
   });
-  if (!response.ok) throw new Error('Feedback request failed');
-  const receipt = (await response.json()) as {
-    results?: Record<string, { result: string }>;
-  };
-  if (receipt.results?.[submission.uuid]?.result !== 'ok') {
-    throw new Error('Feedback was not accepted');
-  }
 }

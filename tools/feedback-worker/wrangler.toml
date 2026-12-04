@@ -1,0 +1,18 @@
+name = "gtnh-feedback"
+main = "index.ts"
+compatibility_date = "2026-12-04"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE_ORIGIN = "https://dacurse.github.io"
+
+[[ratelimits]]
+name = "FEEDBACK_LIMIT"
+namespace_id = "73101"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "PIXEL_LIMIT"
+namespace_id = "73102"
+simple = { limit = 30, period = 60 }

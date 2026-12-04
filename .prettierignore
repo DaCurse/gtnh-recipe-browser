@@ -12,3 +12,4 @@ gtnh@ShadowTheAge/
 nesql-exporter@ShadowTheAge/
 package-lock.json
 *.patch
+.wrangler/
