@@ -83,13 +83,18 @@ try {
   const message = form.getByRole('textbox');
   await message.fill('Test feedback through the intercepted endpoint');
   const send = form.getByRole('button', { name: 'Send feedback' });
+  const receiptFor = (attempt) =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/i/v1/analytics/events') &&
+        response.request().headers()['posthog-attempt'] === attempt,
+    );
+  const firstReceipt = receiptFor('1');
+  const retryReceipt = receiptFor('2');
   await send.tap();
   await form.getByText('Thanks for your feedback.').waitFor();
-  const firstReceipt = page.waitForResponse('**/i/v1/analytics/events');
   await page.clock.runFor(100);
   await firstReceipt;
-  assert.equal(submissions.length, 1);
-  const retryReceipt = page.waitForResponse('**/i/v1/analytics/events');
   await page.clock.runFor(2_100);
   await retryReceipt;
   assert.equal(submissions[0].uuid, submissions[1].uuid);
@@ -149,7 +154,22 @@ try {
   await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
   await recovered;
   assert.equal(submissions[3].properties.message, 'Queued offline feedback');
-  console.log('Responsive layout, silent retries, and offline recovery verified.');
+  for (const spam of [
+    '  QUEUED   offline feed\u200Bback  ',
+    'Fourth distinct message in a minute',
+  ]) {
+    await feedback.tap();
+    await message.fill(spam);
+    await send.tap();
+    await form.getByText('Thanks for your feedback.').waitFor();
+    await form.getByRole('button', { name: 'Done' }).tap();
+  }
+  await page.clock.install();
+  await page.clock.runFor(2_100);
+  assert.equal(submissions.length, 4);
+  console.log(
+    'Responsive layout, silent retries, offline recovery, and spam suppression verified.',
+  );
 } finally {
   await browser.close();
 }
