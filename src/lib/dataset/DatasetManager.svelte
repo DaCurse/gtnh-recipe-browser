@@ -169,17 +169,21 @@
                 )}</span
               >
             </div>
-            {#if installing && installProgress}
+            {#if installing}
               <progress
-                max={installProgress.totalBytes || 1}
-                value={installProgress.loadedBytes}
+                max={installProgress?.totalBytes || 1}
+                value={installProgress?.loadedBytes}
                 aria-label="Offline download progress"
               ></progress>
-              <small
-                >{formatBytes(installProgress.loadedBytes)} / {formatBytes(
-                  installProgress.totalBytes,
-                )}</small
-              >
+              {#if installProgress}
+                <small>
+                  {formatBytes(installProgress.loadedBytes)} / {formatBytes(
+                    installProgress.totalBytes,
+                  )}
+                </small>
+              {:else}
+                <small role="status">Preparing download…</small>
+              {/if}
             {/if}
             <div class="dataset-actions">
               {#if !current}<button

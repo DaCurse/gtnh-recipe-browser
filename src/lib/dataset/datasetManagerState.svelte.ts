@@ -143,8 +143,10 @@ export class DatasetManagerState {
         repository?.datasetId === version.datasetId
           ? repository
           : await DatasetRepository.load(version.datasetId, undefined, repository ?? undefined);
+      controller.signal.throwIfAborted();
       const remainingBytes = await installer.uncachedOfflineBytes();
       const estimate = await estimateStorage();
+      controller.signal.throwIfAborted();
       this.storageUsage = estimate.usage;
       this.storageQuota = estimate.quota;
       const shortfall = storageShortfall(remainingBytes, estimate.usage, estimate.quota);
@@ -156,6 +158,7 @@ export class DatasetManagerState {
         );
       }
       const persisted = await requestPersistentStorage();
+      controller.signal.throwIfAborted();
       if (persisted !== undefined) this.persistentStorage = persisted;
       this.callbacks.validateRepository(installer);
       await installer.installOffline((progress) => {
