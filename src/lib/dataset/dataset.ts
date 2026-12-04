@@ -880,19 +880,21 @@ export class DatasetRepository {
     signal?: AbortSignal,
   ): Promise<DatasetState> {
     const current = await getDataset(this.datasetId);
+    const assets = this.assets;
+    const totalBytes = uniqueAssetBytes(assets);
+    const catalogHashes = physicalHashesForLogicalAssets(
+      this.manifest.catalogAssets,
+      this.manifest.recordPages,
+    );
     const completed = new Set<string>();
     const cachedSizes = await cachedAssetSizes();
-    for (const asset of this.assets) {
+    for (const asset of assets) {
       if (cachedSizes.get(asset.sha256) === asset.bytes) {
         completed.add(asset.sha256);
       }
     }
     const persist = async (hashes: ReadonlySet<string>, complete: boolean) => {
-      const storedBytes = uniqueAssetBytes(this.assets, hashes);
-      const catalogHashes = physicalHashesForLogicalAssets(
-        this.manifest.catalogAssets,
-        this.manifest.recordPages,
-      );
+      const storedBytes = complete ? totalBytes : uniqueAssetBytes(assets, hashes);
       await saveDataset({
         datasetId: this.datasetId,
         gtnhVersion: this.gtnhVersion,
@@ -902,22 +904,20 @@ export class DatasetRepository {
         cacheVersion: CURRENT_DATASET_CACHE_VERSION,
         status: complete
           ? 'complete'
-          : this.assets.some(
-                (asset) => !catalogHashes.has(asset.sha256) && hashes.has(asset.sha256),
-              )
+          : assets.some((asset) => !catalogHashes.has(asset.sha256) && hashes.has(asset.sha256))
             ? 'partial'
             : 'catalog',
         storedBytes,
-        totalBytes: this.offlineBytes,
+        totalBytes,
         active: current?.active ?? false,
         assetHashes: [...hashes],
         updatedAt: Date.now(),
       });
     };
-    const hashes = await installOfflineAssets({
-      assets: this.assets as AssetDescriptor[],
+    await installOfflineAssets({
+      assets,
       completedHashes: completed,
-      concurrency: 3,
+      concurrency: 8,
       attempts: 3,
       signal,
       load: async (asset, progress, assetSignal) => {
@@ -926,7 +926,6 @@ export class DatasetRepository {
       persist,
       onProgress,
     });
-    await persist(hashes, true);
     return (await getDataset(this.datasetId))!;
   }
 

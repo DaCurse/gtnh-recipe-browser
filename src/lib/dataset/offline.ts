@@ -1,5 +1,7 @@
 import type { AssetDescriptor, OfflineInstallProgress } from '../types';
 
+const checkpointInterval = 16;
+
 export interface OfflineInstallOptions {
   assets: readonly AssetDescriptor[];
   completedHashes?: ReadonlySet<string>;
@@ -62,29 +64,28 @@ export async function installOfflineAssets({
     if (!previous) assetsByHash.set(asset.sha256, asset);
   }
   const uniqueAssets = [...assetsByHash.values()];
-  const completed = new Set(completedHashes);
+  const completed = new Set(
+    uniqueAssets.filter((asset) => completedHashes.has(asset.sha256)).map((asset) => asset.sha256),
+  );
   const remaining = uniqueAssets.filter((asset) => !completed.has(asset.sha256));
   const totalBytes = uniqueAssets.reduce((total, asset) => total + asset.bytes, 0);
-  const completedBytes = () =>
-    uniqueAssets.reduce(
-      (total, asset) => total + (completed.has(asset.sha256) ? asset.bytes : 0),
-      0,
-    );
-  const liveBytes = new Map<string, number>();
+  let completedBytes = totalBytes - remaining.reduce((total, asset) => total + asset.bytes, 0);
+  let inFlightBytes = 0;
   let lastReportedBytes = 0;
   let next = 0;
+  let stopped = false;
+  let checkpointSize = completed.size;
   let saveQueue = Promise.resolve();
 
   const report = (asset?: AssetDescriptor, retry?: number) => {
-    const inFlight = [...liveBytes.values()].reduce((total, loaded) => total + loaded, 0);
     lastReportedBytes = Math.max(
       lastReportedBytes,
-      Math.min(totalBytes, completedBytes() + inFlight),
+      Math.min(totalBytes, completedBytes + inFlightBytes),
     );
     onProgress?.({
       loadedBytes: lastReportedBytes,
       totalBytes,
-      completedAssets: uniqueAssets.filter((candidate) => completed.has(candidate.sha256)).length,
+      completedAssets: completed.size,
       totalAssets: uniqueAssets.length,
       currentAsset: asset?.id,
       retry,
@@ -93,55 +94,76 @@ export async function installOfflineAssets({
 
   report();
   const worker = async () => {
-    while (true) {
+    while (!stopped) {
       assertActive(signal);
       const index = next++;
       if (index >= remaining.length) return;
       const asset = remaining[index];
-      let lastError: unknown;
       for (let attempt = 1; attempt <= attempts; attempt++) {
+        if (stopped) return;
         assertActive(signal);
-        liveBytes.set(asset.sha256, 0);
+        let loadedBytes = 0;
+        let loaded = false;
         report(asset, attempt > 1 ? attempt : undefined);
         try {
           await load(
             asset,
             (loaded) => {
-              liveBytes.set(asset.sha256, Math.max(0, Math.min(asset.bytes, loaded)));
+              const nextLoaded = Math.max(0, Math.min(asset.bytes, loaded));
+              inFlightBytes += nextLoaded - loadedBytes;
+              loadedBytes = nextLoaded;
               report(asset, attempt > 1 ? attempt : undefined);
             },
             signal,
           );
           assertActive(signal);
-          liveBytes.delete(asset.sha256);
-          completed.add(asset.sha256);
-          const complete = completed.size >= uniqueAssets.length;
-          saveQueue = saveQueue.then(() => persist(new Set(completed), complete));
-          await saveQueue;
-          report(asset);
-          lastError = undefined;
-          break;
+          loaded = true;
         } catch (error) {
-          liveBytes.delete(asset.sha256);
           if (signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
             throw abortError();
           }
-          lastError = error;
-          if (attempt < attempts) await retryDelay(attempt);
+          if (attempt === attempts) throw error;
+        } finally {
+          inFlightBytes -= loadedBytes;
         }
+        // The asset loader resolves only after verification and durable caching.
+        // A checkpoint failure must not retry the underlying transfer.
+        if (!loaded) {
+          await retryDelay(attempt);
+          continue;
+        }
+        completed.add(asset.sha256);
+        completedBytes += asset.bytes;
+        if (
+          completed.size - checkpointSize >= checkpointInterval &&
+          completed.size < uniqueAssets.length
+        ) {
+          const snapshot = new Set(completed);
+          checkpointSize = snapshot.size;
+          saveQueue = saveQueue.then(() => persist(snapshot, false));
+          await saveQueue;
+        }
+        report(asset);
+        break;
       }
-      if (lastError !== undefined) throw lastError;
     }
   };
 
-  try {
-    await Promise.all(Array.from({ length: Math.min(concurrency, remaining.length) }, worker));
-    await saveQueue;
-    assertActive(signal);
-    report();
-    return completed;
-  } catch (error) {
-    await saveQueue;
-    throw error;
+  const results = await Promise.allSettled(
+    Array.from({ length: Math.min(concurrency, remaining.length) }, () =>
+      worker().catch((error: unknown) => {
+        stopped = true;
+        throw error;
+      }),
+    ),
+  );
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed || signal?.aborted) {
+    if (completed.size > checkpointSize) await persist(completed, false);
+    if (failed) throw failed.reason;
+    throw abortError();
   }
+  await persist(completed, true);
+  report();
+  return completed;
 }
