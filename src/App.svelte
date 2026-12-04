@@ -599,7 +599,7 @@
     {/if}
   {/snippet}
   <Feedback>
-    {#snippet children(openFeedback, invitation)}
+    {#snippet children(openFeedback)}
       <AppHeader
         {openFeedback}
         {navigation}
@@ -612,8 +612,6 @@
         showProjectLinks={!landingOpen}
         openDatasetManager={() => datasetManager.show()}
       />
-      {@render invitation()}
-
       {#if landingOpen}
         <LandingPage
           exactEntries={entryById}

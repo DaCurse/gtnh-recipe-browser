@@ -67,8 +67,16 @@ try {
   const invite = page.getByRole('complementary', { name: 'Feedback invitation' });
   await page.clock.install();
   await page.mouse.click(15, 70);
-  await page.clock.runFor(9_100);
+  await page.clock.runFor(7_000);
+  assert.equal(await invite.isVisible(), false);
+  await page.clock.runFor(2_100);
   await invite.waitFor();
+  assert.equal(
+    await invite.evaluate(
+      (element) => element.ownerDocument.defaultView.getComputedStyle(element).position,
+    ),
+    'fixed',
+  );
   assert.equal(await form.isVisible(), false);
   await invite.getByRole('button', { name: 'Share feedback' }).tap();
   await form.waitFor();
@@ -96,6 +104,9 @@ try {
   assert.equal(submissions[2].properties.category, 'Bug');
   await form.getByRole('button', { name: 'Close feedback' }).tap();
   assert.equal(await feedback.evaluate((button) => button.matches(':focus')), true);
+  await page.mouse.click(15, 70);
+  await page.clock.runFor(9_100);
+  assert.equal(await invite.isVisible(), false);
   const catalog = new URL(appUrl);
   catalog.searchParams.set('page', 'items');
   await page.goto(catalog.href, { waitUntil: 'domcontentloaded' });

@@ -120,7 +120,7 @@
 
 <button
   bind:this={trigger}
-  class="mc-button compare"
+  class="compare"
   aria-label="Compare versions"
   aria-haspopup="dialog"
   title="Compare versions"
@@ -207,6 +207,20 @@
     min-width: 44px;
     min-height: 44px;
     padding: 4px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #a6abb0;
+    font: 0.8rem system-ui;
+    cursor: pointer;
+  }
+  .compare:is(:hover, :focus-visible) {
+    background: #ffffff0d;
+    color: #e4e6e8;
+  }
+  .compare:focus-visible {
+    outline: 2px solid #d6bd73;
+    outline-offset: -2px;
   }
   svg {
     width: 19px;
