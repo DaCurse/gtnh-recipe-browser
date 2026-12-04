@@ -84,10 +84,14 @@ try {
   await message.fill('Test feedback through the intercepted endpoint');
   const send = form.getByRole('button', { name: 'Send feedback' });
   await send.tap();
-  await form.getByRole('alert').waitFor();
-  assert.match(await message.inputValue(), /^Test feedback/);
-  await send.tap();
-  await form.getByText('Thanks! Your feedback was sent.').waitFor();
+  await form.getByText('Thanks for your feedback.').waitFor();
+  const firstReceipt = page.waitForResponse('**/i/v1/analytics/events');
+  await page.clock.runFor(100);
+  await firstReceipt;
+  assert.equal(submissions.length, 1);
+  const retryReceipt = page.waitForResponse('**/i/v1/analytics/events');
+  await page.clock.runFor(2_100);
+  await retryReceipt;
   assert.equal(submissions[0].uuid, submissions[1].uuid);
   assert.equal(submissions[1].properties.source, 'automatic');
   await form.getByRole('button', { name: 'Done' }).tap();
@@ -98,8 +102,11 @@ try {
   assert.match(await form.locator('#feedback-privacy').innerText(), /^Anonymous\./);
   await form.getByRole('radio', { name: 'Bug' }).check();
   await message.fill('Manual bug report');
+  const manualReceipt = page.waitForResponse('**/i/v1/analytics/events');
   await send.tap();
-  await form.getByText('Thanks! Your feedback was sent.').waitFor();
+  await form.getByText('Thanks for your feedback.').waitFor();
+  await page.clock.runFor(100);
+  await manualReceipt;
   assert.equal(submissions[2].properties.source, 'manual');
   assert.equal(submissions[2].properties.category, 'Bug');
   await form.getByRole('button', { name: 'Close feedback' }).tap();
@@ -130,7 +137,19 @@ try {
   await page.setViewportSize({ width: 1200, height: 800 });
   assert.equal(await feedback.locator('span').isVisible(), true);
   assert.equal(await page.locator('header [data-feedback-button] + .version').isVisible(), true);
-  console.log('Responsive positions, feedback categories, delivery failure, and retry verified.');
+  await feedback.tap();
+  await message.fill('Queued offline feedback');
+  await page.context().setOffline(true);
+  await send.tap();
+  await form.getByText('Thanks for your feedback.').waitFor();
+  assert.equal(submissions.length, 3);
+  await page.goto('about:blank');
+  await page.context().setOffline(false);
+  const recovered = page.waitForResponse('**/i/v1/analytics/events');
+  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  await recovered;
+  assert.equal(submissions[3].properties.message, 'Queued offline feedback');
+  console.log('Responsive layout, silent retries, and offline recovery verified.');
 } finally {
   await browser.close();
 }

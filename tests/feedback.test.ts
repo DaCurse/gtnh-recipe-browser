@@ -58,8 +58,8 @@ describe('anonymous feedback delivery', () => {
       .mockResolvedValueOnce(Response.json({ results: {} }))
       .mockResolvedValueOnce(Response.json({ results: { [submission.uuid]: { result: 'ok' } } }));
     vi.stubGlobal('fetch', fetch);
-    await expect(sendSubmission(submission)).rejects.toThrow();
-    await expect(sendSubmission(submission)).resolves.toBeUndefined();
+    await expect(sendSubmission(submission, 1)).rejects.toThrow();
+    await expect(sendSubmission(submission, 2)).resolves.toBeUndefined();
     const batch = fetch.mock.calls.map(([, request]) => JSON.parse(request.body).batch);
     expect(batch[0]).toEqual(batch[1]);
     for (const [index, [, request]] of fetch.mock.calls.entries()) {
