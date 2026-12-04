@@ -9,6 +9,8 @@ An out-of-game recipe and quest browser for GregTech: New Horizons.
 - **Quest Book.** Browse the GTNH quest book.
 - **Offline browsing.** Choose a GTNH version from the version menu and download its dataset for use without a connection.
 
+The site uses analytics to understand which features people use.
+
 ## Development
 
 This project uses AI assistance to accelerate development and iterate quickly.
