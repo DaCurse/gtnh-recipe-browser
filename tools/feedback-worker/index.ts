@@ -10,6 +10,7 @@ interface Env {
 }
 
 const captureHost = 'https://us.i.posthog.com';
+const userAgent = 'GTNHRecipeBrowserWorker/1.0';
 const categories = new Set(['General', 'Bug', 'Idea', 'Help']);
 const uuidV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const pixel = Uint8Array.from(
@@ -72,6 +73,7 @@ async function captureFeedback(request: Request, env: Env, headers: Headers) {
       headers: {
         Authorization: 'Bearer ' + env.POSTHOG_PROJECT_TOKEN,
         'Content-Type': 'application/json',
+        'User-Agent': userAgent,
         'PostHog-Sdk-Info': 'gtnh-recipe-browser-feedback/1.0.0',
         'PostHog-Request-Id': uuid,
         'PostHog-Attempt': String(attempt),
@@ -97,9 +99,12 @@ async function captureFeedback(request: Request, env: Env, headers: Headers) {
         ],
       }),
     });
-    const receipt = (await upstream.json()) as { results?: Record<string, { result: string }> };
-    if (upstream.ok && receipt.results?.[uuid]?.result === 'ok')
-      return Response.json({ results: { [uuid]: { result: 'ok' } } }, { headers });
+    if (upstream.ok) {
+      const receipt = (await upstream.json()) as { results?: Record<string, { result: string }> };
+      if (receipt.results?.[uuid]?.result === 'ok')
+        return Response.json({ results: { [uuid]: { result: 'ok' } } }, { headers });
+    }
+    console.warn('Feedback delivery rejected', upstream.status);
   } catch {
     // The browser retains the submission and retries using the same UUID.
   }
@@ -111,7 +116,7 @@ async function capturePixel(env: Env, request: Request) {
   if (!(await env.PIXEL_LIMIT.limit({ key: ip })).success) return;
   const response = await fetch(captureHost + '/i/v0/e/', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent },
     body: JSON.stringify({
       api_key: env.POSTHOG_PROJECT_TOKEN,
       event: 'noscript_page_load',

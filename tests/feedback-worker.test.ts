@@ -38,6 +38,7 @@ describe('feedback delivery', () => {
     await sendSubmission(submission, 1);
     const [, sent] = upstream.mock.calls[0]!;
     expect(JSON.parse(String(sent.body)).batch).toEqual([submission]);
+    expect(sent.headers).toHaveProperty('User-Agent', 'GTNHRecipeBrowserWorker/1.0');
     expect(sent.headers).not.toHaveProperty('CF-Connecting-IP');
   });
 
