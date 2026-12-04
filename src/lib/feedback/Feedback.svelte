@@ -53,6 +53,7 @@
   let category = $state<FeedbackCategory>('General');
   let message = $state('');
   let submitted = $state(false);
+  let recording = false;
   let lastInput = -Infinity;
   let lastInteraction = -Infinity;
   let invitationElement = $state<HTMLElement>();
@@ -192,9 +193,14 @@
 
   async function submit() {
     const value = message.trim();
-    if (!value || value.length > MAX_FEEDBACK_LENGTH) return;
+    if (!value || value.length > MAX_FEEDBACK_LENGTH || recording || submitted) return;
     const selectedCategory = source === 'manual' ? category : undefined;
-    queueFeedback(createSubmission(value, source, selectedCategory));
+    recording = true;
+    try {
+      await queueFeedback(createSubmission(value, source, selectedCategory));
+    } finally {
+      recording = false;
+    }
     settle(engagement, 'submitted', Date.now());
     saveEngagement(engagement);
     invitation = false;

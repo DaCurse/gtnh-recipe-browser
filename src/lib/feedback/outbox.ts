@@ -3,6 +3,11 @@ import { createSubmission, sendSubmission } from './submission';
 type Submission = ReturnType<typeof createSubmission>;
 type Pending = { submission: Submission; attempts: number; retryAt: number };
 const prefix = 'gtnh-feedback-outbox:';
+const admissionKey = 'gtnh-feedback-recent';
+const minute = 60_000;
+const duplicateWindow = 10 * minute;
+type Recent = { fingerprint: string; time: number };
+let recent: Recent[] = [];
 const pending = new Map<string, Pending>();
 let flushing = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -76,7 +81,46 @@ function schedule() {
     timer = setTimeout(() => void flush(), Math.max(0, Math.min(...dates) - Date.now()));
 }
 
-export function queueFeedback(submission: Submission) {
+export async function queueFeedback(submission: Submission) {
+  const normalized = submission.properties.message
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\p{Cf}/gu, '')
+    .replace(/\p{White_Space}+/gu, ' ')
+    .trim();
+  if (!normalized) return false;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+  const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+
+  const admit = () => {
+    const now = Date.now();
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(admissionKey) ?? 'null');
+      if (Array.isArray(stored)) recent = stored;
+    } catch {
+      // Retain the in-memory gate when storage is unavailable.
+    }
+    recent = recent.filter((entry) => entry && entry.time > now - duplicateWindow);
+    if (
+      recent.some((entry) => entry.fingerprint === fingerprint) ||
+      recent.filter((entry) => entry.time > now - minute).length >= 3
+    )
+      return false;
+    recent.push({ fingerprint, time: now });
+    try {
+      localStorage.setItem(admissionKey, JSON.stringify(recent));
+    } catch {
+      // The in-memory gate still covers repeated submissions on this page.
+    }
+    enqueue(submission);
+    return true;
+  };
+  return navigator.locks ? navigator.locks.request(admissionKey, admit) : admit();
+}
+
+function enqueue(submission: Submission) {
   const key = prefix + submission.uuid;
   const entry = { submission, attempts: 0, retryAt: 0 };
   persist(key, entry);
