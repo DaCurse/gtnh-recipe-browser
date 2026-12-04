@@ -92,7 +92,7 @@ try {
   const firstReceipt = receiptFor('1');
   const retryReceipt = receiptFor('2');
   await send.tap();
-  await form.getByText('Thanks for your feedback.').waitFor();
+  await form.getByText('Thanks for your feedback!').waitFor();
   await page.clock.runFor(100);
   await firstReceipt;
   await page.clock.runFor(2_100);
@@ -109,7 +109,7 @@ try {
   await message.fill('Manual bug report');
   const manualReceipt = page.waitForResponse('**/i/v1/analytics/events');
   await send.tap();
-  await form.getByText('Thanks for your feedback.').waitFor();
+  await form.getByText('Thanks for your feedback!').waitFor();
   await page.clock.runFor(100);
   await manualReceipt;
   assert.equal(submissions[2].properties.source, 'manual');
@@ -146,7 +146,7 @@ try {
   await message.fill('Queued offline feedback');
   await page.context().setOffline(true);
   await send.tap();
-  await form.getByText('Thanks for your feedback.').waitFor();
+  await form.getByText('Thanks for your feedback!').waitFor();
   assert.equal(submissions.length, 3);
   await page.goto('about:blank');
   await page.context().setOffline(false);
@@ -161,7 +161,7 @@ try {
     await feedback.tap();
     await message.fill(spam);
     await send.tap();
-    await form.getByText('Thanks for your feedback.').waitFor();
+    await form.getByText('Thanks for your feedback!').waitFor();
     await form.getByRole('button', { name: 'Done' }).tap();
   }
   await page.clock.install();

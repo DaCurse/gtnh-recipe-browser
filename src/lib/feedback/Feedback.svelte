@@ -238,7 +238,7 @@
     <button class="close" aria-label="Close feedback" onclick={closeFeedback}>×</button>
   </div>
   {#if submitted}
-    <p role="status">Thanks for your feedback.</p>
+    <p role="status">Thanks for your feedback!</p>
     <button class="mc-button" onclick={closeFeedback}>Done</button>
   {:else}
     <form
