@@ -35,6 +35,8 @@ export function questEdges(
       return [
         {
           id: `${start.id}:${end.id}`,
+          from: start.id,
+          to: end.id,
           type: requirement.type,
           x,
           y,
