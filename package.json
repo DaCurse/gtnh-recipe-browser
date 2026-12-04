@@ -40,6 +40,7 @@
     "test:upgrade": "node tests/browser/shell-upgrade.mjs",
     "test:rollout": "node tests/browser/startup-rollout.mjs",
     "test:cached-startup": "node tests/browser/cached-startup.mjs",
+    "test:dataset-download": "node tests/browser/dataset-download.mjs",
     "test:item-loading": "node tests/browser/item-loading.mjs",
     "test:deferred-rollout": "node tests/browser/deferred-rollout.mjs",
     "test:tooltip-hydration": "node tests/browser/tooltip-hydration.mjs",
