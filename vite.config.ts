@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { createServer, defineConfig, type Plugin } from 'vite';
+import { createServer, defineConfig, loadEnv, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -59,6 +59,41 @@ function startupHtml(): Plugin {
   };
 }
 
+function noScriptPageLoad(): Plugin {
+  let pixelUrl: string | undefined;
+  return {
+    name: 'noscript-page-load',
+    config(config, { command, mode }) {
+      if (command !== 'build') return;
+      const hostedRelease =
+        process.env.GITHUB_REPOSITORY === 'DaCurse/gtnh-recipe-browser' &&
+        process.env.GITHUB_REF === 'refs/heads/master';
+      const endpoint =
+        loadEnv(mode, config.envDir ?? process.cwd()).VITE_FEEDBACK_WORKER_URL ||
+        (hostedRelease ? 'https://gtnh-feedback.dacurse.workers.dev' : undefined);
+      if (endpoint) {
+        const url = new URL(endpoint);
+        if (url.protocol !== 'https:' || url.href !== url.origin + '/')
+          throw new Error('VITE_FEEDBACK_WORKER_URL must be an HTTPS origin');
+        pixelUrl = url.origin + '/pixel.gif';
+        return {
+          define: { 'import.meta.env.VITE_FEEDBACK_WORKER_URL': JSON.stringify(url.origin) },
+        };
+      }
+    },
+    transformIndexHtml() {
+      if (!pixelUrl) return;
+      return [
+        {
+          tag: 'noscript',
+          injectTo: 'body',
+          children: `<img src="${pixelUrl}" alt="" width="1" height="1" hidden crossorigin="anonymous" referrerpolicy="no-referrer">`,
+        },
+      ];
+    },
+  };
+}
+
 export default defineConfig({
   define: { __SHELL_REVISION__: JSON.stringify(shellRevision) },
   base: './',
@@ -87,6 +122,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     startupHtml(),
+    noScriptPageLoad(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,
