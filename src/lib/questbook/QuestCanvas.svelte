@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import QuestIcon from './QuestIcon.svelte';
+  import { questPreview } from './preview.svelte';
   import { questbook } from './state.svelte';
   import { focusedQuestCamera, placementVisible, questBounds, questEdges } from './layout';
   import { plainQuestText } from './text';
@@ -84,6 +85,16 @@
   let suppressClickUntil = 0;
   const bounds = $derived(questBounds(chapter));
   const edges = $derived(questEdges(chapter, repository.quests));
+  const previewedQuest = $derived.by(() => {
+    const current = questPreview.current;
+    return current?.node.closest('.quest-canvas') === element ? current?.id : undefined;
+  });
+  const visibleEdges = $derived(
+    edges.filter(
+      (edge) =>
+        edge.type !== 'implicit' || edge.from === previewedQuest || edge.to === previewedQuest,
+    ),
+  );
   let previousWidth = 0,
     previousHeight = 0;
   $effect(() => {
@@ -316,7 +327,7 @@
         style:left={`${bounds.minX}px`}
         style:top={`${bounds.minY}px`}
       >
-        {#each edges as edge (edge.id)}
+        {#each visibleEdges as edge (edge.id)}
           <g
             class:implicit={edge.type === 'implicit'}
             transform={`translate(${edge.x},${edge.y}) rotate(${edge.angle})`}
@@ -470,6 +481,16 @@
   }
   .implicit line {
     stroke: #777;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .quest-connections g.implicit {
+      animation: implicit-pulse 2s ease-in-out infinite;
+    }
+  }
+  @keyframes implicit-pulse {
+    50% {
+      opacity: 0;
+    }
   }
   .quest-connections path {
     fill: #000;
