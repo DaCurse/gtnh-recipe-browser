@@ -21,7 +21,7 @@
     type FeedbackSource,
   } from './submission';
 
-  let { children }: { children: Snippet<[() => void, Snippet]> } = $props();
+  let { children }: { children: Snippet<[() => void]> } = $props();
   const meaningfulEvents = new Set([
     'item_viewed',
     'catalog_search',
@@ -219,20 +219,19 @@
   }
 </script>
 
-{@render children(() => openFeedback('manual'), invitationStrip)}
+{@render children(() => openFeedback('manual'))}
 
-{#snippet invitationStrip()}
-  {#if invitation}
-    <aside bind:this={invitationElement} class="invitation" aria-label="Feedback invitation">
-      <span role="status">Help improve the browser?</span>
-      <button class="invite-action" onclick={() => openFeedback('automatic')}>Share feedback</button
-      >
-      <button class="close" aria-label="Dismiss feedback invitation" onclick={dismissInvitation}
-        >×</button
-      >
-    </aside>
-  {/if}
-{/snippet}
+{#if invitation}
+  <aside bind:this={invitationElement} class="invitation" aria-label="Feedback invitation">
+    <span class="invite-title" role="status">Help improve the browser?</span>
+    <button class="mc-button invite-action" onclick={() => openFeedback('automatic')}
+      >Share feedback</button
+    >
+    <button class="close" aria-label="Dismiss feedback invitation" onclick={dismissInvitation}
+      >×</button
+    >
+  </aside>
+{/if}
 
 <dialog
   bind:this={dialog}
@@ -313,25 +312,38 @@
 
 <style>
   .invitation {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
+    position: fixed;
+    z-index: 40;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: flex-end;
-    gap: 4px 10px;
-    padding-inline: 12px;
-    background: #272023;
-    color: #e7dadd;
-    font-size: 0.875rem;
+    width: min(17rem, calc(100% - 24px));
+    box-sizing: border-box;
+    padding: 4px 12px 12px;
+    background: #1b1d20;
+    border: 1px solid #44494e;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px #0009;
+    color: #e4e6e8;
+  }
+  .invite-title {
+    font: 500 0.875rem/1.4 system-ui;
+  }
+  .invitation .close {
+    grid-column: 2;
+    grid-row: 1;
+    margin-right: -8px;
+    color: #a6abb0;
+  }
+  .invitation .close:is(:hover, :focus-visible) {
+    color: #fff;
   }
   .invite-action {
-    min-height: 44px;
-    padding: 0 4px;
-    color: #ffb2ae;
-    text-decoration: underline;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
   }
   dialog {
     width: min(32rem, calc(100% - 24px));
