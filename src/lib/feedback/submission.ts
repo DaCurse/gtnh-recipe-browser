@@ -35,11 +35,10 @@ export function createSubmission(
   };
 }
 
-const deliveryAttempts = new WeakMap<ReturnType<typeof createSubmission>, number>();
-
-export async function sendSubmission(submission: ReturnType<typeof createSubmission>) {
-  const attempt = (deliveryAttempts.get(submission) ?? 0) + 1;
-  deliveryAttempts.set(submission, attempt);
+export async function sendSubmission(
+  submission: ReturnType<typeof createSubmission>,
+  attempt: number,
+) {
   const response = await fetch(POSTHOG_HOST + '/i/v1/analytics/events', {
     method: 'POST',
     headers: {

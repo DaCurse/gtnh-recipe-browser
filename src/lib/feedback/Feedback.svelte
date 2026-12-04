@@ -15,11 +15,11 @@
   import {
     createSubmission,
     MAX_FEEDBACK_LENGTH,
-    sendSubmission,
     feedbackCategories,
     type FeedbackCategory,
     type FeedbackSource,
   } from './submission';
+  import { queueFeedback, startFeedbackDelivery } from './outbox';
 
   let { children }: { children: Snippet<[() => void]> } = $props();
   const meaningfulEvents = new Set([
@@ -52,13 +52,13 @@
   };
   let category = $state<FeedbackCategory>('General');
   let message = $state('');
-  let status = $state<'idle' | 'sending' | 'error' | 'sent'>('idle');
-  let submission: ReturnType<typeof createSubmission> | undefined;
+  let submitted = $state(false);
   let lastInput = -Infinity;
   let lastInteraction = -Infinity;
   let invitationElement = $state<HTMLElement>();
 
   onMount(() => {
+    const stopDelivery = startFeedbackDelivery();
     engagement = readEngagement();
     enabled = engagement.enabled;
     const events = new AbortController();
@@ -142,6 +142,7 @@
       }
     }, 1_000);
     return () => {
+      stopDelivery();
       events.abort();
       stopObserving();
       clearInterval(timer);
@@ -153,11 +154,10 @@
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     source = origin;
     invitation = false;
-    if (status === 'sent') {
-      status = 'idle';
+    if (submitted) {
+      submitted = false;
       category = 'General';
       message = '';
-      submission = undefined;
     }
     dialog.showModal();
     trackEvent('feedback_form_opened', { source });
@@ -178,8 +178,7 @@
   }
 
   function closeFeedback() {
-    if (status === 'sending') return;
-    if (status !== 'sent') {
+    if (!submitted) {
       if (source === 'automatic') {
         settle(engagement, 'dismissed', Date.now());
         saveEngagement(engagement);
@@ -193,29 +192,16 @@
 
   async function submit() {
     const value = message.trim();
-    if (!value || value.length > MAX_FEEDBACK_LENGTH || status === 'sending') return;
+    if (!value || value.length > MAX_FEEDBACK_LENGTH) return;
     const selectedCategory = source === 'manual' ? category : undefined;
-    if (
-      submission?.properties.message !== value ||
-      submission.properties.source !== source ||
-      submission.properties.category !== selectedCategory
-    ) {
-      submission = createSubmission(value, source, selectedCategory);
-    }
-    status = 'sending';
-    try {
-      await sendSubmission(submission);
-      settle(engagement, 'submitted', Date.now());
-      saveEngagement(engagement);
-      invitation = false;
-      message = '';
-      submission = undefined;
-      status = 'sent';
-      await tick();
-      dialog.querySelector('button')?.focus();
-    } catch {
-      status = 'error';
-    }
+    queueFeedback(createSubmission(value, source, selectedCategory));
+    settle(engagement, 'submitted', Date.now());
+    saveEngagement(engagement);
+    invitation = false;
+    message = '';
+    submitted = true;
+    await tick();
+    dialog.querySelector('button')?.focus();
   }
 </script>
 
@@ -243,15 +229,10 @@
 >
   <div class="title-row">
     <h2 id="feedback-title">Share feedback</h2>
-    <button
-      class="close"
-      aria-label="Close feedback"
-      disabled={status === 'sending'}
-      onclick={closeFeedback}>×</button
-    >
+    <button class="close" aria-label="Close feedback" onclick={closeFeedback}>×</button>
   </div>
-  {#if status === 'sent'}
-    <p role="status">Thanks! Your feedback was sent.</p>
+  {#if submitted}
+    <p role="status">Thanks for your feedback.</p>
     <button class="mc-button" onclick={closeFeedback}>Done</button>
   {:else}
     <form
@@ -261,7 +242,7 @@
       }}
     >
       {#if source === 'manual'}
-        <fieldset class="categories" disabled={status === 'sending'}>
+        <fieldset class="categories">
           <legend>Feedback type</legend>
           {#each feedbackCategories as option (option)}
             <label data-category={option}>
@@ -280,7 +261,6 @@
         bind:value={message}
         maxlength={MAX_FEEDBACK_LENGTH}
         required
-        readonly={status === 'sending'}
         aria-describedby="feedback-privacy"
         rows="5"></textarea>
       <p id="feedback-privacy">Anonymous. Leave out personal information.</p>
@@ -297,14 +277,8 @@
         />
         Show occasional feedback invitations
       </label>
-      {#if status === 'error'}
-        <p role="alert">Delivery unconfirmed. Your draft is still here.</p>
-      {/if}
       <div class="actions">
-        {#if status === 'sending'}<span role="status">Sending…</span>{/if}
-        <button class="mc-button" disabled={!message.trim() || status === 'sending'} type="submit"
-          >Send feedback</button
-        >
+        <button class="mc-button" disabled={!message.trim()} type="submit">Send feedback</button>
       </div>
     </form>
   {/if}
