@@ -62,6 +62,14 @@ describe('anonymous feedback delivery', () => {
     await expect(sendSubmission(submission)).resolves.toBeUndefined();
     const batch = fetch.mock.calls.map(([, request]) => JSON.parse(request.body).batch);
     expect(batch[0]).toEqual(batch[1]);
+    for (const [index, [, request]] of fetch.mock.calls.entries()) {
+      expect(request.headers).toMatchObject({
+        'PostHog-Request-Id': submission.uuid,
+        'PostHog-Attempt': String(index + 1),
+        'PostHog-Request-Timestamp': expect.any(String),
+        'PostHog-Sdk-Info': expect.any(String),
+      });
+    }
     expect(submission.uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab]/);
     expect(submission.distinct_id).toBe(submission.uuid);
     expect(submission.options.process_person_profile).toBe(false);
