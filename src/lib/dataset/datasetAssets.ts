@@ -1,3 +1,4 @@
+import { decode } from '@msgpack/msgpack';
 import { mapProgressively } from '../progressive';
 import {
   assembleRecordPages,
@@ -370,4 +371,8 @@ export async function decompress(bytes: Uint8Array): Promise<Uint8Array> {
 
 export async function yieldToBrowser(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+export async function decodeAssetPayload(asset: DatasetAsset, bytes: Uint8Array): Promise<unknown> {
+  return decode(asset.encoding === 'gzip' ? await decompress(bytes) : bytes);
 }
