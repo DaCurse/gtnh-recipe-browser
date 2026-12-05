@@ -8,6 +8,8 @@ if (!playwrightModule)
 const { chromium } = await import(playwrightModule);
 const browser = await chromium.launch({ headless: true });
 const production = 'https://dacurse.github.io/gtnh-recipe-browser';
+const fallbackVisit =
+  /^https:\/\/(?:feedback\.example|gtnh-feedback\.dacurse\.workers\.dev)\/visit$/;
 
 async function serve(context) {
   await context.route(`${production}/**`, async (route) => {
@@ -37,6 +39,9 @@ try {
     hasTouch: true,
   });
   await serve(context);
+  await context.route(fallbackVisit, async (route) => {
+    assert.fail(`Unexpected fallback with working PostHog: ${route.request().url()}`);
+  });
   const events = [],
     paths = [],
     errors = [];
@@ -334,17 +339,31 @@ try {
   await context.unrouteAll({ behavior: 'wait' });
   await context.close();
 
-  for (const preference of ['blocked', 'dnt']) {
+  for (const preference of ['blocked', 'dnt', 'gpc']) {
     const isolated = await browser.newContext({ serviceWorkers: 'block' });
     await serve(isolated);
     if (preference === 'dnt')
       await isolated.addInitScript(() =>
         Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' }),
       );
+    if (preference === 'gpc')
+      await isolated.addInitScript(() =>
+        Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true }),
+      );
     let requests = 0;
+    let fallbackVisits = 0;
+    await isolated.route(fallbackVisit, (route) => {
+      fallbackVisits++;
+      assert.equal(route.request().method(), 'GET');
+      assert.equal(route.request().postData(), null);
+      return route.fulfill({
+        status: 204,
+        headers: { 'Access-Control-Allow-Origin': 'https://dacurse.github.io' },
+      });
+    });
     await isolated.route('https://us.i.posthog.com/**', (route) => {
       requests++;
-      return route.abort();
+      return route.abort('blockedbyclient');
     });
     const tab = await isolated.newPage();
     const pageErrors = [];
@@ -353,8 +372,17 @@ try {
     await tab.getByRole('link', { name: 'Open item catalogue', exact: true }).click();
     await tab.locator('.item-tile').first().waitFor({ timeout: 120000 });
     await tab.waitForTimeout(3500);
-    if (preference === 'dnt') assert.equal(requests, 0);
-    else assert(requests > 0);
+    const expectsFallback = process.env.EXPECT_ANALYTICS_FALLBACK === '1';
+    if (preference !== 'blocked') {
+      assert.equal(requests, 0);
+      assert.equal(fallbackVisits, 0);
+    } else {
+      assert(requests > 0);
+      if (expectsFallback) {
+        assert.equal(requests, 1, 'Blocked browsers only try the reachability check');
+        assert.equal(fallbackVisits, 1, 'One visit survives multiple in-app navigations');
+      }
+    }
     assert.deepEqual(pageErrors, []);
     await isolated.unrouteAll({ behavior: 'wait' });
     await isolated.close();

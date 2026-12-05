@@ -66,10 +66,9 @@ function startupHtml(): Plugin {
   };
 }
 
-function noScriptPageLoad(): Plugin {
-  let pixelUrl: string | undefined;
+function workerEndpoint(): Plugin {
   return {
-    name: 'noscript-page-load',
+    name: 'worker-endpoint',
     config(config, { command, mode }) {
       if (command !== 'build') return;
       const hostedRelease =
@@ -82,21 +81,10 @@ function noScriptPageLoad(): Plugin {
         const url = new URL(endpoint);
         if (url.protocol !== 'https:' || url.href !== url.origin + '/')
           throw new Error('VITE_FEEDBACK_WORKER_URL must be an HTTPS origin');
-        pixelUrl = url.origin + '/pixel.gif';
         return {
           define: { 'import.meta.env.VITE_FEEDBACK_WORKER_URL': JSON.stringify(url.origin) },
         };
       }
-    },
-    transformIndexHtml() {
-      if (!pixelUrl) return;
-      return [
-        {
-          tag: 'noscript',
-          injectTo: 'body',
-          children: `<img src="${pixelUrl}" alt="" width="1" height="1" hidden crossorigin="anonymous" referrerpolicy="no-referrer">`,
-        },
-      ];
     },
   };
 }
@@ -131,7 +119,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     startupHtml(),
-    noScriptPageLoad(),
+    workerEndpoint(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,

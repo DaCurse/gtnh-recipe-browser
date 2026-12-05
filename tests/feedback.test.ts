@@ -18,7 +18,8 @@ describe('feedback invitations', () => {
     state.interactions = 9;
     expect(readyForInvitation(state)).toBe(false);
     state.interactions++;
-    state.activeMs--;
+    expect(readyForInvitation(state)).toBe(false);
+    state.activeMs = 5 * MINUTE - 1;
     expect(readyForInvitation(state)).toBe(false);
     state.activeMs++;
     expect(readyForInvitation(state)).toBe(true);

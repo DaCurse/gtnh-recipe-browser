@@ -26,6 +26,45 @@ afterEach(() => {
 });
 
 describe('focused analytics', () => {
+  it('records one property-free visit when the online ingestion probe is blocked', async () => {
+    vi.stubEnv('VITE_FEEDBACK_WORKER_URL', 'https://feedback.example');
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', request);
+    const { trackEvent } = await import('../src/lib/analytics');
+    trackEvent('$pageview');
+    trackEvent('catalog_search', { query: 'private' });
+    await vi.runAllTimersAsync();
+    trackEvent('$pageview');
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenNthCalledWith(
+      1,
+      'https://us.i.posthog.com/e/',
+      expect.objectContaining({ method: 'HEAD', credentials: 'omit' }),
+    );
+    expect(request).toHaveBeenNthCalledWith(2, new URL('https://feedback.example/visit'), {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      keepalive: true,
+    });
+    expect(sdk.init).not.toHaveBeenCalled();
+  });
+
+  it('keeps normal event capture when the ingestion host responds', async () => {
+    vi.stubEnv('VITE_FEEDBACK_WORKER_URL', 'https://feedback.example');
+    const request = vi.fn().mockResolvedValue(new Response(null, { status: 400 }));
+    vi.stubGlobal('fetch', request);
+    const { trackEvent } = await import('../src/lib/analytics');
+    trackEvent('$pageview');
+    await vi.runAllTimersAsync();
+    await vi.dynamicImportSettled();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(sdk.capture).toHaveBeenCalledWith('$pageview', expect.anything(), expect.anything());
+  });
+
   it('captures confirmed PWA installs and records display mode when each event occurs', async () => {
     const browser = new EventTarget();
     let standalone = false;

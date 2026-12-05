@@ -25,12 +25,17 @@ export function newEngagement(random = Math.random): Engagement {
   };
 }
 
+export function requiredActiveMs(state: Engagement): number {
+  // Keep saved thresholds in their original range so existing progress carries forward.
+  return state.threshold * 1.25;
+}
+
 export function readyForInvitation(state: Engagement) {
   return (
     state.enabled &&
     !state.cooldownUntil &&
     !state.invitationUntil &&
-    state.activeMs >= state.threshold &&
+    state.activeMs >= requiredActiveMs(state) &&
     state.interactions >= 10
   );
 }
