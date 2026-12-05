@@ -22,6 +22,8 @@ export default defineConfig(
       globals: {
         ...globals.browser,
         ...globals.worker,
+        __SHELL_REVISION__: 'readonly',
+        __BUILD_DATE__: 'readonly',
       },
     },
   },

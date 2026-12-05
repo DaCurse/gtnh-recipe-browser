@@ -43,7 +43,7 @@
     <span class="brand-cube"
       ><img src="./assets/gtnh-logo-header.webp" width="84" height="84" alt="" /></span
     >
-    <span class="brand-title"><b>GTNH</b> <small>RECIPE BROWSER</small></span>
+    <span class="brand-title"><b>GTNH</b> <small>Recipe Browser</small></span>
   </a>
   {#if navigation}{@render navigation()}{/if}
   <div class="header-utilities">
@@ -125,9 +125,9 @@
     text-shadow: 2px 2px #342c34;
   }
   .brand small {
-    margin-top: 5px;
+    margin-top: 3px;
     color: #81858a;
-    font: 9px/13px Minecraft;
+    font: 15px/18px Minecraft;
     letter-spacing: 0;
     text-shadow: 2px 2px #342c34;
   }

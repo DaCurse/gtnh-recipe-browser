@@ -44,10 +44,7 @@
   p {
     margin: -5px 0 16px;
     color: #8c949f;
-    font:
-      400 12px/18px ui-sans-serif,
-      system-ui,
-      sans-serif;
+    font: 400 12px/18px var(--font-sans);
   }
   .load-progress {
     margin-left: auto;

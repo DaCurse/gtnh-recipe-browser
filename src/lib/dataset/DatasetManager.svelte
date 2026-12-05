@@ -147,6 +147,7 @@
           {@const installing = installingDatasetId === managed.version.datasetId}
           {@const switching = switchingDatasetId === managed.version.datasetId}
           {@const usage = storageReport.byDataset[managed.version.datasetId]}
+          {@const size = managed.state ? usage?.exclusiveBytes : managed.version.offlineBytes}
           <article class="dataset" class:active={current}>
             <div class="dataset-summary">
               <div>
@@ -161,12 +162,11 @@
                   >{/if}
                 {#if managed.stale}<small>Saved version no longer published</small>{/if}
               </div>
-              <span
+              <data
                 class="dataset-size"
+                value={size}
                 title={managed.state ? 'Space freed if removed' : 'Full offline download'}
-                >{formatBytes(
-                  managed.state ? usage?.exclusiveBytes : managed.version.offlineBytes,
-                )}</span
+                >{formatBytes(size)}</data
               >
             </div>
             {#if installing}
@@ -177,9 +177,13 @@
               ></progress>
               {#if installProgress}
                 <small>
-                  {formatBytes(installProgress.loadedBytes)} / {formatBytes(
-                    installProgress.totalBytes,
-                  )}
+                  <data value={installProgress.loadedBytes}
+                    >{formatBytes(installProgress.loadedBytes)}</data
+                  >
+                  /
+                  <data value={installProgress.totalBytes}
+                    >{formatBytes(installProgress.totalBytes)}</data
+                  >
                 </small>
               {:else}
                 <small role="status">Preparing download…</small>
@@ -248,11 +252,12 @@
                 <h4>
                   {version.version}{#if current}<span class="active-label">Selected</span>{/if}
                 </h4>
-                <small
-                  >{version.questCount.toLocaleString()} quests · {version.chapterCount} chapters</small
-                ><small>{cached ? 'Quest data cached' : 'Not downloaded'}</small>
+                <small>
+                  <data value={version.questCount}>{version.questCount.toLocaleString()}</data>
+                  quests · <data value={version.chapterCount}>{version.chapterCount}</data> chapters
+                </small><small>{cached ? 'Quest data cached' : 'Not downloaded'}</small>
               </div>
-              <span class="dataset-size">{formatBytes(version.bytes)}</span>
+              <data class="dataset-size" value={version.bytes}>{formatBytes(version.bytes)}</data>
             </div>
             {#if choosingQuest === version.version}<progress
                 value={questbook.progress}
@@ -279,7 +284,7 @@
         </p>{/if}
     </section>
     {#if storageUsage !== undefined}<p class="storage">
-        {formatBytes(storageUsage)} stored on this device
+        <data value={storageUsage}>{formatBytes(storageUsage)}</data> stored on this device
       </p>{/if}
   </div>
 </div>
@@ -391,21 +396,18 @@
     display: block;
     margin-top: 5px;
     color: #939aa2;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
   }
   .active-label {
     color: #b9ad7e;
-    font:
-      11px/16px ui-sans-serif,
-      system-ui,
-      sans-serif;
+    font: 12px/16px var(--font-sans);
     text-shadow: none;
   }
   .dataset-size {
     flex: none;
     color: #979ea6;
-    font-size: 11px;
+    font-size: 12px;
   }
   .update-label {
     color: #d6bd73;
@@ -446,7 +448,7 @@
   }
   .version-note,
   .storage {
-    font-size: 10px;
+    font-size: 12px;
     color: #838b94;
   }
   .storage {

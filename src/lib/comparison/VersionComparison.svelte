@@ -175,7 +175,8 @@
       </div>
       <div class="progress">
         <span>Loading comparison</span>
-        {#if progress !== undefined}<span aria-hidden="true">{progress}%</span>{/if}
+        {#if progress !== undefined}<data value={progress} aria-hidden="true">{progress}%</data
+          >{/if}
         <progress aria-label="Loading comparison" max="100" value={progress}></progress>
       </div>
     </div>
@@ -211,7 +212,7 @@
     border-radius: 4px;
     background: transparent;
     color: #a6abb0;
-    font: 0.8rem system-ui;
+    font: 0.8rem var(--font-sans);
     cursor: pointer;
   }
   .compare:is(:hover, :focus-visible) {
@@ -265,7 +266,7 @@
   }
   small {
     color: #a6abb0;
-    font: 0.8rem system-ui;
+    font: 0.8rem var(--font-sans);
   }
   .close {
     min-width: 44px;

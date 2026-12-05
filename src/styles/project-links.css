@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .project-links a {
   min-height: 44px;

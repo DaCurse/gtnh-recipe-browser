@@ -109,9 +109,7 @@ kbd {
   border: 1px solid #3d4044;
   border-radius: 4px;
   padding: 3px 6px;
-  font:
-    10px ui-monospace,
-    monospace;
+  font: 11px var(--font-mono);
   white-space: nowrap;
 }
 .result-bar {
@@ -123,7 +121,7 @@ kbd {
   min-height: 38px;
   padding: 0 17px;
   color: #8d9297;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.55px;
   border-bottom: 1px solid #2d3033;
@@ -132,7 +130,7 @@ kbd {
   margin: 0;
   padding: 6px 17px;
   color: #b9a66b;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   border-bottom: 1px solid #3a3525;
   background: #28251a;

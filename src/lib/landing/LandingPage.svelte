@@ -76,7 +76,7 @@
 
 <main class="landing">
   <section class="hero" aria-labelledby="landing-title">
-    <h1 id="landing-title">GTNH Recipe Browser</h1>
+    <h1 id="landing-title"><span>GTNH</span> Recipe Browser</h1>
     <p class="intro">
       Your pocket NEI for GregTech: New Horizons. Browse items and machine recipes, find recipes by
       their ingredients, follow a production chain, or explore the questbook.
@@ -108,9 +108,12 @@
   </section>
   <div class="landing-load" class:complete={!loading} aria-hidden={!loading}>
     <div class="loading-caption">
-      <span role="status">Loading item catalogue</span><span aria-hidden="true"
-        >{loadingPercent > 0 ? `${loadingPercent}%` : 'Starting…'}</span
-      >
+      <span role="status">Loading item catalogue</span>
+      {#if loadingPercent > 0}
+        <data value={loadingPercent} aria-hidden="true">{loadingPercent}%</data>
+      {:else}
+        <span aria-hidden="true">Starting…</span>
+      {/if}
     </div>
     <div
       class="landing-load-bar"
@@ -217,12 +220,7 @@
     flex: 1;
     flex-direction: column;
     overflow: auto;
-    font-family:
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      sans-serif;
+    font-family: var(--font-sans);
     background: transparent;
   }
   .hero {
@@ -232,13 +230,16 @@
     max-width: 850px;
   }
   h1 {
-    font-family: inherit;
+    font-family: Minecraft, monospace;
     text-shadow: none;
-    font-size: clamp(32px, 5vw, 60px);
-    letter-spacing: -0.055em;
-    line-height: 1.08;
+    font-size: clamp(28px, 4.2vw, 52px);
+    letter-spacing: 0;
+    line-height: 1.2;
     margin: 20px 0;
-    font-weight: 750;
+    font-weight: 700;
+  }
+  h1 span {
+    color: #71e7eb;
   }
   .intro {
     max-width: 630px;
@@ -268,15 +269,15 @@
     filter: brightness(1.12);
   }
   .details {
-    font-size: 12px;
-    color: #8b9095;
+    font-size: 13px;
+    color: #a1a7af;
     line-height: 1.6;
   }
   .landing-load {
     width: min(440px, calc(100% - 48px));
     margin: 2px auto 0;
     color: #858b92;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
   }
   .landing-load.complete {

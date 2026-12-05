@@ -15,12 +15,18 @@ function shellSources(directory: string): string {
     )
     .join('');
 }
+const buildDate = new Date().toISOString().slice(0, 10);
 const shellRevision = createHash('sha256')
   .update(shellSources('src'))
   .update(readFileSync('vite.config.ts'))
   .update(readFileSync('public/sw-takeover.js'))
+  .update(buildDate)
   .digest('hex')
   .slice(0, 16);
+const buildDefines = {
+  __SHELL_REVISION__: JSON.stringify(shellRevision),
+  __BUILD_DATE__: JSON.stringify(buildDate),
+};
 
 function startupHtml(): Plugin {
   let cached: string | undefined;
@@ -35,6 +41,7 @@ function startupHtml(): Plugin {
       const server = await createServer({
         configFile: false,
         base: './',
+        define: buildDefines,
         cacheDir: '.export-work/startup-vite',
         server: {
           middlewareMode: true,
@@ -95,8 +102,10 @@ function noScriptPageLoad(): Plugin {
 }
 
 export default defineConfig({
-  define: { __SHELL_REVISION__: JSON.stringify(shellRevision) },
+  define: buildDefines,
   base: './',
+  // The app uses query parameters on the index document for all navigation.
+  appType: 'mpa',
   // Disposable game clients and upstream source trees are tooling inputs, not
   // frontend entry points. Scanning/watching them can stall a local preview.
   optimizeDeps: { entries: ['index.html'] },
@@ -161,7 +170,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,otf,woff2}'],
         navigateFallback: 'index.html',
         // App routes use root query parameters. Static documents must reach the server.
-        navigateFallbackAllowlist: [/\/(?:index\.html)?(?:\?.*)?$/],
+        navigateFallbackAllowlist: [/^\/(?:gtnh-recipe-browser\/)?(?:index\.html)?(?:\?.*)?$/],
         importScripts: [`sw-takeover.js?revision=${shellRevision}`],
       },
     }),

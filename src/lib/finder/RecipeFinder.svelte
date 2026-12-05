@@ -186,9 +186,13 @@
     {:else}
       <div class="finder-results-bar">
         <h2 aria-live="polite">
-          {hasConstraints
-            ? `${filtered.length.toLocaleString()} matching recipes${finderState.loading ? ' so far' : ''}`
-            : 'Start with one ingredient'}
+          {#if hasConstraints}
+            <data value={filtered.length}>{filtered.length.toLocaleString()}</data> matching recipes{finderState.loading
+              ? ' so far'
+              : ''}
+          {:else}
+            Start with one ingredient
+          {/if}
         </h2>
       </div>
       {#if finderState.recipes.length}
@@ -271,7 +275,8 @@
       {/if}
       {#if finderState.loading}<div class="finder-progress" role="status">
           <span class="mini-spinner" aria-hidden="true"></span> Finding recipes… {#if finderState.total}<small
-              >{finderState.loaded} of {finderState.total} chunks</small
+              ><data value={finderState.loaded}>{finderState.loaded}</data> of
+              <data value={finderState.total}>{finderState.total}</data> chunks</small
             >{/if}
         </div>{/if}
       <div class="recipe-list finder-recipes">
@@ -287,7 +292,10 @@
             class="mc-button finder-button"
             disabled={finderState.page === 0}
             onclick={() => (finderState.page -= 1)}>Previous</button
-          ><span>Page {finderState.page + 1} of {pageCount}</span><button
+          ><span
+            >Page <data value={finderState.page + 1}>{finderState.page + 1}</data> of
+            <data value={pageCount}>{pageCount}</data></span
+          ><button
             class="mc-button finder-button"
             disabled={finderState.page + 1 >= pageCount}
             onclick={() => (finderState.page += 1)}>Next</button
@@ -533,6 +541,7 @@
     color: #eff5fc;
   }
   .machine-choice small {
+    font-family: var(--font-mono);
     position: absolute;
     top: 5px;
     right: 4px;

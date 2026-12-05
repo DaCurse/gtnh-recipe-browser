@@ -126,9 +126,7 @@
     min-width: 0;
   }
   code {
-    font:
-      14px/1.5 ui-monospace,
-      monospace;
+    font: 14px/1.5 var(--font-mono);
     overflow-wrap: anywhere;
   }
   dd {

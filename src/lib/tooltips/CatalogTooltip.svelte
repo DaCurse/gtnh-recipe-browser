@@ -119,11 +119,8 @@
   }
   .tooltip-ore-dictionaries span {
     display: block;
-    color: #777c82;
-    font:
-      10px/1.4 ui-sans-serif,
-      system-ui,
-      sans-serif;
+    color: #969da5;
+    font: 11px/1.4 var(--font-sans);
     text-transform: uppercase;
     letter-spacing: 0.08em;
     text-shadow: none;

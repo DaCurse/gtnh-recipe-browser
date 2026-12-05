@@ -123,10 +123,7 @@
   }
   small {
     color: #8d939b;
-    font:
-      12px ui-sans-serif,
-      system-ui,
-      sans-serif;
+    font: 12px var(--font-sans);
   }
   .task-logic {
     color: #8d939b;
