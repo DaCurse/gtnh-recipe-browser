@@ -71,7 +71,7 @@ main {
 .home-view {
   grid-template-columns: 1fr;
 }
-.home-view aside {
+.home-view aside:where(.catalog-sidebar) {
   border-right: 0;
 }
 .home-view .detail {
