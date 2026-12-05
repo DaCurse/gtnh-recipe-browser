@@ -309,7 +309,7 @@
     color: #e4e6e8;
   }
   .invite-title {
-    font: 500 0.875rem/1.4 system-ui;
+    font: 500 0.875rem/1.4 var(--font-sans);
   }
   .invitation .close {
     grid-column: 2;

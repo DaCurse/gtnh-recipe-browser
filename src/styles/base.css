@@ -14,12 +14,9 @@
 }
 :root {
   --page-background: linear-gradient(#090b0ed6, #090b0ed6), url('/assets/stone-background.png');
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    sans-serif;
+  --font-sans: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  font-family: var(--font-sans);
   color: #e7e9eb;
   background: #111214;
   font-synthesis: style;
@@ -44,6 +41,13 @@ body {
   min-height: 100vh;
   background-color: #111214;
   background-image: var(--page-background);
+}
+code,
+data,
+kbd,
+pre,
+samp {
+  font-family: var(--font-mono);
 }
 button,
 input {

@@ -18,9 +18,7 @@
     padding: 8px 0 0;
     border-top: 1px solid #65416c;
     color: #b9a8c2;
-    font:
-      12px/1.5 ui-monospace,
-      monospace;
+    font: 12px/1.5 var(--font-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     text-shadow: none;

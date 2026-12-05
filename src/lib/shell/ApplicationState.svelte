@@ -117,9 +117,7 @@
     border-radius: 7px;
     background: #111214;
     color: #c6cacf;
-    font:
-      12px/1.5 ui-monospace,
-      monospace;
+    font: 12px/1.5 var(--font-mono);
     text-align: left;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

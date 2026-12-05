@@ -2,3 +2,4 @@
 /// <reference types="vite-plugin-pwa/client" />
 
 declare const __SHELL_REVISION__: string;
+declare const __BUILD_DATE__: string;

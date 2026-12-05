@@ -617,11 +617,15 @@
     </div>
   </div>
   <div class="result-bar">
-    <span
-      >{searchPending && !searchReady
-        ? `PREPARING ITEMS & FLUIDS${searchInitProgress ? ` · ${searchInitProgress}%` : ''}`
-        : `${searchTotal.toLocaleString()} ITEMS & FLUIDS`}</span
-    >
+    <span>
+      {#if searchPending && !searchReady}
+        PREPARING ITEMS &amp; FLUIDS{#if searchInitProgress}
+          · <data value={searchInitProgress}>{searchInitProgress}%</data>
+        {/if}
+      {:else}
+        <data value={searchTotal}>{searchTotal.toLocaleString()}</data> ITEMS &amp; FLUIDS
+      {/if}
+    </span>
     <span class="search-tools">
       <span class="layout-switch" role="group" aria-label="Catalogue layout">
         <button

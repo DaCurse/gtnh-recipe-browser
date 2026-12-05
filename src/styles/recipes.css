@@ -223,10 +223,7 @@
   border-radius: 3px;
   background: transparent;
   color: #82888e;
-  font:
-    400 11px/16px ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 400 11px/16px var(--font-sans);
   cursor: pointer;
   text-shadow: none;
 }
@@ -472,12 +469,7 @@
   border-radius: 4px;
   background: #151619;
   color: #e1e4e7;
-  font:
-    12px/1.4 ui-monospace,
-    SFMono-Regular,
-    Consolas,
-    'Liberation Mono',
-    monospace;
+  font: 12px/1.4 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   vertical-align: baseline;

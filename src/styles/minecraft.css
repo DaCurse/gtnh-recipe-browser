@@ -23,12 +23,7 @@
 .tooltip-debug {
   margin-top: 1px;
   color: #ffffff80;
-  font:
-    11px/16px ui-monospace,
-    SFMono-Regular,
-    Consolas,
-    'Liberation Mono',
-    monospace;
+  font: 12px/16px var(--font-mono);
   overflow-wrap: anywhere;
   word-spacing: 1px;
   text-shadow: none;

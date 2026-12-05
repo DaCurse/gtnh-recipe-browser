@@ -54,10 +54,7 @@
   }
   small {
     color: #969da5;
-    font:
-      11px/1.5 ui-sans-serif,
-      system-ui,
-      sans-serif;
+    font: 12px/1.5 var(--font-sans);
     margin: 6px 0 0;
   }
 </style>

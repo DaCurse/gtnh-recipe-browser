@@ -164,7 +164,11 @@
             onclick={() => (sidebarOpen = false)}
           ></button>{/if}
         <aside class="quest-chapters" class:mobile-open={sidebarOpen} aria-label="Quest chapters">
-          <p class="quest-total">{repository.pack.quests.length.toLocaleString()} Quests</p>
+          <p class="quest-total">
+            <data value={repository.pack.quests.length}
+              >{repository.pack.quests.length.toLocaleString()}</data
+            > Quests
+          </p>
           <div class="desktop-search"><QuestSearch query={questbook.query} change={search} /></div>
           <div class="chapter-list">
             {#each repository.pack.chapters as line (line.id)}
@@ -268,7 +272,7 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
   }
   .questbook-layout {
     display: grid;
@@ -339,7 +343,7 @@
     font-size: 20px;
   }
   .chapter-title small {
-    font-size: 11px;
+    font-size: 12px;
     color: #777f8a;
     white-space: nowrap;
   }
@@ -374,7 +378,7 @@
   .quest-result-info small {
     display: block;
     margin-top: 4px;
-    font-size: 11px;
+    font-size: 12px;
     color: #929ba7;
   }
   .quest-result-actions {

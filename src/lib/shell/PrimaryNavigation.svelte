@@ -55,12 +55,7 @@
 
 <style>
   .primary-nav {
-    font-family:
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      sans-serif;
+    font-family: var(--font-sans);
     font-weight: 600;
   }
 </style>

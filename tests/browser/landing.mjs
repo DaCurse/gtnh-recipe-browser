@@ -37,9 +37,9 @@ try {
   assert.equal(await page.locator('.row').count(), 5);
   assert.equal(await page.locator('.row.reverse').count(), 2);
   assert.equal(await page.locator('.primary-nav').count(), 0);
-  const tile = page.locator('.sequence a').nth(2);
-  const box = await tile.boundingBox();
-  await page.mouse.move(box.x + 30, box.y + 30);
+  const firstRow = page.locator('.row').first();
+  await firstRow.hover();
+  await firstRow.locator('.sequence a').nth(2).hover();
   await page.locator('.floating-tooltip').waitFor();
   assert.equal(
     await page
@@ -53,11 +53,14 @@ try {
   assert.equal(await page.locator('header .project-links a').count(), 2);
   assert.equal(new URL(page.url()).searchParams.get('page'), 'items');
   assert.equal(await page.locator('.hero').count(), 0);
-  assert.equal(await page.locator('.finder-blip').count(), 1);
-  await page.getByRole('link', { name: /Recipe Finder/ }).click();
+  const finder = page.getByRole('link', { name: 'Recipe Finder', exact: true });
+  const finderBlip = finder.locator('.feature-blip');
+  assert.equal(await finderBlip.count(), 1);
+  await finder.click();
   await page.getByRole('heading', { name: 'Recipe finder', exact: true }).waitFor();
-  assert.equal(await page.locator('.finder-blip').count(), 0);
-  await page.getByRole('link', { name: /^(?:GTNH\s*)?RECIPE BROWSER$/i }).click();
+  assert.equal(await finderBlip.count(), 0);
+  const home = page.getByRole('link', { name: 'GTNH Recipe Browser home', exact: true });
+  await home.click();
   await page.locator('.hero').waitFor();
   await page.goBack();
   await page.getByRole('heading', { name: 'Recipe finder', exact: true }).waitFor();
@@ -65,18 +68,19 @@ try {
   await page
     .getByRole('heading', { name: 'Recipe finder', exact: true })
     .waitFor({ timeout: 120000 });
-  assert.equal(await page.locator('.finder-blip').count(), 0);
+  assert.equal(await finderBlip.count(), 0);
   await page.goto(base + '?page=items');
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
-  await page.getByRole('link', { name: /^(?:GTNH\s*)?RECIPE BROWSER$/i }).click();
+  await home.click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.hero').waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.getByRole('link', { name: 'Recipe Finder', exact: true }).click();
   await page.getByRole('heading', { name: 'Recipe finder', exact: true }).waitFor();
-  await page.locator('.finder-mobile-footer').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.finder-mobile-footer a').count(), 2);
-  await page.getByRole('link', { name: /^(?:GTNH\s*)?RECIPE BROWSER$/i }).click();
+  const mobileFooter = page.locator('footer .project-links');
+  await mobileFooter.waitFor({ state: 'visible' });
+  assert.equal(await mobileFooter.locator('a').count(), 2);
+  await home.click();
   await page.locator('.hero').waitFor();
   if (screenshots)
     await page.screenshot({ path: `${screenshots}/landing-mobile.png`, fullPage: true });
@@ -96,6 +100,9 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const directory = await page.goto(base + 'assets/');
+  assert.equal(directory.status(), 404);
+  assert.equal(directory.fromServiceWorker(), false);
   const sitemap = await page.goto(base + 'sitemap.xml');
   assert((await sitemap.text()).includes('<urlset'));
   await context.setOffline(true);
