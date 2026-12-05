@@ -8,37 +8,19 @@ The browser is organized around feature-owned state and a small application coor
 
 Under `src/lib/`, each feature keeps its views, state, and data helpers together. The main browsing features are `landing/`, `catalog/`, `recipes/`, `special/`, `finder/`, and `questbook/`. Cross-feature item presentation and interaction live in `items/` and `tooltips/`. Search syntax and controls live in `search/`, dataset loading and storage in `dataset/`, and downloads in `export/`. The app frame lives in `shell/` and shared visual controls in `ui/`.
 
-- `CatalogPane.svelte` owns catalog search, incremental result paging, tooltips, and sidebar resizing. Shared NEI-style syntax, native-input highlighting, help, and lazy ore-dictionary search are documented in [`search.md`](search.md).
-- `catalogEntryLoad.svelte.ts` shares complete-entry readiness and cancellation between selected item details and every floating tooltip through repository context; see [`tooltip-loading.md`](tooltip-loading.md).
-- `itemTouch.svelte.ts` coordinates one touch inspection across navigable item surfaces. The action captures a displayed entry on pointer-down, freezes its slot until dismissal, and separates first-tap preview, second-tap activation, and hold actions. `ItemTouchOverlay.svelte` owns dismissal and the shared action dialog; feature components supply their existing group/machine destinations. Finder selection controls bypass these navigation gestures.
-- `landingShowcase.ts` samples catalogue families within six randomly selected base sprite sheets per landing mount. Cycling members stay within that sheet mix; optional high-resolution companions retain their normal loading behavior.
-- `RecipeBrowser.svelte` renders tabs, filters, loading progress, bounded recipe pages, and recipe cards.
-- `MachineRecipeStage.svelte` renders verified native frontend geometry; `RecipeGrid.svelte` owns ingredient interactions over shared slot surfaces. See [`machine-recipe-ui.md`](machine-recipe-ui.md).
-- `machineCrafters.ts` retains complete source machine families separately from per-tier display representatives. The export pipeline encodes these bindings directly in each pack. See [`machine-crafters.md`](machine-crafters.md).
-- `OreProcessingDiagram.svelte` renders the actual NEI Custom Diagram scene for each material. `oreDiagram.ts` owns its dataset-bound index, verified lazy assets and upstream directional matching. The old inferred graph layout is removed; see [`nei-special-integrations.md`](nei-special-integrations.md).
-- `ItemIcon.svelte` selects verified original-resolution companion sprites for larger icons through `highResolutionIcons.ts`, retaining the existing 32px/offline fallback. See [`icon-resolution.md`](icon-resolution.md).
-- Icon requests use stable sprite identity and resolution tiers rather than catalogue-object identity or every zoom value. `highResolutionIcons.ts` shares pending work and ready sprites; `iconCache.ts` shares sheet decoding and invalidates rendering caches when object URLs are released. A loaded sprite stays painted during upgrades, and ready HD sprites are reused on remount without downgrading. `npm run test:icon-stability -- <app-url> <playwright-module>` exercises delayed decoding, zoom, warm navigation and carousel ticks.
-- `IconSkeleton.svelte` owns the shared icon-loading shape and motion. Both initial carousel slots and pending `ItemIcon.svelte` sprites use it; glyphs are reserved for entries without an icon reference.
-- `RecipeFinder.svelte` owns the input/output picker and cross-machine subset-search page.
-- `RecipeChain.svelte` renders conversion routes, alternatives, search controls, and external ingredients inside the finder.
-- `DatasetManager.svelte` renders local dataset installation and switching.
+The landing page and item catalogue share a single startup load. Cold startup verifies, decodes,
+and groups records in a worker. Cold and cached startup share the index builder so views can reuse
+the resulting lookups. The landing carousel samples item families within a bounded set of sprite
+sheets and reserves its row space while the catalogue loads.
 
-Touch gesture hint completion is stored per browser origin under `gtnh-touch-tutorial-v1`, independently for second-tap activation and holding. Unavailable storage falls back to in-memory progress. `TooltipSkeleton.svelte` shares a text-free, accessible loading frame between touch previews and action dialogs; the landing view shows inert carousel slots until catalogue bootstrap is ready.
+Item previews share [tooltip readiness and cancellation](tooltip-loading.md). On touch, the item
+shown under the finger stays fixed until dismissal, so a cycling ingredient cannot change between
+preview and activation. [Icon loading](icon-resolution.md) preserves the painted sprite while a
+higher-resolution version loads and can fall back to the cached base sheet offline.
 
-Dataset startup begins in `App.svelte` regardless of the current view. The landing progress indicator receives the same progress as `ApplicationState.svelte`; navigating between the landing page and catalogue neither cancels nor starts a dataset load.
-
-Cold bootstrap fetching, verification, decoding, materialization, and family grouping run in `catalogBootstrap.worker.ts`, using `catalogBootstrap.ts`. `catalogPreparation.ts` receives bounded batches and builds lookup indexes while yielding to input/rendering; cached startup uses the same index builder. Views reuse those indexes instead of rebuilding full-catalogue maps on mount. The landing sampler uses a reservoir of at most 80 families rather than cloning every eligible family.
-
-Stateful feature workflows use Svelte 5 rune modules:
-
-- `recipeBrowserState.svelte.ts` owns progressive shard requests, stale-request cancellation, and the recipe-search worker.
-- `recipeFinderState.svelte.ts` owns cancellable subset searches, progressive results, and reuse of complete candidate results when adding constraints.
-- `recipeChainState.svelte.ts` owns the lazy chain worker, bounded route searches, cancellation, and hydration of selected routes through `DatasetRepository`.
-- `datasetManagerState.svelte.ts` owns installation, quota checks, switching, deletion, and storage reporting.
-
-`recipeChain.ts` validates the dataset-bound graph and performs strict reachability searches;
-`recipeChainExtras.ts` searches alternative paths with externally supplied ingredients.
-Both run in `recipeChain.worker.ts` so graph exploration does not block the UI.
+See [search syntax](search.md), [native machine layouts](machine-recipe-ui.md),
+[machine families](machine-crafters.md), and [special NEI views](nei-special-integrations.md) for
+feature-specific behavior and source references.
 
 ## Dataset boundary
 
@@ -215,13 +197,6 @@ starts NESQL only after the client player and NEI item registry are ready.
 
 Run `npm run quality` before committing. `npm run deadcode` must remain clean; configure genuine dynamic entry points explicitly instead of broadly ignoring source directories.
 
-The optional v7 index `rollout` policy carries a positive integer `epoch` and a published `targetDatasetId`.
-Startup treats a URL repeating the saved active dataset as saved state and applies an unacknowledged epoch once.
-Other explicit supported links and manager selections remain deliberate choices. Successful activation records
-its epoch in IndexedDB metadata; a failed target load leaves it pending. If a usable active v7 dataset exists,
-startup falls back to it while the rollout target is unavailable. Legacy cache rows and retired dataset links are
-resolved to published semantic-version replacements before any manifest fetch. No v6 manifest is selectable.
-
 ## One-time release switching
 
 `versions-v7.json` publishes a monotonically increasing rollout epoch and target dataset.
@@ -230,6 +205,7 @@ Startup still uses a short cached-index budget, so an unavailable server cannot 
 waits for a fresh index in the background. `App.svelte` applies a newly received pending rollout in the
 same visit, preserving the selected item and URL state. A load sequence guard lets a successful manual
 switch made during the network request win instead. Explicit different-version links remain deliberate choices.
+Legacy cache rows and retired links resolve to a published compatible version before any manifest fetch.
 
 The epoch is acknowledged only after a verified catalog is active, or when an already active verified
 choice is deliberately preserved. Acknowledgement never lowers a newer recorded epoch. If the target

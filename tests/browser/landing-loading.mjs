@@ -30,6 +30,7 @@ try {
     hasTouch: true,
     serviceWorkers: 'block',
   });
+  await context.route('https://**.posthog.com/**', (route) => route.abort());
   const page = await context.newPage();
   const errors = [],
     failed = [],
@@ -60,6 +61,7 @@ try {
   assert(requests.size > 1, 'Network downloads start before opening the catalogue');
   assert.equal(await page.locator('.showcase-loading').count(), 1);
   assert.equal(await page.locator('.showcase-loading .row').count(), 5);
+  assert.equal(await page.locator('.showcase-loading .row *').count(), 0);
   assert.equal(await progress.evaluate((node) => getComputedStyle(node).height), '3px');
   assert.match(
     await page.locator('.landing-load').innerText(),
@@ -69,9 +71,10 @@ try {
   if (screenshots) await page.screenshot({ path: `${screenshots}/landing-download-mobile.png` });
 
   await page.getByRole('link', { name: 'Open item catalogue', exact: true }).click();
-  await page.locator('.app-state').waitFor();
+  const catalogueLoader = page.locator('main.state-main .loading-progress');
+  await catalogueLoader.waitFor();
   const catalogueProgress = Number(
-    (await page.locator('.app-state .load-progress').getAttribute('aria-label')).match(/(\d+)%/)[1],
+    await catalogueLoader.getByRole('progressbar').getAttribute('aria-valuenow'),
   );
   assert(catalogueProgress >= originalProgress, 'Opening the catalogue must not reset progress');
   assert(
@@ -80,26 +83,26 @@ try {
   );
   if (screenshots) await page.screenshot({ path: `${screenshots}/catalogue-download-mobile.png` });
 
-  await page.getByRole('link', { name: /^(?:GTNH\s*)?RECIPE BROWSER$/i }).click();
+  const home = page.getByRole('link', { name: 'GTNH Recipe Browser home', exact: true });
+  await home.click();
   await progress.waitFor();
   assert(
     Number(await progress.getAttribute('aria-valuenow')) >= catalogueProgress,
     'Returning home shares the same progress',
   );
   await page.setViewportSize({ width: 1440, height: 1000 });
+  const loadingHeight = (await page.locator('.showcase').boundingBox()).height;
   if (screenshots) await page.screenshot({ path: `${screenshots}/landing-download-desktop.png` });
   await page.getByRole('link', { name: 'Open item catalogue', exact: true }).click();
-  await page.locator('.app-state').waitFor();
+  await catalogueLoader.waitFor();
   release();
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
-  assert.equal(await page.locator('.app-state').count(), 0);
-  await page.getByRole('link', { name: /^(?:GTNH\s*)?RECIPE BROWSER$/i }).click();
+  assert.equal(await catalogueLoader.count(), 0);
+  await home.click();
   await page.locator('.sequence a').first().waitFor();
-  assert.equal(
-    await page.locator('.landing-load').count(),
-    0,
-    'The indicator disappears when the shared load completes',
-  );
+  assert.equal(await page.locator('.showcase-loading').count(), 0);
+  assert.equal((await page.locator('.showcase').boundingBox()).height, loadingHeight);
+  assert.equal(await page.locator('.landing-load').isVisible(), false);
   assert(
     [...requests.values()].every((count) => count === 1),
     'Each bootstrap page was requested once across view changes',

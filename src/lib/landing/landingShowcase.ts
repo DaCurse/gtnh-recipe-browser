@@ -1,7 +1,7 @@
 import type { CatalogBrowseEntry, CatalogEntry } from '../types';
 
 const ROW_COUNT = 5;
-export const SHOWCASE_SLOTS_PER_ROW = 20;
+const SHOWCASE_SLOTS_PER_ROW = 20;
 const MAX_SHOWCASE_SLOTS = ROW_COUNT * SHOWCASE_SLOTS_PER_ROW;
 
 function shuffle<T>(values: T[], random: () => number): T[] {
