@@ -8,6 +8,7 @@
     newEngagement,
     readEngagement,
     readyForInvitation,
+    requiredActiveMs,
     saveEngagement,
     settle,
     STORAGE_KEY,
@@ -123,7 +124,7 @@
       const quietFor = time - lastInput;
       const active = !document.hidden && document.hasFocus() && quietFor < IDLE_MS;
       const blocked = !engagement.enabled || engagement.cooldownUntil || engagement.invitationUntil;
-      if (active && wasActive && !blocked && engagement.activeMs < engagement.threshold) {
+      if (active && wasActive && !blocked && engagement.activeMs < requiredActiveMs(engagement)) {
         engagement.activeMs += Math.min(gap, 1_000);
         saveEngagement(engagement);
       }

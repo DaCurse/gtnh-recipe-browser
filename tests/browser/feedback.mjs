@@ -15,7 +15,7 @@ const seedEngagement = () => {
       key,
       JSON.stringify({
         enabled: true,
-        activeMs: 120000,
+        activeMs: 150000,
         threshold: 120000,
         interactions: 10,
         ignored: 0,

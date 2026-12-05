@@ -157,6 +157,35 @@ function sanitizeUrlProperties(properties: Record<string, unknown>) {
   delete properties.$set_once;
 }
 
+async function canReachPostHog(): Promise<boolean> {
+  const worker = import.meta.env.VITE_FEEDBACK_WORKER_URL;
+  const offline = () => navigator.onLine === false;
+  if (!worker || offline()) return true;
+  const signal = AbortSignal.timeout(3000);
+  try {
+    // Probe the SDK's ingestion URL without sending any event or browser identifiers.
+    // An opaque response, even an HTTP error, means the browser reached the host.
+    await fetch(POSTHOG_HOST + '/e/', {
+      method: 'HEAD',
+      mode: 'no-cors',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      signal,
+    });
+    return true;
+  } catch {
+    if (signal.aborted || !enabled() || offline()) return true;
+    void fetch(new URL('/visit', worker), {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      keepalive: true,
+    }).catch(() => {});
+    return false;
+  }
+}
+
 export function initializeAnalytics() {
   if (!enabled()) return;
   const state = documentAnalytics();
@@ -172,8 +201,18 @@ export function initializeAnalytics() {
       state.scheduled = false;
       return;
     }
-    void import('posthog-js/dist/module.slim')
-      .then(({ default: posthog }) => {
+    void canReachPostHog()
+      .then((reachable) => {
+        if (!reachable) {
+          state.failed = true;
+          state.pending.length = 0;
+          return;
+        }
+        return import('posthog-js/dist/module.slim');
+      })
+      .then((module) => {
+        if (!module) return;
+        const posthog = module.default;
         if (!enabled()) {
           state.pending.length = 0;
           state.scheduled = false;

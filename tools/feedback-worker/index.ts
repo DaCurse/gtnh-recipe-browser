@@ -6,17 +6,13 @@ interface Env {
   SITE_ORIGIN: string;
   POSTHOG_PROJECT_TOKEN: string;
   FEEDBACK_LIMIT: RateLimit;
-  PIXEL_LIMIT: RateLimit;
+  VISIT_LIMIT: RateLimit;
 }
 
 const captureHost = 'https://us.i.posthog.com';
 const userAgent = 'GTNHRecipeBrowserWorker/1.0';
 const categories = new Set(['General', 'Bug', 'Idea', 'Help']);
 const uuidV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const pixel = Uint8Array.from(
-  atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),
-  (character) => character.charCodeAt(0),
-);
 
 async function readBody(request: Request) {
   const reader = request.body?.getReader();
@@ -111,15 +107,15 @@ async function captureFeedback(request: Request, env: Env, headers: Headers) {
   return new Response(null, { status: 502, headers });
 }
 
-async function capturePixel(env: Env, request: Request) {
+async function captureVisit(env: Env, request: Request) {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  if (!(await env.PIXEL_LIMIT.limit({ key: ip })).success) return;
+  if (!(await env.VISIT_LIMIT.limit({ key: ip })).success) return;
   const response = await fetch(captureHost + '/i/v0/e/', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent },
     body: JSON.stringify({
       api_key: env.POSTHOG_PROJECT_TOKEN,
-      event: 'noscript_page_load',
+      event: 'analytics_fallback_visit',
       distinct_id: crypto.randomUUID(),
       properties: { $process_person_profile: false, $geoip_disable: true },
     }),
@@ -136,11 +132,10 @@ export default {
       return new Response(null, { status: 403, headers });
     headers.set('Access-Control-Allow-Origin', env.SITE_ORIGIN);
 
-    if (path === '/pixel.gif' && request.method === 'GET') {
+    if (path === '/visit' && request.method === 'GET') {
       if (request.headers.get('DNT') !== '1' && request.headers.get('Sec-GPC') !== '1')
-        context.waitUntil(capturePixel(env, request).catch(() => {}));
-      headers.set('Content-Type', 'image/gif');
-      return new Response(pixel, { headers });
+        context.waitUntil(captureVisit(env, request).catch(() => {}));
+      return new Response(null, { status: 204, headers });
     }
     if (path !== '/feedback') return new Response(null, { status: 404, headers });
     if (request.method === 'OPTIONS') {

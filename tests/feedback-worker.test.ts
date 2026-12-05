@@ -9,7 +9,7 @@ const env = {
   SITE_ORIGIN: origin,
   POSTHOG_PROJECT_TOKEN: 'test-key',
   FEEDBACK_LIMIT: allow,
-  PIXEL_LIMIT: allow,
+  VISIT_LIMIT: allow,
 };
 const context = { waitUntil: vi.fn() };
 
@@ -56,14 +56,14 @@ describe('feedback delivery', () => {
     expect(upstream).not.toHaveBeenCalled();
   });
 
-  it('serves an uncached image and records only privacy-eligible page loads', async () => {
+  it('records only privacy-eligible fallback visits with no visitor properties', async () => {
     const upstream = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
       async () => new Response(),
     );
     vi.stubGlobal('fetch', upstream);
     const load = (headers: Record<string, string>) =>
       worker.fetch(
-        new Request(endpoint + '/pixel.gif?ignored=search', {
+        new Request(endpoint + '/visit?ignored=search', {
           headers: { Origin: origin, ...headers },
         }),
         env,
@@ -72,14 +72,14 @@ describe('feedback delivery', () => {
     await load({ DNT: '1' });
     await load({ 'Sec-GPC': '1' });
     expect(context.waitUntil).not.toHaveBeenCalled();
-    const image = await load({ Referer: origin + '/?search=private', Cookie: 'ignored=yes' });
-    expect(image.headers.get('Content-Type')).toBe('image/gif');
-    expect(image.headers.get('Cache-Control')).toBe('no-store');
+    const visit = await load({ Referer: origin + '/?search=private', Cookie: 'ignored=yes' });
+    expect(visit.status).toBe(204);
+    expect(visit.headers.get('Cache-Control')).toBe('no-store');
     await context.waitUntil.mock.calls[0]![0];
     const [, sent] = upstream.mock.calls[0]!;
     expect(JSON.parse(String(sent.body))).toEqual({
       api_key: 'test-key',
-      event: 'noscript_page_load',
+      event: 'analytics_fallback_visit',
       distinct_id: expect.any(String),
       properties: { $process_person_profile: false, $geoip_disable: true },
     });
