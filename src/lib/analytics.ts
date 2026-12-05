@@ -35,6 +35,8 @@ const EVENT_NAMES = [
   'catalog_sort_changed',
   'search_help_opened',
   'item_viewed',
+  'version_comparison_opened',
+  'version_comparison_finished',
   'finder_ingredient_added',
   'data_export_clicked',
   'data_export_completed',

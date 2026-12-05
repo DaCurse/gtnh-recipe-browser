@@ -1,5 +1,6 @@
 <script lang="ts" generics="Entry">
   import { onDestroy, type Snippet } from 'svelte';
+  import { trackEvent } from '../analytics';
   import IconSkeleton from '../items/IconSkeleton.svelte';
   import TooltipSkeleton from '../tooltips/TooltipSkeleton.svelte';
 
@@ -8,6 +9,7 @@
     label: string;
   }
   type Result = { status: 'loading' | 'error' | 'missing' } | { status: 'ready'; entry: Entry };
+  type ComparisonTrigger = 'default' | 'selected' | 'retry';
 
   let {
     subject,
@@ -45,6 +47,27 @@
   );
   let session: AbortController | undefined;
   let targetRequest: AbortController | undefined;
+  let comparisonTrigger = $state<ComparisonTrigger>();
+
+  $effect(() => {
+    if (!comparisonTrigger || pending || !dialog?.open) return;
+    const comparedVersion = versions.find((version) => version.id === selectedId);
+    if (!comparedVersion) return;
+    const outcome =
+      baseline.status === 'error' || target.status === 'error'
+        ? 'failed'
+        : baseline.status === 'missing' || target.status === 'missing'
+          ? 'unavailable'
+          : 'loaded';
+    trackEvent('version_comparison_finished', {
+      subject,
+      from_version: current.label,
+      to_version: comparedVersion.label,
+      trigger: comparisonTrigger,
+      outcome,
+    });
+    comparisonTrigger = undefined;
+  });
 
   async function read(
     id: string,
@@ -67,10 +90,11 @@
     }
   }
 
-  function choose(id: string) {
+  function choose(id: string, source: ComparisonTrigger) {
     selectedId = id;
     progress = undefined;
     targetRequest?.abort();
+    comparisonTrigger = id ? source : undefined;
     if (!id) return;
     const request = (targetRequest = new AbortController());
     void read(
@@ -90,7 +114,10 @@
       if (request.signal.aborted) return;
       versions = available;
       versionState = 'ready';
-      choose(available.find((version) => version.id === selectedId)?.id ?? available[0]?.id ?? '');
+      choose(
+        available.find((version) => version.id === selectedId)?.id ?? available[0]?.id ?? '',
+        'default',
+      );
     } catch {
       if (!request.signal.aborted) versionState = 'error';
     }
@@ -101,11 +128,13 @@
     const request = (session = new AbortController());
     progress = undefined;
     dialog.showModal();
+    trackEvent('version_comparison_opened', { subject, from_version: current.label });
     void read(current.id, request, (result) => (baseline = result));
     void list(request);
   }
 
   function abort() {
+    comparisonTrigger = undefined;
     session?.abort();
     targetRequest?.abort();
   }
@@ -157,7 +186,10 @@
     {:else if versionState === 'ready' && versions.length}
       <label>
         <span>Compare with</span>
-        <select value={selectedId} onchange={(event) => choose(event.currentTarget.value)}>
+        <select
+          value={selectedId}
+          onchange={(event) => choose(event.currentTarget.value, 'selected')}
+        >
           {#each versions as version (version.id)}
             <option value={version.id}>{version.label}</option>
           {/each}
@@ -185,13 +217,15 @@
       <section aria-label={current.label}>
         <h3>{current.label} <small>Current</small></h3>
         {@render panel(baseline, () => {
-          if (session) void read(current.id, session, (result) => (baseline = result));
+          if (!session) return;
+          if (selectedId) comparisonTrigger = 'retry';
+          void read(current.id, session, (result) => (baseline = result));
         })}
       </section>
       {#if versionState === 'ready' && selectedId}
         <section aria-label="Comparison version">
           <h3>{versions.find((version) => version.id === selectedId)?.label}</h3>
-          {@render panel(target, () => choose(selectedId))}
+          {@render panel(target, () => choose(selectedId, 'retry'))}
         </section>
       {/if}
     </div>

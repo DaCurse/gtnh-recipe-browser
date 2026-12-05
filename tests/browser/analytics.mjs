@@ -73,6 +73,34 @@ try {
     console.log(`Verified analytics: ${name}`);
     return matching()[occurrence - 1];
   };
+  const verifyComparison = async (subject) => {
+    await page.getByRole('button', { name: 'Compare versions', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare versions' });
+    const opened = await waitEvent(
+      'version_comparison_opened',
+      (props) => props.subject === subject,
+    );
+    const finished = await waitEvent(
+      'version_comparison_finished',
+      (props) => props.subject === subject && props.trigger === 'default',
+    );
+    assert.equal(finished.properties.from_version, opened.properties.from_version);
+    assert.notEqual(finished.properties.from_version, finished.properties.to_version);
+    assert.equal(finished.properties.outcome, 'loaded');
+    assert.equal(finished.properties.item_id, undefined);
+    assert.equal(finished.properties.quest_id, undefined);
+    if (subject === 'item') {
+      await dialog.getByLabel('Compare with').selectOption({ index: 1 });
+      const alternate = await waitEvent(
+        'version_comparison_finished',
+        (props) => props.subject === subject && props.trigger === 'selected',
+      );
+      assert.notEqual(alternate.properties.to_version, finished.properties.to_version);
+      assert.equal(alternate.properties.outcome, 'loaded');
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+  };
   await page.goto(`${production}/?search=IRon#private-route`, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
   await waitEvent('$pageview', (properties) => properties.screen === 'catalog');
@@ -105,6 +133,7 @@ try {
     timeout: 120000,
   });
   await waitEvent('item_viewed', (properties) => properties.item_name === 'Iron Ingot');
+  await verifyComparison('item');
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export all recipes', exact: true }).click();
   await downloaded;
@@ -181,6 +210,7 @@ try {
       properties.chapter_name &&
       properties.quest_version === '2.9.0',
   );
+  await verifyComparison('quest');
   await page.getByRole('button', { name: 'Back to quests', exact: true }).click();
   await waitEvent('quest_chapter_viewed');
   await page.locator('.quest-node').first().waitFor();
