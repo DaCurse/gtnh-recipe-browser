@@ -554,7 +554,7 @@
   });
 </script>
 
-<aside class:mobile-hidden={detailsOpen}>
+<aside class="catalog-sidebar" class:mobile-hidden={detailsOpen}>
   <div class="search-wrap">
     <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="10.5" cy="10.5" r="6.5"></circle>
