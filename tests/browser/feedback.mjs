@@ -1,11 +1,101 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+/* global document, getComputedStyle */
 
-const [appUrl, playwrightModule] = process.argv.slice(2);
+const [appUrl, playwrightModule, screenshots] = process.argv.slice(2);
 if (!appUrl || !playwrightModule) {
-  throw new Error('Usage: node tests/browser/feedback.mjs <app-url> <playwright-module>');
+  throw new Error(
+    'Usage: node tests/browser/feedback.mjs <app-url> <playwright-module> [screenshots]',
+  );
 }
+const seedEngagement = () => {
+  const key = 'gtnh-feedback-preferences';
+  if (!localStorage.getItem(key)) {
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        enabled: true,
+        activeMs: 120000,
+        threshold: 120000,
+        interactions: 10,
+        ignored: 0,
+        cooldownUntil: 0,
+        invitationUntil: 0,
+      }),
+    );
+  }
+};
+
+const mobileViewports = [
+  { width: 320, height: 700 },
+  { width: 390, height: 844 },
+  { width: 800, height: 600 },
+  { width: 667, height: 280 },
+];
+
+async function assertLayout(page, surface, kind) {
+  await page.evaluate(() => document.fonts.ready);
+  const { width, height } = page.viewportSize();
+  const label = `${kind} at ${width}×${height}`;
+  const box = await surface.boundingBox();
+  assert.ok(box, `${label} has a rendered box`);
+  assert.ok(
+    box.x >= 11 &&
+      box.y >= 11 &&
+      box.x + box.width <= width - 11 &&
+      box.y + box.height <= height - 11,
+    `${label} stays inside viewport gutters: ${JSON.stringify(box)}`,
+  );
+  const overflow = await surface.evaluate((node) => ({
+    x: node.scrollWidth - node.clientWidth,
+    y: node.scrollHeight - node.clientHeight,
+    overflowY: getComputedStyle(node).overflowY,
+  }));
+  assert.ok(overflow.x <= 1, `${label} has no horizontal overflow: ${overflow.x}px`);
+  if (screenshots) {
+    await page.screenshot({
+      path: `${screenshots}/${kind.replaceAll(' ', '-')}-${width}x${height}.png`,
+    });
+  }
+  if (kind === 'invitation') {
+    assert.ok(box.height <= 112, `${label} stays compact, got ${box.height}px`);
+    assert.ok(overflow.y <= 1, `${label} fits its content vertically`);
+    return;
+  }
+  assert.ok(box.height <= height - 24, `${label} respects the viewport height limit`);
+  if (height >= 700) {
+    assert.ok(overflow.y <= 1, `${label} fits its content on a tall viewport`);
+  } else if (overflow.y > 1) {
+    assert.equal(overflow.overflowY, 'auto', `${label} can scroll vertically`);
+    const send = surface.getByRole('button', { name: 'Send feedback' });
+    await send.scrollIntoViewIfNeeded();
+    const button = await send.boundingBox();
+    assert.ok(
+      button && button.y >= box.y && button.y + button.height <= box.y + box.height,
+      `${label} can scroll the submit button into view`,
+    );
+  }
+}
+
+async function showInvitation(page, invite) {
+  await showInvitation(page, invite);
+  await assertMobileLayout(page, invite, 'invitation');
+}
+
+async function assertMobileLayout(page, surface, kind) {
+  for (const viewport of mobileViewports) {
+    await page.setViewportSize(viewport);
+    await assertLayout(page, surface, kind);
+  }
+  await page.setViewportSize(mobileViewports[0]);
+  await surface.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+}
+
 const { chromium } = await import(playwrightModule);
 const browser = await chromium.launch();
+if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
   const page = await browser.newPage({
     viewport: { width: 320, height: 700 },
@@ -13,23 +103,7 @@ try {
     hasTouch: true,
     serviceWorkers: 'block',
   });
-  await page.addInitScript(() => {
-    const key = 'gtnh-feedback-preferences';
-    if (!localStorage.getItem(key)) {
-      localStorage.setItem(
-        key,
-        JSON.stringify({
-          enabled: true,
-          activeMs: 120000,
-          threshold: 120000,
-          interactions: 10,
-          ignored: 0,
-          cooldownUntil: 0,
-          invitationUntil: 0,
-        }),
-      );
-    }
-  });
+  await page.addInitScript(seedEngagement);
   const submissions = [];
   await page.route('https://us.i.posthog.com/i/v1/analytics/events', async (route) => {
     const [event] = route.request().postDataJSON().batch;
@@ -80,6 +154,7 @@ try {
   assert.equal(await form.isVisible(), false);
   await invite.getByRole('button', { name: 'Share feedback' }).tap();
   await form.waitFor();
+  await assertMobileLayout(page, form, 'automatic dialog');
   const message = form.getByRole('textbox');
   await message.fill('Test feedback through the intercepted endpoint');
   const send = form.getByRole('button', { name: 'Send feedback' });
@@ -102,6 +177,7 @@ try {
   await form.getByRole('button', { name: 'Done' }).tap();
   await feedback.tap();
   await form.waitFor();
+  await assertMobileLayout(page, form, 'manual dialog');
   assert.equal(await message.inputValue(), '');
   assert.equal(await form.getByRole('radio', { name: 'General' }).isChecked(), true);
   assert.match(await form.locator('#feedback-privacy').innerText(), /^Anonymous\./);
@@ -167,6 +243,41 @@ try {
   await page.clock.install();
   await page.clock.runFor(2_100);
   assert.equal(submissions.length, 4);
+  const desktop = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    serviceWorkers: 'block',
+  });
+  await desktop.addInitScript(seedEngagement);
+  await desktop.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  const desktopFeedback = desktop.getByRole('button', { name: 'Feedback', exact: true });
+  await desktopFeedback.waitFor();
+  const desktopInvite = desktop.getByRole('complementary', { name: 'Feedback invitation' });
+  const desktopForm = desktop.getByRole('dialog', { name: 'Share feedback' });
+  await showInvitation(desktop, desktopInvite);
+  for (const viewport of [
+    { width: 801, height: 600 },
+    { width: 1440, height: 900 },
+  ]) {
+    await desktop.setViewportSize(viewport);
+    await assertLayout(desktop, desktopInvite, 'invitation');
+  }
+  await desktopInvite.getByRole('button', { name: 'Share feedback' }).click();
+  for (const viewport of [
+    { width: 801, height: 600 },
+    { width: 1440, height: 900 },
+  ]) {
+    await desktop.setViewportSize(viewport);
+    await assertLayout(desktop, desktopForm, 'automatic dialog');
+  }
+  await desktopForm.getByRole('button', { name: 'Close feedback' }).click();
+  await desktopFeedback.click();
+  for (const viewport of [
+    { width: 801, height: 600 },
+    { width: 1440, height: 900 },
+  ]) {
+    await desktop.setViewportSize(viewport);
+    await assertLayout(desktop, desktopForm, 'manual dialog');
+  }
   console.log(
     'Responsive layout, silent retries, offline recovery, and spam suppression verified.',
   );
