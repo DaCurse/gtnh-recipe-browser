@@ -639,7 +639,7 @@
     height: calc(100% - 66px);
     display: grid;
   }
-  .picker-catalog :global(aside) {
+  .picker-catalog :global(aside:where(.catalog-sidebar)) {
     height: 100%;
     min-height: 0;
     border: 0;
