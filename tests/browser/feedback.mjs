@@ -78,8 +78,12 @@ async function assertLayout(page, surface, kind) {
 }
 
 async function showInvitation(page, invite) {
-  await showInvitation(page, invite);
-  await assertMobileLayout(page, invite, 'invitation');
+  await page.clock.install();
+  await page.mouse.click(15, 70);
+  await page.clock.runFor(7_000);
+  assert.equal(await invite.isVisible(), false);
+  await page.clock.runFor(2_100);
+  await invite.waitFor();
 }
 
 async function assertMobileLayout(page, surface, kind) {
@@ -139,12 +143,8 @@ try {
   assert.ok(creditBox.x + creditBox.width > 296);
   const form = page.getByRole('dialog', { name: 'Share feedback' });
   const invite = page.getByRole('complementary', { name: 'Feedback invitation' });
-  await page.clock.install();
-  await page.mouse.click(15, 70);
-  await page.clock.runFor(7_000);
-  assert.equal(await invite.isVisible(), false);
-  await page.clock.runFor(2_100);
-  await invite.waitFor();
+  await showInvitation(page, invite);
+  await assertMobileLayout(page, invite, 'invitation');
   assert.equal(
     await invite.evaluate(
       (element) => element.ownerDocument.defaultView.getComputedStyle(element).position,
