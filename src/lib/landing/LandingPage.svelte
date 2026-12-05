@@ -1,13 +1,12 @@
 <script lang="ts">
   import ItemIcon from '../items/ItemIcon.svelte';
-  import IconSkeleton from '../items/IconSkeleton.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
   import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
-  import { landingShowcase, SHOWCASE_SLOTS_PER_ROW } from './landingShowcase';
+  import { landingShowcase } from './landingShowcase';
   import { ItemTouch, openItemActions } from '../items/itemTouch.svelte';
   import { oreCycle } from '../items/oreCycle';
   import type { CatalogBrowseEntry, CatalogEntry, RecipeView } from '../types';
@@ -45,7 +44,6 @@
   const rows = $derived(landingShowcase(families, exactEntries));
   const loadingShowcase = $derived(loading && rows.every((row) => row.length === 0));
   const loadingPercent = $derived(Math.max(0, Math.min(100, Math.round(progress))));
-  const placeholderSlots = Array.from({ length: SHOWCASE_SLOTS_PER_ROW }, (_, index) => index);
   const touch = new ItemTouch();
   let picker = $state<{ group: CatalogBrowseEntry; actions: boolean }>();
   function activate(family: CatalogBrowseEntry, entry: CatalogEntry, actions = false) {
@@ -134,15 +132,7 @@
     {#if loadingShowcase}
       <div class="showcase-loading" role="status" aria-label="Loading item catalogue">
         {#each rows.keys() as row (row)}
-          <div class="row" class:reverse={row % 2 === 1}>
-            <div class="track" aria-hidden="true">
-              {#each [0, 1] as copy (copy)}
-                <div class="sequence">
-                  {#each placeholderSlots as slot (slot)}<IconSkeleton size={64} />{/each}
-                </div>
-              {/each}
-            </div>
-          </div>
+          <div class="row showcase-placeholder" aria-hidden="true"></div>
         {/each}
       </div>
     {:else}
@@ -327,6 +317,14 @@
     width: 100%;
     overflow: hidden;
     padding: 4px 0;
+  }
+  .showcase-placeholder {
+    height: 72px;
+    background: linear-gradient(90deg, transparent 11px, #a5abb324 11px 55px, transparent 55px) left
+      center / 86px 44px repeat-x;
+  }
+  .showcase-placeholder:nth-child(even) {
+    background-position: 43px center;
   }
   .track {
     display: flex;
