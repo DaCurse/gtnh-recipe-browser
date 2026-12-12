@@ -1,20 +1,32 @@
 <script lang="ts">
   import { flushSync } from 'svelte';
   import { parseSearchExpression } from './searchSyntax';
+  import { normalize } from './searchNormalization';
 
   let {
     value = $bindable(),
     input = $bindable(),
     placeholder,
     label,
+    correctedWords = new Set<string>(),
   }: {
     value: string;
     input?: HTMLInputElement;
     placeholder: string;
     label: string;
+    /** Normalized query words that a typo-tolerant search replaced. */
+    correctedWords?: ReadonlySet<string>;
   } = $props();
   let textLayer: HTMLSpanElement;
   const spans = $derived(parseSearchExpression(value).spans);
+  /** Split plain spans into words so corrected words can be marked without moving text. */
+  function pieces(text: string, format: string): Array<{ text: string; typo: boolean }> {
+    if (format || correctedWords.size === 0) return [{ text, typo: false }];
+    return text
+      .split(/(\s+)/)
+      .filter(Boolean)
+      .map((piece) => ({ text: piece, typo: correctedWords.has(normalize(piece)) }));
+  }
 
   // Native caret scrolling can happen after input/selection events. Follow it
   // before paint while editing, without waiting for a reactive render cycle.
@@ -64,7 +76,9 @@
   <div class="paint" aria-hidden="true">
     <span class="text" bind:this={textLayer}
       >{#each spans as span, index (index)}<span class={span.format ? `fmt-${span.format}` : ''}
-          >{span.text}</span
+          >{#each pieces(span.text, span.format) as piece, pieceIndex (pieceIndex)}<span
+              class:typo={piece.typo}>{piece.text}</span
+            >{/each}</span
         >{/each}</span
     >
   </div>
@@ -106,6 +120,12 @@
     width: max-content;
     white-space: pre;
     will-change: transform;
+  }
+  /* Decoration only, so the painted text keeps the same advance widths as the input. */
+  .typo {
+    text-decoration: underline dotted var(--color-warning);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
   .editor {
     display: block;

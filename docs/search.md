@@ -54,8 +54,25 @@ text behavior; the guide is shown only where this syntax is supported.
 ## Numeric catalogue ordering
 
 Browsing, worker search and fallback search use numeric registry ID followed by
-metadata, matching NEI's ID/damage sort options. Search filtering preserves that
-order rather than promoting exact name matches. Items precede fluids because
+metadata, matching NEI's ID/damage sort options.
+
+## Name relevance and typo tolerance
+
+`searchRanking.ts` reorders results only for plain queries: one clause of ordinary
+words, with no prefixes, exclusions, `|` or wildcards. Matches whose name equals the
+query come first, then names that start with it, then names where it starts a later
+word, then everything else (tooltip, identifier or mid-word matches). The selected
+sort order breaks ties within each group. Syntax queries keep the NEI order exactly.
+
+`typoTolerance.ts` runs only when a plain query finds nothing, so ordinary searches
+keep their cost. It first matches names with spaces ignored (`redsteel ingot`), then
+replaces each query word that occurs in no name with the closest name words: one typo
+for 4–7 letters, two for 8 or more, a swapped pair of letters counting once, and a
+dropped trailing `s` for plurals. A word can also match the start of a longer name
+word, so a half-typed final word still works. The word index is built lazily on the
+first fallback and discarded with the catalogue generation. The catalogue shows which
+words were replaced and dots the corrected words in the search box; `catalog_search`
+reports `typo_corrected`. Items precede fluids because
 their registry numbers belong to different domains. Existing family grouping and
 host-stone order remain intact; unknown registry IDs sort after known IDs.
 

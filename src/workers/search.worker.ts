@@ -7,6 +7,13 @@ import {
   type CatalogSearchDocument,
   type CatalogSearchEntry,
 } from '../lib/search/catalogSearch';
+import { plainNameQuery, sortSearchMatches } from '../lib/search/searchRanking';
+import {
+  buildTypoIndex,
+  typoTolerantMatches,
+  type TypoCorrection,
+  type TypoIndex,
+} from '../lib/search/typoTolerance';
 
 type WorkerRequest =
   | { type: 'init'; generation: number }
@@ -40,6 +47,8 @@ let generation = 0;
 let catalog: CatalogSearchDocument[] = [];
 let lastQuery: string | null = null;
 let lastMatches: CatalogSearchDocument[] = [];
+let lastCorrections: TypoCorrection[] = [];
+let typoIndex: TypoIndex | undefined;
 let searchToken = 0;
 
 async function search(
@@ -60,13 +69,23 @@ async function search(
         if (token !== searchToken || request.generation !== generation) return;
       }
     }
-    matches.sort(
-      (a, b) =>
-        (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || compareCatalogOrder(a, b),
-    );
+    const compareOrder = (a: CatalogSearchDocument, b: CatalogSearchDocument) =>
+      (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || compareCatalogOrder(a, b);
+    let corrections: TypoCorrection[] = [];
+    const plainText = plainNameQuery(query);
+    if (matches.length === 0 && plainText) {
+      // Only searches that found nothing pay for typo tolerance.
+      typoIndex ??= buildTypoIndex(catalog);
+      const fallback = typoTolerantMatches(catalog, plainText, typoIndex);
+      matches.push(...fallback.matches.sort(compareOrder));
+      corrections = fallback.corrections;
+    } else {
+      sortSearchMatches(matches, query, compareOrder);
+    }
     if (token !== searchToken || request.generation !== generation) return;
     lastQuery = request.query;
     lastMatches = matches;
+    lastCorrections = corrections;
   }
 
   self.postMessage({
@@ -75,6 +94,7 @@ async function search(
     id: request.id,
     offset: request.offset,
     total: lastMatches.length,
+    corrections: lastCorrections,
     ids: lastMatches.slice(request.offset, request.offset + request.limit).map((entry) => entry.id),
   });
 }
@@ -87,6 +107,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     ranks = new Map();
     lastQuery = null;
     lastMatches = [];
+    lastCorrections = [];
+    typoIndex = undefined;
     searchToken += 1;
     return;
   }
@@ -98,6 +120,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     return;
   }
   if (request.type === 'append') {
+    typoIndex = undefined;
     catalog.push(...request.catalog.map(buildCatalogSearchDocument));
     self.postMessage({
       type: 'progress',
@@ -108,6 +131,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     return;
   }
   if (request.type === 'appendDocuments') {
+    typoIndex = undefined;
     catalog.push(...request.documents);
     self.postMessage({
       type: 'progress',
