@@ -141,8 +141,25 @@ function replacementsFor(word: string, index: TypoIndex): string[] | undefined {
   if (singular && knownWord(singular, index)) return [singular];
   const direct = closestWords(word, index);
   const fromSingular = singular ? closestWords(singular, index) : undefined;
-  if (direct && (!fromSingular || direct.distance <= fromSingular.distance)) return direct.words;
-  return fromSingular?.words;
+  if (!direct || !fromSingular) return direct?.words ?? fromSingular?.words;
+  if (direct.distance !== fromSingular.distance) {
+    return direct.distance < fromSingular.distance ? direct.words : fromSingular.words;
+  }
+  // Equally close: the singular also matches plural names, so offer it first.
+  return [...new Set([...fromSingular.words, ...direct.words])].slice(0, MAX_CANDIDATES);
+}
+
+/** Lower is better: the whole name, the start of the name, the start of a later word. */
+function placement(name: string, text: string): number {
+  if (name === text) return 0;
+  if (name.startsWith(text)) return 1;
+  const index = name.indexOf(text);
+  return index > 0 && name[index - 1] === ' ' ? 2 : 3;
+}
+
+function rankBy<T>(items: T[], rank: (item: T) => number, compare: (a: T, b: T) => number): T[] {
+  const ranks = new Map(items.map((item) => [item, rank(item)]));
+  return items.sort((a, b) => ranks.get(a)! - ranks.get(b)! || compare(a, b));
 }
 
 function compact(value: string): string {
@@ -154,13 +171,22 @@ export function typoTolerantMatches(
   documents: readonly CatalogSearchDocument[],
   text: string,
   index: TypoIndex,
+  compareOrder: (a: CatalogSearchDocument, b: CatalogSearchDocument) => number = () => 0,
 ): TypoResult {
   const compactText = compact(text);
   if (compactText.length >= 4) {
     const spaced = documents.filter((document) =>
       document.members.some((member) => compact(member.normalizedName).includes(compactText)),
     );
-    if (spaced.length > 0) return { matches: spaced, corrections: [] };
+    if (spaced.length > 0) {
+      const rank = (document: CatalogSearchDocument) =>
+        Math.min(
+          ...document.members.map((member) =>
+            placement(compact(member.normalizedName), compactText),
+          ),
+        );
+      return { matches: rankBy(spaced, rank, compareOrder), corrections: [] };
+    }
   }
 
   const words = text.split(' ').filter(Boolean);
@@ -184,5 +210,10 @@ export function typoTolerantMatches(
       ),
     ),
   );
-  return matches.length > 0 ? { matches, corrections } : { matches: [], corrections: [] };
+  if (matches.length === 0) return { matches: [], corrections: [] };
+  // Rank by how well the names fit the query with each word's first replacement.
+  const corrected = alternatives.map((options) => options[0]).join(' ');
+  const rank = (document: CatalogSearchDocument) =>
+    Math.min(...document.members.map((member) => placement(member.normalizedName, corrected)));
+  return { matches: rankBy(matches, rank, compareOrder), corrections };
 }
