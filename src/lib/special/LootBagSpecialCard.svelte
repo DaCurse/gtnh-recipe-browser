@@ -183,7 +183,7 @@
     flex-direction: column;
     gap: 3px;
     padding: 6px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: transparent;
     text-align: center;
   }
@@ -194,11 +194,11 @@
       monospace;
   }
   .fortune-grid strong {
-    color: #ffff55;
+    color: var(--mc-e);
     font:
       9px/13px Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .fortune-note {
     display: block;

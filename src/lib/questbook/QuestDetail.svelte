@@ -94,7 +94,7 @@
     gap: 14px;
     align-items: center;
     padding: 12px 24px;
-    border-bottom: 1px solid #373a3e;
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .quest-back {
     display: flex;
@@ -117,16 +117,16 @@
   }
   h2 {
     font: 18px Minecraft;
-    color: #c8b98d;
+    color: var(--gold-78);
     margin: 0 0 12px;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   small {
-    color: #8d939b;
+    color: var(--neutral-66);
     font: 12px var(--font-sans);
   }
   .task-logic {
-    color: #8d939b;
+    color: var(--neutral-66);
     font: inherit;
   }
   .quest-detail-columns {
@@ -139,7 +139,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border-right: 1px solid #373a3e;
+    border-right: 1px solid var(--color-border-subtle);
   }
   .quest-description,
   .quest-rewards,
@@ -151,7 +151,7 @@
     overscroll-behavior: contain;
   }
   .quest-description:focus-visible {
-    outline: 2px solid #efc62f;
+    outline: 2px solid var(--color-focus);
     outline-offset: -2px;
   }
   .quest-description {
@@ -159,12 +159,12 @@
     max-height: 40%;
   }
   .quest-description :global(.quest-text) {
-    font-size: 16px;
+    font-size: var(--text-lg);
     line-height: 1.5;
   }
   .quest-rewards {
     flex: 1;
-    border-top: 1px solid #373a3e;
+    border-top: 1px solid var(--color-border-subtle);
   }
   @media (max-width: 800px) {
     .quest-title {
@@ -182,7 +182,7 @@
     }
     h1,
     h1 :global(.quest-text) {
-      font-size: 18px;
+      font-size: var(--text-xl);
     }
     .quest-detail-columns {
       display: flex;
@@ -207,7 +207,7 @@
     }
     .quest-tasks {
       order: 1;
-      border-top: 1px solid #373a3e;
+      border-top: 1px solid var(--color-border-subtle);
     }
     .quest-rewards {
       order: 2;

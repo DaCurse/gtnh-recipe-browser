@@ -285,9 +285,9 @@
   }
   .quest-total {
     font: 19px Minecraft;
-    color: #c8b98d;
+    color: var(--gold-78);
     margin: 18px 16px 10px;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .desktop-search {
     margin: 4px 12px 12px;
@@ -296,7 +296,7 @@
     background: none;
     border: 0;
     cursor: pointer;
-    color: #999;
+    color: var(--color-text-subtle);
   }
   .chapter-list {
     overflow: auto;
@@ -304,7 +304,7 @@
     padding: 0 10px 10px;
   }
   .quest-chapter {
-    --item-icon-shadow: drop-shadow(1px 1px 0 #0008);
+    --item-icon-shadow: drop-shadow(1px 1px 0 var(--black-a53));
     display: flex;
     align-items: center;
     width: 100%;
@@ -315,11 +315,11 @@
     min-height: 44px;
   }
   .quest-chapter :global(.quest-text) {
-    font-size: 14px;
+    font-size: var(--text-base);
     line-height: 1.3;
   }
   .quest-chapter.selected {
-    outline: 1px solid #a8bfdc;
+    outline: 1px solid var(--blue-80);
     outline-offset: -2px;
   }
   .quest-page {
@@ -333,23 +333,23 @@
     display: flex;
     align-items: center;
     gap: 15px;
-    border-bottom: 1px solid #373a3e;
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   h1 {
     margin: 0;
     font: 20px Minecraft;
   }
   .chapter-title :global(.quest-text) {
-    font-size: 20px;
+    font-size: var(--text-2xl);
   }
   .chapter-title small {
-    font-size: 12px;
-    color: #777f8a;
+    font-size: var(--text-sm);
+    color: var(--slate-59);
     white-space: nowrap;
   }
   .compact-chapter-icon {
     display: none;
-    --item-icon-shadow: drop-shadow(1px 1px 0 #0008);
+    --item-icon-shadow: drop-shadow(1px 1px 0 var(--black-a53));
   }
   .quest-search-results {
     overflow: auto;
@@ -364,7 +364,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 12px 0;
-    border-bottom: 1px solid #30343a;
+    border-bottom: 1px solid var(--neutral-32);
   }
   .quest-result-info {
     display: flex;
@@ -378,8 +378,8 @@
   .quest-result-info small {
     display: block;
     margin-top: 4px;
-    font-size: 12px;
-    color: #929ba7;
+    font-size: var(--text-sm);
+    color: var(--slate-69);
   }
   .quest-result-actions {
     display: flex;
@@ -401,25 +401,25 @@
     margin-bottom: 16px;
   }
   .quest-loading p {
-    color: #8c949f;
-    font-size: 13px;
+    color: var(--slate-66);
+    font-size: var(--text-md);
   }
   .quest-version-warning {
     flex: none;
     margin: 0;
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: var(--text-sm);
     line-height: 1.4;
-    color: #c7b883;
-    border-bottom: 1px solid #4f4a3d;
+    color: var(--gold-78);
+    border-bottom: 1px solid var(--sand-41);
   }
   .quest-message {
     display: flex;
     justify-content: space-between;
     padding: 8px 18px;
-    font-size: 12px;
-    color: #c7b883;
-    border-bottom: 1px solid #4f4a3d;
+    font-size: var(--text-sm);
+    color: var(--gold-78);
+    border-bottom: 1px solid var(--sand-41);
   }
   .chapter-backdrop,
   .mobile-search {
@@ -444,7 +444,7 @@
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      border-bottom: 1px solid #373a3e;
+      border-bottom: 1px solid var(--color-border-subtle);
     }
     .mobile-search :global(.quest-search) {
       flex: 1;
@@ -456,8 +456,8 @@
       z-index: 15;
       inset: 0 auto 0 0;
       width: min(310px, calc(100% - 40px));
-      background: #1b1d20;
-      box-shadow: 8px 0 20px #0008;
+      background: var(--color-surface-sunken);
+      box-shadow: 8px 0 20px var(--black-a53);
     }
     .chapter-backdrop {
       display: block;
@@ -465,7 +465,7 @@
       z-index: 14;
       inset: 0;
       border: 0;
-      background: #0008;
+      background: var(--black-a53);
     }
     .chapter-title {
       padding: 12px;
@@ -491,7 +491,7 @@
       padding-left: 52px;
     }
     .quest-search-result :global(.quest-text) {
-      font-size: 16px;
+      font-size: var(--text-lg);
     }
   }
 </style>

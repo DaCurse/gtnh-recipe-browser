@@ -103,7 +103,7 @@
     min-width: 0;
     align-self: stretch;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--text-base);
     line-height: 44px;
     font-kerning: none;
     font-variant-ligatures: none;
@@ -113,7 +113,7 @@
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    color: #eef0f2;
+    color: var(--color-text);
   }
   .text {
     display: block;
@@ -141,16 +141,16 @@
     font: inherit;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    caret-color: #eef0f2;
+    caret-color: var(--color-text);
   }
   .editor::placeholder {
-    color: #74787d;
-    -webkit-text-fill-color: #74787d;
+    color: var(--color-text-placeholder);
+    -webkit-text-fill-color: var(--color-text-placeholder);
   }
   .editor::selection {
-    color: #fff;
-    -webkit-text-fill-color: #fff;
-    background: #355a88;
+    color: var(--color-text-strong);
+    -webkit-text-fill-color: var(--color-text-strong);
+    background: var(--blue-46-2);
   }
   @media (forced-colors: active) {
     .paint {

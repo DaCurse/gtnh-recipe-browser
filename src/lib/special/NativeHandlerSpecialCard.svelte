@@ -293,7 +293,7 @@
     top: calc(1px * var(--native-scale));
     left: calc(1px * var(--native-scale));
     height: calc(3px * var(--native-scale));
-    background: #5877ec;
+    background: var(--blue-61);
   }
   .native-grid {
     width: 144px;
@@ -318,11 +318,11 @@
     font-family: Minecraft, monospace;
   }
   .lexica-title {
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
   .tank {
-    background: var(--recipe-slot-bg, #251e1a);
-    box-shadow: inset 0 0 0 2px #746455;
+    background: var(--neutral-24);
+    box-shadow: inset 0 0 0 2px var(--sand-51);
   }
   .metadata {
     display: flex;

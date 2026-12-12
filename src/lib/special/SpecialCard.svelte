@@ -273,7 +273,7 @@
   }
   .special-card-head p {
     margin: 4px 0 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .special-id {
     display: none;
@@ -283,6 +283,6 @@
   }
   .special-empty {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 </style>

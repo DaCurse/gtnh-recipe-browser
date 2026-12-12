@@ -78,7 +78,7 @@
     pointer-events: none;
   }
   .missing {
-    color: #888;
+    color: var(--neutral-63);
     font: 16px Minecraft;
   }
 </style>

@@ -2,20 +2,20 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .project-links a {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #989da2;
+  color: var(--neutral-69);
   text-decoration: none;
   white-space: nowrap;
 }
 .project-links a:hover,
 .project-links a:focus-visible {
-  color: #e0e3e6;
+  color: var(--neutral-92);
   text-decoration: underline;
 }
 .project-links svg {

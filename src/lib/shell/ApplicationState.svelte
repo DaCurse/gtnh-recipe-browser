@@ -81,10 +81,10 @@
     flex-direction: column;
     align-items: center;
     padding: 52px 34px;
-    border: 1px solid #3c4044;
-    border-radius: 14px;
-    background: #1b1d20;
-    box-shadow: 0 24px 80px #0007;
+    border: 1px solid var(--neutral-37);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+    box-shadow: 0 24px 80px var(--black-a47);
     text-align: center;
   }
   .app-state h1 {
@@ -93,7 +93,7 @@
   }
   .app-state p {
     margin: 0;
-    color: #9da2a7;
+    color: var(--neutral-71);
     line-height: 1.5;
   }
   .error-mark {
@@ -101,9 +101,9 @@
     place-items: center;
     width: 42px;
     height: 42px;
-    border: 2px solid #b8bdc2;
+    border: 2px solid var(--neutral-80);
     border-radius: 50%;
-    color: #e8eaec;
+    color: var(--neutral-94);
     font-weight: 800;
     font-size: 25px;
   }
@@ -113,10 +113,10 @@
     overflow: auto;
     margin: 24px 0 0;
     padding: 14px;
-    border: 1px solid #41454a;
-    border-radius: 7px;
-    background: #111214;
-    color: #c6cacf;
+    border: 1px solid var(--neutral-38);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-deep);
+    color: var(--neutral-83);
     font: 12px/1.5 var(--font-mono);
     text-align: left;
     white-space: pre-wrap;
@@ -133,15 +133,15 @@
     min-width: 120px;
     min-height: 44px;
     padding: 0 16px;
-    border: 1px solid #53585e;
-    border-radius: 7px;
-    background: #2a2d31;
+    border: 1px solid var(--neutral-45);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
     cursor: pointer;
   }
   .state-actions button.primary {
-    background: #d1d4d7;
-    color: #17191b;
-    border-color: #d1d4d7;
+    background: var(--neutral-87);
+    color: var(--neutral-21);
+    border-color: var(--neutral-87);
     font-weight: 700;
   }
 </style>

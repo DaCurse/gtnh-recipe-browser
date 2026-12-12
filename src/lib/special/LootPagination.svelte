@@ -34,6 +34,6 @@
   }
   .loot-group-pages span {
     color: var(--recipe-text);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
 </style>

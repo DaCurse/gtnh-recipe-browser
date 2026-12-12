@@ -269,7 +269,7 @@
     gap: 8px;
     margin-top: 2px;
     padding-top: 9px;
-    border-top: 1px solid #3b3f44;
+    border-top: 1px solid var(--neutral-37);
   }
   .special-stat-grid {
     display: flex;
@@ -300,8 +300,8 @@
     text-transform: uppercase;
   }
   .special-stat-grid .warning {
-    color: #f0d782;
-    border-color: #675b32;
+    color: var(--gold-88);
+    border-color: var(--gold-47);
   }
   .special-line {
     margin: 0;

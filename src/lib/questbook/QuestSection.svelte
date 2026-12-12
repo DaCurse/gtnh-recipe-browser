@@ -74,7 +74,7 @@
 <style>
   .quest-section {
     padding: 12px 0;
-    border-bottom: 1px solid #373a3e;
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .quest-section:last-child {
     border: 0;
@@ -84,14 +84,14 @@
   }
   .framed .quest-section-content {
     padding: 12px;
-    border: 1px solid #44474b;
+    border: 1px solid var(--color-border);
   }
   h3 {
-    color: #fff;
+    color: var(--color-text-strong);
     text-align: center;
     font: 17px Minecraft;
     margin: 0 0 10px;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .location-row {
     display: flex;
@@ -103,10 +103,10 @@
   }
   p {
     margin: 3px 0;
-    color: #a7adb5;
+    color: var(--neutral-74);
   }
   p :global(.quest-text) {
-    font-size: 14px;
+    font-size: var(--text-base);
   }
   .quest-requirement {
     padding: 8px 12px;
@@ -122,8 +122,8 @@
     margin: 0 auto 12px;
   }
   details {
-    font-size: 12px;
-    color: #939ba3;
+    font-size: var(--text-sm);
+    color: var(--neutral-69);
     margin: 8px 0;
   }
   pre {

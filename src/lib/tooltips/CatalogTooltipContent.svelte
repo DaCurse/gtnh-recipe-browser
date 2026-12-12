@@ -32,8 +32,8 @@
 <style>
   .tooltip-error {
     padding: 14px;
-    color: #eee;
-    background: #1c1020;
-    border: 2px solid #593286;
+    color: var(--color-text);
+    background: var(--mauve-20);
+    border: 2px solid var(--purple-41);
   }
 </style>

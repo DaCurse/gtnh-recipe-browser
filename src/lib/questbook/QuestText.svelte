@@ -41,7 +41,7 @@
     font:
       18px/1.55 Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

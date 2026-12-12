@@ -115,7 +115,7 @@
       ui-sans-serif,
       system-ui,
       sans-serif;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .special-stat-grid {
     display: flex;

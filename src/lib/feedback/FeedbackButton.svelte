@@ -26,14 +26,14 @@
     padding: 0 4px;
     border: 0;
     background: transparent;
-    color: #f39c9b;
+    color: var(--red-78-2);
     font:
       0.8rem Minecraft,
       sans-serif;
     cursor: pointer;
   }
   button:hover {
-    color: #ffd0ce;
+    color: var(--red-90);
   }
   svg {
     width: 18px;

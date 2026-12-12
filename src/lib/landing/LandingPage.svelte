@@ -229,12 +229,12 @@
     font-weight: 700;
   }
   h1 span {
-    color: #71e7eb;
+    color: var(--cyan-86);
   }
   .intro {
     max-width: 630px;
     margin: auto;
-    color: #a5abb3;
+    color: var(--neutral-74);
     font-size: clamp(15px, 2vw, 18px);
     line-height: 1.7;
   }
@@ -247,27 +247,27 @@
   }
   .actions :global(a) {
     padding: 14px 22px;
-    border: 1px solid #66604f;
-    border-radius: 8px;
+    border: 1px solid var(--sand-49);
+    border-radius: var(--radius-md);
     text-decoration: none;
-    color: #e9e6df;
+    color: var(--neutral-93);
     font-weight: 650;
-    font-size: 14px;
-    background: #242422;
+    font-size: var(--text-base);
+    background: var(--color-surface);
   }
   .actions :global(a:hover) {
     filter: brightness(1.12);
   }
   .details {
-    font-size: 13px;
-    color: #a1a7af;
+    font-size: var(--text-md);
+    color: var(--neutral-74);
     line-height: 1.6;
   }
   .landing-load {
     width: min(440px, calc(100% - 48px));
     margin: 2px auto 0;
-    color: #858b92;
-    font-size: 12px;
+    color: var(--neutral-63);
+    font-size: var(--text-sm);
     line-height: 1.5;
   }
   .landing-load.complete {
@@ -282,13 +282,13 @@
   .landing-load-bar {
     height: 3px;
     overflow: hidden;
-    border-radius: 2px;
-    background: #a5abb31c;
+    border-radius: var(--radius-sm);
+    background: var(--neutral-74-a11);
   }
   .landing-load-bar > span {
     display: block;
     height: 100%;
-    background: #a59b79;
+    background: var(--gold-69);
     transition: width 0.2s ease;
   }
   .landing-load-bar > .indeterminate {
@@ -297,7 +297,7 @@
   .landing-load p {
     margin: 6px 0 0;
     text-align: center;
-    color: #767d85;
+    color: var(--neutral-59);
   }
   @keyframes load-drift {
     from {
@@ -320,8 +320,13 @@
   }
   .showcase-placeholder {
     height: 72px;
-    background: linear-gradient(90deg, transparent 11px, #a5abb324 11px 55px, transparent 55px) left
-      center / 86px 44px repeat-x;
+    background: linear-gradient(
+        90deg,
+        transparent 11px,
+        var(--neutral-74-a14) 11px 55px,
+        transparent 55px
+      )
+      left center / 86px 44px repeat-x;
   }
   .showcase-placeholder:nth-child(even) {
     background-position: 43px center;
@@ -350,13 +355,13 @@
   }
   .sequence a {
     display: block;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
   }
   .sequence a:hover {
     filter: brightness(1.2);
   }
   .sequence a:focus-visible {
-    outline: 2px solid #d3ba83;
+    outline: 2px solid var(--gold-78);
   }
   @keyframes drift {
     to {

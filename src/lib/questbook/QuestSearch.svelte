@@ -18,13 +18,13 @@
     display: flex;
     gap: 6px;
     padding: 10px;
-    background: #121315;
-    border: 1px solid #45494e;
-    border-radius: 6px;
+    background: var(--color-surface-deep);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
     min-height: 42px;
   }
   .quest-search:focus-within {
-    border-color: #8c9298;
+    border-color: var(--neutral-66);
   }
   input {
     width: 100%;
@@ -32,14 +32,14 @@
     background: none;
     border: 0;
     outline: none;
-    color: #e1e5ea;
-    font-size: 13px;
+    color: var(--neutral-92);
+    font-size: var(--text-md);
   }
   button {
     background: none;
     border: 0;
     cursor: pointer;
-    color: #999;
+    color: var(--color-text-subtle);
     padding: 0 6px;
   }
 </style>

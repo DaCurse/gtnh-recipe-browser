@@ -4,7 +4,7 @@ aside:where(.catalog-sidebar, .quest-chapters) {
   display: flex;
   flex-direction: column;
   background: transparent;
-  border-right: 1px solid #373a3e;
+  border-right: 1px solid var(--color-border-subtle);
 }
 .sidebar-resizer {
   position: absolute;
@@ -31,10 +31,10 @@ aside:where(.catalog-sidebar, .quest-chapters) {
 .sidebar-resizer:hover span,
 .sidebar-resizer:focus-visible span,
 .resizing .sidebar-resizer span {
-  background: #858b91;
+  background: var(--neutral-63);
 }
 .sidebar-resizer:focus-visible {
-  outline: 2px solid #aeb3b8;
+  outline: 2px solid var(--neutral-76);
   outline-offset: -3px;
 }
 .resizing,
@@ -50,21 +50,21 @@ aside:where(.catalog-sidebar, .quest-chapters) {
   align-items: center;
   gap: 9px;
   padding: 0 10px;
-  border: 1px solid #45494e;
-  border-radius: 8px;
-  background: #121315;
-  box-shadow: inset 0 1px 5px #0005;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-deep);
+  box-shadow: inset 0 1px 5px var(--black-a33);
 }
 .search-wrap:focus-within {
-  border-color: #8c9298;
-  box-shadow: 0 0 0 2px #aab0b622;
+  border-color: var(--neutral-66);
+  box-shadow: 0 0 0 2px var(--neutral-76-a13);
 }
 .search-icon {
   width: 19px;
   height: 19px;
   flex: 0 0 19px;
   fill: none;
-  stroke: #90959a;
+  stroke: var(--neutral-67);
   stroke-width: 1.8;
   stroke-linecap: round;
 }
@@ -74,19 +74,19 @@ aside:where(.catalog-sidebar, .quest-chapters) {
   align-self: stretch;
   border: 0;
   outline: 0;
-  color: #eef0f2;
+  color: var(--color-text);
   background: transparent;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 44px;
 }
 .search-wrap input::placeholder {
-  color: #74787d;
+  color: var(--color-text-placeholder);
 }
 .search-wrap button {
   border: 0;
   background: none;
   cursor: pointer;
-  color: #959a9f;
+  color: var(--neutral-69);
 }
 .search-wrap .clear-search {
   width: 32px;
@@ -105,9 +105,9 @@ aside:where(.catalog-sidebar, .quest-chapters) {
   stroke-linecap: round;
 }
 kbd {
-  color: #777c81;
-  border: 1px solid #3d4044;
-  border-radius: 4px;
+  color: var(--color-text-placeholder);
+  border: 1px solid var(--neutral-37);
+  border-radius: var(--radius-sm);
   padding: 3px 6px;
   font: 11px var(--font-mono);
   white-space: nowrap;
@@ -120,20 +120,20 @@ kbd {
   align-items: center;
   min-height: 38px;
   padding: 0 17px;
-  color: #8d9297;
-  font-size: 12px;
+  color: var(--neutral-66);
+  font-size: var(--text-sm);
   font-weight: 650;
   letter-spacing: 0.55px;
-  border-bottom: 1px solid #2d3033;
+  border-bottom: 1px solid var(--neutral-32);
 }
 .search-fallback-note {
   margin: 0;
   padding: 6px 17px;
-  color: #b9a66b;
-  font-size: 12px;
+  color: var(--gold-73);
+  font-size: var(--text-sm);
   line-height: 1.35;
-  border-bottom: 1px solid #3a3525;
-  background: #28251a;
+  border-bottom: 1px solid var(--sand-33);
+  background: var(--sand-26);
 }
 .item-grid {
   min-width: 0;
@@ -143,7 +143,7 @@ kbd {
   align-content: start;
   padding: 11px;
   gap: 5px;
-  scrollbar-color: #484c51 transparent;
+  scrollbar-color: var(--neutral-43) transparent;
 }
 .item-tile {
   min-width: 0;
@@ -154,18 +154,18 @@ kbd {
   align-items: center;
   gap: 4px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
   overflow: hidden;
   text-align: center;
 }
 .item-tile:hover {
-  background: #25272a;
+  background: var(--neutral-27);
 }
 .item-tile.active {
-  border-color: #62676d;
-  background: #2a2d31;
+  border-color: var(--neutral-51);
+  background: var(--color-surface-raised);
 }
 .item-summary {
   display: flex;
@@ -182,16 +182,16 @@ kbd {
   font:
     400 9px/13px Minecraft,
     monospace;
-  color: #d9dcdf;
-  text-shadow: 1px 1px #222;
+  color: var(--neutral-89);
+  text-shadow: 1px 1px var(--neutral-25);
 }
 .item-summary small {
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #8b9095;
-  font-size: 10px;
+  color: var(--neutral-66);
+  font-size: var(--text-2xs);
   text-transform: capitalize;
 }
 .tooltip-preview,
@@ -208,10 +208,10 @@ kbd {
   width: min(420px, calc(100% - 20px));
   min-height: 46px;
   margin: 14px auto 20px;
-  border: 1px solid #50555a;
-  border-radius: 8px;
-  background: #292c30;
-  color: #c9cdd1;
+  border: 1px solid var(--neutral-45);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--neutral-85);
   cursor: pointer;
 }
 .item-grid.list-view {
@@ -236,14 +236,14 @@ kbd {
   align-items: center;
   gap: 16px;
   border: 0;
-  border-bottom: 1px solid #303337;
+  border-bottom: 1px solid var(--neutral-32);
   border-radius: 0;
   text-align: left;
 }
 .item-grid.list-view .item-tile:hover,
 .item-grid.list-view .item-tile.active {
-  background: #25272a;
-  border-color: #303337;
+  background: var(--neutral-27);
+  border-color: var(--neutral-32);
 }
 .item-grid.list-view .item-summary {
   display: grid;
@@ -267,12 +267,12 @@ kbd {
   font:
     700 16px/20px Minecraft,
     monospace;
-  color: #eceef0;
-  text-shadow: 2px 2px #222;
+  color: var(--color-text);
+  text-shadow: 2px 2px var(--neutral-25);
 }
 .item-grid.list-view .item-summary small {
-  font-size: 10px;
-  color: #858a8f;
+  font-size: var(--text-2xs);
+  color: var(--neutral-63);
   letter-spacing: 0.2px;
 }
 .item-grid.list-view .tooltip-preview {
@@ -282,12 +282,12 @@ kbd {
   contain: paint;
   margin-top: 2px;
   overflow: hidden;
-  color: #aca1ab;
+  color: var(--mauve-72);
   font:
     400 15px/22px Minecraft,
     ui-monospace,
     monospace;
-  text-shadow: 2px 2px #342c34;
+  text-shadow: 2px 2px var(--mc-text-shadow);
   white-space: normal;
 }
 .item-grid.list-view .tooltip-preview .minecraft-line {
@@ -295,13 +295,13 @@ kbd {
 }
 .item-grid.list-view .tooltip-preview b {
   margin-right: 5px;
-  color: #fff;
+  color: var(--color-text-strong);
   font: inherit;
-  text-shadow: 2px 2px #342c34;
+  text-shadow: 2px 2px var(--mc-text-shadow);
 }
 .item-grid.list-view .row-arrow {
   display: block;
-  color: #777c81;
+  color: var(--color-text-placeholder);
   font-size: 25px;
 }
 
@@ -311,12 +311,12 @@ kbd {
 .item-grid.list-view .item-summary .item-mod {
   display: block;
   margin-top: 3px;
-  color: #5457fa;
+  color: var(--blue-56);
   text-transform: none;
   font:
     400 18px/22px Minecraft,
     monospace;
-  text-shadow: 2px 2px #222;
+  text-shadow: 2px 2px var(--neutral-25);
 }
 
 .catalog-item {
@@ -327,7 +327,7 @@ kbd {
   height: 100%;
 }
 .item-grid.list-view .catalog-item {
-  border-bottom: 1px solid #303337;
+  border-bottom: 1px solid var(--neutral-32);
 }
 .item-grid.list-view .catalog-item .item-tile {
   border-bottom: 0;
@@ -343,7 +343,7 @@ kbd {
   padding-right: 8px;
 }
 .item-grid.list-view .catalog-item:is(:hover, .active) {
-  background: #25272a;
+  background: var(--neutral-27);
 }
 .catalog-item-actions {
   display: flex;

@@ -18,14 +18,14 @@
     font:
       700 8px/8px Minecraft,
       monospace;
-    color: #fff;
+    color: var(--color-text-strong);
     text-shadow: none;
   }
   .map-face {
     position: absolute;
     inset: 7px;
-    border: 1px solid #fff;
-    background: #000;
+    border: 1px solid var(--white);
+    background: var(--black);
   }
   .north,
   .south {
@@ -56,8 +56,8 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    color: #f00;
-    font-size: 16px;
+    color: var(--red-63);
+    font-size: var(--text-lg);
     line-height: 16px;
   }
 </style>

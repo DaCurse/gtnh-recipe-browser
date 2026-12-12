@@ -399,7 +399,7 @@
     min-width: 0;
     position: relative;
     overflow: hidden;
-    background-color: #111214;
+    background-color: var(--color-surface-deep);
     background-image: var(--page-background);
   }
   .quest-canvas-area.fullscreen {
@@ -434,20 +434,20 @@
     align-items: center;
     gap: 5px;
     padding: 4px 6px;
-    background: #111214cc;
-    border-radius: 2px;
-    color: #9b9fa5;
-    font-size: 10px;
+    background: var(--neutral-19-a80);
+    border-radius: var(--radius-sm);
+    color: var(--neutral-69);
+    font-size: var(--text-2xs);
     pointer-events: none;
   }
   i {
     width: 14px;
     height: 3px;
-    background: #58a94a;
+    background: var(--green-66);
   }
   i.implicit {
     height: 2.25px;
-    background: #777;
+    background: var(--neutral-57);
     margin-left: 8px;
   }
   .quest-canvas {
@@ -477,10 +477,10 @@
     pointer-events: none;
   }
   line {
-    stroke: #58a94a;
+    stroke: var(--green-66);
   }
   .implicit line {
-    stroke: #777;
+    stroke: var(--neutral-57);
   }
   @media (prefers-reduced-motion: no-preference) {
     .quest-connections g.implicit {
@@ -493,7 +493,7 @@
     }
   }
   .quest-connections path {
-    fill: #000;
+    fill: var(--black);
     opacity: 0.25;
   }
   .quest-node {
@@ -548,7 +548,7 @@
     filter: brightness(1.25);
   }
   .quest-node:focus-visible {
-    outline: 1px solid #d6dce8;
+    outline: 1px solid var(--slate-89);
     outline-offset: 2px;
   }
   .secret-mark {
@@ -558,7 +558,7 @@
     width: 12px;
     height: 12px;
     image-rendering: pixelated;
-    filter: drop-shadow(1px 1px #000);
+    filter: drop-shadow(1px 1px var(--black));
   }
   .canvas-hint {
     position: absolute;
@@ -567,9 +567,9 @@
     z-index: 2;
     margin: 0;
     padding: 4px 6px;
-    color: #858c94;
-    background: #111214cc;
-    font-size: 10px;
+    color: var(--neutral-63);
+    background: var(--neutral-19-a80);
+    font-size: var(--text-2xs);
     pointer-events: none;
   }
   @media (max-width: 600px), (max-height: 500px) {
