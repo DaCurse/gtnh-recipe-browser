@@ -217,6 +217,8 @@ export class DatasetRepository {
   private readonly searchDocumentsPromises = new Map<boolean, Promise<CatalogSearchDocument[]>>();
   private readonly runtimeCacheKey: string;
   private preparedCatalog?: PreparedCatalog;
+  /** Whether startup reused the prepared catalog cache instead of rebuilding it from pages. */
+  private restoredPreparedCatalog = false;
 
   /** Search text is loaded and normalized only once a search is requested. */
   loadSearchDocuments(includeOreDictionary = false): Promise<CatalogSearchDocument[]> {
@@ -318,6 +320,10 @@ export class DatasetRepository {
         (asset): asset is DatasetAsset => asset !== undefined,
       ),
     ];
+  }
+
+  get restoredFromPreparedCache(): boolean {
+    return this.restoredPreparedCatalog;
   }
 
   get displayName(): string {
@@ -611,6 +617,7 @@ export class DatasetRepository {
       needsCache = true;
       repository = await create(prepared);
     }
+    repository.restoredPreparedCatalog = !needsCache;
     if (needsCache)
       repository.preparedCatalog = {
         ...prepared,
