@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { trackEvent } from './lib/analytics';
+  import { classifyDatasetLoadError, datasetLoadErrorName } from './lib/dataset/loadDiagnostics';
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import AppHeader from './lib/shell/AppHeader.svelte';
   import Feedback from './lib/feedback/Feedback.svelte';
@@ -411,12 +412,20 @@
       trackEvent('dataset_loaded', {
         dataset_version: loaded.gtnhVersion,
         duration_ms: Math.round(performance.now() - analyticsStarted),
+        cached_catalog: loaded.restoredFromPreparedCache,
       });
       await datasetManager.refreshAvailability();
       return true;
     } catch (error) {
+      const online = navigator.onLine !== false;
       trackEvent('dataset_load_failed', {
         duration_ms: Math.round(performance.now() - analyticsStarted),
+        failure: classifyDatasetLoadError(error, online),
+        error_name: datasetLoadErrorName(error),
+        // Keep the stage name but not page counts, so failures group by stage.
+        stage: datasetStage.replace(/\d[\d,.]*/g, '#'),
+        progress: datasetProgress,
+        online,
       });
       console.error('Unable to load the GTNH dataset', error);
       datasetError = diagnostic(error);

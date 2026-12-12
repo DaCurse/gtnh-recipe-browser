@@ -1,0 +1,45 @@
+/** A coarse, identifier-free reason for a failed dataset load, safe to report in analytics. */
+export type DatasetLoadFailure =
+  | 'offline'
+  | 'aborted'
+  | 'timeout'
+  | 'network'
+  | 'http'
+  | 'storage'
+  | 'integrity'
+  | 'unavailable'
+  | 'invalid_data'
+  | 'other';
+
+const STORAGE_ERROR_NAMES = new Set([
+  'QuotaExceededError',
+  'InvalidStateError',
+  'UnknownError',
+  'VersionError',
+  'DataCloneError',
+  'DataError',
+  'NotReadableError',
+]);
+
+export function classifyDatasetLoadError(error: unknown, online = true): DatasetLoadFailure {
+  if (!online) return 'offline';
+  const name = error instanceof Error || error instanceof DOMException ? error.name : '';
+  const message = error instanceof Error || error instanceof DOMException ? error.message : '';
+  if (name === 'AbortError') return 'aborted';
+  if (name === 'TimeoutError') return 'timeout';
+  if (STORAGE_ERROR_NAMES.has(name) || /indexeddb|quota/i.test(message)) return 'storage';
+  if (/\bHTTP \d{3}\b/.test(message)) return 'http';
+  if (name === 'TypeError' && /fetch|network|load failed/i.test(message)) return 'network';
+  if (/integrity check failed|size mismatch/i.test(message)) return 'integrity';
+  if (/no published gtnh datasets/i.test(message)) return 'unavailable';
+  if (/invalid|mismatch|missing|unknown|truncated|unsupported|manifest/i.test(message)) {
+    return 'invalid_data';
+  }
+  return 'other';
+}
+
+/** The constructor name only; messages can contain URLs and asset identifiers. */
+export function datasetLoadErrorName(error: unknown): string {
+  if (error instanceof Error || error instanceof DOMException) return error.name.slice(0, 40);
+  return typeof error;
+}
