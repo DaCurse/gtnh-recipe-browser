@@ -81,7 +81,7 @@
     cursor: pointer;
   }
   .quest-name-link :global(.quest-text) {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   .quest-linked-icon:hover,
   .quest-linked-icon:focus-visible,
@@ -91,7 +91,7 @@
   }
   .quest-linked-icon:focus-visible,
   .quest-name-link:focus-visible {
-    outline: 1px solid #d6dce8;
+    outline: 1px solid var(--slate-89);
     outline-offset: 2px;
   }
 </style>

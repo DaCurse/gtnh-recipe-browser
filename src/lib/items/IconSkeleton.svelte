@@ -16,9 +16,14 @@
     place-items: center;
   }
   .icon-skeleton > span {
-    border: 2px solid #a5abb330;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #a5abb312 25%, #d6dbe72e 50%, #a5abb312 75%);
+    border: 2px solid var(--neutral-74-a19);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(
+      90deg,
+      var(--neutral-74-a07) 25%,
+      var(--slate-89-a18) 50%,
+      var(--neutral-74-a07) 75%
+    );
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
   }

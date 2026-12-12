@@ -133,7 +133,7 @@
     display: grid;
     place-items: center;
     padding: 18px;
-    background: #08090bce;
+    background: var(--neutral-15-a81);
   }
   .variant-picker {
     position: relative;
@@ -142,10 +142,10 @@
     display: flex;
     flex-direction: column;
     padding: 26px;
-    border: 1px solid #50545a;
-    border-radius: 13px;
-    background: #202226;
-    box-shadow: 0 30px 90px #000;
+    border: 1px solid var(--neutral-45);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: 0 30px 90px var(--black);
   }
   .variant-close {
     position: absolute;
@@ -155,32 +155,32 @@
     height: 44px;
     border: 0;
     background: none;
-    color: #aeb3b8;
+    color: var(--color-text-muted);
     font-size: 28px;
     cursor: pointer;
   }
   .variant-picker > small {
-    color: #9ca1a6;
+    color: var(--neutral-71);
     font:
       9px/13px Minecraft,
       system-ui,
       sans-serif;
     letter-spacing: 0;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   h2 {
     margin: 7px 48px 5px 0;
-    color: #f0f1f2;
+    color: var(--color-text);
     font:
       18px/24px Minecraft,
       system-ui,
       sans-serif;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   p {
     margin: 0 40px 17px 0;
-    color: #abb0b5;
-    font-size: 13px;
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
     line-height: 1.5;
   }
   .variant-search {
@@ -189,15 +189,15 @@
     align-items: center;
     gap: 9px;
     padding: 0 10px;
-    border: 1px solid #4b5055;
-    border-radius: 8px;
-    background: #121315;
+    border: 1px solid var(--neutral-43);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-deep);
   }
   .variant-search svg {
     width: 19px;
     height: 19px;
     fill: none;
-    stroke: #90959a;
+    stroke: var(--neutral-67);
     stroke-width: 1.8;
     stroke-linecap: round;
   }
@@ -207,7 +207,7 @@
     flex: 1;
     border: 0;
     outline: 0;
-    color: #eef0f2;
+    color: var(--color-text);
     background: none;
   }
   .variant-search button {
@@ -215,21 +215,21 @@
     height: 36px;
     border: 0;
     background: none;
-    color: #aeb3b8;
+    color: var(--color-text-muted);
     font-size: 22px;
     cursor: pointer;
   }
   .variant-count {
     padding: 8px 3px;
-    color: #858a8f;
-    font-size: 11px;
+    color: var(--neutral-63);
+    font-size: var(--text-xs);
   }
   .variant-list {
     min-height: 0;
     overflow: auto;
-    border: 1px solid #393d41;
-    border-radius: 8px;
-    background: #191b1e;
+    border: 1px solid var(--neutral-37);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-sunken);
   }
   .variant-row {
     width: 100%;
@@ -240,14 +240,14 @@
     gap: 11px;
     padding: 10px;
     border: 0;
-    border-bottom: 1px solid #303337;
+    border-bottom: 1px solid var(--neutral-32);
     background: none;
     text-align: left;
     cursor: pointer;
   }
   .variant-row:hover,
   .variant-row:focus-visible {
-    background: #292c30;
+    background: var(--color-surface-raised);
   }
   .variant-row > span {
     min-width: 0;
@@ -262,33 +262,33 @@
     white-space: nowrap;
   }
   .variant-row strong {
-    color: #f0f1f2;
+    color: var(--color-text);
     font:
       18px/24px Minecraft,
       system-ui,
       sans-serif;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .variant-row small {
     margin-top: 2px;
-    color: #5457fa;
+    color: var(--blue-56);
     font:
       9px/13px Minecraft,
       system-ui,
       sans-serif;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .variant-row em {
     max-height: 4.2em;
     margin-top: 4px;
     overflow: hidden;
-    color: #aca1ab;
+    color: var(--mauve-72);
     font:
       400 9px/13px Minecraft,
       system-ui,
       sans-serif;
     font-style: normal;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
     white-space: normal;
   }
   .variant-row em :global(.minecraft-line) {
@@ -296,20 +296,20 @@
     white-space: nowrap;
   }
   .variant-row > b {
-    color: #858a8f;
-    font-size: 24px;
+    color: var(--neutral-63);
+    font-size: var(--text-3xl);
   }
   .variant-more {
     width: 100%;
     min-height: 48px;
     border: 0;
-    background: #292c30;
-    color: #d4d7da;
+    background: var(--color-surface-raised);
+    color: var(--color-text-secondary);
     cursor: pointer;
   }
   .variant-empty {
     padding: 50px 20px;
-    color: #91969b;
+    color: var(--color-text-subtle);
     text-align: center;
   }
   @media (max-width: 600px) {

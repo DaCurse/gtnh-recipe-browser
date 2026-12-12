@@ -157,10 +157,13 @@
   }
   .bare .atlas-sprite,
   .bare .sprite {
-    filter: var(--item-icon-shadow, drop-shadow(0 0 1px #e1e7ed80) drop-shadow(0 3px 3px #000b));
+    filter: var(
+      --item-icon-shadow,
+      drop-shadow(0 0 1px var(--neutral-92-a50)) drop-shadow(0 3px 3px var(--black-a73))
+    );
   }
   .selected {
-    filter: drop-shadow(0 0 4px #c6ccd2);
+    filter: drop-shadow(0 0 4px var(--neutral-83));
     transform: translateY(-1px);
   }
   .sprite {
@@ -172,17 +175,17 @@
     font-size: max(15px, 52%);
     line-height: 1;
     text-shadow:
-      -1px -1px #fff5,
-      1px 1px #000c;
-    filter: drop-shadow(1px 2px 0 #0008);
+      -1px -1px var(--white-a33),
+      1px 1px var(--black-a80);
+    filter: drop-shadow(1px 2px 0 var(--black-a53));
   }
   .atlas-sprite {
     background-repeat: no-repeat;
     image-rendering: pixelated;
   }
   .fluid {
-    border-radius: 6px 6px 12px 12px;
-    background: color-mix(in srgb, var(--item-color) 65%, #34383d);
-    color: #f0f2f4;
+    border-radius: var(--radius-md) var(--radius-md) var(--radius-lg) var(--radius-lg);
+    background: color-mix(in srgb, var(--item-color) 65%, var(--neutral-35));
+    color: var(--color-text);
   }
 </style>

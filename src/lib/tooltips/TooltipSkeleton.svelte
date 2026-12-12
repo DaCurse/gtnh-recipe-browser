@@ -23,7 +23,12 @@
     width: 82%;
     height: 14px;
     margin-bottom: 10px;
-    background: linear-gradient(90deg, #baa0ca25 25%, #dec5ee45 50%, #baa0ca25 75%);
+    background: linear-gradient(
+      90deg,
+      var(--purple-74-a15) 25%,
+      var(--purple-86-a27) 50%,
+      var(--purple-74-a15) 75%
+    );
     background-size: 200% 100%;
     animation: shimmer 1.6s ease-in-out infinite;
   }

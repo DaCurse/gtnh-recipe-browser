@@ -75,13 +75,13 @@
     max-height: calc(100dvh - 28px);
     overflow: auto;
     padding: 20px;
-    border: 1px solid #62666c;
-    border-radius: 10px;
-    color: #e7e9eb;
-    background: #202226;
+    border: 1px solid var(--neutral-51);
+    border-radius: var(--radius-lg);
+    color: var(--neutral-92);
+    background: var(--color-surface);
   }
   dialog::backdrop {
-    background: #050607cc;
+    background: var(--neutral-12-a80);
     backdrop-filter: blur(4px);
   }
   header {
@@ -99,13 +99,13 @@
     height: 36px;
     border: 0;
     background: none;
-    color: #bbb;
+    color: var(--neutral-80);
     font-size: 26px;
     cursor: pointer;
   }
   p {
-    color: #b4b8bd;
-    font-size: 13px;
+    color: var(--neutral-78);
+    font-size: var(--text-md);
     line-height: 1.6;
   }
   dl {
@@ -117,7 +117,7 @@
     align-items: baseline;
     gap: 14px;
     padding: 9px 0;
-    border-bottom: 1px solid #393d42;
+    border-bottom: 1px solid var(--neutral-37);
   }
   dl > div:last-child {
     border-bottom: 0;
@@ -131,14 +131,14 @@
   }
   dd {
     margin: 0;
-    color: #b4b8bd;
-    font-size: 13px;
+    color: var(--neutral-78);
+    font-size: var(--text-md);
     line-height: 1.5;
   }
   .note {
     margin-bottom: 0;
-    font-size: 12px;
-    color: #959ba2;
+    font-size: var(--text-sm);
+    color: var(--neutral-69);
   }
   @media (max-width: 480px) {
     dialog {

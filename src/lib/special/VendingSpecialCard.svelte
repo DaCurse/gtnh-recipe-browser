@@ -260,7 +260,7 @@
     margin: 0;
     padding-left: 17px;
     color: var(--recipe-text);
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .vending-requirements small {
     display: block;

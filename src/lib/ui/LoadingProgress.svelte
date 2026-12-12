@@ -39,11 +39,11 @@
     font:
       400 20px/28px Minecraft,
       monospace;
-    text-shadow: 2px 2px #222;
+    text-shadow: 2px 2px var(--neutral-25);
   }
   p {
     margin: -5px 0 16px;
-    color: #8c949f;
+    color: var(--slate-66);
     font: 400 12px/18px var(--font-sans);
   }
   .load-progress {

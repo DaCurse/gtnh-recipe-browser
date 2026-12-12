@@ -872,11 +872,11 @@
     max-width: calc(100% - 90px);
     min-width: 0;
     border-radius: 0;
-    color: #d9dcdf;
+    color: var(--neutral-89);
     font:
       400 14px/20px Minecraft,
       monospace;
-    text-shadow: 1px 1px #222;
+    text-shadow: 1px 1px var(--neutral-25);
   }
   .sort-select select {
     appearance: none;
@@ -894,13 +894,13 @@
     cursor: pointer;
   }
   .sort-select option {
-    color: #d9dcdf;
-    background: #292b2e;
+    color: var(--neutral-89);
+    background: var(--color-surface-raised);
     text-shadow: none;
   }
   .sort-select:focus-within {
-    border-color: #92999f;
-    outline: 1px solid #92999f;
+    border-color: var(--neutral-67);
+    outline: 1px solid var(--neutral-67);
   }
   .sort-select svg {
     position: absolute;
@@ -933,18 +933,18 @@
     padding: 6px;
     border: 1px solid transparent;
     background: transparent;
-    color: #92979c;
+    color: var(--color-text-subtle);
     cursor: pointer;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
   }
   .layout-switch button:hover {
-    background: #303337;
-    color: #eee;
+    background: var(--neutral-32);
+    color: var(--color-text);
   }
   .layout-switch button[aria-pressed='true'] {
-    background: #34383c;
-    border-color: #636970;
-    color: #eee;
+    background: var(--neutral-35);
+    border-color: var(--neutral-51);
+    color: var(--color-text);
   }
   .layout-switch svg {
     width: 18px;
@@ -963,8 +963,8 @@
     background: none;
     padding: 7px 0;
     margin-right: auto;
-    color: #959a9f;
-    font-size: 12px;
+    color: var(--neutral-69);
+    font-size: var(--text-sm);
     font-weight: 400;
     white-space: nowrap;
     text-decoration: underline;
@@ -972,7 +972,7 @@
     cursor: pointer;
   }
   .search-help:hover {
-    color: #d1d5d9;
+    color: var(--color-text-secondary);
   }
   .search-fallback-note button {
     margin-left: 6px;
@@ -987,9 +987,9 @@
   .typo-note {
     margin: 0;
     padding: 4px 12px 6px;
-    font-size: 12px;
+    font-size: var(--text-sm);
     line-height: 1.35;
-    color: var(--color-text-muted);
+    color: var(--color-text-subtle);
   }
   .typo-note b {
     font-weight: 600;
@@ -1000,7 +1000,7 @@
     grid-column: 1/-1;
     padding: 60px 20px;
     text-align: center;
-    color: #858a8f;
+    color: var(--neutral-63);
   }
   .catalog-empty b,
   .catalog-empty span {

@@ -21,8 +21,8 @@
     display: none;
     flex: none;
     padding: 0 14px;
-    border-top: 1px solid #41434b;
-    background: #25262d;
+    border-top: 1px solid var(--neutral-38);
+    background: var(--neutral-27);
   }
   .landing {
     display: grid;
@@ -38,8 +38,8 @@
   }
   .build-revision {
     place-self: center;
-    color: #989da2;
-    font-size: 12px;
+    color: var(--neutral-69);
+    font-size: var(--text-sm);
     line-height: 1.5;
     text-align: center;
   }

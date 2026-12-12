@@ -80,13 +80,13 @@
     box-sizing: border-box;
     overflow: auto;
     padding: 20px;
-    border: 1px solid #62666c;
-    border-radius: 12px;
-    color: #eee;
-    background: #202226;
+    border: 1px solid var(--neutral-51);
+    border-radius: var(--radius-lg);
+    color: var(--color-text);
+    background: var(--color-surface);
   }
   dialog::backdrop {
-    background: #050607cc;
+    background: var(--neutral-12-a80);
     backdrop-filter: blur(4px);
   }
   .item-action-icon {
@@ -101,7 +101,7 @@
     height: 44px;
     border: 0;
     background: none;
-    color: #ccc;
+    color: var(--neutral-85);
     font-size: 25px;
   }
   .item-action-info {

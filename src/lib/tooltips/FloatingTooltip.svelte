@@ -91,7 +91,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     user-select: text;
-    scrollbar-color: #51455b #100010;
+    scrollbar-color: var(--mauve-41) var(--purple-12);
   }
   .touch-tooltip :global(.minecraft-tooltip) {
     max-height: none;

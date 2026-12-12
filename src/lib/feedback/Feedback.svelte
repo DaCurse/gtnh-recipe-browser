@@ -303,11 +303,11 @@
     width: min(17rem, calc(100% - 24px));
     box-sizing: border-box;
     padding: 4px 12px 12px;
-    background: #1b1d20;
-    border: 1px solid #44494e;
-    border-radius: 6px;
-    box-shadow: 0 8px 24px #0009;
-    color: #e4e6e8;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px var(--black-a60);
+    color: var(--neutral-92);
   }
   .invite-title {
     font: 500 0.875rem/1.4 var(--font-sans);
@@ -316,10 +316,10 @@
     grid-column: 2;
     grid-row: 1;
     margin-right: -8px;
-    color: #a6abb0;
+    color: var(--neutral-74);
   }
   .invitation .close:is(:hover, :focus-visible) {
-    color: #fff;
+    color: var(--color-text-strong);
   }
   .invite-action {
     grid-column: 1 / -1;
@@ -330,14 +330,14 @@
     width: min(32rem, calc(100% - 24px));
     max-height: calc(100dvh - 24px);
     padding: 16px;
-    border: 1px solid #44494e;
-    background: #1b1d20;
-    color: #eee;
-    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+    border-radius: var(--radius-md);
     overflow: auto;
   }
   dialog::backdrop {
-    background: #000a;
+    background: var(--black-a67);
   }
   .title-row,
   .actions {
@@ -382,33 +382,33 @@
     justify-content: center;
     gap: 6px;
     min-height: 44px;
-    border: 1px solid #44494e;
-    border-radius: 5px;
-    background: #23262a;
-    color: #d7dade;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--neutral-27);
+    color: var(--neutral-89);
   }
   [data-category='General'] {
-    --category-accent: #c7cdd4;
+    --category-accent: var(--neutral-83);
   }
   [data-category='Bug'] {
-    --category-accent: #f6a19a;
+    --category-accent: var(--red-78-2);
   }
   [data-category='Idea'] {
-    --category-accent: #e4ca79;
+    --category-accent: var(--gold-84-2);
   }
   [data-category='Help'] {
-    --category-accent: #96c2f4;
+    --category-accent: var(--blue-80-2);
   }
   .categories label:hover {
-    border-color: #737981;
+    border-color: var(--neutral-57);
   }
   .categories label:has(:checked) {
     color: var(--category-accent);
     border-color: var(--category-accent);
-    background: color-mix(in srgb, var(--category-accent) 12%, #23262a);
+    background: color-mix(in srgb, var(--category-accent) 12%, var(--neutral-27));
   }
   .categories label:has(:focus-visible) {
-    outline: 2px solid #e0e3e6;
+    outline: 2px solid var(--neutral-92);
     outline-offset: 2px;
   }
   .categories input {
@@ -445,9 +445,9 @@
   textarea {
     width: 100%;
     padding: 8px;
-    background: #17181b;
+    background: var(--neutral-21);
     color: inherit;
-    border: 1px solid #44494e;
+    border: 1px solid var(--color-border);
     font: inherit;
     font-size: max(16px, 1em);
     resize: vertical;
@@ -456,7 +456,7 @@
     margin: 0 0 8px;
   }
   #feedback-privacy {
-    color: #a6abb0;
+    color: var(--neutral-74);
     font-size: 0.875rem;
   }
   .preference {
@@ -466,6 +466,6 @@
     min-height: 44px;
   }
   .preference input {
-    accent-color: #d6bd73;
+    accent-color: var(--gold-80);
   }
 </style>

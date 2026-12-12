@@ -53,7 +53,7 @@
     max-width: 100%;
   }
   small {
-    color: #969da5;
+    color: var(--neutral-69);
     font: 12px/1.5 var(--font-sans);
     margin: 6px 0 0;
   }

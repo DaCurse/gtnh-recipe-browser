@@ -297,7 +297,7 @@
     display: grid;
     place-items: center;
     padding: 16px;
-    background: #050608ba;
+    background: var(--neutral-12-a73);
     backdrop-filter: blur(6px);
   }
   .manager {
@@ -308,10 +308,10 @@
     flex-direction: column;
     overflow: hidden;
     padding: 24px;
-    border: 1px solid #44494e;
-    border-radius: 10px;
-    background: #1b1d20;
-    box-shadow: 0 20px 80px #0009;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-sunken);
+    box-shadow: 0 20px 80px var(--black-a60);
   }
   .manager-heading {
     flex: none;
@@ -325,22 +325,22 @@
     margin: 0;
     font-family: Minecraft, monospace;
     font-weight: 400;
-    text-shadow: 2px 2px #222;
+    text-shadow: 2px 2px var(--neutral-25);
   }
   h2 {
-    font-size: 24px;
+    font-size: var(--text-3xl);
   }
   h4 {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
   .close {
     border: 0;
     background: none;
-    color: #a6abb0;
+    color: var(--neutral-74);
     width: 32px;
     height: 32px;
     font-size: 25px;
@@ -365,8 +365,8 @@
     display: none;
   }
   p {
-    color: #999fa6;
-    font-size: 12px;
+    color: var(--neutral-69);
+    font-size: var(--text-sm);
     line-height: 1.5;
     margin: 8px 0 14px;
   }
@@ -376,12 +376,12 @@
   }
   .dataset {
     padding: 12px;
-    border: 1px solid #353a40;
-    border-radius: 5px;
-    background: #23262a;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--neutral-27);
   }
   .dataset.active {
-    border-color: #6b7178;
+    border-color: var(--neutral-55);
   }
   .dataset-summary {
     display: flex;
@@ -395,22 +395,22 @@
   small {
     display: block;
     margin-top: 5px;
-    color: #939aa2;
-    font-size: 12px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
     line-height: 1.4;
   }
   .active-label {
-    color: #b9ad7e;
+    color: var(--gold-73);
     font: 12px/16px var(--font-sans);
     text-shadow: none;
   }
   .dataset-size {
     flex: none;
-    color: #979ea6;
-    font-size: 12px;
+    color: var(--neutral-69);
+    font-size: var(--text-sm);
   }
   .update-label {
-    color: #d6bd73;
+    color: var(--gold-80);
   }
   .dataset-actions {
     display: flex;
@@ -422,13 +422,13 @@
   .remove {
     border: 0;
     background: transparent;
-    color: #90979f;
+    color: var(--color-text-subtle);
     padding: 6px 2px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     cursor: pointer;
   }
   .remove:hover {
-    color: #d9dde2;
+    color: var(--neutral-89);
     text-decoration: underline;
   }
   .remove:disabled {
@@ -439,17 +439,17 @@
     width: 100%;
     height: 4px;
     margin-top: 12px;
-    accent-color: #b6ad8b;
+    accent-color: var(--gold-75);
   }
   .manager-error {
-    color: #dfa99d;
+    color: var(--red-78);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
   .version-note,
   .storage {
-    font-size: 12px;
-    color: #838b94;
+    font-size: var(--text-sm);
+    color: var(--slate-63);
   }
   .storage {
     margin: 16px 0 0;

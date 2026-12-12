@@ -55,7 +55,7 @@
     overflow-wrap: anywhere;
   }
   .voltage-label {
-    text-shadow: 1px 1px #0006;
+    text-shadow: 1px 1px var(--black-a40);
   }
   .tier-brackets {
     white-space: nowrap;

@@ -38,22 +38,22 @@
   .requirements,
   .none,
   ul {
-    color: #aaa;
+    color: var(--mc-7);
   }
   ul {
     margin: 4px 0 0;
     padding-left: 22px;
   }
   .secret {
-    color: #c8b47b;
+    color: var(--gold-78);
   }
   small {
-    font-size: 12px;
-    color: #777;
+    font-size: var(--text-sm);
+    color: var(--color-text-placeholder);
     text-shadow: none;
   }
   .task-count {
-    color: #999;
+    color: var(--color-text-subtle);
   }
   /* GuiQuest uses PresetColor.TEXT_HIGHLIGHT for task operators. */
 </style>

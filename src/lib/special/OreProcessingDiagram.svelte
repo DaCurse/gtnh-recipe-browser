@@ -213,7 +213,7 @@
     white-space: nowrap;
   }
   .diagram-text.shadow {
-    text-shadow: 1px 1px #111;
+    text-shadow: 1px 1px var(--neutral-19);
   }
   .diagram-scroll {
     max-width: 100%;
@@ -233,7 +233,7 @@
     pointer-events: none;
   }
   .diagram-background rect {
-    fill: #bfbfbf;
+    fill: var(--neutral-80);
     shape-rendering: crispEdges;
   }
   .diagram-item {
@@ -246,10 +246,10 @@
   }
   .diagram-item:hover,
   .diagram-item:focus-visible {
-    background: #ffffff15;
+    background: var(--white-a08);
   }
   .diagram-item:focus-visible {
-    outline: 1px solid #bfbfbf;
+    outline: 1px solid var(--neutral-80);
   }
   .diagram-amount,
   .diagram-info {
@@ -259,7 +259,7 @@
     font-family: Minecraft, monospace;
     line-height: 1;
     color: white;
-    text-shadow: 1px 1px #222;
+    text-shadow: 1px 1px var(--neutral-25);
     white-space: nowrap;
   }
   .diagram-amount {
@@ -273,6 +273,6 @@
   .diagram-info {
     top: 1px;
     left: 1px;
-    color: #ffff55;
+    color: var(--mc-e);
   }
 </style>

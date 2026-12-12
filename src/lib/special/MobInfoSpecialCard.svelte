@@ -130,7 +130,7 @@
   .mob-info-stage {
     width: 448px;
     margin: auto;
-    background-color: #474744;
+    background-color: var(--neutral-40-2);
     background-size: 448px 280px;
     background-repeat: no-repeat;
     image-rendering: pixelated;
@@ -156,10 +156,10 @@
     cursor: help;
   }
   .mob-drop-info:focus-visible {
-    outline: 2px solid #efc62f;
+    outline: 2px solid var(--color-focus);
   }
   .mob-info-tip {
-    font-size: 14px;
+    font-size: var(--text-base);
     line-height: 1.5;
   }
   .mob-info-tip > div + div {

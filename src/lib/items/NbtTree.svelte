@@ -16,8 +16,8 @@
   .nbt-tree {
     margin: 8px 0 0;
     padding: 8px 0 0;
-    border-top: 1px solid #65416c;
-    color: #b9a8c2;
+    border-top: 1px solid var(--purple-43);
+    color: var(--mauve-75);
     font: 12px/1.5 var(--font-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;

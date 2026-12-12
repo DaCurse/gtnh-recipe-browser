@@ -300,8 +300,8 @@
     gap: 4px;
   }
   .grid-label {
-    color: var(--recipe-text, #aaa);
-    font-size: 10px;
+    color: var(--recipe-text, var(--mc-7));
+    font-size: var(--text-2xs);
     letter-spacing: 0.65px;
     text-transform: uppercase;
   }
@@ -343,18 +343,18 @@
     z-index: 2;
     max-width: calc(var(--slot-size) - 2px);
     overflow: hidden;
-    color: #fff;
+    color: var(--color-text-strong);
     font:
       400 18px/18px Minecraft,
       monospace;
     letter-spacing: 0;
     white-space: nowrap;
     text-shadow:
-      -1px 0 #000,
-      1px 0 #000,
-      0 -1px #000,
-      0 1px #000,
-      1px 1px #000;
+      -1px 0 var(--black),
+      1px 0 var(--black),
+      0 -1px var(--black),
+      0 1px var(--black),
+      1px 1px var(--black);
   }
   .amount.fluid-amount {
     left: 1px;
@@ -372,15 +372,15 @@
     left: 1px;
     top: 1px;
     z-index: 3;
-    color: #fdd835;
+    color: var(--gold-89);
     font:
       400 9px/9px Minecraft,
       monospace;
     text-shadow:
-      -1px 0 #000,
-      1px 0 #000,
-      0 -1px #000,
-      0 1px #000;
+      -1px 0 var(--black),
+      1px 0 var(--black),
+      0 -1px var(--black),
+      0 1px var(--black);
   }
   .ore-count {
     position: absolute;
@@ -389,13 +389,13 @@
     z-index: 2;
     max-width: 18px;
     overflow: hidden;
-    color: #dfe2e5;
+    color: var(--neutral-92);
     font:
       400 9px/9px Minecraft,
       monospace;
     white-space: nowrap;
     text-overflow: ellipsis;
-    text-shadow: 1px 1px #000;
+    text-shadow: 1px 1px var(--black);
   }
   .ore-choice-scrim {
     position: fixed;
@@ -404,39 +404,39 @@
     display: grid;
     place-items: center;
     padding: 18px;
-    background: #050607cc;
+    background: var(--neutral-12-a80);
     backdrop-filter: blur(6px);
   }
   .ore-choice {
     position: relative;
     width: min(560px, 100%);
     padding: 28px;
-    border: 1px solid #4b4f54;
-    border-radius: 14px;
-    background: #202226;
-    box-shadow: 0 30px 90px #000;
+    border: 1px solid var(--neutral-43);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: 0 30px 90px var(--black);
     text-align: left;
   }
   .choice-eyebrow {
     margin: 0 42px 7px 0;
-    color: #a5aaaf;
+    color: var(--neutral-74);
     font:
       9px/13px Minecraft,
       ui-sans-serif,
       system-ui,
       sans-serif;
     letter-spacing: 0;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .ore-choice h2 {
     margin: 0 42px 20px 0;
-    color: #f0f1f2;
+    color: var(--color-text);
     font:
       18px/24px Minecraft,
       ui-sans-serif,
       system-ui,
       sans-serif;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .choice-close {
     position: absolute;
@@ -449,7 +449,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: #aeb3b8;
+    color: var(--color-text-muted);
     cursor: pointer;
   }
   .choice-close svg {
@@ -466,9 +466,9 @@
     align-items: center;
     gap: 12px;
     padding: 13px;
-    border: 1px solid #464a4f;
-    border-radius: 9px;
-    background: #292c30;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
   }
   .choice-option + .choice-option {
     margin-top: 10px;
@@ -482,15 +482,15 @@
   }
   .choice-option b {
     overflow: hidden;
-    color: #e5e7e9;
-    font-size: 14px;
+    color: var(--neutral-92);
+    font-size: var(--text-base);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .choice-option small {
     margin-top: 5px;
-    color: #989da2;
-    font-size: 11px;
+    color: var(--neutral-69);
+    font-size: var(--text-xs);
   }
   .choice-actions {
     display: flex;
@@ -500,17 +500,17 @@
     min-width: 82px;
     min-height: 44px;
     padding: 0 11px;
-    border: 1px solid #5a5f65;
-    border-radius: 7px;
-    background: #35393d;
-    color: #e3e5e7;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--neutral-35);
+    color: var(--neutral-92);
     font-weight: 700;
     cursor: pointer;
   }
   .choice-actions button:first-child {
-    background: #d1d4d7;
-    color: #17191b;
-    border-color: #d1d4d7;
+    background: var(--neutral-87);
+    color: var(--neutral-21);
+    border-color: var(--neutral-87);
   }
   @media (max-width: 600px) {
     .ore-choice-scrim {
@@ -523,7 +523,7 @@
       overflow: auto;
       padding: 24px 16px;
       border-width: 1px;
-      border-radius: 16px;
+      border-radius: var(--radius-xl);
     }
     .choice-option {
       grid-template-columns: 56px minmax(0, 1fr);

@@ -484,7 +484,7 @@
   .special-goods-label {
     margin-bottom: 6px;
     color: var(--recipe-text);
-    font-size: 10px;
+    font-size: var(--text-2xs);
     font-weight: 700;
     letter-spacing: 0.65px;
     text-transform: uppercase;
@@ -544,7 +544,7 @@
     border: 1px solid transparent;
     border-radius: 0;
     background: transparent;
-    color: #d9dcdf;
+    color: var(--neutral-89);
     cursor: pointer;
   }
   .special-slot {
@@ -559,15 +559,15 @@
     z-index: 1;
   }
   .special-good.ore-dictionary {
-    border-color: #7565a2;
+    border-color: var(--purple-55);
     box-shadow:
-      0 0 0 1px #7565a255,
-      0 0 8px #8b78ce66;
+      0 0 0 1px var(--purple-55-a33),
+      0 0 8px var(--purple-63-a40);
     animation: ore-dictionary-pulse 1.8s ease-in-out infinite;
   }
   .special-good:hover,
   .special-good:focus-visible {
-    background: #303338;
+    background: var(--neutral-32);
     filter: brightness(1.08);
     outline: 0;
   }
@@ -593,7 +593,7 @@
     overflow: hidden;
   }
   .special-good:focus-visible {
-    border-color: #5b6167;
+    border-color: var(--color-border-strong);
   }
   .special-good-label,
   .unresolved small {
@@ -609,7 +609,7 @@
     width: max-content;
     max-width: 100%;
     overflow: hidden;
-    color: #d8ca75;
+    color: var(--green-83);
     font-size: 8px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -620,11 +620,11 @@
     position: absolute;
     z-index: 2;
     padding: 0;
-    color: #fff;
+    color: var(--color-text-strong);
     font:
       18px/18px Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
     pointer-events: none;
   }
   .special-amount.fluid-amount {
@@ -640,7 +640,7 @@
     right: auto;
     top: 1px;
     bottom: auto;
-    color: #fdd835;
+    color: var(--gold-89);
     font-size: 9px;
     line-height: 13px;
   }
@@ -653,25 +653,25 @@
     white-space: nowrap;
     font-size: 9px;
     line-height: 13px;
-    color: #ffff55;
+    color: var(--mc-e);
     font-family: Minecraft, monospace;
     font-weight: 400;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .special-weight {
     left: 1px;
     bottom: 1px;
-    color: #d0d4d8;
+    color: var(--color-text-secondary);
     font:
       9px/13px Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .unresolved {
     flex-direction: column;
     justify-content: center;
-    border-color: #4a4d51;
-    color: #b7bbbf;
+    border-color: var(--neutral-43);
+    color: var(--neutral-78);
     cursor: default;
   }
   .unresolved > span {
@@ -685,8 +685,8 @@
     margin-top: 8px;
   }
   .special-goods-pages span {
-    color: #92979c;
-    font-size: 11px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
   }
   .special-goods.compact .special-goods-label {
     margin-bottom: 3px;
@@ -766,7 +766,7 @@
     font:
       16px/24px Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .special-goods.rows .special-good-label {
     width: auto;
@@ -776,8 +776,8 @@
     font:
       18px/1.35 Minecraft,
       monospace;
-    color: #bfbfbf;
-    text-shadow: 2px 2px #222;
+    color: var(--neutral-80);
+    text-shadow: 2px 2px var(--neutral-25);
   }
   .special-choice-scrim {
     position: fixed;
@@ -786,21 +786,21 @@
     display: grid;
     place-items: center;
     padding: 18px;
-    background: #050607cc;
+    background: var(--neutral-12-a80);
     backdrop-filter: blur(6px);
   }
   .special-choice {
     position: relative;
     width: min(560px, 100%);
     padding: 26px;
-    border: 1px solid #4b4f54;
-    border-radius: 14px;
-    background: #202226;
-    box-shadow: 0 30px 90px #000;
+    border: 1px solid var(--neutral-43);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: 0 30px 90px var(--black);
   }
   .special-choice > p {
     margin: 0 40px 7px 0;
-    color: #a5aaaf;
+    color: var(--neutral-74);
     font:
       9px/13px Minecraft,
       monospace;
@@ -808,7 +808,7 @@
   }
   .special-choice h2 {
     margin: 0 40px 18px 0;
-    color: #f0f1f2;
+    color: var(--color-text);
     font:
       18px/24px Minecraft,
       monospace;
@@ -821,7 +821,7 @@
     height: 40px;
     border: 0;
     background: none;
-    color: #b3b8bd;
+    color: var(--neutral-78);
     font-size: 25px;
     cursor: pointer;
   }
@@ -831,9 +831,9 @@
     align-items: center;
     gap: 10px;
     padding: 10px;
-    border: 1px solid #464a4f;
-    border-radius: 8px;
-    background: #292c30;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
   }
   .special-choice-option + .special-choice-option {
     margin-top: 9px;
@@ -850,27 +850,27 @@
   .special-choice-option button {
     min-height: 40px;
     padding: 0 9px;
-    border: 1px solid #5a5f65;
-    border-radius: 6px;
-    background: #35393d;
-    color: #e3e5e7;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--neutral-35);
+    color: var(--neutral-92);
     cursor: pointer;
   }
   .special-choice-option button:first-child {
-    background: #d1d4d7;
-    color: #17191b;
+    background: var(--neutral-87);
+    color: var(--neutral-21);
   }
   @keyframes ore-dictionary-pulse {
     0%,
     100% {
       box-shadow:
-        0 0 0 1px #7565a255,
-        0 0 5px #8b78ce44;
+        0 0 0 1px var(--purple-55-a33),
+        0 0 5px var(--purple-63-a27);
     }
     50% {
       box-shadow:
-        0 0 0 1px #b49bf4aa,
-        0 0 13px #a58ce999;
+        0 0 0 1px var(--purple-75-a67),
+        0 0 13px var(--purple-70-a60);
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 /* Global cascade order is intentional; feature rules precede responsive overrides. */
+@import './styles/tokens.css';
 @import './styles/base.css';
 @import './styles/catalog.css';
 @import './styles/project-links.css';

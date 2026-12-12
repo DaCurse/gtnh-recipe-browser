@@ -413,10 +413,10 @@
     height: 48px;
     display: grid;
     place-items: center;
-    border: 1px dashed #545960;
+    border: 1px dashed var(--neutral-46);
     border-radius: 0;
-    color: #82878c;
-    font-size: 20px;
+    color: var(--neutral-63);
+    font-size: var(--text-2xl);
   }
   .ore-primary-stat {
     display: grid;
@@ -439,7 +439,7 @@
     flex-wrap: wrap;
     gap: 7px;
     padding-top: 3px;
-    border-top: 1px solid #3b3f44;
+    border-top: 1px solid var(--neutral-37);
   }
   .vein-stats span {
     display: flex;

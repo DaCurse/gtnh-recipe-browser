@@ -65,7 +65,7 @@
     width: 448px;
     margin: auto;
     padding: 0 16px 16px;
-    background-color: #474744;
+    background-color: var(--neutral-40-2);
     background-size: 448px 280px;
     background-repeat: no-repeat;
     image-rendering: pixelated;

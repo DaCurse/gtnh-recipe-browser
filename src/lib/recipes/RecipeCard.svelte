@@ -301,7 +301,7 @@
     width: 42px;
     height: 42px;
     margin-right: 8px;
-    color: #b4b8bc;
+    color: var(--neutral-78);
     vertical-align: middle;
   }
   .machine-mark.interactive {
@@ -317,7 +317,7 @@
     min-height: 132px;
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: #4b4f54 transparent;
+    scrollbar-color: var(--neutral-43) transparent;
   }
   .recipe-flow {
     min-width: max-content;
@@ -347,7 +347,7 @@
     display: grid;
     place-items: center;
     padding: 18px;
-    background: #050607cc;
+    background: var(--neutral-12-a80);
     backdrop-filter: blur(6px);
   }
   .crafter-modal {
@@ -356,32 +356,32 @@
     max-height: min(82vh, 720px);
     overflow: auto;
     padding: 28px;
-    border: 1px solid #4b4f54;
-    border-radius: 14px;
-    background: #202226;
-    box-shadow: 0 30px 90px #000;
+    border: 1px solid var(--neutral-43);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: 0 30px 90px var(--black);
     text-align: left;
   }
   .crafter-modal > p {
     margin: 0 46px 7px 0;
-    color: #a5aaaf;
+    color: var(--neutral-74);
     font:
       9px/13px Minecraft,
       ui-sans-serif,
       system-ui,
       sans-serif;
     letter-spacing: 0;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .crafter-modal h2 {
     margin: 0 46px 20px 0;
-    color: #f0f1f2;
+    color: var(--color-text);
     font:
       18px/24px Minecraft,
       ui-sans-serif,
       system-ui,
       sans-serif;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   .crafter-close {
     position: absolute;
@@ -394,7 +394,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: #aeb3b8;
+    color: var(--color-text-muted);
     cursor: pointer;
   }
   .crafter-close svg {
@@ -416,13 +416,13 @@
     align-items: center;
     gap: 12px;
     padding: 12px;
-    border: 1px solid #464a4f;
-    border-radius: 9px;
-    background: #292c30;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
   }
   .crafter-option.current {
-    border-color: #71777d;
-    background: #303338;
+    border-color: var(--neutral-57);
+    background: var(--neutral-32);
   }
   .crafter-option > div {
     min-width: 0;
@@ -433,15 +433,15 @@
   }
   .crafter-option b {
     overflow: hidden;
-    color: #e5e7e9;
-    font-size: 14px;
+    color: var(--neutral-92);
+    font-size: var(--text-base);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .crafter-option small {
     margin-top: 5px;
-    color: #989da2;
-    font-size: 11px;
+    color: var(--neutral-69);
+    font-size: var(--text-xs);
   }
   .crafter-option > span {
     display: flex;
@@ -451,21 +451,21 @@
     min-width: 82px;
     min-height: 44px;
     padding: 0 11px;
-    border: 1px solid #5a5f65;
-    border-radius: 7px;
-    background: #35393d;
-    color: #e3e5e7;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--neutral-35);
+    color: var(--neutral-92);
     font-weight: 700;
     cursor: pointer;
   }
   .crafter-option button:first-child {
-    background: #d1d4d7;
-    color: #17191b;
-    border-color: #d1d4d7;
+    background: var(--neutral-87);
+    color: var(--neutral-21);
+    border-color: var(--neutral-87);
   }
   .crafter-empty {
     padding: 28px 12px;
-    color: #92979c;
+    color: var(--color-text-subtle);
     text-align: center;
   }
   @media (max-width: 520px) {

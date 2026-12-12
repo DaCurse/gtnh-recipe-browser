@@ -89,7 +89,7 @@
     font:
       14px/1.4 Minecraft,
       monospace;
-    text-shadow: 1px 1px #342c34;
+    text-shadow: 1px 1px var(--mc-text-shadow);
   }
   .color-score {
     color: color-mix(in srgb, var(--dye) 72%, white);
@@ -97,29 +97,29 @@
   }
   .color-score:not(:last-child)::after {
     content: ' ·';
-    color: #a69aa9;
+    color: var(--mauve-70);
   }
   .tooltip-notes {
     margin-top: 4px;
-    color: #ffff55;
+    color: var(--mc-e);
     font:
       18px/24px Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
     overflow-wrap: anywhere;
   }
   .tooltip-ore-dictionaries {
     margin-top: 4px;
-    color: #aca1ab;
+    color: var(--mauve-72);
     font:
       18px/24px Minecraft,
       monospace;
-    text-shadow: 2px 2px #342c34;
+    text-shadow: 2px 2px var(--mc-text-shadow);
     overflow-wrap: anywhere;
   }
   .tooltip-ore-dictionaries span {
     display: block;
-    color: #969da5;
+    color: var(--neutral-69);
     font: 11px/1.4 var(--font-sans);
     text-transform: uppercase;
     letter-spacing: 0.08em;

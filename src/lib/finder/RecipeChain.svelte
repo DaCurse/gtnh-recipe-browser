@@ -184,10 +184,10 @@
 <style>
   .more-routes {
     padding: 7px 10px;
-    border: 1px solid #6486ad;
-    border-radius: 5px;
-    background: #2b405a;
-    color: #e7f1ff;
+    border: 1px solid var(--blue-61-2);
+    border-radius: var(--radius-sm);
+    background: var(--blue-37);
+    color: var(--slate-95);
     cursor: pointer;
   }
   .more-routes:disabled {
@@ -195,8 +195,8 @@
     cursor: default;
   }
   .search-coverage {
-    color: #8eabc9;
-    font-size: 12px;
+    color: var(--blue-73);
+    font-size: var(--text-sm);
     line-height: 1.5;
     margin: 8px 0 14px;
   }
@@ -206,15 +206,15 @@
     align-items: center;
     gap: 10px;
     margin: 14px 0;
-    font-size: 12px;
-    color: #a7bad1;
+    font-size: var(--text-sm);
+    color: var(--slate-78);
   }
   .route-choices button {
     padding: 7px 10px;
-    border: 1px solid #536780;
-    border-radius: 5px;
-    background: #243246;
-    color: #e2ecfa;
+    border: 1px solid var(--blue-51);
+    border-radius: var(--radius-sm);
+    background: var(--slate-31);
+    color: var(--slate-94);
     cursor: pointer;
   }
   .route-choices button:disabled {
@@ -232,25 +232,25 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .chain-options input {
     width: 18px;
     height: 18px;
-    accent-color: #abc9ed;
+    accent-color: var(--blue-81);
   }
   select,
   .chain-error button {
     padding: 8px;
-    border: 1px solid #536172;
-    border-radius: 6px;
-    background: #242c36;
-    color: #e8eef6;
+    border: 1px solid var(--slate-49);
+    border-radius: var(--radius-md);
+    background: var(--slate-29);
+    color: var(--neutral-94);
   }
   .chain-help {
     margin: 12px 0;
-    color: #97a7ba;
-    font-size: 12px;
+    color: var(--slate-73);
+    font-size: var(--text-sm);
     line-height: 1.5;
   }
   .chain-help summary {
@@ -258,8 +258,8 @@
   }
   .chain-explanation,
   .chain-empty {
-    color: #9ca9b8;
-    font-size: 13px;
+    color: var(--slate-73-2);
+    font-size: var(--text-md);
     line-height: 1.6;
   }
   .chain-status {
@@ -268,27 +268,27 @@
     align-items: center;
     gap: 10px;
     padding: 20px 0;
-    color: #c2d0e1;
-    font-size: 13px;
+    color: var(--slate-85);
+    font-size: var(--text-md);
   }
   .chain-status small {
-    color: #8e9eaf;
+    color: var(--slate-69);
   }
   .chain-route {
     margin-top: 24px;
-    border-top: 1px solid #3c4857;
+    border-top: 1px solid var(--slate-40);
     padding-top: 18px;
   }
   .chain-route h2 {
     display: flex;
     gap: 12px;
     align-items: center;
-    font-size: 18px;
+    font-size: var(--text-xl);
   }
   .chain-route h2 small {
     display: block;
-    color: #94a9c2;
-    font-size: 12px;
+    color: var(--slate-73);
+    font-size: var(--text-sm);
     font-weight: 400;
     margin-top: 6px;
   }
@@ -301,7 +301,7 @@
   .chain-steps li {
     position: relative;
     padding: 0 0 28px 24px;
-    border-left: 2px solid #455b76;
+    border-left: 2px solid var(--blue-46);
   }
   .chain-steps li::before {
     content: '';
@@ -311,7 +311,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #b2cae8;
+    background: var(--blue-83);
   }
   .chain-steps li:last-child {
     border-color: transparent;
@@ -322,10 +322,10 @@
     gap: 12px;
     align-items: center;
     margin-bottom: 10px;
-    font-size: 13px;
+    font-size: var(--text-md);
   }
   .chain-step-heading span {
-    color: #8fa8c7;
+    color: var(--blue-73);
   }
   .chain-extras {
     display: flex;
@@ -333,18 +333,18 @@
     gap: 6px;
     align-items: center;
     margin-bottom: 10px;
-    color: #d4bd89;
-    font-size: 12px;
+    color: var(--gold-81);
+    font-size: var(--text-sm);
   }
   .chain-extras b {
     margin-right: 5px;
   }
   .chain-extras button {
-    border: 1px solid #665b42;
-    border-radius: 5px;
-    background: #302b21;
+    border: 1px solid var(--sand-47);
+    border-radius: var(--radius-sm);
+    background: var(--sand-29);
     padding: 5px 8px;
-    color: #e0d0aa;
+    color: var(--gold-86);
     cursor: pointer;
   }
   @media (min-width: 1000px) {
@@ -352,12 +352,12 @@
       max-width: 100%;
       overflow-x: auto;
       padding: 0 4px 14px;
-      scrollbar-color: #8198b7 #1b2532;
+      scrollbar-color: var(--blue-67) var(--slate-26);
       scrollbar-width: auto;
       scroll-snap-type: x proximity;
     }
     .chain-scroll:focus-visible {
-      outline: 2px solid #a9c5e9;
+      outline: 2px solid var(--blue-81);
       outline-offset: 3px;
     }
     .chain-steps {
@@ -374,7 +374,7 @@
       width: 560px;
       padding: 24px 0 0;
       border-left: 0;
-      border-top: 2px solid #455b76;
+      border-top: 2px solid var(--blue-46);
       scroll-snap-align: start;
     }
     .chain-steps li::before {
@@ -382,7 +382,7 @@
       top: -6px;
     }
     .chain-steps li:last-child {
-      border-top-color: #455b76;
+      border-top-color: var(--blue-46);
     }
   }
   @media (max-width: 600px) {
@@ -390,7 +390,7 @@
       padding-left: 14px;
     }
     .chain-route h2 {
-      font-size: 16px;
+      font-size: var(--text-lg);
     }
   }
 </style>

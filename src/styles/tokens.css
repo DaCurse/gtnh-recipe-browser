@@ -1,0 +1,268 @@
+/*
+ * Design tokens: the only place colors are written as literals (npm run lint:tokens).
+ *
+ * Use the semantic tokens (--color-*) in new code. Palette tokens are named
+ * family-lightness, where lightness is the OKLab L value in percent, so a larger
+ * number is lighter. Alpha variants append -aNN for NN% opacity.
+ * The Minecraft formatting colors (§0-§f) are fixed by the game; do not adjust them.
+ * See "UI conventions" in AGENTS.md.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Text */
+  --color-text: var(--neutral-96); /* Body and heading text */
+  --color-text-strong: var(--white); /* Highest-contrast text on dark surfaces */
+  --color-text-secondary: var(--neutral-87); /* Supporting text that still needs to be read */
+  --color-text-muted: var(--neutral-76); /* Labels, metadata and secondary values */
+  --color-text-subtle: var(--neutral-67); /* Hints, captions and empty states */
+  --color-text-placeholder: var(--neutral-57); /* Input placeholders and disabled text */
+
+  /* Surfaces (darkest to lightest) */
+  --color-surface-deep: var(--neutral-19); /* Page background behind panels */
+  --color-surface-sunken: var(--neutral-23); /* Wells, inputs and inset areas */
+  --color-surface: var(--neutral-25); /* Default panel and card background */
+  --color-surface-raised: var(--neutral-29); /* Hovered or elevated panels, menus */
+
+  /* Borders */
+  --color-border-subtle: var(--neutral-35); /* Dividers and quiet separators */
+  --color-border: var(--neutral-40); /* Default control and panel borders */
+  --color-border-strong: var(--neutral-48); /* Emphasized or hovered borders */
+
+  /* Status and accents */
+  --color-focus: var(--gold-84); /* Focus outlines (Minecraft button gold) */
+  --color-warning: var(--gold-84); /* Warnings and attention marks */
+  --color-success: var(--green-66); /* Success and positive values */
+  --color-danger: var(--mc-c); /* Errors and destructive actions */
+  --color-accent: var(--blue-46-2); /* Selection and active highlights */
+
+  /* Minecraft */
+  --mc-text-shadow: var(--mauve-30); /* Shadow under Minecraft-font text */
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* Type scale for the UI font; Minecraft-font sizes follow the pixel grid instead. */
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 20px;
+  --text-3xl: 24px;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Minecraft formatting colors §0-§f */
+  --mc-0: var(--black);
+  --mc-1: #0000aa;
+  --mc-2: #00aa00;
+  --mc-3: #00aaaa;
+  --mc-4: #aa0000;
+  --mc-5: #aa00aa;
+  --mc-6: #ffaa00;
+  --mc-7: #aaaaaa;
+  --mc-8: #555555;
+  --mc-9: #5555ff;
+  --mc-a: #55ff55;
+  --mc-b: #55ffff;
+  --mc-c: #ff5555;
+  --mc-d: #ff55ff;
+  --mc-e: #ffff55;
+  --mc-f: var(--white);
+
+  /* Palette */
+  --black: #000000;
+  --white: #ffffff;
+  --neutral-12: #050607;
+  --neutral-15: #090b0e;
+  --neutral-19: #121315;
+  --neutral-21: #17191b;
+  --neutral-23: #1b1d20;
+  --neutral-24: #251e1a;
+  --neutral-25: #202226;
+  --neutral-27: #23262a;
+  --neutral-29: #292c30;
+  --neutral-32: #303337;
+  --neutral-35: #373a3e;
+  --neutral-37: #3b3f44;
+  --neutral-38: #3f4449;
+  --neutral-40-2: #474744;
+  --neutral-40: #44494e;
+  --neutral-43: #4b4f54;
+  --neutral-45: #50555a;
+  --neutral-46: #545960;
+  --neutral-48: #5a5f65;
+  --neutral-51: #62666c;
+  --neutral-55: #6b7178;
+  --neutral-57: #74787d;
+  --neutral-59: #767d85;
+  --neutral-61: #7f8489;
+  --neutral-63: #858a8f;
+  --neutral-66: #8c9298;
+  --neutral-67: #92979c;
+  --neutral-69: #989da2;
+  --neutral-71: #9da2a7;
+  --neutral-74: #a5abb3;
+  --neutral-76: #aeb3b8;
+  --neutral-78: #b4b8bd;
+  --neutral-80: #bfbfbf;
+  --neutral-83: #c4c8cc;
+  --neutral-85: #c9cdd1;
+  --neutral-87: #d1d4d7;
+  --neutral-89: #d9dcdf;
+  --neutral-92: #e3e5e7;
+  --neutral-93: #e9e6df;
+  --neutral-94: #e8eaec;
+  --neutral-96: #f0f1f2;
+  --slate-24: #18212d;
+  --slate-26: #1b2532;
+  --slate-29: #242c36;
+  --slate-31: #243246;
+  --slate-32: #2c333a;
+  --slate-35: #343b43;
+  --slate-38: #3a424b;
+  --slate-39: #35465c;
+  --slate-40: #3c4857;
+  --slate-42: #414d5c;
+  --slate-43: #435166;
+  --slate-45: #50575f;
+  --slate-49: #536172;
+  --slate-52: #626973;
+  --slate-59: #777f8a;
+  --slate-63: #838b94;
+  --slate-66: #8c949f;
+  --slate-69: #8e9eaf;
+  --slate-73: #94a9c2;
+  --slate-73-2: #9ca9b8;
+  --slate-75: #a3b0c0;
+  --slate-77: #aeb6bf;
+  --slate-78: #a7bad1;
+  --slate-80: #b5bec9;
+  --slate-84: #b6cce7;
+  --slate-85: #c2d0e1;
+  --slate-87-2: #c8d5e4;
+  --slate-87: #c2d8f3;
+  --slate-89: #d6dce8;
+  --slate-94: #e2ecfa;
+  --slate-95: #e7f1ff;
+  --sand-26: #28251a;
+  --sand-29: #302b21;
+  --sand-33: #3a3525;
+  --sand-41: #4f4a3d;
+  --sand-47: #665b42;
+  --sand-49: #66604f;
+  --sand-51: #746455;
+  --mauve-20: #1c1020;
+  --mauve-30: #342c34;
+  --mauve-41: #51455b;
+  --mauve-70: #a69aa9;
+  --mauve-72: #aca1ab;
+  --mauve-75: #b9a8c2;
+  --mauve-78: #d0aeb2;
+  --gold-47: #675b32;
+  --gold-53: #746b3f;
+  --gold-69: #a59b79;
+  --gold-72: #b7a642;
+  --gold-73: #b5aa74;
+  --gold-75: #b6ad8b;
+  --gold-78: #c7b883;
+  --gold-80: #d6bd73;
+  --gold-81: #d4bd89;
+  --gold-82: #d9c459;
+  --gold-84: #efc62f;
+  --gold-84-3: #e9ca43;
+  --gold-84-2: #e4ca79;
+  --gold-85: #e4ca8b;
+  --gold-86: #e0d0aa;
+  --gold-88: #f0d782;
+  --gold-89: #fdd835;
+  --gold-89-2: #ffd84a;
+  --gold-95: #fff0a3;
+  --green-66: #58a94a;
+  --green-83: #d8ca75;
+  --cyan-86: #71e7eb;
+  --blue-37: #2b405a;
+  --blue-43: #4300d6;
+  --blue-46-2: #355a88;
+  --blue-46: #455b76;
+  --blue-51: #536780;
+  --blue-56: #5457fa;
+  --blue-61: #5877ec;
+  --blue-61-2: #6486ad;
+  --blue-62: #7289a6;
+  --blue-67: #8198b7;
+  --blue-73: #8eabc9;
+  --blue-80: #a8bfdc;
+  --blue-80-2: #96c2f4;
+  --blue-81: #a9c5e9;
+  --blue-83: #b2cae8;
+  --purple-12: #100010;
+  --purple-41: #593286;
+  --purple-43: #65416c;
+  --purple-55: #7565a2;
+  --purple-63: #8b78ce;
+  --purple-70: #a58ce9;
+  --purple-74: #baa0ca;
+  --purple-75: #b49bf4;
+  --purple-86: #dec5ee;
+  --red-63: #ff0000;
+  --red-78-2: #f39c9b;
+  --red-78: #dfa99d;
+  --red-81: #efb0a8;
+  --red-90: #ffd0ce;
+
+  /* Alpha variants */
+  --black-a33: #00000055;
+  --black-a40: #00000066;
+  --black-a47: #00000077;
+  --black-a53: #00000088;
+  --black-a60: #00000099;
+  --black-a67: #000000aa;
+  --black-a73: #000000bb;
+  --black-a80: #000000cc;
+  --white-a03: #ffffff08;
+  --white-a04: #ffffff09;
+  --white-a05: #ffffff0d;
+  --white-a08: #ffffff15;
+  --white-a33: #ffffff55;
+  --white-a50: #ffffff80;
+  --neutral-12-a73: #050607ba;
+  --neutral-12-a80: #050607cc;
+  --neutral-15-a81: #090b0ece;
+  --neutral-15-a84: #090b0ed6;
+  --neutral-19-a80: #121315cc;
+  --neutral-21-a91: #17191be8;
+  --neutral-74-a07: #a5abb312;
+  --neutral-74-a11: #a5abb31c;
+  --neutral-74-a14: #a5abb324;
+  --neutral-74-a19: #a5abb330;
+  --neutral-76-a13: #aeb3b822;
+  --neutral-92-a50: #e3e5e780;
+  --slate-24-a92: #18212deb;
+  --slate-89-a18: #d6dce82e;
+  --gold-72-a40: #b7a64266;
+  --gold-82-a11: #d9c4591c;
+  --blue-43-a31: #4300d650;
+  --blue-62-a27: #7289a644;
+  --blue-80-a07: #a8bfdc12;
+  --purple-55-a33: #7565a255;
+  --purple-63-a27: #8b78ce44;
+  --purple-63-a40: #8b78ce66;
+  --purple-70-a60: #a58ce999;
+  --purple-74-a15: #baa0ca25;
+  --purple-75-a67: #b49bf4aa;
+  --purple-86-a27: #dec5ee45;
+}
