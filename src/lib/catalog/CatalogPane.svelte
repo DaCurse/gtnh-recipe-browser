@@ -353,8 +353,13 @@
       if (fallbackTypoIndex?.documents !== documents) {
         fallbackTypoIndex = { documents, index: buildTypoIndex(documents) };
       }
-      const fallback = typoTolerantMatches(documents, plainText, fallbackTypoIndex.index);
-      matches.push(...fallback.matches.sort(compareOrder));
+      const fallback = typoTolerantMatches(
+        documents,
+        plainText,
+        fallbackTypoIndex.index,
+        compareOrder,
+      );
+      matches.push(...fallback.matches);
       corrections = fallback.corrections;
     } else {
       sortSearchMatches(matches, expression, compareOrder);
@@ -688,7 +693,7 @@
   </div>
   {#if searchCorrections.length > 0 && !searchPending}
     <p class="typo-note" role="status">
-      No exact matches. Showing similar names for
+      No exact matches. Showing results for
       {#each searchCorrections as correction, index (correction.from)}{index > 0 ? ', ' : ' '}<b
           >{correction.to.slice(0, 2).join(' / ')}</b
         >{/each}.

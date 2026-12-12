@@ -62,6 +62,7 @@ describe('typo tolerance', () => {
       'Concrete Bucket',
     ]);
     expect(found('circuits').corrections).toEqual([{ from: 'circuits', to: ['circuit'] }]);
+    expect(found('ciruits').corrections[0]!.to[0]).toBe('circuit');
     expect(found('bomsai').matches.map((match) => match.name)).toEqual(['Bonsai Pot']);
   });
 
@@ -74,6 +75,21 @@ describe('typo tolerance', () => {
       matches: [documents[2]],
       corrections: [],
     });
+  });
+
+  it('ranks the closest name placement first', () => {
+    const hot = buildCatalogSearchDocument({
+      id: 'i:hot',
+      name: 'Hot Red Steel Ingot',
+      mod: 'test',
+      members: [{ id: 'i:hot', name: 'Hot Red Steel Ingot', mod: 'test' }],
+    });
+    const all = [hot, ...documents];
+    const result = typoTolerantMatches(all, 'redsteel ingot', buildTypoIndex(all));
+    expect(result.matches.map((match) => match.name)).toEqual([
+      'Red Steel Ingot',
+      'Hot Red Steel Ingot',
+    ]);
   });
 
   it('offers every equally close word for ambiguous typos', () => {

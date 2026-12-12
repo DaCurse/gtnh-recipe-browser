@@ -76,8 +76,8 @@ async function search(
     if (matches.length === 0 && plainText) {
       // Only searches that found nothing pay for typo tolerance.
       typoIndex ??= buildTypoIndex(catalog);
-      const fallback = typoTolerantMatches(catalog, plainText, typoIndex);
-      matches.push(...fallback.matches.sort(compareOrder));
+      const fallback = typoTolerantMatches(catalog, plainText, typoIndex, compareOrder);
+      matches.push(...fallback.matches);
       corrections = fallback.corrections;
     } else {
       sortSearchMatches(matches, query, compareOrder);
