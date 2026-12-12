@@ -19,6 +19,13 @@
   } from '../search/catalogSearch';
   import { catalogSortOptions, isCatalogSort, sortCatalog, type CatalogSort } from './catalogSort';
   import HighlightedSearchInput from '../search/HighlightedSearchInput.svelte';
+  import { plainNameQuery, sortSearchMatches } from '../search/searchRanking';
+  import {
+    buildTypoIndex,
+    typoTolerantMatches,
+    type TypoCorrection,
+    type TypoIndex,
+  } from '../search/typoTolerance';
   import SearchGuide from '../search/SearchGuide.svelte';
   import { oreCycle } from '../items/oreCycle';
   import type { CatalogBrowseEntry, CatalogEntry } from '../types';
@@ -89,6 +96,10 @@
 
   let searchIds = $state<string[]>([]);
   let searchTotal = $state(0);
+  /** Typo corrections behind the current results; empty for ordinary matches. */
+  let searchCorrections = $state<TypoCorrection[]>([]);
+  const correctedWords = $derived(new Set(searchCorrections.map((correction) => correction.from)));
+  let fallbackTypoIndex: { documents: CatalogSearchDocument[]; index: TypoIndex } | undefined;
   let searchPending = $state(false);
   let searchLoadingMore = $state(false);
   let searchReady = $state(false);
@@ -156,7 +167,11 @@
     reportSearch(
       editedQuery === query ? query : '',
       searchContext,
-      { search_context: searchContext, result_count: searchTotal },
+      {
+        search_context: searchContext,
+        result_count: searchTotal,
+        typo_corrected: searchCorrections.length > 0,
+      },
       !searchPending && !searchLoadingMore,
     ),
   );
@@ -170,6 +185,7 @@
     fallbackIds = ids;
     searchIds = ids.slice(0, 60);
     searchTotal = entries.length;
+    searchCorrections = [];
     searchPending = false;
     searchLoadingMore = false;
   });
@@ -276,6 +292,7 @@
     searchPending = true;
     const request = ++searchRequest;
     searchLoadingMore = false;
+    searchCorrections = [];
     const timeout = window.setTimeout(
       () => {
         worker.postMessage({
@@ -328,9 +345,23 @@
       await new Promise((resolve) => window.setTimeout(resolve, 0));
       if (request !== searchRequest) return;
     }
-    matches.sort((a, b) => (orderRanks.get(a.id) ?? Infinity) - (orderRanks.get(b.id) ?? Infinity));
+    const compareOrder = (a: CatalogSearchDocument, b: CatalogSearchDocument) =>
+      (orderRanks.get(a.id) ?? Infinity) - (orderRanks.get(b.id) ?? Infinity);
+    let corrections: TypoCorrection[] = [];
+    const plainText = plainNameQuery(expression);
+    if (matches.length === 0 && plainText) {
+      if (fallbackTypoIndex?.documents !== documents) {
+        fallbackTypoIndex = { documents, index: buildTypoIndex(documents) };
+      }
+      const fallback = typoTolerantMatches(documents, plainText, fallbackTypoIndex.index);
+      matches.push(...fallback.matches.sort(compareOrder));
+      corrections = fallback.corrections;
+    } else {
+      sortSearchMatches(matches, expression, compareOrder);
+    }
     const ids = matches.map((match) => match.id);
     if (request !== searchRequest) return;
+    searchCorrections = corrections;
     fallbackIds = ids;
     searchIds = ids.slice(0, 60);
     searchTotal = matches.length;
@@ -523,6 +554,7 @@
             offset: number;
             total: number;
             ids: string[];
+            corrections: TypoCorrection[];
           }
       >,
     ) => {
@@ -540,6 +572,7 @@
       if (event.data.id !== searchRequest || !query.trim()) return;
       searchIds = event.data.offset === 0 ? event.data.ids : [...searchIds, ...event.data.ids];
       searchTotal = event.data.total;
+      searchCorrections = event.data.corrections ?? [];
       searchPending = false;
       searchLoadingMore = false;
     };
@@ -565,6 +598,7 @@
       bind:value={() => query, editQuery}
       placeholder="Search items, fluids, or @mod…"
       label="Search catalog"
+      {correctedWords}
     />
     {#if query}
       <button class="clear-search" onclick={() => editQuery('')} aria-label="Clear search">
@@ -652,6 +686,14 @@
       {#if searchPending}<span class="mini-spinner" aria-label="Searching"></span>{/if}
     </span>
   </div>
+  {#if searchCorrections.length > 0 && !searchPending}
+    <p class="typo-note" role="status">
+      No exact matches. Showing similar names for
+      {#each searchCorrections as correction, index (correction.from)}{index > 0 ? ', ' : ' '}<b
+          >{correction.to.slice(0, 2).join(' / ')}</b
+        >{/each}.
+    </p>
+  {/if}
   {#if searchWorkerError}
     <div class="search-fallback-note" role="status">
       {searchLoadError || searchWorkerError}
@@ -935,6 +977,18 @@
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
+  }
+
+  .typo-note {
+    margin: 0;
+    padding: 4px 12px 6px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+  }
+  .typo-note b {
+    font-weight: 600;
+    color: var(--color-text);
   }
 
   .catalog-empty {
