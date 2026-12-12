@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initializeShellUpdate } from '../src/lib/shell/shellUpdate';
 
+function memoryStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+  };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -20,6 +28,7 @@ describe('shell update before startup', () => {
     vi.stubGlobal('navigator', { serviceWorker: workers });
     vi.stubGlobal('document', { baseURI: 'https://example.test/app/' });
     vi.stubGlobal('location', { reload: vi.fn() });
+    vi.stubGlobal('sessionStorage', memoryStorage());
     return workers;
   }
 
@@ -79,5 +88,33 @@ describe('shell update before startup', () => {
     expect(announceUpdate).toHaveBeenCalledOnce();
     await vi.runAllTimersAsync();
     expect(location.reload).toHaveBeenCalledOnce();
+  });
+
+  it('suppresses a second automatic reload from the same shell revision', async () => {
+    vi.useFakeTimers();
+    const announceUpdate = vi.fn();
+    const workers = setup(async () => ({ update: async () => {}, addEventListener: vi.fn() }));
+    sessionStorage.setItem('gtnh-shell-auto-reload', 'test-shell');
+    await initializeShellUpdate(announceUpdate);
+    workers.controller = { postMessage: vi.fn(), state: 'activated' };
+    workers.dispatchEvent(new Event('controllerchange'));
+    await vi.runAllTimersAsync();
+    expect(announceUpdate).not.toHaveBeenCalled();
+    expect(location.reload).not.toHaveBeenCalled();
+  });
+
+  it('does not reload automatically when session storage is unavailable', async () => {
+    vi.useFakeTimers();
+    const workers = setup(async () => ({ update: async () => {}, addEventListener: vi.fn() }));
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+    });
+    await initializeShellUpdate(vi.fn());
+    workers.controller = { postMessage: vi.fn(), state: 'activated' };
+    workers.dispatchEvent(new Event('controllerchange'));
+    await vi.runAllTimersAsync();
+    expect(location.reload).not.toHaveBeenCalled();
   });
 });

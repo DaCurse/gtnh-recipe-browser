@@ -1,3 +1,23 @@
+import { trackEvent } from '../analytics';
+
+const AUTO_RELOAD_KEY = 'gtnh-shell-auto-reload';
+
+/**
+ * Allow one automatic reload per tab away from a given shell revision. A genuine update
+ * loads a different revision, which may later reload once for the next update. A controller
+ * change that keeps arriving under the same revision would otherwise reload forever.
+ */
+function claimAutoReload(): boolean {
+  try {
+    if (sessionStorage.getItem(AUTO_RELOAD_KEY) === __SHELL_REVISION__) return false;
+    sessionStorage.setItem(AUTO_RELOAD_KEY, __SHELL_REVISION__);
+    return true;
+  } catch {
+    // Without storage the guard cannot work; the next visit picks up the update instead.
+    return false;
+  }
+}
+
 /** Register before dataset startup; an unreachable update server cannot block browsing. */
 export async function initializeShellUpdate(
   onUpdating: () => void,
@@ -19,6 +39,11 @@ export async function initializeShellUpdate(
   const reload = () => {
     if (reloading) return;
     reloading = true;
+    if (!claimAutoReload()) {
+      trackEvent('shell_auto_reload', { outcome: 'suppressed' });
+      return;
+    }
+    trackEvent('shell_auto_reload', { outcome: 'reloaded' });
     onUpdating();
     // Leave the status visible long enough to explain the automatic refresh.
     window.setTimeout(() => location.reload(), 1200);

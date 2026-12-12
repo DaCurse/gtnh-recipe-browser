@@ -10,6 +10,7 @@ const EVENT_NAMES = [
   'feedback_dismissed',
   '$pageview',
   'pwa_installed',
+  'shell_auto_reload',
   'dataset_loaded',
   'dataset_load_failed',
   'recipe_search_completed',
