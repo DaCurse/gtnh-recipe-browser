@@ -7,6 +7,7 @@ import {
   machineCanProcessVoltage,
   propagateOreMachineCapabilities,
   recipeCrafterId,
+  ingredientGroupLabel,
   recipeItemInputLabel,
   recipeTypeCrafters,
   recipeTypeIconId,
@@ -155,5 +156,31 @@ describe('recipe presentation parity', () => {
     const recipes = Array.from({ length: 2_254 }, (_, index) => ({ id: `recipe-${index}` }));
     expect(boundedPage(recipes, 0, 20)).toHaveLength(20);
     expect(boundedPage(recipes, 112, 20)).toHaveLength(14);
+  });
+});
+
+describe('ingredient group labels', () => {
+  it('never exposes anonymous group hashes', () => {
+    const label = ingredientGroupLabel(
+      { id: 'i:a', ingredientGroupId: 'g:ig~P0lsOOTDOhOe0ekx2AxcmQ==' },
+      'Steel Plate',
+      1,
+      2,
+    );
+    expect(label).toBe('Any of several items, showing Steel Plate, alternative 2 of 2');
+  });
+
+  it('names ore dictionary and resolved groups', () => {
+    expect(
+      ingredientGroupLabel({ id: 'i:a', ingredientGroupId: 'o:plateSteel' }, 'Steel Plate', 0, 3),
+    ).toBe('Ore dictionary plateSteel, showing Steel Plate, alternative 1 of 3');
+    expect(
+      ingredientGroupLabel(
+        { id: 'i:a', ingredientGroupId: 'g:x', ingredientGroupName: 'Any Steel Plate' },
+        'Steel Plate',
+        0,
+        2,
+      ),
+    ).toBe('Any Steel Plate, showing Steel Plate, alternative 1 of 2');
   });
 });
