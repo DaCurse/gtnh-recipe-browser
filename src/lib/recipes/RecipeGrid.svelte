@@ -5,7 +5,11 @@
   import SlotSurface from '../ui/SlotSurface.svelte';
   import { RECIPE_UI_SCALE, type UiSlot } from './machineUi';
   import { oreCycle } from '../items/oreCycle';
-  import { ingredientTooltipNotes, ingredientsByGridSlot } from './recipePresentation';
+  import {
+    ingredientGroupLabel,
+    ingredientTooltipNotes,
+    ingredientsByGridSlot,
+  } from './recipePresentation';
   import type { CatalogEntry, GridDimensions, Ingredient } from '../types';
 
   let {
@@ -166,7 +170,7 @@
             style:left={positions ? `${positions[slot]!.pos[0] * RECIPE_UI_SCALE}px` : undefined}
             style:top={positions ? `${positions[slot]!.pos[1] * RECIPE_UI_SCALE}px` : undefined}
             aria-label={ingredient.ingredientGroupId
-              ? `${ingredient.ingredientGroupId}, showing ${entry.name}, alternative ${alternativeIndex + 1} of ${alternatives.length}`
+              ? ingredientGroupLabel(ingredient, entry.name, alternativeIndex, alternatives.length)
               : entry.name}
             onpointerenter={(event) => showPointerTooltip(event, slot)}
             onpointermove={movePointerTooltip}

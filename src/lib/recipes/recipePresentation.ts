@@ -22,6 +22,20 @@ export function ingredientTooltipNotes(
   return [...notes, ...(ingredient.notes ?? [])];
 }
 
+/** Accessible name for a slot that cycles through interchangeable items. */
+export function ingredientGroupLabel(
+  ingredient: Ingredient,
+  shownName: string,
+  alternativeIndex: number,
+  alternativeCount: number,
+): string {
+  const groupId = ingredient.ingredientGroupId ?? '';
+  const group =
+    ingredient.ingredientGroupName ??
+    (groupId.startsWith('o:') ? `Ore dictionary ${groupId.slice(2)}` : 'Any of several items');
+  return `${group}, showing ${shownName}, alternative ${alternativeIndex + 1} of ${alternativeCount}`;
+}
+
 interface CrafterReference {
   id: string;
   maxVoltageTier?: number;
