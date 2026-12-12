@@ -16,6 +16,7 @@ npm ci               # Install locked dependencies
 npm run dev          # Start local Vite development
 npm run dev:lan      # Expose HTTP development server to phones on the LAN
 npm run lint         # Check TypeScript and Svelte lint rules
+npm run lint:tokens  # Keep colors in src/styles/tokens.css
 npm run deadcode     # Find unused files, exports, and dependencies
 npm run check        # Run Svelte and TypeScript diagnostics
 npm test             # Run all Vitest suites once
@@ -30,6 +31,19 @@ Use `npm run pack -- --help` conventions documented in `README.md` to generate d
 Use TypeScript with strict types and two-space indentation. Prefer small Svelte components, plain interfaces, and descriptive camelCase functions and variables. Components use PascalCase filenames such as `RecipeGrid.svelte`; tests use `*.test.ts`.
 
 ESLint and Knip enforce source quality and dead-code boundaries. Match surrounding style, use semicolons in TypeScript, and run `npm run quality` before committing. Never use raw upstream tooltip HTML without explicit sanitization. Follow `docs/architecture.md` when moving state or introducing a new data layer.
+
+## UI Conventions
+
+New UI must look like it was always part of the app. Before styling anything, find the closest existing screen and reuse its building blocks rather than restyling them.
+
+- **Colors come from `src/styles/tokens.css` only.** Use semantic tokens: `--color-text`, `--color-text-muted`, `--color-text-subtle`, `--color-surface`, `--color-surface-raised`, `--color-surface-sunken`, `--color-border`, `--color-border-subtle`, `--color-focus`, `--color-warning`, `--color-danger`, `--color-success`, `--color-accent`. Use palette tokens (`--neutral-40`, `--slate-73`) only when no semantic token fits, and never write hex colors in components. If a genuinely new color is needed, add it to `tokens.css` with a semantic name. `npm run lint:tokens` (part of `npm run quality`) rejects hex literals outside that file and undefined custom properties.
+- **Minecraft formatting colors** (`--mc-0` to `--mc-f`) match the game exactly. Use them only for game text and formatting codes.
+- **Two fonts, two jobs.** The Minecraft pixel font is for game-facing chrome: buttons, item names, recipe and machine titles, and quest text. Its sizes follow the pixel grid (18px is the button size). The system UI font is for dense or explanatory text, such as hints, metadata, inputs and long descriptions. Size it with `--text-*` tokens (`--text-sm` 12px is the default small label size).
+- **Shape and spacing.** Use `--radius-sm|md|lg|xl|pill` and `--space-1` to `--space-6`. Minecraft-textured controls stay square (radius 0).
+- **Controls.** Buttons and links that act like buttons use `class="mc-button"` inside the `.mc-theme` scope. Variants are `primary`, `delete` and `wrap`; add a variant in `src/mc-controls.css` instead of restyling a button locally. Item and fluid slots use `SlotSurface.svelte`. Machine UI art uses `UiTexture.svelte`. Formatted game text uses `MinecraftText.svelte`. Loading states use `LoadingProgress.svelte`. Back navigation uses `BackIcon.svelte`.
+- **States.** Every interactive element needs a visible `:focus-visible` style, which defaults to `--color-focus`. Hover states must not be the only way to reach information, because touch has no hover. Touch targets should be at least 40px high.
+- **Status text.** Quiet notes (a corrected search, a fallback, an empty state) use `--color-text-subtle` at `--text-sm`, inline with the content. Don't use banners or toasts unless the user must act.
+- **Verify visually.** Visual changes need desktop and mobile (390px wide) screenshots compared against a neighboring existing screen before you commit.
 
 ## Testing Guidelines
 
