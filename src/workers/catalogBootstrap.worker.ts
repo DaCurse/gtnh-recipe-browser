@@ -43,6 +43,8 @@ self.onmessage = async (
     self.postMessage({
       type: 'error',
       error: error instanceof Error ? error.message : String(error),
+      // Keep the error type so the page can tell network and storage failures apart.
+      name: error instanceof Error || error instanceof DOMException ? error.name : undefined,
     });
   }
 };

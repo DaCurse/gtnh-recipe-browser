@@ -1,7 +1,11 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { trackEvent } from './lib/analytics';
-  import { classifyDatasetLoadError, datasetLoadErrorName } from './lib/dataset/loadDiagnostics';
+  import {
+    classifyDatasetLoadError,
+    datasetLoadErrorName,
+    datasetLoadStage,
+  } from './lib/dataset/loadDiagnostics';
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import AppHeader from './lib/shell/AppHeader.svelte';
   import Feedback from './lib/feedback/Feedback.svelte';
@@ -422,8 +426,7 @@
         duration_ms: Math.round(performance.now() - analyticsStarted),
         failure: classifyDatasetLoadError(error, online),
         error_name: datasetLoadErrorName(error),
-        // Keep the stage name but not page counts, so failures group by stage.
-        stage: datasetStage.replace(/\d[\d,.]*/g, '#'),
+        stage: datasetLoadStage(datasetStage),
         progress: datasetProgress,
         online,
       });

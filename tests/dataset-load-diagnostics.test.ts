@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { classifyDatasetLoadError, datasetLoadErrorName } from '../src/lib/dataset/loadDiagnostics';
+import {
+  classifyDatasetLoadError,
+  datasetLoadErrorName,
+  datasetLoadStage,
+} from '../src/lib/dataset/loadDiagnostics';
 
 describe('dataset load diagnostics', () => {
   it.each([
     [new TypeError('Failed to fetch'), 'network'],
     [new TypeError('Load failed'), 'network'],
+    [new TypeError('Error in body stream'), 'network'],
+    // The bootstrap worker sends the message and name; the page rebuilds a plain Error.
+    [Object.assign(new Error('Failed to fetch'), { name: 'TypeError' }), 'network'],
+    [Object.assign(new Error('quota'), { name: 'QuotaExceededError' }), 'storage'],
     [new Error('Unable to download page-1: HTTP 404'), 'http'],
     [new DOMException('Operation was cancelled', 'AbortError'), 'aborted'],
     [new DOMException('signal timed out', 'TimeoutError'), 'timeout'],
@@ -29,5 +37,17 @@ describe('dataset load diagnostics', () => {
       'TypeError',
     );
     expect(datasetLoadErrorName(42)).toBe('number');
+  });
+
+  it('drops page counts from stages in any number format', () => {
+    expect(datasetLoadStage('Loading bootstrap page 1,234 of 2,000')).toBe(
+      'Loading bootstrap page # of #',
+    );
+    expect(datasetLoadStage('Loading bootstrap page 1\u202f234 of 2\u00a0000')).toBe(
+      'Loading bootstrap page # of #',
+    );
+    expect(datasetLoadStage('Loading bootstrap page \u0661\u066c\u0662 of \u0663')).toBe(
+      'Loading bootstrap page # of #',
+    );
   });
 });

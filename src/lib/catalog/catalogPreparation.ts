@@ -76,7 +76,9 @@ export async function prepareCatalog(
           return;
         }
         if (message.type === 'error') {
-          fail(new Error(message.error));
+          const error = new Error(message.error);
+          if (typeof message.name === 'string') error.name = message.name;
+          fail(error);
           return;
         }
         if (message.type === 'header') {
