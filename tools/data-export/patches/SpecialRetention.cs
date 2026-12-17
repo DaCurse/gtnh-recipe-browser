@@ -19,18 +19,20 @@ namespace Source
                 fluid.GenerateId();
 
             var references = ReadReferences(databasePath, Visit);
+            var itemsById = items.Values.Where(item => item != null).ToLookup(item => item.id);
+            var fluidIds = fluids.Values.Select(fluid => fluid.id).ToHashSet();
             foreach (var goodsId in references)
             {
                 if (goodsId.StartsWith("i:", StringComparison.Ordinal))
                 {
-                    var item = items.Values.FirstOrDefault(candidate => candidate?.id == goodsId);
+                    var item = itemsById[goodsId].FirstOrDefault();
                     if (item == null)
                         throw new InvalidDataException("Special sidecar references unknown item " + goodsId);
                     item.touched = true;
                 }
                 else if (goodsId.StartsWith("f:", StringComparison.Ordinal))
                 {
-                    if (!fluids.Values.Any(candidate => candidate.id == goodsId))
+                    if (!fluidIds.Contains(goodsId))
                         throw new InvalidDataException("Special sidecar references unknown fluid " + goodsId);
                 }
                 else if (goodsId.StartsWith("o:", StringComparison.Ordinal)
@@ -78,7 +80,18 @@ namespace Source
             if (value.ValueKind != JsonValueKind.Object) return;
             foreach (var property in value.EnumerateObject())
             {
-                if (property.Name.Equals("goodsId", StringComparison.OrdinalIgnoreCase)
+                if (property.NameEquals("neiHandlers"))
+                {
+                    foreach (var handler in property.Value.EnumerateArray())
+                    {
+                        if (handler.TryGetProperty("iconGoodsId", out var icon))
+                            references.Add(icon.GetString()!);
+                        if (handler.TryGetProperty("catalystGoodsIds", out var catalysts))
+                            foreach (var catalyst in catalysts.EnumerateArray())
+                                references.Add(catalyst.GetString()!);
+                    }
+                }
+                else if (property.Name.Equals("goodsId", StringComparison.OrdinalIgnoreCase)
                     && property.Value.ValueKind == JsonValueKind.String)
                     references.Add(property.Value.GetString()!);
                 else if (property.Name.Equals("goodsIds", StringComparison.OrdinalIgnoreCase)

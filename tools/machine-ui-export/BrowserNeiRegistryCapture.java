@@ -433,7 +433,12 @@ public final class BrowserNeiRegistryCapture {
       List<Signature> candidates = byLayout.get(query.layout);
       boolean found = false;
       if (candidates != null) for (Signature candidate : candidates) {
-        if (!query.within(candidate)) continue;
+        if (
+          !query.within(
+            candidate,
+            result.getClass().getName().startsWith("net.bdew.gendustry.nei.")
+          )
+        ) continue;
         found = true;
         (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(
           stack.getKey(),
@@ -507,12 +512,13 @@ public final class BrowserNeiRegistryCapture {
     }
 
     /** True when every slot of this (query) recipe fits inside the page's slot. */
-    boolean within(Signature page) {
+    boolean within(Signature page, boolean exactNbt) {
       for (int slot : order) {
         String[] keys = slotKeys.get(slot);
         if (keys.length > page.slotKeys.get(slot).length) return false;
         for (String key : keys) {
           if (page.exact.get(slot).contains(key)) continue;
+          if (exactNbt) return false;
           int nbt = key.indexOf(':', key.lastIndexOf(':') > 0 ? nameEnd(key) + 1 : 0);
           String nameDamage = nbt > 0 ? key.substring(0, nbt) : key;
           if (page.damage.get(slot).contains(nameDamage)) continue;

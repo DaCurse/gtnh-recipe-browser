@@ -14,7 +14,12 @@
       "cropsnh": "first-with-block-below"
     },
     { "id": "gt-ore", "label": "Copper Ore", "item": "gregtech:gt.blockores2", "damage": 35 },
-    { "id": "fluid", "label": "Sulfuric Acid", "fluid": "sulfuricacid" },
+    {
+      "id": "fluid",
+      "label": "Sulfuric Acid",
+      "fluid": "sulfuricacid",
+      "browserGoodsId": "f:gregtech:sulfuricacid"
+    },
     {
       "id": "gt-machine",
       "label": "Basic Macerator",

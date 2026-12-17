@@ -11,6 +11,20 @@
 :root {
   color-scheme: dark;
 
+  /* Native NEI drawString colors */
+  --color-nei-decay-value: #00ff00;
+  --color-nei-decay-label: #202020;
+  --color-nei-vein-label: #303030;
+  --color-nei-coke-oven: #372a1d;
+  --color-nei-panel-label: #404040;
+  --color-nei-assembly-label: #808080;
+  --color-nei-enchantment: #80ff20;
+  --color-nei-bee-label: #999999;
+  --color-nei-arcane-cost: #ab0000;
+  --color-nei-bee-warning: #c62140;
+  --color-nei-loot-label: #ffb9aa;
+  --color-nei-diagram-label: #ffff00;
+
   /* Text */
   --color-text: var(--neutral-96); /* Body and heading text */
   --color-text-strong: var(--white); /* Highest-contrast text on dark surfaces */

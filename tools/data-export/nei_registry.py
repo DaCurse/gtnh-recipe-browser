@@ -253,8 +253,16 @@ def add_generic_pages(sidecar, handler, pages, category):
         seen.add(record_id)
         if handler["lookup"] == "native":
             # What the handler's own getRecipeHandler / getUsageHandler returned.
-            produced = sorted(set(page["recipesFor"]))
-            used = sorted(set(page["usagesFor"]))
+            produced = set(page["recipesFor"])
+            used = set(page["usagesFor"])
+            # Gendustry encodes species and genes in NBT. Older captures matched
+            # all variants sharing the same damage value to every page.
+            if handler["class"].startswith("net.bdew.gendustry.nei."):
+                exact = {g for slot in slots for g in slot["goodsIds"]}
+                produced.intersection_update(exact)
+                used.intersection_update(exact)
+            produced = sorted(produced)
+            used = sorted(used)
         else:
             # Budget fallback, labelled in the registry: results lead to
             # Recipes, every other positioned stack to Usages.

@@ -120,15 +120,6 @@ try {
 // conversion. Cross-checking against processed goods happens during build.
 const specialDataPath = join(nesqlDirectory, 'browser-nei-special-enriched.json');
 const neiSnapshot = args.get('nei-snapshot');
-if (neiSnapshot) {
-  const snapshot = JSON.parse(await readFile(resolve(neiSnapshot), 'utf8')) as {
-    gtnhVersion?: string;
-    retainedBotaniaStacks?: boolean;
-  };
-  const expectedVersion = snapshot.retainedBotaniaStacks ? snapshot.gtnhVersion : '2.9.0';
-  if (!expectedVersion || expectedVersion !== session.gtnhVersion)
-    throw new Error('NEI handler snapshot version does not match the export session');
-}
 run(python, [
   '-B',
   join(repositoryRoot, 'tools/data-export/mob-info.py'),
@@ -142,7 +133,9 @@ run(python, [
   join(session.instanceDirectory, '.minecraft/config/InfernalMobs.cfg'),
   '--output',
   specialDataPath,
-  ...(neiSnapshot ? ['--nei-snapshot', resolve(neiSnapshot)] : []),
+  ...(neiSnapshot
+    ? ['--nei-snapshot', resolve(neiSnapshot), '--expected-version', session.gtnhVersion]
+    : []),
 ]);
 const specialData = await readSpecialSidecar(specialDataPath);
 validateCropsNhSeedReferences(specialData);

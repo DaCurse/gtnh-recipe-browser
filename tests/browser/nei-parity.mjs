@@ -8,6 +8,9 @@ if (!captureFile)
     'Usage: node tests/browser/nei-parity.mjs <app-url> <playwright-module> <nei-parity.json> [screenshots]',
   );
 const capture = JSON.parse(await readFile(captureFile, 'utf8'));
+const definitions = JSON.parse(
+  await readFile(new URL('./nei-parity-samples.json', import.meta.url), 'utf8'),
+);
 if (capture.error || !capture.samples?.length) throw new Error(capture.error || 'Missing samples');
 const { chromium } = await import(playwrightModule);
 if (screenshots) await mkdir(screenshots, { recursive: true });
@@ -19,7 +22,8 @@ try {
     if (sample.error) throw new Error(sample.error);
     for (const view of ['recipes', 'usages']) {
       const url = new URL(base);
-      url.searchParams.set('item', sample.stack.goodsId);
+      const definition = definitions.samples.find((entry) => entry.id === sample.id);
+      url.searchParams.set('item', definition?.browserGoodsId ?? sample.stack.goodsId);
       url.searchParams.set('view', view);
       await page.goto(url.href);
       await page
