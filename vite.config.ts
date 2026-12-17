@@ -66,24 +66,44 @@ function startupHtml(): Plugin {
   };
 }
 
-function workerEndpoint(): Plugin {
+/**
+ * Analytics and feedback are opt-in per deployment through VITE_POSTHOG_TOKEN and
+ * VITE_SITE_URL (see docs/analytics-and-feedback.md). Reject partial or malformed
+ * settings so a release cannot silently ship with reporting misconfigured.
+ */
+function reportingSettings(): Plugin {
   return {
-    name: 'worker-endpoint',
+    name: 'reporting-settings',
     config(config, { command, mode }) {
       if (command !== 'build') return;
-      const hostedRelease =
-        process.env.GITHUB_REPOSITORY === 'DaCurse/gtnh-recipe-browser' &&
-        process.env.GITHUB_REF === 'refs/heads/master';
-      const endpoint =
-        loadEnv(mode, config.envDir ?? process.cwd()).VITE_FEEDBACK_WORKER_URL ||
-        (hostedRelease ? 'https://gtnh-feedback.dacurse.workers.dev' : undefined);
-      if (endpoint) {
+      const env = loadEnv(mode, config.envDir ?? process.cwd());
+      const value = (name: string) => env[name]?.trim() || undefined;
+      const token = value('VITE_POSTHOG_TOKEN');
+      const site = value('VITE_SITE_URL');
+      const host = value('VITE_POSTHOG_HOST');
+      const worker = value('VITE_FEEDBACK_WORKER_URL');
+      if (!token && !site && !host && !worker) return;
+      if (!token || !site)
+        throw new Error('Set both VITE_POSTHOG_TOKEN and VITE_SITE_URL to enable reporting');
+      if (!/^phc_\w+$/.test(token))
+        throw new Error('VITE_POSTHOG_TOKEN must be a PostHog project token (phc_...)');
+      const siteUrl = new URL(site);
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(siteUrl.hostname);
+      if (
+        (siteUrl.protocol !== 'https:' && !(local && siteUrl.protocol === 'http:')) ||
+        siteUrl.search ||
+        siteUrl.hash ||
+        !siteUrl.pathname.endsWith('/')
+      )
+        throw new Error('VITE_SITE_URL must be the HTTPS URL of the site, ending in /');
+      for (const [name, endpoint] of [
+        ['VITE_POSTHOG_HOST', host],
+        ['VITE_FEEDBACK_WORKER_URL', worker],
+      ] as const) {
+        if (!endpoint) continue;
         const url = new URL(endpoint);
         if (url.protocol !== 'https:' || url.href !== url.origin + '/')
-          throw new Error('VITE_FEEDBACK_WORKER_URL must be an HTTPS origin');
-        return {
-          define: { 'import.meta.env.VITE_FEEDBACK_WORKER_URL': JSON.stringify(url.origin) },
-        };
+          throw new Error(`${name} must be an HTTPS origin`);
       }
     },
   };
@@ -119,7 +139,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     startupHtml(),
-    workerEndpoint(),
+    reportingSettings(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,

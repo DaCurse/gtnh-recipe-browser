@@ -5,14 +5,20 @@ interface RateLimit {
 interface Env {
   SITE_ORIGIN: string;
   POSTHOG_PROJECT_TOKEN: string;
+  /** Optional capture host for projects outside PostHog US Cloud. */
+  POSTHOG_HOST?: string;
   FEEDBACK_LIMIT: RateLimit;
   VISIT_LIMIT: RateLimit;
 }
 
-const captureHost = 'https://us.i.posthog.com';
+const defaultCaptureHost = 'https://us.i.posthog.com';
 const userAgent = 'GTNHRecipeBrowserWorker/1.0';
 const categories = new Set(['General', 'Bug', 'Idea', 'Help']);
 const uuidV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+function captureHost(env: Env) {
+  return env.POSTHOG_HOST?.replace(/\/$/, '') || defaultCaptureHost;
+}
 
 async function readBody(request: Request) {
   const reader = request.body?.getReader();
@@ -64,7 +70,7 @@ async function captureFeedback(request: Request, env: Env, headers: Headers) {
     return new Response(null, { status: 400, headers });
 
   try {
-    const upstream = await fetch(captureHost + '/i/v1/analytics/events', {
+    const upstream = await fetch(captureHost(env) + '/i/v1/analytics/events', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + env.POSTHOG_PROJECT_TOKEN,
@@ -110,7 +116,7 @@ async function captureFeedback(request: Request, env: Env, headers: Headers) {
 async function captureVisit(env: Env, request: Request) {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   if (!(await env.VISIT_LIMIT.limit({ key: ip })).success) return;
-  const response = await fetch(captureHost + '/i/v0/e/', {
+  const response = await fetch(captureHost(env) + '/i/v0/e/', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': userAgent },
     body: JSON.stringify({

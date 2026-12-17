@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   advance,
   MINUTE,
@@ -50,7 +50,16 @@ describe('feedback invitations', () => {
 });
 
 describe('anonymous feedback delivery', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('VITE_POSTHOG_TOKEN', 'phc_official');
+    vi.stubEnv('VITE_SITE_URL', 'https://dacurse.github.io/gtnh-recipe-browser/');
+    vi.stubGlobal('location', new URL('https://dacurse.github.io/gtnh-recipe-browser/'));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   it('requires a receipt for this submission and retains the same UUID on retry', async () => {
     const submission = createSubmission('A suggestion', 'automatic');

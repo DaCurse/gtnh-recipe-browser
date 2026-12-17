@@ -1,3 +1,4 @@
+import { reportingConfig } from '../deployment';
 import { createSubmission, sendSubmission } from './submission';
 
 type Submission = ReturnType<typeof createSubmission>;
@@ -43,7 +44,7 @@ function available(): Map<string, Pending> {
 }
 
 async function flush() {
-  if (flushing || !navigator.onLine) return;
+  if (flushing || !navigator.onLine || !reportingConfig()) return;
   flushing = true;
   const deliver = async () => {
     for (const [key, entry] of available()) {
@@ -75,7 +76,8 @@ async function flush() {
 
 function schedule() {
   clearTimeout(timer);
-  if (flushing || !navigator.onLine) return;
+  // Unconfigured deployments keep entries local and never attempt delivery.
+  if (flushing || !navigator.onLine || !reportingConfig()) return;
   const dates = [...available().values()].map((entry) => entry.retryAt);
   if (dates.length)
     timer = setTimeout(() => void flush(), Math.max(0, Math.min(...dates) - Date.now()));
@@ -128,6 +130,7 @@ function enqueue(submission: Submission) {
 }
 
 export function startFeedbackDelivery() {
+  if (!reportingConfig()) return () => {};
   const onStorage = (event: StorageEvent) => {
     if (event.key?.startsWith(prefix)) schedule();
   };

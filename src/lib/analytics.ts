@@ -1,8 +1,5 @@
 import type { PostHog } from 'posthog-js';
-
-// A public browser project token, not a personal API key.
-export const PROJECT_TOKEN = 'phc_kkQg6nF27kwnPJFcKPhx46dRanV7zeWdnnAQCoRZQ5HX';
-export const POSTHOG_HOST = 'https://us.i.posthog.com';
+import { reportingConfig, type ReportingConfig } from './deployment';
 
 const EVENT_NAMES = [
   'feedback_prompt_shown',
@@ -89,16 +86,19 @@ export function createSearchReporter(event: 'catalog_search' | 'quest_search') {
   };
 }
 
+/** The deployment's reporting settings when this visit may be measured. */
+function analyticsConfig(): ReportingConfig | undefined {
+  if (
+    typeof navigator === 'undefined' ||
+    navigator.doNotTrack === '1' ||
+    (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl
+  )
+    return;
+  return reportingConfig();
+}
+
 function enabled(): boolean {
-  return (
-    import.meta.env.PROD &&
-    typeof location !== 'undefined' &&
-    location.hostname === 'dacurse.github.io' &&
-    location.pathname.startsWith('/gtnh-recipe-browser/') &&
-    typeof navigator !== 'undefined' &&
-    navigator.doNotTrack !== '1' &&
-    !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl
-  );
+  return analyticsConfig() !== undefined;
 }
 
 function inInstalledApp(): boolean {
@@ -160,15 +160,14 @@ function sanitizeUrlProperties(properties: Record<string, unknown>) {
   delete properties.$set_once;
 }
 
-async function canReachPostHog(): Promise<boolean> {
-  const worker = import.meta.env.VITE_FEEDBACK_WORKER_URL;
+async function canReachPostHog({ host, workerUrl: worker }: ReportingConfig): Promise<boolean> {
   const offline = () => navigator.onLine === false;
   if (!worker || offline()) return true;
   const signal = AbortSignal.timeout(3000);
   try {
     // Probe the SDK's ingestion URL without sending any event or browser identifiers.
     // An opaque response, even an HTTP error, means the browser reached the host.
-    await fetch(POSTHOG_HOST + '/e/', {
+    await fetch(host + '/e/', {
       method: 'HEAD',
       mode: 'no-cors',
       credentials: 'omit',
@@ -190,7 +189,8 @@ async function canReachPostHog(): Promise<boolean> {
 }
 
 export function initializeAnalytics() {
-  if (!enabled()) return;
+  const config = analyticsConfig();
+  if (!config) return;
   const state = documentAnalytics();
   if (state.scheduled || state.failed) return;
   state.scheduled = true;
@@ -204,7 +204,7 @@ export function initializeAnalytics() {
       state.scheduled = false;
       return;
     }
-    void canReachPostHog()
+    void canReachPostHog(config)
       .then((reachable) => {
         if (!reachable) {
           state.failed = true;
@@ -221,9 +221,11 @@ export function initializeAnalytics() {
           state.scheduled = false;
           return;
         }
-        posthog.init(PROJECT_TOKEN, {
-          api_host: POSTHOG_HOST,
-          ui_host: 'https://us.posthog.com',
+        posthog.init(config.token, {
+          api_host: config.host,
+          ui_host: /^https:\/\/(us|eu)\.i\.posthog\.com$/.test(config.host)
+            ? config.host.replace('.i.', '.')
+            : undefined,
           defaults: '2026-08-30',
           autocapture: false,
           rageclick: false,

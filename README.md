@@ -9,7 +9,7 @@ An out-of-game recipe and quest browser for GregTech: New Horizons.
 - **Quest Book.** Browse the GTNH quest book.
 - **Offline browsing.** Choose a GTNH version from the version menu and download its dataset for use without a connection.
 
-The site uses analytics to understand which features people use.
+The site uses anonymous analytics to understand which features people use, and accepts anonymous feedback. Both are opt-in per deployment: forks and local builds send nothing unless configured. See [Analytics and feedback](docs/analytics-and-feedback.md).
 
 ## Development
 
@@ -23,7 +23,7 @@ npm run dev
 npm run quality
 ```
 
-Use `npm run pack -- --help` for pack builder options. [Data export guide](docs/exporting-current-data.md) · [Export runbook](docs/agent-data-export-runbook.md) · [Architecture](docs/architecture.md) · [GitHub Pages deployment](docs/github-pages.md)
+Use `npm run pack -- --help` for pack builder options. [Data export guide](docs/exporting-current-data.md) · [Export runbook](docs/agent-data-export-runbook.md) · [Architecture](docs/architecture.md) · [GitHub Pages deployment](docs/github-pages.md) · [Analytics and feedback](docs/analytics-and-feedback.md)
 
 ## Credits
 

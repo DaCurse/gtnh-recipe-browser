@@ -8,6 +8,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
   vi.stubEnv('PROD', true);
+  vi.stubEnv('VITE_POSTHOG_TOKEN', 'phc_official');
+  vi.stubEnv('VITE_SITE_URL', 'https://dacurse.github.io/gtnh-recipe-browser/');
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal(
     'location',
