@@ -69,6 +69,7 @@
     "format": "prettier --write . && python -m ruff format tools",
     "format:check": "prettier --check . && python -m ruff format --check tools",
     "ui:nei": "python tools/machine-ui-export/nei.py",
+    "ui:nei-parity": "tsx tools/machine-ui-export/nei-parity.ts",
     "ui:quest-frames": "tsx tools/questbook/frames-cli.ts"
   },
   "dependencies": {

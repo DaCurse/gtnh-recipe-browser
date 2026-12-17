@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "description": "Fixed NEI parity sample. The disposable client resolves each entry, records NEI's ordered Recipes and Usages tabs and saves screenshots; the browser check compares the same list.",
+  "samples": [
+    {
+      "id": "steel-ingot",
+      "label": "Steel Ingot",
+      "item": "gregtech:gt.metaitem.01",
+      "damage": 11305
+    },
+    {
+      "id": "crop-seed",
+      "label": "CropsNH seed with a block-below requirement",
+      "cropsnh": "first-with-block-below"
+    },
+    { "id": "gt-ore", "label": "Copper Ore", "item": "gregtech:gt.blockores2", "damage": 35 },
+    { "id": "fluid", "label": "Sulfuric Acid", "fluid": "sulfuricacid" },
+    {
+      "id": "gt-machine",
+      "label": "Basic Macerator",
+      "item": "gregtech:gt.blockmachines",
+      "damage": 301
+    },
+    { "id": "botania", "label": "Manasteel Ingot", "item": "Botania:manaResource", "damage": 0 },
+    { "id": "blood-magic", "label": "Blank Slate", "item": "AWWayofTime:blankSlate", "damage": 0 },
+    {
+      "id": "tinkers-part",
+      "label": "Iron Pickaxe Head",
+      "item": "TConstruct:pickaxeHead",
+      "damage": 2
+    },
+    { "id": "mob-drop", "label": "Rotten Flesh", "item": "minecraft:rotten_flesh", "damage": 0 },
+    { "id": "loot-bag", "label": "Loot Bag", "item": "enhancedlootbags:lootbag", "damage": 0 },
+    {
+      "id": "programmed-circuit-1",
+      "label": "Programmed Circuit 1",
+      "item": "gregtech:gt.integrated_circuit",
+      "damage": 1
+    }
+  ]
+}
