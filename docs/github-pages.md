@@ -7,6 +7,12 @@ environment using GitHub's official Pages actions. It can also be run manually
 from Actions. Repository Settings > Pages must use **GitHub Actions** as its
 source. No separate deployment repository or long-lived deploy credential is needed.
 
+Analytics and feedback come from the repository's Actions variables
+(`VITE_POSTHOG_TOKEN`, `VITE_SITE_URL` and optionally `VITE_FEEDBACK_WORKER_URL`
+and `VITE_POSTHOG_HOST`), which the workflow passes to the build. Without them
+the deployment reports nothing, which is the default for forks. See
+[Analytics and feedback](analytics-and-feedback.md).
+
 The relative Vite base preserves both the `/gtnh-recipe-browser/` deployment and
 the existing Netlify deployment. Query-based item, finder, and chain links
 retain that base. Service workers are scoped to the project path.

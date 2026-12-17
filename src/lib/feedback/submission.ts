@@ -1,4 +1,4 @@
-import { POSTHOG_HOST, PROJECT_TOKEN } from '../analytics';
+import { reportingConfig, type ReportingConfig } from '../deployment';
 
 export type FeedbackSource = 'automatic' | 'manual';
 export const feedbackCategories = ['General', 'Bug', 'Idea', 'Help'] as const;
@@ -39,7 +39,10 @@ export async function sendSubmission(
   submission: ReturnType<typeof createSubmission>,
   attempt: number,
 ) {
-  const workerUrl = import.meta.env.VITE_FEEDBACK_WORKER_URL?.replace(/\/$/, '');
+  // Every delivery path, the worker and the direct fallback, shares the analytics deployment gate.
+  const config = reportingConfig();
+  if (!config) throw new Error('Feedback is not configured for this deployment');
+  const { workerUrl } = config;
   const response = workerUrl
     ? await fetch(workerUrl + '/feedback', {
         method: 'POST',
@@ -56,7 +59,7 @@ export async function sendSubmission(
           category: submission.properties.category,
         }),
       })
-    : await sendDirect(submission, attempt);
+    : await sendDirect(config, submission, attempt);
   if (!response.ok) throw new Error('Feedback request failed');
   const receipt = (await response.json()) as {
     results?: Record<string, { result: string }>;
@@ -66,11 +69,15 @@ export async function sendSubmission(
   }
 }
 
-function sendDirect(submission: ReturnType<typeof createSubmission>, attempt: number) {
-  return fetch(POSTHOG_HOST + '/i/v1/analytics/events', {
+function sendDirect(
+  { host, token }: ReportingConfig,
+  submission: ReturnType<typeof createSubmission>,
+  attempt: number,
+) {
+  return fetch(host + '/i/v1/analytics/events', {
     method: 'POST',
     headers: {
-      Authorization: 'Bearer ' + PROJECT_TOKEN,
+      Authorization: 'Bearer ' + token,
       'Content-Type': 'application/json',
       'PostHog-Sdk-Info': 'gtnh-recipe-browser-feedback/1.0.0',
       'PostHog-Request-Id': submission.uuid,

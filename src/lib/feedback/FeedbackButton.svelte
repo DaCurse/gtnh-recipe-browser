@@ -1,19 +1,24 @@
 <script lang="ts">
+  import { feedbackAvailable } from '../deployment';
+
   let { openFeedback }: { openFeedback?: () => void } = $props();
+  const available = feedbackAvailable();
 </script>
 
-<button
-  data-feedback-button
-  aria-label="Feedback"
-  aria-haspopup="dialog"
-  disabled={!openFeedback}
-  onclick={openFeedback}
->
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 5h16v11H9l-5 4z M8 9h8m-8 3h6" />
-  </svg>
-  <span>Feedback</span>
-</button>
+{#if available}
+  <button
+    data-feedback-button
+    aria-label="Feedback"
+    aria-haspopup="dialog"
+    disabled={!openFeedback}
+    onclick={openFeedback}
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5h16v11H9l-5 4z M8 9h8m-8 3h6" />
+    </svg>
+    <span>Feedback</span>
+  </button>
+{/if}
 
 <style>
   button {

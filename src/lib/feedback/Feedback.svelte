@@ -21,6 +21,7 @@
     type FeedbackSource,
   } from './submission';
   import { queueFeedback, startFeedbackDelivery } from './outbox';
+  import { feedbackAvailable } from '../deployment';
 
   let { children }: { children: Snippet<[() => void]> } = $props();
   const meaningfulEvents = new Set([
@@ -60,6 +61,8 @@
   let invitationElement = $state<HTMLElement>();
 
   onMount(() => {
+    // Deployments without reporting configured never invite feedback.
+    if (!feedbackAvailable()) return;
     const stopDelivery = startFeedbackDelivery();
     engagement = readEngagement();
     enabled = engagement.enabled;

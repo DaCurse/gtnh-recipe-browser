@@ -21,6 +21,10 @@ afterEach(() => {
 
 describe('feedback delivery', () => {
   it('sends through the configured endpoint and preserves the upstream receipt', async () => {
+    vi.stubEnv('PROD', true);
+    vi.stubEnv('VITE_POSTHOG_TOKEN', 'phc_official');
+    vi.stubEnv('VITE_SITE_URL', origin + '/gtnh-recipe-browser/');
+    vi.stubGlobal('location', new URL(origin + '/gtnh-recipe-browser/'));
     vi.stubEnv('VITE_FEEDBACK_WORKER_URL', endpoint);
     const submission = createSubmission('A suggestion', 'manual', 'Idea');
     const upstream = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () =>
