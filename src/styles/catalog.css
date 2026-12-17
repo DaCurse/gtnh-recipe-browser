@@ -105,7 +105,7 @@ aside:where(.catalog-sidebar, .quest-chapters) {
   stroke-linecap: round;
 }
 kbd {
-  color: var(--color-text-placeholder);
+  color: var(--neutral-57);
   border: 1px solid var(--neutral-37);
   border-radius: var(--radius-sm);
   padding: 3px 6px;
@@ -301,7 +301,7 @@ kbd {
 }
 .item-grid.list-view .row-arrow {
   display: block;
-  color: var(--color-text-placeholder);
+  color: var(--neutral-57);
   font-size: 25px;
 }
 

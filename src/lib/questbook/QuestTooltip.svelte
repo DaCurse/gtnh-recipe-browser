@@ -49,7 +49,7 @@
   }
   small {
     font-size: var(--text-sm);
-    color: var(--color-text-placeholder);
+    color: var(--neutral-57);
     text-shadow: none;
   }
   .task-count {
