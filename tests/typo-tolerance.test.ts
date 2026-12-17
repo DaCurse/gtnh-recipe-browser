@@ -96,6 +96,22 @@ describe('typo tolerance', () => {
     expect(correctWord('steem', index)).toEqual(expect.arrayContaining(['steel', 'steam']));
   });
 
+  it('prefers an equally close word that keeps the first letter', () => {
+    const solutions = ['Osmium Solution', 'Naquadah Solution', 'Salt Solution', 'Pollution Cover'];
+    const documents = solutions.map((name, index) =>
+      buildCatalogSearchDocument({
+        id: `s:${index}`,
+        name,
+        mod: 'test',
+        members: [{ id: `s:${index}`, name, mod: 'test' }],
+      }),
+    );
+    const solutionIndex = buildTypoIndex(documents);
+    expect(correctWord('polution', solutionIndex)).toEqual(['pollution', 'solution']);
+    const result = typoTolerantMatches(documents, 'polution', solutionIndex);
+    expect(result.matches[0]?.normalizedName).toBe('pollution cover');
+  });
+
   it('gives up on short or distant words instead of guessing', () => {
     expect(found('xyz').matches).toEqual([]);
     expect(found('qwertyuiop').matches).toEqual([]);
