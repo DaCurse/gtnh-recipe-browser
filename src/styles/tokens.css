@@ -3,7 +3,8 @@
  *
  * Use the semantic tokens (--color-*) in new code. Palette tokens are named
  * family-lightness, where lightness is the OKLab L value in percent, so a larger
- * number is lighter. Alpha variants append -aNN for NN% opacity.
+ * number is lighter. A -2 or -3 suffix marks a different color that rounds to the same
+ * family and lightness. Alpha variants append -aNN for NN% opacity.
  * The Minecraft formatting colors (§0-§f) are fixed by the game; do not adjust them.
  * See "UI conventions" in AGENTS.md.
  */
@@ -91,7 +92,6 @@
   --neutral-19: #121315;
   --neutral-21: #17191b;
   --neutral-23: #1b1d20;
-  --neutral-24: #251e1a;
   --neutral-25: #202226;
   --neutral-27: #23262a;
   --neutral-29: #292c30;
@@ -165,13 +165,13 @@
   --sand-47: #665b42;
   --sand-49: #66604f;
   --sand-51: #746455;
+  --brown-24: #251e1a;
   --mauve-20: #1c1020;
   --mauve-30: #342c34;
   --mauve-41: #51455b;
   --mauve-70: #a69aa9;
   --mauve-72: #aca1ab;
   --mauve-75: #b9a8c2;
-  --mauve-78: #d0aeb2;
   --gold-47: #675b32;
   --gold-53: #746b3f;
   --gold-69: #a59b79;
@@ -182,6 +182,7 @@
   --gold-80: #d6bd73;
   --gold-81: #d4bd89;
   --gold-82: #d9c459;
+  --gold-83: #d8ca75;
   --gold-84: #efc62f;
   --gold-84-3: #e9ca43;
   --gold-84-2: #e4ca79;
@@ -192,7 +193,6 @@
   --gold-89-2: #ffd84a;
   --gold-95: #fff0a3;
   --green-66: #58a94a;
-  --green-83: #d8ca75;
   --cyan-86: #71e7eb;
   --blue-37: #2b405a;
   --blue-43: #4300d6;
@@ -223,6 +223,7 @@
   --red-78: #dfa99d;
   --red-81: #efb0a8;
   --red-90: #ffd0ce;
+  --rose-78: #d0aeb2;
 
   /* Alpha variants */
   --black-a33: #00000055;

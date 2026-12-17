@@ -609,7 +609,7 @@
     width: max-content;
     max-width: 100%;
     overflow: hidden;
-    color: var(--green-83);
+    color: var(--gold-83);
     font-size: 8px;
     text-overflow: ellipsis;
     white-space: nowrap;

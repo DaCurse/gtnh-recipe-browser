@@ -321,7 +321,7 @@
     font-size: var(--text-xl);
   }
   .tank {
-    background: var(--neutral-24);
+    background: var(--brown-24);
     box-shadow: inset 0 0 0 2px var(--sand-51);
   }
   .metadata {
