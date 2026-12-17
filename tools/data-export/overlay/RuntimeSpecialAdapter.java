@@ -224,6 +224,13 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       BrowserOreDiagramExporter.exportMaterials(sink::retainItem, sink::retainFluid)
     );
     snapshot.add(
+      "neiRegistry",
+      com.github.dcysteine.nesql.exporter.main.BrowserNeiRegistryCapture.export(
+        sink::retainItem,
+        sink::retainFluid
+      )
+    );
+    snapshot.add(
       "infernalUsageGoodsIds",
       BrowserNeiHandlerExporter.infernalUsages(sink::retainItem)
     );

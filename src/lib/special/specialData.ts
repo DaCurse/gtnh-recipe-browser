@@ -399,6 +399,8 @@ const SPECIAL_LOOKUP_PREFIXES: Record<SpecialCategory, readonly string[]> = {
 };
 
 export function specialLookupMatchesView(lookupId: string, viewTypeId: string): boolean {
+  // Generic NEI handler pages: record IDs start with their category.
+  if (viewTypeId.startsWith('nei-')) return lookupId.startsWith(`special:${viewTypeId}:`);
   const category = specialCategory(viewTypeId);
   if (!category) return false;
   return SPECIAL_LOOKUP_PREFIXES[category].some((prefix) =>

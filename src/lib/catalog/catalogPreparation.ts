@@ -92,6 +92,8 @@ export async function prepareCatalog(
             browseRows: [],
             specialViewTypes: message.specialViewTypes,
             specialServiceIcons: message.specialServiceIcons,
+            neiHandlers: message.neiHandlers,
+            neiSettings: message.neiSettings,
           };
           return;
         }

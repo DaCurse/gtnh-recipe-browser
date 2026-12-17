@@ -22,6 +22,8 @@ self.onmessage = async (
       recipeTypes: [...prepared.resolved.recipeTypes],
       specialViewTypes: prepared.specialViewTypes,
       specialServiceIcons: prepared.specialServiceIcons,
+      neiHandlers: prepared.neiHandlers,
+      neiSettings: prepared.neiSettings,
     });
     // Bounded messages avoid a giant structured clone on the UI thread.
     for (const [type, rows] of [

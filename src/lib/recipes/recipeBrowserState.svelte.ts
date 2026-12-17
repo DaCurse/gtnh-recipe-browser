@@ -24,6 +24,30 @@ import {
 } from '../special/specialData';
 import type { DatasetRepository } from '../dataset/dataset';
 import type { CatalogEntry, Recipe, RecipeView, SpecialScope } from '../types';
+import type { PackedNeiHandler } from '../dataset/datasetSchema';
+
+/** One tab of the recipe screen: an NEI handler, or an app-only view after them. */
+export interface BrowserTab {
+  kind: 'recipes' | 'special';
+  /** Recipe tab key (`Recipe.tab`) or special view ID. */
+  key: string;
+  label: string;
+  count: number;
+  handler?: PackedNeiHandler;
+  /** Item drawn as the tab icon (HandlerInfo item, or the legacy crafter). */
+  iconId?: string;
+  /** Text NEI draws without a HandlerInfo icon. */
+  glyph?: string;
+  /** Not an NEI tab (Quests, or a view without a registry entry). */
+  appOnly?: boolean;
+  /** The item is this handler's catalyst, so the tab lists all its recipes. */
+  catalyst?: boolean;
+}
+
+/** Recipe tab key: the NEI handler, else the recipe type for older datasets. */
+export function recipeTabKey(recipe: Recipe): string {
+  return recipe.tab ?? recipe.type;
+}
 
 interface RecipeBrowserContext {
   repository: () => DatasetRepository;
@@ -111,6 +135,8 @@ export class RecipeBrowserState {
    * or switches Recipes/Usages.
    */
   private lastRecipeContextKey: string | undefined;
+  /** Context (direction and item) in which the user picked a tab themselves. */
+  private tabChoiceContext: string | undefined;
 
   constructor(private readonly context: RecipeBrowserContext) {
     this.specialType = context.specialType?.() ?? '';
@@ -228,7 +254,91 @@ export class RecipeBrowserState {
   }
 
   get types(): string[] {
-    return [...new Set(this.related.map((recipe) => recipe.type))];
+    return [...new Set(this.related.map(recipeTabKey))];
+  }
+
+  /** Handlers whose Usages show all their recipes because the item is a catalyst. */
+  get catalystHandlers(): PackedNeiHandler[] {
+    if (this.context.mode() !== 'usages') return [];
+    return this.context
+      .repository()
+      .neiRegistry.catalystHandlers(this.context.selected().id, 'usages')
+      .filter((handler) => handler.recipeTypeIds.length > 0);
+  }
+
+  /**
+   * The tab row. With an NEI registry: NEI's handlers in NEI's order
+   * (see neiHandlerRegistry.ts), then app-only views. Without one: recipe
+   * types in load order, then special views (legacy-tab-order).
+   */
+  get tabs(): BrowserTab[] {
+    const registry = this.context.repository().neiRegistry;
+    const recipeCounts = new Map<string, number>();
+    const recipeSample = new Map<string, Recipe>();
+    for (const recipe of this.related) {
+      const key = recipeTabKey(recipe);
+      recipeCounts.set(key, (recipeCounts.get(key) ?? 0) + 1);
+      if (!recipeSample.has(key)) recipeSample.set(key, recipe);
+    }
+    const mode = this.context.mode();
+    const specialTypes = this.specialTypes;
+    const specialTab = (viewType: SpecialViewType): BrowserTab => ({
+      kind: 'special',
+      key: viewType.id,
+      label: viewType.shortLabel ?? viewType.label,
+      count: this.specialCount(mode, viewType.id) ?? 0,
+      iconId: viewType.iconId,
+      glyph: viewType.glyph,
+    });
+    const legacyRecipeTab = (key: string): BrowserTab => ({
+      kind: 'recipes',
+      key,
+      label: recipeSample.get(key)?.tabLabel ?? key,
+      count: recipeCounts.get(key) ?? 0,
+      iconId: recipeSample.get(key)?.typeIconId,
+    });
+    if (!registry.available || mode === 'machineUsages')
+      return [...[...recipeCounts.keys()].map(legacyRecipeTab), ...specialTypes.map(specialTab)];
+    const direction = mode === 'recipes' ? 'recipes' : 'usages';
+    const catalysts = new Set(this.catalystHandlers.map((handler) => handler.id));
+    const specialByHandler = new Map<string, SpecialViewType>();
+    const appOnly: BrowserTab[] = [];
+    for (const viewType of specialTypes) {
+      const handler = registry.handlerForSpecialView(viewType.id);
+      if (handler) specialByHandler.set(handler.id, viewType);
+      else appOnly.push({ ...specialTab(viewType), appOnly: true });
+    }
+    const ordered = registry.tabs(direction, [
+      ...[...recipeCounts].map(([key, count]) => ({ key, count, catalyst: catalysts.has(key) })),
+      ...[...specialByHandler].map(([key, viewType]) => ({
+        key,
+        count: this.specialCount(mode, viewType.id) ?? 0,
+      })),
+    ]);
+    const shown = new Set(ordered.map((tab) => tab.key));
+    return [
+      ...ordered.map((tab): BrowserTab => {
+        const viewType = specialByHandler.get(tab.key);
+        const icon = tab.iconGoodsId ?? (viewType?.iconId || undefined);
+        return viewType
+          ? { ...specialTab(viewType), label: tab.label, handler: tab.handler, iconId: icon, glyph: tab.glyph }
+          : {
+              kind: 'recipes',
+              key: tab.key,
+              label: tab.label,
+              count: tab.count,
+              handler: tab.handler,
+              iconId: icon,
+              glyph: tab.glyph,
+              ...(tab.catalyst ? { catalyst: true } : {}),
+            };
+      }),
+      // Recipes whose type has no NEI handler stay reachable, labelled app-only.
+      ...[...recipeCounts.keys()]
+        .filter((key) => !shown.has(key) && !registry.handler(key))
+        .map((key) => ({ ...legacyRecipeTab(key), appOnly: true })),
+      ...appOnly,
+    ];
   }
 
   get specialTypes(): SpecialViewType[] {
@@ -422,6 +532,7 @@ export class RecipeBrowserState {
   }
 
   selectRecipeType(type: string) {
+    this.tabChoiceContext = this.lastRecipeContextKey;
     const wasSpecial = this.showingSpecial;
     this.visibleSpecial = '';
     this.specialType = '';
@@ -435,8 +546,9 @@ export class RecipeBrowserState {
     if (wasSpecial) void this.refresh();
   }
 
-  selectSpecialType(type: string) {
+  selectSpecialType(type: string, chosen = true) {
     if (!this.specialTypes.some((viewType) => viewType.id === type)) return;
+    if (chosen) this.tabChoiceContext = this.lastRecipeContextKey;
     this.specialType = type;
     this.specialScope = 'item';
     this.type = '';
@@ -635,43 +747,76 @@ export class RecipeBrowserState {
         }
         return;
       }
-      const loaded = await repository.recipesFor(
-        entryId,
-        view,
-        ({ loadedShards, totalShards, batch }) => {
-          if (request !== this.recipeRequest) return;
-          this.recipeLoadedShards = loadedShards;
-          this.recipeTotalShards = totalShards;
-          if (batch.length > 0) {
-            const next = [...this.allRecipes, ...batch].sort(
-              (left, right) => (left.order ?? 0) - (right.order ?? 0),
-            );
-            this.allRecipes = next;
-            this.appendRecipeSearch(batch);
-            this.loadedRecipeCounts = {
-              ...this.loadedRecipeCounts,
-              [`${entryId}:${view}`]: next.length,
-            };
-            if (!this.type) this.type = next[0]?.type ?? '';
-          }
-        },
-        controller.signal,
-      );
+      // NEI's getUsageAndCatalystHandler: for a catalyst, the handler's whole
+      // list replaces the item's own usages in that handler.
+      const catalysts = this.catalystHandlers;
+      const replaced = new Set(catalysts.map((handler) => handler.id));
+      const ownUsage = (recipe: Recipe) => !replaced.has(recipeTabKey(recipe));
+      const append = (batch: Recipe[]) => {
+        if (batch.length === 0) return;
+        const next = [...this.allRecipes, ...batch].sort(
+          (left, right) => (left.order ?? 0) - (right.order ?? 0),
+        );
+        this.allRecipes = next;
+        this.appendRecipeSearch(batch);
+        this.loadedRecipeCounts = {
+          ...this.loadedRecipeCounts,
+          [`${entryId}:${view}`]: next.length,
+        };
+        if (!this.type) this.type = recipeTabKey(next[0]!);
+      };
+      const loaded = (
+        await repository.recipesFor(
+          entryId,
+          view,
+          ({ loadedShards, totalShards, batch }) => {
+            if (request !== this.recipeRequest) return;
+            this.recipeLoadedShards = loadedShards;
+            this.recipeTotalShards = totalShards + catalysts.length;
+            append(batch.filter(ownUsage));
+          },
+          controller.signal,
+        )
+      ).filter(ownUsage);
+      for (const [index, handler] of catalysts.entries()) {
+        if (request !== this.recipeRequest) return;
+        loaded.push(
+          ...(await repository.recipesForHandler(
+            handler.id,
+            ({ batch }) => {
+              if (request !== this.recipeRequest) return;
+              append(batch);
+            },
+            controller.signal,
+          )),
+        );
+        this.recipeLoadedShards = this.recipeTotalShards - catalysts.length + index + 1;
+      }
       if (request === this.recipeRequest) {
+        loaded.sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
         this.allRecipes = loaded;
         this.loadedRecipeCounts = {
           ...this.loadedRecipeCounts,
           [`${entryId}:${view}`]: loaded.length,
         };
-        if (!this.type) this.type = loaded[0]?.type ?? '';
+        if (!this.type && loaded[0]) this.type = recipeTabKey(loaded[0]);
+        // GuiRecipe.openTargetRecipe opens tab 0 unless the user picked one.
+        if (repository.neiRegistry.available && this.tabChoiceContext !== contextKey) {
+          const first = this.tabs[0];
+          if (first?.kind === 'recipes') this.type = first.key;
+          else if (first?.kind === 'special' && !this.context.specialType?.()) {
+            this.selectSpecialType(first.key, false);
+            return;
+          }
+        }
         if (loaded.length === 0) {
           // Special pages belong to the same Recipes/Usages direction. Wait
           // for the optional native index only when ordinary recipes are empty.
           const index = await loadOreDiagramIndex(repository.datasetId).catch(() => undefined);
           if (request !== this.recipeRequest) return;
           this.oreDiagramIndex = index;
-          const firstSpecial = this.specialTypes[0];
-          if (firstSpecial) this.selectSpecialType(firstSpecial.id);
+          const firstSpecial = this.tabs.find((tab) => tab.kind === 'special');
+          if (firstSpecial) this.selectSpecialType(firstSpecial.key, false);
         }
       }
     } catch (error) {

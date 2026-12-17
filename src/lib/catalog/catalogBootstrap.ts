@@ -71,6 +71,8 @@ export async function prepareBootstrapCatalog(
     })),
     specialViewTypes: catalog.specialViewTypes,
     specialServiceIcons: catalog.specialServiceIcons,
+    neiHandlers: catalog.neiHandlers,
+    neiSettings: catalog.neiSettings,
   };
 }
 
@@ -218,6 +220,8 @@ async function loadCatalogBootstrap(
       obsoleteRecipeRemaps: recipeRemaps.obsoleteRecipeRemaps,
       specialViewTypes: specialMetadata.specialViewTypes,
       specialServiceIcons: specialMetadata.specialServiceIcons,
+      neiHandlers: specialMetadata.neiHandlers,
+      neiSettings: specialMetadata.neiSettings,
     },
   };
 }

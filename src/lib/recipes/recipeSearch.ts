@@ -43,7 +43,8 @@ export function toRecipeSearchCatalogEntry(entry: CatalogEntry): RecipeSearchCat
 export function toRecipeSearchRecord(recipe: Recipe): RecipeSearchRecord {
   return {
     id: recipe.id,
-    type: recipe.type,
+    // Filtered per tab: the NEI handler, or the type without a registry.
+    type: recipe.tab ?? recipe.type,
     order: recipe.order ?? 0,
     ingredientIds: [
       ...new Set(

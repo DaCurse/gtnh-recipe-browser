@@ -158,6 +158,12 @@ export interface Recipe {
   typeIconId?: string;
   /** Catalog-resolved name for the recipe-type icon, when available. */
   typeIconName?: string;
+  /** NEI category handler for a GT recipe outside its map's default category. */
+  neiHandlerId?: string;
+  /** NEI tab (handler ID) the recipe is listed under; the type name without a registry. */
+  tab?: string;
+  /** NEI tab name (getRecipeTabName) for `tab`. */
+  tabLabel?: string;
   /** Raw GT circuit conflict mask retained for parity but not currently displayed. */
   circuitConflicts?: number;
   specialValue?: number;

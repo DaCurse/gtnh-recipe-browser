@@ -216,6 +216,18 @@ public final class BrowserNeiParityExporter {
       all.add(resolvedHandler(handler, SAMPLE_PAGES_PER_HANDLER));
     }
     result.add("allCrafting", all);
+    captureBackgrounds(new File(output, "backgrounds"));
+    // Debug the export-time registry capture on the same client.
+    BrowserNeiRegistryCapture.captureClientThread();
+    Files.write(
+      new File(output, "nei-registry.json").toPath(),
+      new GsonBuilder()
+        .disableHtmlEscaping()
+        .create()
+        .toJson(BrowserNeiRegistryCapture.export(null, null))
+        .getBytes(StandardCharsets.UTF_8)
+    );
+    System.out.println("[BrowserNeiParityExporter] registry pages captured");
     System.out.println("[BrowserNeiParityExporter] all-recipes geometry captured: " + all.size());
 
     JsonArray samples = new JsonArray();
@@ -684,6 +696,100 @@ public final class BrowserNeiParityExporter {
       }
     }
     state.getAsJsonArray("pages").add(page);
+  }
+
+  // ---------------------------------------------------------- backgrounds
+
+  /**
+   * Render each non-GT handler's drawBackground(0) at GUI scale 1 into a
+   * transparent framebuffer. The result is exactly what NEI paints behind the
+   * first recipe, with the active resource pack (Shadow UI in this client).
+   */
+  private static void captureBackgrounds(File directory) throws Exception {
+    directory.mkdirs();
+    Minecraft minecraft = Minecraft.getMinecraft();
+    JsonArray index = new JsonArray();
+    for (ICraftingHandler handler : GuiCraftingRecipe.getCraftingHandlers("all")) {
+      if (handler.getClass().getName().startsWith("gregtech.")) continue;
+      JsonObject entry = new JsonObject();
+      entry.addProperty("class", handler.getClass().getName());
+      entry.addProperty("overlayIdentifier", handler.getOverlayIdentifier());
+      entry.addProperty("tabName", safe(handler::getRecipeTabName));
+      try {
+        HandlerInfo info = GuiRecipeTab.getHandlerInfo(handler);
+        int width = Math.max(1, info.getWidth());
+        int height = Math.max(1, Math.max(info.getHeight(), handler.getRecipeHeight(0)));
+        String name = String.format("%03d.png", index.size());
+        renderBackground(minecraft, handler, width, height, new File(directory, name));
+        entry.addProperty("file", name);
+        entry.addProperty("width", width);
+        entry.addProperty("height", height);
+      } catch (Throwable error) {
+        entry.addProperty("error", error.toString());
+      }
+      index.add(entry);
+    }
+    minecraft.getFramebuffer().bindFramebuffer(true);
+    Files.write(
+      new File(directory, "index.json").toPath(),
+      new GsonBuilder().setPrettyPrinting().create().toJson(index).getBytes(StandardCharsets.UTF_8)
+    );
+    System.out.println("[BrowserNeiParityExporter] backgrounds: " + index.size());
+  }
+
+  private static void renderBackground(
+    Minecraft minecraft,
+    IRecipeHandler handler,
+    int width,
+    int height,
+    File file
+  ) throws Exception {
+    net.minecraft.client.shader.Framebuffer buffer = new net.minecraft.client.shader.Framebuffer(width, height, true);
+    try {
+      buffer.setFramebufferColor(0f, 0f, 0f, 0f);
+      buffer.framebufferClear();
+      buffer.bindFramebuffer(true);
+      org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_PROJECTION);
+      org.lwjgl.opengl.GL11.glPushMatrix();
+      org.lwjgl.opengl.GL11.glLoadIdentity();
+      org.lwjgl.opengl.GL11.glOrtho(0, width, height, 0, 1000, 3000);
+      org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_MODELVIEW);
+      org.lwjgl.opengl.GL11.glPushMatrix();
+      org.lwjgl.opengl.GL11.glLoadIdentity();
+      org.lwjgl.opengl.GL11.glTranslatef(0f, 0f, -2000f);
+      org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_LIGHTING);
+      org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+      org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_BLEND);
+      org.lwjgl.opengl.GL11.glBlendFunc(org.lwjgl.opengl.GL11.GL_SRC_ALPHA, org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA);
+      org.lwjgl.opengl.GL11.glColor4f(1f, 1f, 1f, 1f);
+      try {
+        handler.drawBackground(0);
+      } finally {
+        org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_PROJECTION);
+        org.lwjgl.opengl.GL11.glPopMatrix();
+        org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_MODELVIEW);
+        org.lwjgl.opengl.GL11.glPopMatrix();
+      }
+      java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(width * height * 4);
+      org.lwjgl.opengl.GL11.glReadPixels(
+        0, 0, width, height,
+        org.lwjgl.opengl.GL11.GL_RGBA,
+        org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE,
+        pixels
+      );
+      java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(
+        width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB
+      );
+      for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+        int i = ((height - 1 - y) * width + x) * 4;
+        int r = pixels.get(i) & 255, g = pixels.get(i + 1) & 255, b = pixels.get(i + 2) & 255, a = pixels.get(i + 3) & 255;
+        image.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
+      }
+      javax.imageio.ImageIO.write(image, "png", file);
+    } finally {
+      buffer.unbindFramebuffer();
+      buffer.deleteFramebuffer();
+    }
   }
 
   // ---------------------------------------------------------------- util

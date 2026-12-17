@@ -49,6 +49,7 @@ import {
 import { recordPageSelections } from './recordPages';
 import { installOfflineAssets } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
+import { NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
 import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation';
 import { hasNativeOreDiagrams, nativeOreRecords } from '../special/oreDiagram';
 import {
@@ -270,6 +271,8 @@ export class DatasetRepository {
   readonly revision: string;
   /** NEI special tabs supplied by the canonical pack. */
   readonly specialViewTypes: readonly SpecialViewType[];
+  /** NEI's handler registry; empty (legacy tab order) for older datasets. */
+  readonly neiRegistry: NeiHandlerRegistry;
   /** Service icons are deliberately not searchable catalog goods. */
   readonly specialServiceIcons: ReadonlyArray<{
     id: string;
@@ -423,6 +426,7 @@ export class DatasetRepository {
       const sourceShard = sourceDescriptor && reuseFrom?.specialShards.get(sourceDescriptor.id);
       if (sourceShard) this.reusableSpecialShards.set(descriptor.sha256, sourceShard);
     }
+    this.neiRegistry = new NeiHandlerRegistry(prepared.neiHandlers, prepared.neiSettings);
     this.specialViewTypes = (prepared.specialViewTypes ?? []).map((viewType, order) => ({
       ...viewType,
       order,
@@ -1414,8 +1418,10 @@ export class DatasetRepository {
             .map((io) => io.goodsId),
         );
         await Promise.all([...groups].map((id) => this.entryFor(id, signal)));
-        return applyFrontendPresentation(
-          materializeRecipe(recipe, index, this.types, this.ingredientGroups, this.gtnhVersion),
+        return this.withNeiTab(
+          applyFrontendPresentation(
+            materializeRecipe(recipe, index, this.types, this.ingredientGroups, this.gtnhVersion),
+          ),
         );
       },
       undefined,
@@ -1560,9 +1566,77 @@ export class DatasetRepository {
               displayed.crafters?.some((crafter) => crafter.id === entryId)
             )
               displayed.crafterId = entryId;
-            return applyFrontendPresentation(displayed);
+            return this.withNeiTab(applyFrontendPresentation(displayed));
           }),
         );
+        await yieldToBrowser();
+        return batch;
+      },
+      ({ completed, total, value }) => {
+        onProgress?.({ loadedShards: completed, totalShards: total, batch: value });
+      },
+      signal,
+    );
+    return batches.flat().sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
+  }
+  /** Tag a recipe with the NEI tab that lists it. */
+  private async withNeiTab(pending: Recipe | Promise<Recipe>): Promise<Recipe> {
+    const recipe = await pending;
+    const handler = this.neiRegistry.handlerForRecipe(recipe);
+    if (handler) {
+      recipe.tab = handler.id;
+      recipe.tabLabel = handler.name;
+    }
+    return recipe;
+  }
+
+  /**
+   * Every recipe NEI lists under one handler: what its Usages tab shows for
+   * a catalyst (`TemplateRecipeHandler.getUsageAndCatalystHandler`).
+   */
+  async recipesForHandler(
+    handlerId: string,
+    onProgress?: (progress: RecipeLoadProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<Recipe[]> {
+    const handler = this.neiRegistry.handler(handlerId);
+    if (!handler) return [];
+    const typeIds = new Set(handler.recipeTypeIds);
+    const shardIds = this.manifest.recipeShards
+      .filter((descriptor) => typeIds.has(descriptor.recipeTypeId))
+      .map((descriptor) => descriptor.id);
+    onProgress?.({ loadedShards: 0, totalShards: shardIds.length, batch: [] });
+    const batches = await mapProgressively(
+      shardIds,
+      2,
+      async (shardId, shardIndex) => {
+        const matched = (await this.loadShard(shardId)).filter(
+          (recipe) =>
+            this.neiRegistry.handlerForRecipe({
+              neiHandlerId: recipe.neiHandlerId,
+              typeId: recipe.recipeTypeId,
+            })?.id === handlerId,
+        );
+        const groups = new Set(
+          matched
+            .flatMap((recipe) => [...recipe.inputs, ...recipe.outputs])
+            .filter((io) => io.kind === 'oreDict' || io.kind === 'itemGroup')
+            .map((io) => io.goodsId),
+        );
+        await Promise.all([...groups].map((groupId) => this.entryFor(groupId, signal)));
+        const batch = await Promise.all(matched.map((recipe, recipeIndex) =>
+          this.withNeiTab(
+            applyFrontendPresentation(
+              materializeRecipe(
+                recipe,
+                shardIndex * 1_000_000 + recipeIndex,
+                this.types,
+                this.ingredientGroups,
+                this.gtnhVersion,
+              ),
+            ),
+          ),
+        ));
         await yieldToBrowser();
         return batch;
       },

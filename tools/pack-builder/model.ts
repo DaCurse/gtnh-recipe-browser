@@ -59,6 +59,8 @@ export interface DecodedRecipe {
   inputs: DecodedRecipeIo[];
   outputs: DecodedRecipeIo[];
   gt: DecodedGtRecipe | null;
+  /** NEI handler for recipes outside their GT map's default category. */
+  neiHandlerId?: string;
 }
 
 export interface DecodedFluidContainer {

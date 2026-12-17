@@ -27,6 +27,8 @@ export interface PreparedCatalog {
   browseRows: BrowseRow[];
   specialViewTypes: PackedCatalog['specialViewTypes'];
   specialServiceIcons: PackedCatalog['specialServiceIcons'];
+  neiHandlers?: PackedCatalog['neiHandlers'];
+  neiSettings?: PackedCatalog['neiSettings'];
 }
 interface PreparedHeader {
   entryChunks: number;
@@ -37,6 +39,8 @@ interface PreparedHeader {
   browseCount: number;
   specialViewTypes: PreparedCatalog['specialViewTypes'];
   specialServiceIcons: PreparedCatalog['specialServiceIcons'];
+  neiHandlers?: PreparedCatalog['neiHandlers'];
+  neiSettings?: PreparedCatalog['neiSettings'];
 }
 const CHUNK_SIZE = 2_000;
 const encoder = new TextEncoder();
@@ -117,6 +121,8 @@ export async function cachePreparedCatalog(
       browseCount: prepared.browseRows.length,
       specialViewTypes: prepared.specialViewTypes,
       specialServiceIcons: prepared.specialServiceIcons,
+      neiHandlers: prepared.neiHandlers,
+      neiSettings: prepared.neiSettings,
     } satisfies PreparedHeader),
   );
 }
@@ -194,6 +200,8 @@ export async function getPreparedCatalog(
       browseRows,
       specialViewTypes: header.specialViewTypes,
       specialServiceIcons: header.specialServiceIcons,
+      neiHandlers: header.neiHandlers,
+      neiSettings: header.neiSettings,
     };
   } catch {
     return null;

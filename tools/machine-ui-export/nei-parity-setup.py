@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--prepared-export", type=Path, required=True)
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--java-home", type=Path, default=None)
+parser.add_argument("--shadow-ui", type=Path, default=None)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 source = args.prepared_export.resolve()
@@ -40,7 +41,7 @@ shutil.copytree(
     ignore=shutil.ignore_patterns("build", ".gradle", ".git", "run"),
 )
 package = build / "src/main/java/com/github/dcysteine/nesql/exporter/main"
-for name in ["BrowserNeiParityExporter.java"]:
+for name in ["BrowserNeiParityExporter.java", "BrowserNeiRegistryCapture.java"]:
     shutil.copy2(root / "tools/machine-ui-export" / name, package / name)
 main = package / "Main.java"
 text = main.read_text(encoding="utf-8")
@@ -83,8 +84,16 @@ for name in [
 # Fixed GUI scale so screenshots are comparable between runs.
 options = game / "options.txt"
 lines = options.read_text(encoding="utf-8").splitlines() if options.exists() else []
-lines = [line for line in lines if not line.startswith(("guiScale:", "pauseOnLostFocus:"))]
+lines = [
+    line
+    for line in lines
+    if not line.startswith(("guiScale:", "pauseOnLostFocus:", "resourcePacks:"))
+]
 lines += ["guiScale:2", "pauseOnLostFocus:false"]
+if args.shadow_ui:
+    # Pinned in assets/source/machine-ui/shadow-ui-provenance.json; the browser's UI art.
+    shutil.copy2(args.shadow_ui, game / "resourcepacks" / args.shadow_ui.name)
+    lines.append(f'resourcePacks:["{args.shadow_ui.name}"]')
 options.write_text("\n".join(lines) + "\n", encoding="utf-8")
 env = dict(os.environ)
 if args.java_home:
