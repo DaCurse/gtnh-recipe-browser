@@ -54,7 +54,9 @@ text behavior; the guide is shown only where this syntax is supported.
 ## Numeric catalogue ordering
 
 Browsing, worker search and fallback search use numeric registry ID followed by
-metadata, matching NEI's ID/damage sort options.
+metadata, matching NEI's ID/damage sort options. Items precede fluids because
+their registry numbers belong to different domains. Existing family grouping and
+host-stone order remain intact; unknown registry IDs sort after known IDs.
 
 ## Name relevance and typo tolerance
 
@@ -69,12 +71,12 @@ keep their cost. It first matches names with spaces ignored (`redsteel ingot`), 
 replaces each query word that occurs in no name with the closest name words: one typo
 for 4–7 letters, two for 8 or more, a swapped pair of letters counting once, and a
 dropped trailing `s` for plurals. A word can also match the start of a longer name
-word, so a half-typed final word still works. The word index is built lazily on the
-first fallback and discarded with the catalogue generation. The catalogue shows which
-words were replaced and dots the corrected words in the search box; `catalog_search`
-reports `typo_corrected`. Items precede fluids because
-their registry numbers belong to different domains. Existing family grouping and
-host-stone order remain intact; unknown registry IDs sort after known IDs.
+word, so a half-typed final word still works. Among equally close words, whole words
+come before prefix completions, then words with the query's first letter (`polution`
+means pollution, not solution), then the more common word. The word index is built
+lazily on the first fallback and discarded with the catalogue generation. The
+catalogue shows which words were replaced and dots the corrected words in the search
+box; `catalog_search` reports `typo_corrected`.
 
 The format-v5 export contains numeric IDs but immutable format-7 browse records
 omit them. `buildPack` now emits a private `catalog-order.json` companion input;
