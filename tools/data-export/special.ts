@@ -43,10 +43,26 @@ export const SPECIAL_CATEGORY_ORDER = [
   'gt-material-tools',
   'gt-material-parts',
 ] as const;
-type SpecialCategoryId = (typeof SPECIAL_CATEGORY_ORDER)[number];
+type KnownSpecialCategoryId = (typeof SPECIAL_CATEGORY_ORDER)[number];
+/**
+ * Pages of an NEI handler with no dedicated pipeline, captured natively by
+ * BrowserNeiRegistryCapture and named after the handler's registry ID.
+ */
+type GenericNeiCategoryId = `nei-${string}`;
+type SpecialCategoryId = KnownSpecialCategoryId | GenericNeiCategoryId;
+const GENERIC_NEI_CATEGORY = /^nei-[A-Za-z0-9._@-]+$/;
+
+/** Dedicated categories first in their maintained order, then generic NEI pages by ID. */
+export function compareSpecialCategories(left: string, right: string): number {
+  const rank = (id: string) => {
+    const index = (SPECIAL_CATEGORY_ORDER as readonly string[]).indexOf(id);
+    return index < 0 ? SPECIAL_CATEGORY_ORDER.length : index;
+  };
+  return rank(left) - rank(right) || left.localeCompare(right);
+}
 
 /** Names accepted by the overlay when adapting older NEI terminology. */
-const CATEGORY_ALIASES: Record<string, SpecialCategoryId> = {
+const CATEGORY_ALIASES: Record<string, KnownSpecialCategoryId> = {
   'crop-outputs': 'crop-output',
   crops: 'crop-output',
   cropOutput: 'crop-output',
@@ -141,6 +157,52 @@ export interface SpecialData {
   serviceIcons: SpecialServiceIcon[];
   specialViewTypes?: SpecialViewType[];
   records: SpecialRecord[];
+  /** NEI handler registry captured at runtime; absent from older exports. */
+  neiHandlers?: NeiHandlerSource[];
+  neiConfig?: Record<string, unknown>;
+  /** GT recipes outside their map's default NEI category, by fingerprint. */
+  gtRecipeCategories?: GtRecipeCategorySource[];
+}
+
+export interface NeiHandlerSource {
+  id: string;
+  class: string;
+  /** NEI's handlerordering.csv / hiddenhandlers.cfg identity. */
+  key: string;
+  name: string;
+  recipeName: string;
+  order: number;
+  hidden: boolean;
+  glyph: string;
+  width: number;
+  height: number;
+  yShift: number;
+  maxRecipesPerPage: number;
+  allRecipes: number;
+  catalystGoodsIds: string[];
+  craftingRank?: number;
+  usageRank?: number;
+  iconGoodsId?: string;
+  iconImage?: Record<string, unknown>;
+  gtRecipeMap?: string;
+  gtCategory?: string;
+  recipeTypeIds?: string[];
+  specialViewTypeId?: string;
+}
+
+export interface GtRecipeCategorySource {
+  recipeMap: string;
+  category: string;
+  setting?: string;
+  recipes: Array<{
+    duration: number;
+    eut: number;
+    hidden: boolean;
+    itemInputs: Array<[string, number]>;
+    itemOutputs: Array<[string, number]>;
+    fluidInputs: Array<[string, number]>;
+    fluidOutputs: Array<[string, number]>;
+  }>;
 }
 
 interface SpecialValidationOptions {
@@ -184,9 +246,46 @@ function normalizeCategory(value: unknown, path: string): SpecialCategoryId {
   if ((SPECIAL_CATEGORY_ORDER as readonly string[]).includes(category)) {
     return category as SpecialCategoryId;
   }
+  if (GENERIC_NEI_CATEGORY.test(category)) return category as GenericNeiCategoryId;
   const alias = CATEGORY_ALIASES[category];
   if (alias) return alias;
   throw new SpecialDataError(`${path} has unsupported category ${JSON.stringify(category)}`);
+}
+
+function neiHandlers(value: unknown): NeiHandlerSource[] {
+  if (!Array.isArray(value)) throw new SpecialDataError('neiHandlers must be an array');
+  const ids = new Set<string>();
+  return value.map((raw, index) => {
+    const path = `neiHandlers[${index}]`;
+    if (!isRecord(raw)) throw new SpecialDataError(`${path} must be an object`);
+    const handler = cloneForJson(raw, path) as unknown as NeiHandlerSource;
+    requiredString(handler.id, `${path}.id`);
+    requiredString(handler.class, `${path}.class`);
+    requiredString(handler.name, `${path}.name`);
+    finiteNumber(handler.order, `${path}.order`);
+    if (ids.has(handler.id)) throw new SpecialDataError(`duplicate NEI handler ${handler.id}`);
+    ids.add(handler.id);
+    if (!Array.isArray(handler.catalystGoodsIds))
+      throw new SpecialDataError(`${path}.catalystGoodsIds must be an array`);
+    for (const goodsId of [
+      ...handler.catalystGoodsIds,
+      ...(handler.iconGoodsId ? [handler.iconGoodsId] : []),
+    ])
+      validateCanonicalGoodsId(goodsId, handler.id);
+    return handler;
+  });
+}
+
+function gtRecipeCategories(value: unknown): GtRecipeCategorySource[] {
+  if (!Array.isArray(value)) throw new SpecialDataError('gtRecipeCategories must be an array');
+  return value.map((raw, index) => {
+    const path = `gtRecipeCategories[${index}]`;
+    if (!isRecord(raw)) throw new SpecialDataError(`${path} must be an object`);
+    requiredString(raw.recipeMap, `${path}.recipeMap`);
+    requiredString(raw.category, `${path}.category`);
+    if (!Array.isArray(raw.recipes)) throw new SpecialDataError(`${path}.recipes must be an array`);
+    return cloneForJson(raw, path) as unknown as GtRecipeCategorySource;
+  });
 }
 
 function sortedUniqueStrings(value: unknown, path: string): string[] {
@@ -353,10 +452,7 @@ function viewTypes(value: unknown, iconIds: ReadonlySet<string>): SpecialViewTyp
     if (ids.has(view.id)) throw new SpecialDataError(`duplicate special view type ${view.id}`);
     ids.add(view.id);
   }
-  return views.sort(
-    (left, right) =>
-      SPECIAL_CATEGORY_ORDER.indexOf(left.id) - SPECIAL_CATEGORY_ORDER.indexOf(right.id),
-  );
+  return views.sort((left, right) => compareSpecialCategories(left.id, right.id));
 }
 
 function lookupId(raw: Record<string, unknown>, names: string[], path: string): string {
@@ -518,16 +614,12 @@ function normalizeGtOreVeinChances(records: SpecialRecord[]): void {
 
 function categories(value: unknown, records: readonly SpecialRecord[]): SpecialCategoryId[] {
   if (value === undefined) {
-    return SPECIAL_CATEGORY_ORDER.filter((category) =>
-      records.some((record) => record.category === category),
-    );
+    return [...new Set(records.map((record) => record.category))].sort(compareSpecialCategories);
   }
   const listed = sortedUniqueStrings(value, 'categories');
   return listed
     .map((category, index) => normalizeCategory(category, `categories[${index}]`))
-    .sort(
-      (left, right) => SPECIAL_CATEGORY_ORDER.indexOf(left) - SPECIAL_CATEGORY_ORDER.indexOf(right),
-    );
+    .sort(compareSpecialCategories);
 }
 
 function validateCategoryCoverage(
@@ -662,13 +754,16 @@ export function canonicalizeSpecialData(
     sourceVersions: sourceVersions(value.sourceVersions),
     categories: normalizedCategories,
     serviceIcons: normalizedIcons,
-    records: normalizedRecords.sort((left, right) => {
-      const categoryOrder =
-        SPECIAL_CATEGORY_ORDER.indexOf(left.category) -
-        SPECIAL_CATEGORY_ORDER.indexOf(right.category);
-      return categoryOrder || left.id.localeCompare(right.id);
-    }),
+    records: normalizedRecords.sort(
+      (left, right) =>
+        compareSpecialCategories(left.category, right.category) || left.id.localeCompare(right.id),
+    ),
   };
+  if (value.neiHandlers !== undefined) {
+    data.neiHandlers = neiHandlers(value.neiHandlers);
+    data.neiConfig = cloneForJson(value.neiConfig ?? {}, 'neiConfig') as Record<string, unknown>;
+    data.gtRecipeCategories = gtRecipeCategories(value.gtRecipeCategories ?? []);
+  }
   const normalizedViews = viewTypes(value.specialViewTypes, iconIds);
   if (normalizedViews) data.specialViewTypes = normalizedViews;
   validateCategoryCoverage(data.categories, data.records, options);
@@ -707,6 +802,10 @@ export function specialGoodsIds(data: SpecialData): string[] {
     ...new Set([
       ...data.records.flatMap((record) => [...record.goodsIds, ...nestedGoodsIds(record.payload)]),
       ...data.serviceIcons.flatMap((icon) => (icon.goodsId ? [icon.goodsId] : [])),
+      ...(data.neiHandlers ?? []).flatMap((handler) => [
+        ...(handler.iconGoodsId ? [handler.iconGoodsId] : []),
+        ...handler.catalystGoodsIds,
+      ]),
     ]),
   ].sort();
 }
@@ -745,9 +844,9 @@ export function buildSpecialViewTypes(data: SpecialData): SpecialViewType[] {
   for (const record of data.records)
     if (!iconByCategory.has(record.category))
       iconByCategory.set(record.category, record.serviceIconId);
-  return SPECIAL_CATEGORY_ORDER.filter((category) => iconByCategory.has(category)).map(
+  return [...iconByCategory.keys()].sort(compareSpecialCategories).map(
     (category) => ({
-      id: category,
+      id: category as SpecialCategoryId,
       label: category.replaceAll('-', ' '),
       serviceIconId: iconByCategory.get(category)!,
     }),

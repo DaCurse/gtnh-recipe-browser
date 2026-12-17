@@ -12,6 +12,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from nei_handler_data import add_nei_handlers
+from nei_registry import add_nei_registry
 
 CATALYST = "i:minecraft:diamond_sword:0"
 DROP_GROUPS = ("NORMAL", "RARE", "ADDITIONAL")
@@ -186,6 +187,8 @@ def main():
     sidecar["records"].append(infernal)
     if snapshot:
         add_nei_handlers(sidecar, snapshot)
+    if snapshot.get("neiRegistry"):
+        add_nei_registry(sidecar, snapshot["neiRegistry"])
     args.output.write_text(
         json.dumps(sidecar, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",

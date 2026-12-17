@@ -150,6 +150,17 @@ public final class ExportAutomationController {
       preparedTicks++;
       if (preparedTicks < THAUMCRAFT_SETTLE_TICKS) return;
 
+      // Handlers draw while their pages are recorded, so the NEI registry
+      // capture needs the client thread. The exporter thread converts it.
+      if (
+        System.getProperty("nesql.botania.snapshot") != null &&
+        !BrowserNeiRegistryCapture.isCaptured()
+      ) {
+        writeStatus(Phase.PREPARING_PLAYER, "Capturing the NEI handler registry", null);
+        BrowserNeiRegistryCapture.captureClientThread();
+        return;
+      }
+
       startExport();
     } catch (Throwable error) {
       fail("Client bootstrap failed", error);

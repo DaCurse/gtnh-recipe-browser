@@ -47,6 +47,7 @@ export function materializeRecipe(
     id: recipe.id,
     type: type.name,
     typeId: type.id,
+    ...(recipe.neiHandlerId ? { neiHandlerId: recipe.neiHandlerId } : {}),
     gtnhVersion,
     inputs: recipe.inputs.map(convert),
     outputs: recipe.outputs.map(convert),

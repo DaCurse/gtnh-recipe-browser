@@ -26,7 +26,6 @@ import type {
   SpecialDataShardAsset,
 } from './manifest';
 import {
-  SPECIAL_CATEGORY_ORDER,
   buildSpecialViewTypes,
   canonicalSpecialDataJson,
   normalizeBrowserNeiSpecial,
@@ -38,6 +37,7 @@ import {
 } from './special';
 import { expandGtOreSpecialData } from './specialOreAliases';
 import { repairSpecialServiceIcons } from './specialServiceIcons';
+import { linkNeiHandlers, type NeiHandlerLinkReport, type PackedNeiHandler } from './neiHandlers';
 import { fluidRecipeScope } from '../../src/lib/items/fluidContainers';
 import { canonicalVariantNbt } from '../../src/lib/catalog/catalogVariants';
 import { goodsIdentityFromId } from '../../src/lib/items/goodsIdentity';
@@ -85,6 +85,8 @@ export interface BuildPackOptions {
   machineCraftersPath?: string;
   /** Persistent append-only prefix layout required by the shared pack. */
   layoutPath?: string;
+  /** Receives how the NEI registry was tied to recipe types and GT recipes. */
+  onNeiLinkReport?: (report: NeiHandlerLinkReport) => void;
 }
 
 export interface BuildPackResult {
@@ -609,7 +611,7 @@ async function buildSharedSpecialDataShards(
   const assets: SpecialDataShardAsset[] = [];
   const shardByRecordId = new Map<string, string>();
   const usedIds = new Set<string>();
-  for (const viewType of buildSpecialViewTypes(data)) {
+  for (const [viewTypeOrder, viewType] of buildSpecialViewTypes(data).entries()) {
     const records: SharedRecord[] = data.records
       .filter((record) => record.category === viewType.id)
       .sort((left, right) => left.id.localeCompare(right.id))
@@ -641,7 +643,7 @@ async function buildSharedSpecialDataShards(
         family: 'special',
         kind: 'specialData',
         specialViewTypeId: viewType.id,
-        specialViewTypeOrder: SPECIAL_CATEGORY_ORDER.indexOf(viewType.id),
+        specialViewTypeOrder: viewTypeOrder,
         part,
         recordCount: specialRecords.length,
         prefix,
@@ -763,6 +765,8 @@ async function buildSharedCatalogAssets(
   baseUrl: string,
   iconSlots: ReadonlyMap<string, { sheetId: string; index: number }>,
   machineCrafters?: MachineCrafterSource,
+  neiHandlers?: readonly PackedNeiHandler[],
+  neiConfig?: Record<string, unknown>,
 ): Promise<{
   catalogAssets: CatalogAsset[];
   goodsDetailShards: GoodsDetailShardAsset[];
@@ -848,6 +852,14 @@ async function buildSharedCatalogAssets(
       value: {
         specialViewTypes: catalog.specialViewTypes ?? [],
         specialServiceIcons: catalog.specialServiceIcons ?? [],
+        ...(neiHandlers
+          ? {
+              neiHandlers,
+              neiSettings: {
+                jeiStyleRecipeCatalysts: Number(neiConfig?.jeiStyleRecipeCatalysts ?? 0),
+              },
+            }
+          : {}),
       },
     },
   ];
@@ -1307,6 +1319,18 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   // verifier resolves the same object by filename without interpreting URLs.
   const baseUrl = options.baseUrl ?? '../..';
   const repository = sharedRepository(originalRepository);
+  // Datasets exported with the NEI registry capture carry NEI's handler list;
+  // older datasets omit it and the browser keeps its labelled fallback order.
+  const neiLink = specialData?.neiHandlers
+    ? linkNeiHandlers(specialData.neiHandlers, specialData.gtRecipeCategories ?? [], repository)
+    : undefined;
+  if (neiLink) {
+    for (const recipe of repository.recipes) {
+      const handlerId = neiLink.recipeHandlerIds.get(recipe.id);
+      if (handlerId) recipe.neiHandlerId = handlerId;
+    }
+    options.onNeiLinkReport?.(neiLink.report);
+  }
   const reuse = await readReusePacks(options.reusePacks ?? []);
   const ownerIcons = new Map<string, number>();
   for (const entry of [...repository.items, ...repository.fluids])
@@ -1373,6 +1397,8 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
       baseUrl,
       icons.slots,
       machineCrafters,
+      neiLink?.handlers,
+      specialData?.neiConfig,
     );
   const iconSheets = icons.assets;
   const recordPages = await buildRecordPages(

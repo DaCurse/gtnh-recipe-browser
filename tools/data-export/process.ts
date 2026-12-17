@@ -337,7 +337,23 @@ const buildOptions = {
   layoutPath: resolvedLayoutPath,
   reusePacks: resolvedReusePacks,
 };
-const firstBuildResult = await buildPack({ ...buildOptions, outputDirectory: firstBuild });
+let neiLinkReport: unknown;
+const firstBuildResult = await buildPack({
+  ...buildOptions,
+  outputDirectory: firstBuild,
+  onNeiLinkReport: (report) => {
+    neiLinkReport = report;
+    console.log(
+      `NEI registry: ${report.unlinkedGtHandlers.length} GT handlers without a recipe type, ` +
+        `${report.unlinkedRecipeTypes.length} recipe types without a handler.`,
+    );
+  },
+});
+if (neiLinkReport !== undefined)
+  await writeFile(
+    join(outputWorkDirectory, 'nei-link-report.json'),
+    `${JSON.stringify(neiLinkReport, null, 2)}\n`,
+  );
 const datasetId = firstBuildResult.manifest.datasetId;
 const revision = firstBuildResult.manifest.revision;
 await buildPack({ ...buildOptions, outputDirectory: secondBuild });

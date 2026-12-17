@@ -1,0 +1,877 @@
+package com.github.dcysteine.nesql.exporter.main;
+
+import codechicken.nei.NEIClientConfig;
+import codechicken.nei.PositionedStack;
+import codechicken.nei.recipe.GuiCraftingRecipe;
+import codechicken.nei.recipe.GuiRecipeTab;
+import codechicken.nei.recipe.GuiUsageRecipe;
+import codechicken.nei.recipe.HandlerInfo;
+import codechicken.nei.recipe.ICraftingHandler;
+import codechicken.nei.recipe.IRecipeHandler;
+import codechicken.nei.recipe.RecipeCatalysts;
+import codechicken.nei.recipe.StackInfo;
+import codechicken.nei.recipe.TemplateRecipeHandler;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.FluidStack;
+
+/**
+ * Captures NEI's handler registry and the native pages of every handler that
+ * answers NEI's own "all" query.
+ *
+ * <p>Two phases: {@link #captureClientThread()} runs on the render thread,
+ * because handlers draw while we record the text they draw and the stacks
+ * they position. {@link #export} runs later on the exporter thread and turns
+ * the retained {@link ItemStack}s into canonical goods IDs through the NESQL
+ * sink, so every referenced item and fluid enters the catalogue.
+ *
+ * <p>Sources (NotEnoughItems 2.8.176-GTNH): handler lists from
+ * {@code GuiCraftingRecipe.craftinghandlers}/{@code serialCraftingHandlers}
+ * and the usage equivalents; order from {@code NEIClientConfig.getHandlerOrder};
+ * icon and size from {@code GuiRecipeTab.getHandlerInfo}; tab name from
+ * {@code getRecipeTabName}; page roles from {@code IRecipeHandler.getSearchStacks}
+ * semantics (ingredients = INPUT, {@code getResultStacks} = OUTPUT, the rest of
+ * {@code getOtherStacks} = AUXILIARY).
+ */
+public final class BrowserNeiRegistryCapture {
+
+  /**
+   * Handlers whose pages come from another pipeline (NESQL recipe types or an
+   * existing special sidecar category; kept in step with nei_registry.py).
+   * Only sample geometry is kept for them. GT recipe map handlers, including
+   * subclasses, are detected by their RecipeCategory.
+   */
+  private static final java.util.Set<String> SAMPLE_ONLY_CLASSES = new java.util.HashSet<>(java.util.Arrays.asList(
+    "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler",
+    "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler",
+    "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler",
+    "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler",
+    "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler",
+    "codechicken.nei.recipe.FurnaceRecipeHandler",
+    "codechicken.nei.recipe.ShapedRecipeHandler",
+    "codechicken.nei.recipe.ShapelessRecipeHandler",
+    "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
+    "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler",
+    "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropstickBreedingHandler",
+    "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHMutationPoolHandler",
+    "com.gtnewhorizons.aspectrecipeindex.nei.AlchemyRecipeHandler",
+    "com.gtnewhorizons.aspectrecipeindex.nei.InfusionRecipeHandler",
+    "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler",
+    "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapedArcaneRecipeHandler",
+    "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapelessArcaneRecipeHandler",
+    "com.kuba6000.mobsinfo.nei.MobHandler",
+    "com.kuba6000.mobsinfo.nei.MobHandlerInfernal",
+    "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler",
+    "fox.spiteful.avaritia.compat.nei.ExtremeShapedRecipeHandler",
+    "fox.spiteful.avaritia.compat.nei.ExtremeShapelessRecipeHandler",
+    "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat",
+    "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat",
+    "tconstruct.plugins.nei.RecipeHandlerCastingTable",
+    "tconstruct.plugins.nei.RecipeHandlerMelting",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerFloatingFlowers",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy",
+    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar"
+  ));
+  /** NEI Custom Diagram groups already exported by BrowserOreDiagramExporter or RuntimeSpecialAdapter. */
+  private static final String[] SAMPLE_ONLY_DIAGRAMS = {
+    "neicustomdiagram.diagramgroup.forge.worldgenloot",
+    "neicustomdiagram.diagramgroup.gregtech.oreprocessing",
+    "neicustomdiagram.diagramgroup.gregtech.materialtools",
+    "neicustomdiagram.diagramgroup.gregtech.materialparts",
+  };
+  private static final int SAMPLE_PAGES = 3;
+  private static final int MAX_ALTERNATIVES = 256;
+  private static final int MAX_PAGES_PER_HANDLER = 20000;
+  private static final long LOOKUP_BUDGET_NANOS = 120_000_000_000L;
+
+  private static final class Slot {
+    final String role;
+    final int x;
+    final int y;
+    final int width;
+    final int height;
+    final boolean tank;
+    final List<ItemStack> items = new ArrayList<>();
+    int total;
+
+    Slot(String role, PositionedStack stack) {
+      this.role = role;
+      this.x = stack.relx;
+      this.y = stack.rely;
+      this.tank = stack.getClass().getName().endsWith("PositionedStack$Tank");
+      this.width = intField(stack, "width", 16);
+      this.height = intField(stack, "height", 16);
+      if (stack.items != null) for (ItemStack item : stack.items) {
+        if (item == null || item.getItem() == null) continue;
+        total++;
+        if (items.size() < MAX_ALTERNATIVES) items.add(item.copy());
+      }
+    }
+  }
+
+  private static final class Text {
+    final String text;
+    final int x;
+    final int y;
+    final int color;
+    final boolean shadow;
+
+    Text(String text, int x, int y, int color, boolean shadow) {
+      this.text = text;
+      this.x = x;
+      this.y = y;
+      this.color = color;
+      this.shadow = shadow;
+    }
+  }
+
+  private static final class Page {
+    int height;
+    final List<Slot> slots = new ArrayList<>();
+    final List<Text> texts = new ArrayList<>();
+    /** Stacks whose NEI Recipes / Usages query on this handler returns this page. */
+    final Map<String, ItemStack> recipesFor = new LinkedHashMap<>();
+    final Map<String, ItemStack> usagesFor = new LinkedHashMap<>();
+    String error;
+  }
+
+  private static final class Handler {
+    final JsonObject facts;
+    final ItemStack icon;
+    final List<PositionedStack> catalysts;
+    final List<Page> pages = new ArrayList<>();
+    int allRecipes = -1;
+    boolean sampleOnly;
+    IRecipeHandler craftingInstance;
+    IRecipeHandler usageInstance;
+
+    Handler(JsonObject facts, ItemStack icon, List<PositionedStack> catalysts) {
+      this.facts = facts;
+      this.icon = icon;
+      this.catalysts = catalysts;
+    }
+  }
+
+  private static Map<String, Handler> captured;
+
+  private BrowserNeiRegistryCapture() {}
+
+  public static boolean isCaptured() {
+    return captured != null;
+  }
+
+  // ------------------------------------------------------------ client
+
+  /** Must run on the client thread with a GL context. */
+  public static synchronized void captureClientThread() throws Exception {
+    Map<String, Handler> handlers = new LinkedHashMap<>();
+    register(handlers, GuiCraftingRecipe.serialCraftingHandlers, "crafting", true);
+    register(handlers, GuiCraftingRecipe.craftinghandlers, "crafting", false);
+    register(handlers, GuiUsageRecipe.serialUsageHandlers, "usage", true);
+    register(handlers, GuiUsageRecipe.usagehandlers, "usage", false);
+
+    Minecraft minecraft = Minecraft.getMinecraft();
+    FontRenderer original = minecraft.fontRenderer;
+    Recorder recorder = new Recorder(minecraft, original);
+    Field guiDrawFont = Class.forName("codechicken.lib.gui.GuiDraw").getField("fontRenderer");
+    Field minecraftFont = field(Minecraft.class, "fontRenderer", "field_71466_p");
+    Object guiDrawOriginal = guiDrawFont.get(null);
+    guiDrawFont.set(null, recorder);
+    minecraftFont.set(minecraft, recorder);
+    try {
+      for (ICraftingHandler all : GuiCraftingRecipe.getCraftingHandlers("all")) {
+        Handler handler = handlers.get(key(all));
+        if (handler == null) continue;
+        int count = all.numRecipes();
+        handler.allRecipes = count;
+        handler.sampleOnly = sampleOnly(all, handler.facts);
+        int limit = handler.sampleOnly ? Math.min(count, SAMPLE_PAGES) : Math.min(count, MAX_PAGES_PER_HANDLER);
+        for (int index = 0; index < limit; index++) {
+          handler.pages.add(page(all, index, recorder));
+        }
+        if (!handler.sampleOnly) nativeLookup(all, handler);
+        System.out.println(
+          "[BrowserNeiRegistryCapture] " + key(all) + ": " + handler.pages.size() + "/" + count
+        );
+      }
+    } finally {
+      guiDrawFont.set(null, guiDrawOriginal);
+      minecraftFont.set(minecraft, original);
+    }
+    captured = handlers;
+  }
+
+  private static void register(
+    Map<String, Handler> handlers,
+    List<? extends IRecipeHandler> list,
+    String direction,
+    boolean serial
+  ) {
+    int index = 0;
+    for (IRecipeHandler handler : list) {
+      String key = key(handler);
+      Handler existing = handlers.get(key);
+      if (existing == null) {
+        JsonObject facts = facts(handler);
+        ItemStack icon = null;
+        List<PositionedStack> catalysts = new ArrayList<>();
+        try {
+          HandlerInfo info = GuiRecipeTab.getHandlerInfo(handler);
+          icon = info.getItemStack() == null ? null : info.getItemStack().copy();
+        } catch (Throwable ignored) {}
+        try {
+          catalysts.addAll(RecipeCatalysts.getRecipeCatalysts(handler));
+        } catch (Throwable ignored) {}
+        existing = new Handler(facts, icon, catalysts);
+        handlers.put(key, existing);
+      }
+      if ("crafting".equals(direction)) existing.craftingInstance = handler;
+      else existing.usageInstance = handler;
+      existing.facts.addProperty(direction + "Index", index++);
+      existing.facts.addProperty(direction + "Serial", serial);
+    }
+  }
+
+  /** NEI keys handlers by object; class + overlay ID + tab name is stable across runs. */
+  private static String key(IRecipeHandler handler) {
+    return handler.getClass().getName() + "|" + handler.getOverlayIdentifier() + "|" + safe(handler::getRecipeTabName);
+  }
+
+  private static boolean sampleOnly(IRecipeHandler handler, JsonObject facts) {
+    if (facts.has("gtRecipeMap")) return true;
+    if (SAMPLE_ONLY_CLASSES.contains(handler.getClass().getName())) return true;
+    String overlay = handler.getOverlayIdentifier();
+    for (String diagram : SAMPLE_ONLY_DIAGRAMS) if (diagram.equals(overlay)) return true;
+    return false;
+  }
+
+  private static JsonObject facts(IRecipeHandler handler) {
+    JsonObject entry = new JsonObject();
+    String overlay = handler.getOverlayIdentifier();
+    entry.addProperty("class", handler.getClass().getName());
+    entry.addProperty("handlerId", safe(handler::getHandlerId));
+    entry.addProperty("overlayIdentifier", overlay);
+    entry.addProperty("orderKey", safe(() -> NEIClientConfig.HANDLER_ID_FUNCTION.apply(handler)));
+    entry.addProperty("recipeName", safe(handler::getRecipeName));
+    entry.addProperty("tabName", safe(handler::getRecipeTabName));
+    entry.addProperty("order", NEIClientConfig.getHandlerOrder(handler));
+    entry.addProperty(
+      "hidden",
+      NEIClientConfig.hiddenHandlers.contains(handler.getHandlerId()) ||
+        (overlay != null && NEIClientConfig.hiddenHandlers.contains(overlay))
+    );
+    try {
+      HandlerInfo info = GuiRecipeTab.getHandlerInfo(handler);
+      entry.addProperty("handlerName", info.getHandlerName());
+      entry.addProperty("modName", info.getModName());
+      entry.addProperty("width", info.getWidth());
+      entry.addProperty("height", info.getHeight());
+      entry.addProperty("yShift", info.getYShift());
+      entry.addProperty("maxRecipesPerPage", info.getMaxRecipesPerPage());
+      if (info.getImage() != null) entry.add("iconImage", reflect(info.getImage()));
+    } catch (Throwable error) {
+      entry.addProperty("handlerInfoError", error.toString());
+    }
+    if (handler instanceof TemplateRecipeHandler) {
+      TemplateRecipeHandler template = (TemplateRecipeHandler) handler;
+      entry.addProperty("guiTexture", safe(template::getGuiTexture));
+      entry.addProperty("recipesPerPage", template.recipiesPerPage());
+    }
+    entry.addProperty("drawBackgroundOwner", owner(handler, "drawBackground"));
+    entry.addProperty("drawExtrasOwner", owner(handler, "drawExtras"));
+    entry.addProperty("drawForegroundOwner", owner(handler, "drawForeground"));
+    // GT category handlers carry their RecipeCategory; record the link to the map.
+    try {
+      Object category = declared(handler, "recipeCategory");
+      if (category != null) {
+        entry.addProperty("gtCategory", (String) category.getClass().getField("unlocalizedName").get(category));
+        Object map = category.getClass().getField("recipeMap").get(category);
+        entry.addProperty("gtRecipeMap", (String) map.getClass().getField("unlocalizedName").get(map));
+      }
+    } catch (Throwable ignored) {}
+    return entry;
+  }
+
+  private static Page page(IRecipeHandler handler, int index, Recorder recorder) {
+    Page page = new Page();
+    try {
+      page.height = handler.getRecipeHeight(index);
+      List<PositionedStack> ingredients = handler.getIngredientStacks(index);
+      List<PositionedStack> others = handler.getOtherStacks(index);
+      PositionedStack result = handler.getResultStack(index);
+      for (PositionedStack stack : nonNull(ingredients)) page.slots.add(new Slot("input", stack));
+      // IRecipeHandler.getResultStacks: the result, or every other stack when there is none.
+      if (result != null) page.slots.add(new Slot("output", result));
+      for (PositionedStack stack : nonNull(others)) page.slots.add(
+        new Slot(result == null ? "output" : "auxiliary", stack)
+      );
+      recorder.start(page.texts);
+      try {
+        handler.drawForeground(index);
+      } finally {
+        recorder.stop();
+      }
+    } catch (Throwable error) {
+      page.error = error.toString();
+    }
+    return page;
+  }
+
+  /**
+   * Ask the handler itself which stacks reach each page: NEI's Recipes view
+   * calls {@code ICraftingHandler.getRecipeHandler("item", stack)} and its
+   * Usages view {@code IUsageHandler.getUsageHandler("item", stack)}.
+   *
+   * <p>Results are matched to the "all" pages by slot layout (role and
+   * position) and items. A lookup narrows matching slots to the queried item
+   * ({@code CachedRecipe.setIngredientPermutation} keeps the page's stack but
+   * applies the query's damage and NBT), so each queried slot must be a subset
+   * of the page's slot by exact stack, by item and damage, or by a wildcard
+   * damage on the page. Handlers that exceed the budget fall back to slot
+   * roles, recorded as {@code lookup: "roles"} so the difference stays visible.
+   */
+  private static void nativeLookup(IRecipeHandler all, Handler handler) {
+    long deadline = System.nanoTime() + LOOKUP_BUDGET_NANOS;
+    Map<String, List<Signature>> byLayout = new java.util.HashMap<>();
+    Map<String, ItemStack> stacks = new LinkedHashMap<>();
+    for (int index = 0; index < handler.pages.size(); index++) {
+      Signature signature = new Signature(all, index, handler.pages.get(index));
+      byLayout.computeIfAbsent(signature.layout, ignored -> new ArrayList<>()).add(signature);
+      for (Slot slot : handler.pages.get(index).slots) for (ItemStack item : slot.items) stacks.putIfAbsent(stackKey(item), item);
+    }
+    int unmatched = 0;
+    int queries = 0;
+    try {
+      for (Map.Entry<String, ItemStack> entry : stacks.entrySet()) {
+        if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
+        ItemStack query = entry.getValue().copy();
+        if (handler.craftingInstance instanceof ICraftingHandler) {
+          IRecipeHandler result = ((ICraftingHandler) handler.craftingInstance).getRecipeHandler("item", query);
+          unmatched += assign(result, byLayout, entry, true, deadline);
+        }
+        if (handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler) {
+          IRecipeHandler result =
+            ((codechicken.nei.recipe.IUsageHandler) handler.usageInstance).getUsageHandler("item", query.copy());
+          unmatched += assign(result, byLayout, entry, false, deadline);
+        }
+        queries++;
+      }
+      handler.facts.addProperty("lookup", "native");
+    } catch (Throwable error) {
+      for (Page page : handler.pages) {
+        page.recipesFor.clear();
+        page.usagesFor.clear();
+      }
+      handler.facts.addProperty("lookup", "roles");
+      handler.facts.addProperty("lookupError", error.toString());
+    }
+    handler.facts.addProperty("lookupQueries", queries);
+    handler.facts.addProperty("lookupUnmatched", unmatched);
+  }
+
+  private static int assign(
+    IRecipeHandler result,
+    Map<String, List<Signature>> byLayout,
+    Map.Entry<String, ItemStack> stack,
+    boolean recipes,
+    long deadline
+  ) {
+    if (result == null) return 0;
+    int unmatched = 0;
+    for (int index = 0; index < result.numRecipes(); index++) {
+      if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
+      Signature query = new Signature(result, index, null);
+      List<Signature> candidates = byLayout.get(query.layout);
+      boolean found = false;
+      if (candidates != null) for (Signature candidate : candidates) {
+        if (!query.within(candidate)) continue;
+        found = true;
+        (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(stack.getKey(), stack.getValue());
+      }
+      if (!found) unmatched++;
+    }
+    return unmatched;
+  }
+
+  /** A recipe's slot layout and per-slot items, independent of the render cycle. */
+  private static final class Signature {
+    final String layout;
+    final Page page;
+    final List<String[]> slotKeys = new ArrayList<>();
+    final List<java.util.Set<String>> exact = new ArrayList<>();
+    final List<java.util.Set<String>> damage = new ArrayList<>();
+    final List<java.util.Set<String>> wildcard = new ArrayList<>();
+    final Integer[] order;
+
+    Signature(IRecipeHandler handler, int index, Page page) {
+      this.page = page;
+      StringBuilder layout = new StringBuilder();
+      try {
+        for (PositionedStack stack : nonNull(handler.getIngredientStacks(index))) add(layout, 'i', stack);
+        PositionedStack result = handler.getResultStack(index);
+        if (result != null) add(layout, 'r', result);
+        for (PositionedStack stack : nonNull(handler.getOtherStacks(index))) add(layout, 'o', stack);
+      } catch (Throwable error) {
+        layout.append("!error");
+      }
+      this.layout = layout.toString();
+      order = new Integer[slotKeys.size()];
+      for (int slot = 0; slot < order.length; slot++) order[slot] = slot;
+      // Check the narrowest slots first: a narrowed query fails fast.
+      java.util.Arrays.sort(order, (left, right) -> slotKeys.get(left).length - slotKeys.get(right).length);
+    }
+
+    private void add(StringBuilder layout, char role, PositionedStack stack) {
+      layout.append(role).append(stack.relx).append(',').append(stack.rely).append(';');
+      List<String> keys = new ArrayList<>();
+      java.util.Set<String> exactKeys = new java.util.HashSet<>();
+      java.util.Set<String> damageKeys = new java.util.HashSet<>();
+      java.util.Set<String> wildcardKeys = new java.util.HashSet<>();
+      if (stack.items != null) for (ItemStack item : stack.items) {
+        if (item == null || item.getItem() == null) continue;
+        String name = String.valueOf(Item.itemRegistry.getNameForObject(item.getItem()));
+        String key = stackKey(item);
+        keys.add(key);
+        exactKeys.add(key);
+        damageKeys.add(name + ":" + item.getItemDamage());
+        if (item.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) wildcardKeys.add(name);
+      }
+      slotKeys.add(keys.toArray(new String[0]));
+      exact.add(exactKeys);
+      damage.add(damageKeys);
+      wildcard.add(wildcardKeys);
+    }
+
+    /** True when every slot of this (query) recipe fits inside the page's slot. */
+    boolean within(Signature page) {
+      for (int slot : order) {
+        String[] keys = slotKeys.get(slot);
+        if (keys.length > page.slotKeys.get(slot).length) return false;
+        for (String key : keys) {
+          if (page.exact.get(slot).contains(key)) continue;
+          int nbt = key.indexOf(':', key.lastIndexOf(':') > 0 ? nameEnd(key) + 1 : 0);
+          String nameDamage = nbt > 0 ? key.substring(0, nbt) : key;
+          if (page.damage.get(slot).contains(nameDamage)) continue;
+          if (page.wildcard.get(slot).contains(nameDamage.substring(0, nameEnd(nameDamage)))) continue;
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /** End of the registry name in "name:damage[:nbt]"; registry names hold one colon. */
+    private static int nameEnd(String key) {
+      int modColon = key.indexOf(':');
+      int damageColon = key.indexOf(':', modColon + 1);
+      return damageColon < 0 ? key.length() : damageColon;
+    }
+  }
+
+  private static String stackKey(ItemStack stack) {
+    return Item.itemRegistry.getNameForObject(stack.getItem()) + ":" + stack.getItemDamage() +
+      (stack.hasTagCompound() ? ":" + stack.getTagCompound().hashCode() : "");
+  }
+
+  private static List<PositionedStack> nonNull(List<PositionedStack> stacks) {
+    List<PositionedStack> out = new ArrayList<>();
+    if (stacks != null) for (PositionedStack stack : stacks) if (stack != null) out.add(stack);
+    return out;
+  }
+
+  /** Records strings drawn through the vanilla font renderer during a handler's drawForeground. */
+  private static final class Recorder extends FontRenderer {
+    private final FontRenderer delegate;
+    private List<Text> target;
+
+    Recorder(Minecraft minecraft, FontRenderer delegate) {
+      super(
+        minecraft.gameSettings,
+        new ResourceLocation("textures/font/ascii.png"),
+        minecraft.getTextureManager(),
+        false
+      );
+      this.delegate = delegate;
+    }
+
+    void start(List<Text> texts) {
+      target = texts;
+    }
+
+    void stop() {
+      target = null;
+    }
+
+    @Override
+    public int drawString(String text, int x, int y, int color, boolean shadow) {
+      if (target != null && text != null && !text.isEmpty()) target.add(new Text(text, x, y, color, shadow));
+      return x + delegate.getStringWidth(text);
+    }
+
+    @Override
+    public int drawStringWithShadow(String text, int x, int y, int color) {
+      return drawString(text, x, y, color, true);
+    }
+
+    @Override
+    public int drawString(String text, int x, int y, int color) {
+      return drawString(text, x, y, color, false);
+    }
+
+    @Override
+    public void drawSplitString(String text, int x, int y, int width, int color) {
+      for (Object line : delegate.listFormattedStringToWidth(text, width)) {
+        drawString(String.valueOf(line), x, y, color, false);
+        y += delegate.FONT_HEIGHT;
+      }
+    }
+
+    @Override
+    public int getStringWidth(String text) {
+      return delegate.getStringWidth(text);
+    }
+
+    @Override
+    public int getCharWidth(char character) {
+      return delegate.getCharWidth(character);
+    }
+
+    @Override
+    public String trimStringToWidth(String text, int width) {
+      return delegate.trimStringToWidth(text, width);
+    }
+
+    @Override
+    public String trimStringToWidth(String text, int width, boolean reverse) {
+      return delegate.trimStringToWidth(text, width, reverse);
+    }
+
+    @Override
+    @SuppressWarnings("rawtypes")
+    public List listFormattedStringToWidth(String text, int width) {
+      return delegate.listFormattedStringToWidth(text, width);
+    }
+
+    @Override
+    public int splitStringWidth(String text, int width) {
+      return delegate.splitStringWidth(text, width);
+    }
+  }
+
+  // ------------------------------------------------------------ export
+
+  /** Runs on the exporter thread; retains every referenced stack through the sink. */
+  public static JsonObject export(
+    Function<ItemStack, String> retain,
+    Function<FluidStack, String> retainFluid
+  ) throws Exception {
+    if (captured == null) throw new IllegalStateException("NEI registry was not captured on the client thread");
+    JsonObject root = new JsonObject();
+    root.addProperty("schemaVersion", 1);
+    JsonObject config = new JsonObject();
+    config.addProperty("jeiStyleRecipeCatalysts", NEIClientConfig.getJEIStyleRecipeCatalysts());
+    root.add("config", config);
+    JsonArray handlers = new JsonArray();
+    for (Handler handler : captured.values()) {
+      JsonObject entry = handler.facts;
+      entry.addProperty("allRecipes", handler.allRecipes);
+      entry.addProperty("sampleOnly", handler.sampleOnly);
+      if (handler.icon != null) entry.add("icon", alternative(handler.icon, retain, retainFluid));
+      JsonArray catalysts = new JsonArray();
+      for (PositionedStack catalyst : handler.catalysts) {
+        if (catalyst.items == null) continue;
+        for (ItemStack item : catalyst.items) {
+          if (item != null && item.getItem() != null) catalysts.add(alternative(item, retain, retainFluid));
+        }
+      }
+      entry.add("catalysts", catalysts);
+      JsonArray pages = new JsonArray();
+      for (Page page : handler.pages) pages.add(page(page, retain, retainFluid));
+      entry.add("pages", pages);
+      handlers.add(entry);
+    }
+    root.add("handlers", handlers);
+    root.add("gtRecipeCategories", gtRecipeCategories(retain, retainFluid));
+    return root;
+  }
+
+  private static JsonObject page(
+    Page page,
+    Function<ItemStack, String> retain,
+    Function<FluidStack, String> retainFluid
+  ) {
+    JsonObject out = new JsonObject();
+    out.addProperty("height", page.height);
+    if (page.error != null) out.addProperty("error", page.error);
+    JsonArray slots = new JsonArray();
+    for (Slot slot : page.slots) {
+      JsonObject s = new JsonObject();
+      s.addProperty("role", slot.role);
+      s.addProperty("x", slot.x);
+      s.addProperty("y", slot.y);
+      if (slot.tank) {
+        s.addProperty("tank", true);
+        s.addProperty("width", slot.width);
+        s.addProperty("height", slot.height);
+      }
+      if (slot.total != slot.items.size()) s.addProperty("alternativeCount", slot.total);
+      JsonArray alternatives = new JsonArray();
+      for (ItemStack item : slot.items) {
+        JsonObject alternative = alternative(item, retain, retainFluid);
+        if (alternative != null) alternatives.add(alternative);
+      }
+      s.add("alternatives", alternatives);
+      slots.add(s);
+    }
+    out.add("slots", slots);
+    JsonArray texts = new JsonArray();
+    for (Text text : page.texts) {
+      JsonObject t = new JsonObject();
+      t.addProperty("text", text.text);
+      t.addProperty("x", text.x);
+      t.addProperty("y", text.y);
+      t.addProperty("color", text.color & 0xFFFFFF);
+      if (text.shadow) t.addProperty("shadow", true);
+      texts.add(t);
+    }
+    out.add("texts", texts);
+    JsonArray recipesFor = new JsonArray();
+    for (ItemStack stack : page.recipesFor.values()) {
+      JsonObject alternative = alternative(stack, retain, retainFluid);
+      if (alternative != null) recipesFor.add(alternative.get("goodsId"));
+    }
+    JsonArray usagesFor = new JsonArray();
+    for (ItemStack stack : page.usagesFor.values()) {
+      JsonObject alternative = alternative(stack, retain, retainFluid);
+      if (alternative != null) usagesFor.add(alternative.get("goodsId"));
+    }
+    out.add("recipesFor", recipesFor);
+    out.add("usagesFor", usagesFor);
+    return out;
+  }
+
+  private static JsonObject alternative(
+    ItemStack stack,
+    Function<ItemStack, String> retain,
+    Function<FluidStack, String> retainFluid
+  ) {
+    try {
+      JsonObject out = new JsonObject();
+      FluidStack fluid = null;
+      try {
+        fluid = StackInfo.getFluid(stack);
+      } catch (Throwable ignored) {}
+      boolean display = Item.itemRegistry.getNameForObject(stack.getItem()) != null &&
+        String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem())).toLowerCase().contains("fluiddisplay");
+      if (fluid != null && fluid.getFluid() != null && display) {
+        out.addProperty("goodsId", retainFluid == null ? "f:" + fluid.getFluid().getName() : retainFluid.apply(fluid));
+        out.addProperty("amount", fluid.amount);
+        out.addProperty("fluid", true);
+        return out;
+      }
+      out.addProperty("goodsId", retain == null ? localGoodsId(stack) : retain.apply(stack));
+      out.addProperty("amount", stack.stackSize);
+      return out;
+    } catch (Throwable error) {
+      System.out.println("[BrowserNeiRegistryCapture] skipped stack " + stack + ": " + error);
+      return null;
+    }
+  }
+
+  // ------------------------------------------------------------ GT categories
+
+  /**
+   * GT5 splits some recipe maps into NEI category handlers
+   * ({@code GTNEIDefaultHandler} per {@code RecipeCategory}). Record the
+   * recipes outside their map's default category with a fingerprint the pack
+   * builder matches against NESQL's recipes of the same map.
+   */
+  private static JsonArray gtRecipeCategories(
+    Function<ItemStack, String> retain,
+    Function<FluidStack, String> retainFluid
+  ) throws Exception {
+    JsonArray out = new JsonArray();
+    Map<?, ?> maps = (Map<?, ?>) Class.forName("gregtech.api.recipe.RecipeMap").getField("ALL_RECIPE_MAPS").get(null);
+    for (Object map : maps.values()) {
+      Object defaultCategory = map.getClass().getMethod("getDefaultRecipeCategory").invoke(map);
+      Map<Object, JsonArray> byCategory = new IdentityHashMap<>();
+      for (Object recipe : (Collection<?>) map.getClass().getMethod("getAllRecipes").invoke(map)) {
+        Object category = recipe.getClass().getMethod("getRecipeCategory").invoke(recipe);
+        if (category == null || category == defaultCategory) continue;
+        JsonArray list = byCategory.get(category);
+        if (list == null) byCategory.put(category, list = new JsonArray());
+        list.add(fingerprint(recipe, retain, retainFluid));
+      }
+      for (Map.Entry<Object, JsonArray> entry : byCategory.entrySet()) {
+        Object category = entry.getKey();
+        JsonObject row = new JsonObject();
+        row.addProperty("recipeMap", (String) map.getClass().getField("unlocalizedName").get(map));
+        row.addProperty("category", (String) category.getClass().getField("unlocalizedName").get(category));
+        try {
+          Object setting = ((java.util.function.Supplier<?>) category.getClass().getField("settingSupplier").get(category)).get();
+          row.addProperty("setting", String.valueOf(setting));
+        } catch (Throwable ignored) {}
+        row.add("recipes", entry.getValue());
+        out.add(row);
+      }
+    }
+    return out;
+  }
+
+  private static JsonObject fingerprint(
+    Object recipe,
+    Function<ItemStack, String> retain,
+    Function<FluidStack, String> retainFluid
+  ) throws Exception {
+    Class<?> type = recipe.getClass();
+    JsonObject out = new JsonObject();
+    out.addProperty("duration", type.getField("mDuration").getInt(recipe));
+    out.addProperty("eut", type.getField("mEUt").getInt(recipe));
+    out.addProperty("hidden", type.getField("mHidden").getBoolean(recipe));
+    out.add("itemInputs", items((ItemStack[]) type.getField("mInputs").get(recipe), retain));
+    out.add("itemOutputs", items((ItemStack[]) type.getField("mOutputs").get(recipe), retain));
+    out.add("fluidInputs", fluids((FluidStack[]) type.getField("mFluidInputs").get(recipe), retainFluid));
+    out.add("fluidOutputs", fluids((FluidStack[]) type.getField("mFluidOutputs").get(recipe), retainFluid));
+    return out;
+  }
+
+  private static JsonArray items(ItemStack[] stacks, Function<ItemStack, String> retain) {
+    JsonArray out = new JsonArray();
+    if (stacks != null) for (ItemStack stack : stacks) {
+      if (stack == null || stack.getItem() == null) continue;
+      try {
+        JsonArray pair = new JsonArray();
+        pair.add(new JsonPrimitive(retain == null ? localGoodsId(stack) : retain.apply(stack)));
+        pair.add(new JsonPrimitive(stack.stackSize));
+        out.add(pair);
+      } catch (Throwable ignored) {}
+    }
+    return out;
+  }
+
+  private static JsonArray fluids(FluidStack[] stacks, Function<FluidStack, String> retain) {
+    JsonArray out = new JsonArray();
+    if (stacks != null) for (FluidStack stack : stacks) {
+      if (stack == null || stack.getFluid() == null) continue;
+      JsonArray pair = new JsonArray();
+      pair.add(new JsonPrimitive(retain == null ? "f:" + stack.getFluid().getName() : retain.apply(stack)));
+      pair.add(new JsonPrimitive(stack.amount));
+      out.add(pair);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ util
+
+  private interface Getter {
+    String get() throws Exception;
+  }
+
+  private static String safe(Getter getter) {
+    try {
+      return getter.get();
+    } catch (Throwable error) {
+      return null;
+    }
+  }
+
+  private static String owner(Object handler, String name) {
+    for (Class<?> type = handler.getClass(); type != null; type = type.getSuperclass()) {
+      try {
+        Method method = type.getDeclaredMethod(name, int.class);
+        if (!Modifier.isAbstract(method.getModifiers())) return type.getName();
+      } catch (NoSuchMethodException ignored) {}
+    }
+    return null;
+  }
+
+  private static int intField(Object target, String name, int fallback) {
+    try {
+      return ((Number) target.getClass().getField(name).get(target)).intValue();
+    } catch (Throwable error) {
+      return fallback;
+    }
+  }
+
+  private static Object declared(Object target, String name) throws Exception {
+    for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+      try {
+        Field field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
+      } catch (NoSuchFieldException ignored) {}
+    }
+    return null;
+  }
+
+  private static Field field(Class<?> type, String... names) throws NoSuchFieldException {
+    for (String name : names) {
+      try {
+        Field field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+      } catch (NoSuchFieldException ignored) {}
+    }
+    throw new NoSuchFieldException(type.getName() + "." + names[0]);
+  }
+
+  private static JsonElement reflect(Object value) {
+    if (value == null) return JsonNull.INSTANCE;
+    JsonObject out = new JsonObject();
+    for (Class<?> type = value.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+      for (Field field : type.getDeclaredFields()) {
+        if (Modifier.isStatic(field.getModifiers())) continue;
+        try {
+          field.setAccessible(true);
+          Object v = field.get(value);
+          if (v instanceof Number) out.addProperty(field.getName(), (Number) v);
+          else if (v != null) out.addProperty(field.getName(), String.valueOf(v));
+        } catch (Throwable ignored) {}
+      }
+    }
+    return out;
+  }
+
+  /** Same shape as the exporter's goods IDs; only used without a sink (debug runs). */
+  static String localGoodsId(ItemStack stack) {
+    String name = String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
+    String id = "i:" + name + ":" + stack.getItemDamage();
+    if (stack.hasTagCompound()) id += ":" + sha1(stack.getTagCompound().toString());
+    return id;
+  }
+
+  private static String sha1(String value) {
+    try {
+      byte[] digest = MessageDigest.getInstance("SHA-1").digest(value.getBytes(StandardCharsets.UTF_8));
+      StringBuilder out = new StringBuilder();
+      for (byte b : digest) out.append(String.format("%02x", b));
+      return out.toString();
+    } catch (Exception error) {
+      throw new IllegalStateException(error);
+    }
+  }
+}

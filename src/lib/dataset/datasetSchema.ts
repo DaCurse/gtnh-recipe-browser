@@ -257,6 +257,8 @@ export interface PackedCatalog {
     searchable: false;
     icon: { sheetId: string; index: number } | null;
   }>;
+  neiHandlers?: PackedNeiHandler[];
+  neiSettings?: { jeiStyleRecipeCatalysts: number };
 }
 
 export interface PackedCatalogCore extends Omit<PackedCatalog, 'goods' | 'datasetId'> {
@@ -303,6 +305,42 @@ export interface PackedCatalogSpecialMetadata {
   logicalId: string;
   specialViewTypes: NonNullable<PackedCatalog['specialViewTypes']>;
   specialServiceIcons: NonNullable<PackedCatalog['specialServiceIcons']>;
+  /** NEI's handler registry; absent from datasets exported before the capture. */
+  neiHandlers?: PackedNeiHandler[];
+  neiSettings?: { jeiStyleRecipeCatalysts: number };
+}
+
+/** One NEI recipe handler (a tab), as NEI 2.8.176-GTNH registers it. */
+export interface PackedNeiHandler {
+  id: string;
+  /** Handler class; with `name`, the key of its captured background art. */
+  class: string;
+  /** NEI's handlerordering.csv / hiddenhandlers.cfg identity. */
+  key: string;
+  /** getRecipeTabName(): the tab tooltip. */
+  name: string;
+  /** getRecipeName(): the page title. */
+  recipeName: string;
+  order: number;
+  hidden: boolean;
+  /** Text icon NEI draws without a HandlerInfo icon. */
+  glyph: string;
+  width: number;
+  height: number;
+  yShift: number;
+  maxRecipesPerPage: number;
+  allRecipes: number;
+  catalystGoodsIds: string[];
+  /** Position in NEI's Recipes / Usages query (serial handlers first). */
+  craftingRank?: number;
+  usageRank?: number;
+  iconGoodsId?: string;
+  iconImage?: Record<string, unknown>;
+  gtRecipeMap?: string;
+  gtCategory?: string;
+  recipeTypeIds: string[];
+  specialViewTypeId?: string;
+  lookup?: 'native' | 'roles';
 }
 
 interface PackedIo {
@@ -318,6 +356,8 @@ export interface PackedRecipe {
   recipeTypeId: string;
   inputs: PackedIo[];
   outputs: PackedIo[];
+  /** NEI category handler (GT recycling, molding, …); else the type's handler. */
+  neiHandlerId?: string;
   gt: {
     voltage: number;
     durationTicks: number;
