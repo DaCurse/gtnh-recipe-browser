@@ -213,3 +213,10 @@ renderer version and extraction method under `assets/source/machine-ui/thaumcraf
 The same unchanged PNG is shell-cached for offline use. Research unlocks and
 infusion instability are not invented: the current recipe export does not carry
 their full runtime state.
+
+## Captured NEI pages
+
+`npm run ui:nei-art -- <capture-dir> 2.9.2` packs the Shadow UI backgrounds and writes the atlas index and provenance.
+The browser selects a crop by handler class and tab name. Item coordinates refer to the sprite inside the slot.
+Tank coordinates refer to the fluid region itself. Narrow screens scroll the stage horizontally.
+Two Multiblock Structure handlers require an open recipe window for drawing and have no captured background.

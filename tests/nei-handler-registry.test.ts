@@ -81,9 +81,7 @@ describe('NEI handler registry', () => {
       { key: 'missing', count: 1 },
       { key: 'zero', count: 0 },
     ]);
-    expect(tabs).toEqual([
-      expect.objectContaining({ key: 'a', count: 5, label: 'a', glyph: 'a' }),
-    ]);
+    expect(tabs).toEqual([expect.objectContaining({ key: 'a', count: 5, label: 'a', glyph: 'a' })]);
     expect(local.tabs('usages', [{ key: 'usageOnly', count: 1 }]).map((tab) => tab.key)).toEqual([
       'usageOnly',
     ]);
@@ -100,7 +98,9 @@ describe('NEI handler registry', () => {
   });
 
   it('applies catalyst usages only with JEI-style catalysts enabled', () => {
-    const machine = [handler('mac', 0, 1, { catalystGoodsIds: ['i:gregtech:gt.blockmachines:301'] })];
+    const machine = [
+      handler('mac', 0, 1, { catalystGoodsIds: ['i:gregtech:gt.blockmachines:301'] }),
+    ];
     expect(
       new NeiHandlerRegistry(machine, { jeiStyleRecipeCatalysts: 1 })
         .catalystHandlers('i:gregtech:gt.blockmachines:301', 'usages')

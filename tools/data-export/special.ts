@@ -22,7 +22,7 @@ export const SPECIAL_CATEGORY_IDS = [
   'gt-ore-processing',
 ] as const;
 
-export const SPECIAL_CATEGORY_ORDER = [
+const SPECIAL_CATEGORY_ORDER = [
   ...SPECIAL_CATEGORY_IDS,
   'mob-info',
   'infernal-drops',
@@ -53,7 +53,7 @@ type SpecialCategoryId = KnownSpecialCategoryId | GenericNeiCategoryId;
 const GENERIC_NEI_CATEGORY = /^nei-[A-Za-z0-9._@-]+$/;
 
 /** Dedicated categories first in their maintained order, then generic NEI pages by ID. */
-export function compareSpecialCategories(left: string, right: string): number {
+function compareSpecialCategories(left: string, right: string): number {
   const rank = (id: string) => {
     const index = (SPECIAL_CATEGORY_ORDER as readonly string[]).indexOf(id);
     return index < 0 ? SPECIAL_CATEGORY_ORDER.length : index;
@@ -844,11 +844,9 @@ export function buildSpecialViewTypes(data: SpecialData): SpecialViewType[] {
   for (const record of data.records)
     if (!iconByCategory.has(record.category))
       iconByCategory.set(record.category, record.serviceIconId);
-  return [...iconByCategory.keys()].sort(compareSpecialCategories).map(
-    (category) => ({
-      id: category as SpecialCategoryId,
-      label: category.replaceAll('-', ' '),
-      serviceIconId: iconByCategory.get(category)!,
-    }),
-  );
+  return [...iconByCategory.keys()].sort(compareSpecialCategories).map((category) => ({
+    id: category as SpecialCategoryId,
+    label: category.replaceAll('-', ' '),
+    serviceIconId: iconByCategory.get(category)!,
+  }));
 }

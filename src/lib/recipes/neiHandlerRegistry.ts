@@ -126,7 +126,7 @@ export class NeiHandlerRegistry {
       );
     }
     return [...counts.values()]
-      .flatMap((source): Array<NeiTab & { position: number }> => {
+      .flatMap((source): NeiTab[] => {
         const handler = this.byId.get(source.key);
         const position = handler ? rank(handler) : undefined;
         if (!handler || handler.hidden || position === undefined) return [];
@@ -137,11 +137,13 @@ export class NeiHandlerRegistry {
             label: handler.name,
             iconGoodsId: handler.iconGoodsId,
             glyph: handler.glyph,
-            position,
           },
         ];
       })
-      .sort((left, right) => left.handler!.order - right.handler!.order || left.position - right.position)
-      .map(({ position: _position, ...tab }) => tab);
+      .sort(
+        (left, right) =>
+          left.handler!.order - right.handler!.order ||
+          rank(left.handler!)! - rank(right.handler!)!,
+      );
   }
 }

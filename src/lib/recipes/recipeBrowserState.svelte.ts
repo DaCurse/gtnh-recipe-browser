@@ -321,7 +321,13 @@ export class RecipeBrowserState {
         const viewType = specialByHandler.get(tab.key);
         const icon = tab.iconGoodsId ?? (viewType?.iconId || undefined);
         return viewType
-          ? { ...specialTab(viewType), label: tab.label, handler: tab.handler, iconId: icon, glyph: tab.glyph }
+          ? {
+              ...specialTab(viewType),
+              label: tab.label,
+              handler: tab.handler,
+              iconId: icon,
+              glyph: tab.glyph,
+            }
           : {
               kind: 'recipes',
               key: tab.key,

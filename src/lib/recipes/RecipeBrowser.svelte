@@ -13,7 +13,7 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import RecipeCard from './RecipeCard.svelte';
   import SpecialCard from '../special/SpecialCard.svelte';
-  import { RecipeBrowserState } from './recipeBrowserState.svelte';
+  import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
   import type { CatalogEntry, RecipeView, SpecialScope } from '../types';
 
@@ -106,12 +106,10 @@
   });
   const entryById = $derived(repository.catalogEntriesById);
   const related = $derived(itemDataLoading || itemDataError ? [] : browserState.related);
-  const machineCounts = $derived.by(() => {
-    const counts = new Map<string, number>();
-    for (const recipe of related) counts.set(recipe.type, (counts.get(recipe.type) ?? 0) + 1);
-    return counts;
-  });
-  const types = $derived(itemDataLoading || itemDataError ? [] : browserState.types);
+  const tabs = $derived(itemDataLoading || itemDataError ? [] : browserState.tabs);
+  const activeLabel = $derived(
+    tabs.find((tab) => tab.kind === 'recipes' && tab.key === browserState.type)?.label,
+  );
   const specialTypes = $derived(browserState.specialTypes);
   const visibleSpecialRecords = $derived(browserState.visibleSpecialRecords);
   const visibleRecipes = $derived(browserState.visibleRecipes);
@@ -141,7 +139,7 @@
       ? browserState.showingGlobalSpecial
         ? `Export all ${browserState.specialTypeLabel}`
         : `Export all ${selected.name} ${browserState.specialTypeLabel}`
-      : `Export all ${browserState.type || selected.name} ${modeLabel}`,
+      : `Export all ${activeLabel || selected.name} ${modeLabel}`,
   );
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
@@ -277,7 +275,7 @@
       }
 
       const activeRecipes = browserState.type
-        ? browserState.allRecipes.filter((recipe) => recipe.type === browserState.type)
+        ? browserState.allRecipes.filter((recipe) => recipeTabKey(recipe) === browserState.type)
         : browserState.allRecipes;
       const records = recipeRecordsForExport(repository, activeRecipes, null, query, applyFilter);
       const value = createRecipeExport({
@@ -350,67 +348,49 @@
   </div>
 {/if}
 
-<div class="type-row">
-  {#each types as tab (tab)}
-    {@const tabRecipe = related.find((recipe) => recipe.type === tab)}
-    {@const tabCrafter = tabRecipe?.typeIconId ? entryById.get(tabRecipe.typeIconId) : undefined}
-    <button
-      class="machine-tab"
-      class:active={browserState.type === tab}
-      onclick={() => browserState.selectRecipeType(tab)}
-      title={`${tab} (${machineCounts.get(tab) ?? 0})`}
-      aria-label={tab}
-    >
-      <span class="machine-tab-icon">
-        {#if tabCrafter}
-          <ItemIcon
-            entry={tabCrafter}
-            size={64}
-            spritePixels={64}
-            selected={browserState.type === tab}
-          />
-        {:else}
-          <span class="machine-fallback">⚙</span>
-        {/if}
-        <span
-          class="machine-tab-count"
-          style:font-size={countFontSize(machineCounts.get(tab) ?? 0)}
-          aria-hidden="true">{(machineCounts.get(tab) ?? 0).toLocaleString()}</span
-        >
-      </span>
-      <small class:single-word={!/\s/.test(tab)}>{tab}</small>
-    </button>
-  {/each}
-  {#each specialTypes as tab (tab.id)}
+{#if tabs.length && mode !== 'machineUsages' && !repository.neiRegistry.available}
+  <small class="legacy-order">This dataset uses the older tab order.</small>
+{/if}
+<div
+  class="type-row"
+  data-order={repository.neiRegistry.order}
+  aria-busy={itemDataLoading ||
+    browserState.itemDataLoading ||
+    browserState.recipeLoading ||
+    browserState.specialLoading}
+>
+  {#each tabs as tab (tab.kind + ':' + tab.key)}
+    {@const special = tab.kind === 'special'}
+    {@const activeTab = special
+      ? browserState.specialType === tab.key
+      : !browserState.showingSpecial && browserState.type === tab.key}
     {@const tabIcon = tab.iconId ? entryById.get(tab.iconId) : undefined}
     <button
-      class="machine-tab special-tab"
-      class:active={browserState.specialType === tab.id}
-      onclick={() => browserState.selectSpecialType(tab.id)}
-      title={`${tab.label} (${browserState.specialCount(mode, tab.id) ?? 0})`}
+      class="machine-tab"
+      data-app-only={tab.appOnly ? 'true' : undefined}
+      class:special-tab={special}
+      class:active={activeTab}
+      onclick={() =>
+        special ? browserState.selectSpecialType(tab.key) : browserState.selectRecipeType(tab.key)}
+      title={`${tab.label} (${tab.count})`}
       aria-label={tab.label}
     >
       <span class="machine-tab-icon">
         {#if tabIcon}
-          <ItemIcon
-            entry={tabIcon}
-            size={64}
-            spritePixels={64}
-            selected={browserState.specialType === tab.id}
-          />
+          <ItemIcon entry={tabIcon} size={64} spritePixels={64} selected={activeTab} />
         {:else}
           <span class="special-fallback">{tab.glyph ?? '✦'}</span>
         {/if}
-        {#if browserState.specialCount(mode, tab.id) !== undefined}
+        {#if !special || browserState.specialCount(mode, tab.key) !== undefined}
           <span
             class="machine-tab-count"
-            style:font-size={countFontSize(browserState.specialCount(mode, tab.id)!)}
-            aria-hidden="true">{browserState.specialCount(mode, tab.id)!.toLocaleString()}</span
+            style:font-size={countFontSize(tab.count)}
+            aria-hidden="true">{tab.count.toLocaleString()}</span
           >
         {/if}
       </span>
-      <small class:single-word={!/\s/.test(tab.shortLabel ?? tab.label)}
-        >{tab.shortLabel ?? tab.label}</small
+      <small class:single-word={!/\s/.test(tab.label)}
+        >{tab.label}{tab.appOnly ? ' (app only)' : ''}</small
       >
     </button>
   {/each}
@@ -723,3 +703,10 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .legacy-order {
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+</style>

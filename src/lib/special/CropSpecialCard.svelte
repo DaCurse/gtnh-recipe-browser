@@ -81,9 +81,18 @@
   // PositionedStack coordinates describe the 16px sprite, inside an 18px slot.
   const slot = (x: number, y: number): UiSlot => ({ pos: [x - 1, y - 1] });
   function alternatives(goods: Goods[]): Goods[] {
-    if (!goods.length) return [];
+    const choices = goods.flatMap((item) => {
+      const group = resolve(item.oreDictionaryId ?? item.goodsId);
+      const ids = group?.members?.length ? group.members : (item.alternatives ?? [item.goodsId]);
+      return ids.filter((id) => resolve(id));
+    });
+    if (!choices.length) return goods.slice(0, 1);
     return [
-      { ...goods[0]!, alternatives: goods.flatMap((item) => item.alternatives ?? [item.goodsId]) },
+      {
+        goodsId: choices[0]!,
+        alternatives: [...new Set(choices)],
+        oreDictionaryId: goods.length === 1 ? goods[0]?.oreDictionaryId : undefined,
+      },
     ];
   }
   const nativeBreeding = $derived(

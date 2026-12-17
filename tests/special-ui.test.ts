@@ -103,7 +103,9 @@ describe('NEI special browser presentation', () => {
     const browser = await readFile('src/lib/recipes/RecipeBrowser.svelte', 'utf8');
     const variants = await readFile('src/lib/catalog/VariantPicker.svelte', 'utf8');
     expect(browser).toContain('class="machine-tab"');
-    expect(browser).toContain('<small class:single-word={!/\\s/.test(tab)}>{tab}</small>');
+    expect(browser).toContain('class:single-word={!/\\s/.test(tab.label)}');
+    expect(browser).toContain('aria-label={tab.label}');
+    expect(browser).toContain('recipeTabKey(recipe) === browserState.type');
     expect(variants).toMatch(/\.filter\(Boolean\)\s*\.join\(' · '\)/);
   });
 
@@ -111,7 +113,7 @@ describe('NEI special browser presentation', () => {
     const browser = await readFile('src/lib/recipes/RecipeBrowser.svelte', 'utf8');
     const viewTabs = browser.indexOf('<nav class="view-tabs"');
     const categoryExport = browser.search(/class="[^"]*\bcategory-export\b[^"]*"/);
-    const machineTabs = browser.indexOf('<div class="type-row">');
+    const machineTabs = browser.indexOf('class="type-row"');
     expect(categoryExport).toBeGreaterThan(viewTabs);
     expect(categoryExport).toBeLessThan(machineTabs);
     expect(browser).toContain('const paneExportLabel = $derived');

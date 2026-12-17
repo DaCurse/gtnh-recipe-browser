@@ -69,3 +69,16 @@ Regenerate the recipe backgrounds with
 The extractor uses each handler's draw rectangle. The palette's flat panel
 colour is transparent so the browser's existing Shadow UI panel shows underneath.
 The source pixels match across the three pinned clients. The Elven Trade portal uses the first frame of Botania's animated block texture at the bounds drawn by NEI.
+
+## Checking the ordered handler registry
+
+Run the disposable client with `npm run ui:nei-parity -- --instance <client-instance> --output <fresh-directory>`.
+Check both `nei-parity.json` and `nei-registry.json` after the process exits. A zero exit code can accompany a capture error.
+Inspect `lookupUnmatched` and `lookupError` on each full handler. Check Fuel and Smelting against their actual direction lists.
+Sample-only handlers get their full pages from the existing recipe or special pipeline.
+
+With a registry-enabled dataset selected in the app URL, run
+`npm run test:nei-parity -- <app-url> <playwright-module> <capture-dir>/nei-parity.json <screenshot-dir>`.
+The check compares each sample's ordered tab names and first active tab in both directions.
+It excludes app-only tabs from the name comparison and saves 1440px and 390px views.
+Inspect the screenshots against the native capture for icon, slot, and text placement.

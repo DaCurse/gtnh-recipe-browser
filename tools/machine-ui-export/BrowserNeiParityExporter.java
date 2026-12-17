@@ -77,6 +77,7 @@ public final class BrowserNeiParityExporter {
   private JsonObject root;
 
   private static final class Shot {
+
     final String sampleId;
     final String direction;
     final ItemStack stack;
@@ -176,19 +177,14 @@ public final class BrowserNeiParityExporter {
     result.addProperty("schemaVersion", 1);
     result.addProperty("neiItemCount", ItemList.items.size());
     JsonObject config = new JsonObject();
-    config.addProperty(
-      "jeiStyleRecipeCatalysts",
-      NEIClientConfig.getJEIStyleRecipeCatalysts()
-    );
+    config.addProperty("jeiStyleRecipeCatalysts", NEIClientConfig.getJEIStyleRecipeCatalysts());
     JsonArray hidden = new JsonArray();
-    for (String name : new java.util.TreeSet<>(NEIClientConfig.hiddenHandlers)) hidden.add(
-      new com.google.gson.JsonPrimitive(name)
-    );
+    for (String name : new java.util.TreeSet<>(NEIClientConfig.hiddenHandlers))
+      hidden.add(new com.google.gson.JsonPrimitive(name));
     config.add("hiddenHandlers", hidden);
     JsonArray serial = new JsonArray();
-    for (String name : new java.util.TreeSet<>(NEIClientConfig.serialHandlers)) serial.add(
-      new com.google.gson.JsonPrimitive(name)
-    );
+    for (String name : new java.util.TreeSet<>(NEIClientConfig.serialHandlers))
+      serial.add(new com.google.gson.JsonPrimitive(name));
     config.add("serialHandlers", serial);
     JsonObject ordering = new JsonObject();
     for (String key : new java.util.TreeSet<>(NEIClientConfig.handlerOrdering.keySet())) {
@@ -219,14 +215,17 @@ public final class BrowserNeiParityExporter {
     captureBackgrounds(new File(output, "backgrounds"));
     // Debug the export-time registry capture on the same client.
     BrowserNeiRegistryCapture.captureClientThread();
-    Files.write(
-      new File(output, "nei-registry.json").toPath(),
+    try (
+      java.io.Writer writer = Files.newBufferedWriter(
+        new File(output, "nei-registry.json").toPath(),
+        StandardCharsets.UTF_8
+      )
+    ) {
       new GsonBuilder()
         .disableHtmlEscaping()
         .create()
-        .toJson(BrowserNeiRegistryCapture.export(null, null))
-        .getBytes(StandardCharsets.UTF_8)
-    );
+        .toJson(BrowserNeiRegistryCapture.export(null, null), writer);
+    }
     System.out.println("[BrowserNeiParityExporter] registry pages captured");
     System.out.println("[BrowserNeiParityExporter] all-recipes geometry captured: " + all.size());
 
@@ -250,15 +249,15 @@ public final class BrowserNeiParityExporter {
         );
         captured.add(
           "recipes",
-          directionHandlers(new ArrayList<IRecipeHandler>(
-            GuiCraftingRecipe.getCraftingHandlers("item", stack)
-          ))
+          directionHandlers(
+            new ArrayList<IRecipeHandler>(GuiCraftingRecipe.getCraftingHandlers("item", stack))
+          )
         );
         captured.add(
           "usages",
-          directionHandlers(new ArrayList<IRecipeHandler>(
-            GuiUsageRecipe.getUsageHandlers("item", stack)
-          ))
+          directionHandlers(
+            new ArrayList<IRecipeHandler>(GuiUsageRecipe.getUsageHandlers("item", stack))
+          )
         );
         int recipes = captured.getAsJsonArray("recipes").size();
         int usages = captured.getAsJsonArray("usages").size();
@@ -336,7 +335,10 @@ public final class BrowserNeiParityExporter {
       infoJson.addProperty("maxRecipesPerPage", info.getMaxRecipesPerPage());
       infoJson.addProperty("showFavoritesButton", info.getShowFavoritesButton());
       infoJson.addProperty("showOverlayButton", info.getShowOverlayButton());
-      infoJson.add("itemStack", info.getItemStack() == null ? JsonNull.INSTANCE : item(info.getItemStack()));
+      infoJson.add(
+        "itemStack",
+        info.getItemStack() == null ? JsonNull.INSTANCE : item(info.getItemStack())
+      );
       infoJson.add("image", reflect(info.getImage()));
       entry.add("handlerInfo", infoJson);
     } catch (Throwable error) {
@@ -389,7 +391,8 @@ public final class BrowserNeiParityExporter {
 
   private static JsonArray directionHandlers(List<IRecipeHandler> handlers) {
     JsonArray out = new JsonArray();
-    for (IRecipeHandler handler : handlers) out.add(resolvedHandler(handler, SAMPLE_PAGES_PER_HANDLER));
+    for (IRecipeHandler handler : handlers)
+      out.add(resolvedHandler(handler, SAMPLE_PAGES_PER_HANDLER));
     return out;
   }
 
@@ -398,7 +401,10 @@ public final class BrowserNeiParityExporter {
     JsonObject entry = new JsonObject();
     entry.addProperty("class", handler.getClass().getName());
     entry.addProperty("handlerKey", safe(() -> NEIClientConfig.HANDLER_ID_FUNCTION.apply(handler)));
-    entry.addProperty("handlerName", safe(() -> GuiRecipeTab.getHandlerInfo(handler).getHandlerName()));
+    entry.addProperty(
+      "handlerName",
+      safe(() -> GuiRecipeTab.getHandlerInfo(handler).getHandlerName())
+    );
     entry.addProperty("recipeName", safe(() -> handler.getRecipeName()));
     entry.addProperty("recipeTabName", safe(() -> handler.getRecipeTabName()));
     entry.addProperty("order", NEIClientConfig.getHandlerOrder(handler));
@@ -480,7 +486,11 @@ public final class BrowserNeiParityExporter {
     if (value == null) return JsonNull.INSTANCE;
     JsonObject out = new JsonObject();
     out.addProperty("class", value.getClass().getName());
-    for (Class<?> type = value.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+    for (
+      Class<?> type = value.getClass();
+      type != null && type != Object.class;
+      type = type.getSuperclass()
+    ) {
       for (Field field : type.getDeclaredFields()) {
         if (Modifier.isStatic(field.getModifiers())) continue;
         try {
@@ -519,10 +529,7 @@ public final class BrowserNeiParityExporter {
     ) {
       // Pinned IDs are the first choice; an exact display-name match in NEI's
       // own item list is the documented fallback, and the result is recorded.
-      captured.addProperty(
-        "pinnedStackName",
-        stack == null ? null : safe(stack::getDisplayName)
-      );
+      captured.addProperty("pinnedStackName", stack == null ? null : safe(stack::getDisplayName));
       String mod = sample.get("item").getAsString().split(":")[0] + ":";
       for (ItemStack candidate : ItemList.items) {
         String candidateName = Item.itemRegistry.getNameForObject(candidate.getItem());
@@ -550,7 +557,9 @@ public final class BrowserNeiParityExporter {
       if (Boolean.TRUE.equals(call(crop, "hideFromNEI"))) continue;
       Object requirements = callOrNull(crop, "getGrowthRequirements");
       if (requirements == null) requirements = callOrNull(crop, "getRequirements");
-      if (!(requirements instanceof Collection) || ((Collection<?>) requirements).isEmpty()) continue;
+      if (
+        !(requirements instanceof Collection) || ((Collection<?>) requirements).isEmpty()
+      ) continue;
       captured.addProperty("cropId", String.valueOf(call(crop, "getId")));
       return (ItemStack) call(crop, "getSeedItem", stats);
     }
@@ -624,12 +633,7 @@ public final class BrowserNeiParityExporter {
     } catch (Throwable error) {
       error.printStackTrace();
     }
-    String name = String.format(
-      "%s-%s-%02d.png",
-      shot.sampleId,
-      shot.direction,
-      shot.tab
-    );
+    String name = String.format("%s-%s-%02d.png", shot.sampleId, shot.direction, shot.tab);
     ScreenShotHelper.saveScreenshot(
       output,
       name,
@@ -659,7 +663,10 @@ public final class BrowserNeiParityExporter {
       JsonArray tabs = new JsonArray();
       for (Object handler : gui.currenthandlers) {
         JsonObject tab = new JsonObject();
-        tab.addProperty("handlerKey", NEIClientConfig.HANDLER_ID_FUNCTION.apply((IRecipeHandler) handler));
+        tab.addProperty(
+          "handlerKey",
+          NEIClientConfig.HANDLER_ID_FUNCTION.apply((IRecipeHandler) handler)
+        );
         tab.addProperty("recipeTabName", ((IRecipeHandler) handler).getRecipeTabName());
         tabs.add(tab);
       }
@@ -688,7 +695,9 @@ public final class BrowserNeiParityExporter {
     for (String[] name : names) {
       for (String candidate : name) {
         try {
-          Field bounds = net.minecraft.client.gui.inventory.GuiContainer.class.getDeclaredField(candidate);
+          Field bounds = net.minecraft.client.gui.inventory.GuiContainer.class.getDeclaredField(
+            candidate
+          );
           bounds.setAccessible(true);
           page.addProperty(name[0], bounds.getInt(gui));
           break;
@@ -744,7 +753,11 @@ public final class BrowserNeiParityExporter {
     int height,
     File file
   ) throws Exception {
-    net.minecraft.client.shader.Framebuffer buffer = new net.minecraft.client.shader.Framebuffer(width, height, true);
+    net.minecraft.client.shader.Framebuffer buffer = new net.minecraft.client.shader.Framebuffer(
+      width,
+      height,
+      true
+    );
     try {
       buffer.setFramebufferColor(0f, 0f, 0f, 0f);
       buffer.framebufferClear();
@@ -760,7 +773,10 @@ public final class BrowserNeiParityExporter {
       org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_LIGHTING);
       org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
       org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_BLEND);
-      org.lwjgl.opengl.GL11.glBlendFunc(org.lwjgl.opengl.GL11.GL_SRC_ALPHA, org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA);
+      org.lwjgl.opengl.GL11.glBlendFunc(
+        org.lwjgl.opengl.GL11.GL_SRC_ALPHA,
+        org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA
+      );
       org.lwjgl.opengl.GL11.glColor4f(1f, 1f, 1f, 1f);
       try {
         handler.drawBackground(0);
@@ -772,17 +788,25 @@ public final class BrowserNeiParityExporter {
       }
       java.nio.ByteBuffer pixels = org.lwjgl.BufferUtils.createByteBuffer(width * height * 4);
       org.lwjgl.opengl.GL11.glReadPixels(
-        0, 0, width, height,
+        0,
+        0,
+        width,
+        height,
         org.lwjgl.opengl.GL11.GL_RGBA,
         org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE,
         pixels
       );
       java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(
-        width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB
+        width,
+        height,
+        java.awt.image.BufferedImage.TYPE_INT_ARGB
       );
       for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
         int i = ((height - 1 - y) * width + x) * 4;
-        int r = pixels.get(i) & 255, g = pixels.get(i + 1) & 255, b = pixels.get(i + 2) & 255, a = pixels.get(i + 3) & 255;
+        int r = pixels.get(i) & 255,
+          g = pixels.get(i + 1) & 255,
+          b = pixels.get(i + 2) & 255,
+          a = pixels.get(i + 3) & 255;
         image.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
       }
       javax.imageio.ImageIO.write(image, "png", file);
@@ -808,7 +832,9 @@ public final class BrowserNeiParityExporter {
 
   private static String sha1(String value) {
     try {
-      byte[] digest = MessageDigest.getInstance("SHA-1").digest(value.getBytes(StandardCharsets.UTF_8));
+      byte[] digest = MessageDigest.getInstance("SHA-1").digest(
+        value.getBytes(StandardCharsets.UTF_8)
+      );
       StringBuilder out = new StringBuilder();
       for (byte b : digest) out.append(String.format("%02x", b));
       return out.toString();

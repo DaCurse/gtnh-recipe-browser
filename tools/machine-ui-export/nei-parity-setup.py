@@ -28,12 +28,16 @@ if (
     or not target.is_relative_to(workspace)
     or target == workspace
 ):
-    raise ValueError("Both workspaces must be below this repository .export-work directory")
+    raise ValueError(
+        "Both workspaces must be below this repository .export-work directory"
+    )
 if target.exists():
     raise ValueError("Capture workspace must be new")
 session = json.loads((source / "export-session.json").read_text(encoding="utf-8"))
 target.mkdir(parents=True)
-(target / "export-session.json").write_text(json.dumps(session, indent=2), encoding="utf-8")
+(target / "export-session.json").write_text(
+    json.dumps(session, indent=2), encoding="utf-8"
+)
 build = target / "nesql-exporter"
 shutil.copytree(
     source / "nesql-exporter",

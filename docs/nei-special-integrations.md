@@ -132,3 +132,11 @@ The browser and pack builder also share direction/payload reference extraction.
 Final loaded counts override estimates per dataset, item, direction and tab;
 partial batches and text filters never erase an otherwise valid tab. A confirmed
 empty item tab is removed and the pane returns to its ordinary recipe direction.
+
+## Registry-backed views
+
+The native snapshot supplies the handler order, direction ranks, hidden flags, catalysts and icons.
+The pack builder links recipe maps and categories to handler IDs. Generic pages use a `nei-` view ID and retain native lookup lists.
+Where a handler exceeds the lookup budget, the registry records a role-based fallback.
+The browser merges these views with ordinary recipes before selecting the first tab. Quests follows the registered tabs.
+Datasets without a registry show the legacy order with an inline note.
