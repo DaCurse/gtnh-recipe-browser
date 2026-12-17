@@ -234,11 +234,15 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       "infernalUsageGoodsIds",
       BrowserNeiHandlerExporter.infernalUsages(sink::retainItem)
     );
-    java.nio.file.Files.write(
-      java.nio.file.Paths.get(output),
-      snapshot.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-      StandardOpenOption.CREATE_NEW
-    );
+    try (
+      java.io.Writer writer = java.nio.file.Files.newBufferedWriter(
+        java.nio.file.Paths.get(output),
+        java.nio.charset.StandardCharsets.UTF_8,
+        StandardOpenOption.CREATE_NEW
+      )
+    ) {
+      new com.google.gson.GsonBuilder().disableHtmlEscaping().create().toJson(snapshot, writer);
+    }
   }
 
   private interface CategoryExport {

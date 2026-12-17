@@ -70,6 +70,8 @@
     "format:check": "prettier --check . && python -m ruff format --check tools",
     "ui:nei": "python tools/machine-ui-export/nei.py",
     "ui:nei-parity": "tsx tools/machine-ui-export/nei-parity.ts",
+    "ui:nei-art": "node tools/machine-ui-export/nei-handler-art.mjs",
+    "test:nei-parity": "node tests/browser/nei-parity.mjs",
     "ui:quest-frames": "tsx tools/questbook/frames-cli.ts"
   },
   "dependencies": {

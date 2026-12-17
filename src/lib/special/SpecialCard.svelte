@@ -26,6 +26,7 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import OreProcessingDiagram from './OreProcessingDiagram.svelte';
   import NativeHandlerSpecialCard from './NativeHandlerSpecialCard.svelte';
+  import NeiHandlerPage from './NeiHandlerPage.svelte';
   import type { OreScene } from './oreDiagram';
   import SpecialGoods from './SpecialGoods.svelte';
   import VendingSpecialCard from './VendingSpecialCard.svelte';
@@ -172,7 +173,9 @@
     >
   </header>
   <div class="special-card-body">
-    {#if Card}
+    {#if record.category.startsWith('nei-')}
+      <NeiHandlerPage {record} {resolve} {navigate} />
+    {:else if Card}
       <Card {record} {resolve} {navigate} />
     {:else if category === 'vending'}
       <VendingSpecialCard

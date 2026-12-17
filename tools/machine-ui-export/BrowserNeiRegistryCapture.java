@@ -19,8 +19,8 @@ import com.google.gson.JsonPrimitive;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.IdentityHashMap;
@@ -61,42 +61,44 @@ public final class BrowserNeiRegistryCapture {
    * Only sample geometry is kept for them. GT recipe map handlers, including
    * subclasses, are detected by their RecipeCategory.
    */
-  private static final java.util.Set<String> SAMPLE_ONLY_CLASSES = new java.util.HashSet<>(java.util.Arrays.asList(
-    "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler",
-    "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler",
-    "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler",
-    "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler",
-    "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler",
-    "codechicken.nei.recipe.FurnaceRecipeHandler",
-    "codechicken.nei.recipe.ShapedRecipeHandler",
-    "codechicken.nei.recipe.ShapelessRecipeHandler",
-    "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
-    "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler",
-    "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropstickBreedingHandler",
-    "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHMutationPoolHandler",
-    "com.gtnewhorizons.aspectrecipeindex.nei.AlchemyRecipeHandler",
-    "com.gtnewhorizons.aspectrecipeindex.nei.InfusionRecipeHandler",
-    "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler",
-    "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapedArcaneRecipeHandler",
-    "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapelessArcaneRecipeHandler",
-    "com.kuba6000.mobsinfo.nei.MobHandler",
-    "com.kuba6000.mobsinfo.nei.MobHandlerInfernal",
-    "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler",
-    "fox.spiteful.avaritia.compat.nei.ExtremeShapedRecipeHandler",
-    "fox.spiteful.avaritia.compat.nei.ExtremeShapelessRecipeHandler",
-    "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat",
-    "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat",
-    "tconstruct.plugins.nei.RecipeHandlerCastingTable",
-    "tconstruct.plugins.nei.RecipeHandlerMelting",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerFloatingFlowers",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy",
-    "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar"
-  ));
+  private static final java.util.Set<String> SAMPLE_ONLY_CLASSES = new java.util.HashSet<>(
+    java.util.Arrays.asList(
+      "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler",
+      "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler",
+      "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler",
+      "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler",
+      "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler",
+      "codechicken.nei.recipe.FurnaceRecipeHandler",
+      "codechicken.nei.recipe.ShapedRecipeHandler",
+      "codechicken.nei.recipe.ShapelessRecipeHandler",
+      "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
+      "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler",
+      "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropstickBreedingHandler",
+      "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHMutationPoolHandler",
+      "com.gtnewhorizons.aspectrecipeindex.nei.AlchemyRecipeHandler",
+      "com.gtnewhorizons.aspectrecipeindex.nei.InfusionRecipeHandler",
+      "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler",
+      "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapedArcaneRecipeHandler",
+      "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapelessArcaneRecipeHandler",
+      "com.kuba6000.mobsinfo.nei.MobHandler",
+      "com.kuba6000.mobsinfo.nei.MobHandlerInfernal",
+      "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler",
+      "fox.spiteful.avaritia.compat.nei.ExtremeShapedRecipeHandler",
+      "fox.spiteful.avaritia.compat.nei.ExtremeShapelessRecipeHandler",
+      "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat",
+      "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat",
+      "tconstruct.plugins.nei.RecipeHandlerCastingTable",
+      "tconstruct.plugins.nei.RecipeHandlerMelting",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerFloatingFlowers",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy",
+      "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar"
+    )
+  );
   /** NEI Custom Diagram groups already exported by BrowserOreDiagramExporter or RuntimeSpecialAdapter. */
   private static final String[] SAMPLE_ONLY_DIAGRAMS = {
     "neicustomdiagram.diagramgroup.forge.worldgenloot",
@@ -110,6 +112,7 @@ public final class BrowserNeiRegistryCapture {
   private static final long LOOKUP_BUDGET_NANOS = 120_000_000_000L;
 
   private static final class Slot {
+
     final String role;
     final int x;
     final int y;
@@ -135,6 +138,7 @@ public final class BrowserNeiRegistryCapture {
   }
 
   private static final class Text {
+
     final String text;
     final int x;
     final int y;
@@ -151,6 +155,7 @@ public final class BrowserNeiRegistryCapture {
   }
 
   private static final class Page {
+
     int height;
     final List<Slot> slots = new ArrayList<>();
     final List<Text> texts = new ArrayList<>();
@@ -161,6 +166,7 @@ public final class BrowserNeiRegistryCapture {
   }
 
   private static final class Handler {
+
     final JsonObject facts;
     final ItemStack icon;
     final List<PositionedStack> catalysts;
@@ -210,7 +216,9 @@ public final class BrowserNeiRegistryCapture {
         int count = all.numRecipes();
         handler.allRecipes = count;
         handler.sampleOnly = sampleOnly(all, handler.facts);
-        int limit = handler.sampleOnly ? Math.min(count, SAMPLE_PAGES) : Math.min(count, MAX_PAGES_PER_HANDLER);
+        int limit = handler.sampleOnly
+          ? Math.min(count, SAMPLE_PAGES)
+          : Math.min(count, MAX_PAGES_PER_HANDLER);
         for (int index = 0; index < limit; index++) {
           handler.pages.add(page(all, index, recorder));
         }
@@ -259,7 +267,13 @@ public final class BrowserNeiRegistryCapture {
 
   /** NEI keys handlers by object; class + overlay ID + tab name is stable across runs. */
   private static String key(IRecipeHandler handler) {
-    return handler.getClass().getName() + "|" + handler.getOverlayIdentifier() + "|" + safe(handler::getRecipeTabName);
+    return (
+      handler.getClass().getName() +
+      "|" +
+      handler.getOverlayIdentifier() +
+      "|" +
+      safe(handler::getRecipeTabName)
+    );
   }
 
   private static boolean sampleOnly(IRecipeHandler handler, JsonObject facts) {
@@ -309,9 +323,15 @@ public final class BrowserNeiRegistryCapture {
     try {
       Object category = declared(handler, "recipeCategory");
       if (category != null) {
-        entry.addProperty("gtCategory", (String) category.getClass().getField("unlocalizedName").get(category));
+        entry.addProperty(
+          "gtCategory",
+          (String) category.getClass().getField("unlocalizedName").get(category)
+        );
         Object map = category.getClass().getField("recipeMap").get(category);
-        entry.addProperty("gtRecipeMap", (String) map.getClass().getField("unlocalizedName").get(map));
+        entry.addProperty(
+          "gtRecipeMap",
+          (String) map.getClass().getField("unlocalizedName").get(map)
+        );
       }
     } catch (Throwable ignored) {}
     return entry;
@@ -327,9 +347,8 @@ public final class BrowserNeiRegistryCapture {
       for (PositionedStack stack : nonNull(ingredients)) page.slots.add(new Slot("input", stack));
       // IRecipeHandler.getResultStacks: the result, or every other stack when there is none.
       if (result != null) page.slots.add(new Slot("output", result));
-      for (PositionedStack stack : nonNull(others)) page.slots.add(
-        new Slot(result == null ? "output" : "auxiliary", stack)
-      );
+      for (PositionedStack stack : nonNull(others))
+        page.slots.add(new Slot(result == null ? "output" : "auxiliary", stack));
       recorder.start(page.texts);
       try {
         handler.drawForeground(index);
@@ -362,7 +381,8 @@ public final class BrowserNeiRegistryCapture {
     for (int index = 0; index < handler.pages.size(); index++) {
       Signature signature = new Signature(all, index, handler.pages.get(index));
       byLayout.computeIfAbsent(signature.layout, ignored -> new ArrayList<>()).add(signature);
-      for (Slot slot : handler.pages.get(index).slots) for (ItemStack item : slot.items) stacks.putIfAbsent(stackKey(item), item);
+      for (Slot slot : handler.pages.get(index).slots)
+        for (ItemStack item : slot.items) stacks.putIfAbsent(stackKey(item), item);
     }
     int unmatched = 0;
     int queries = 0;
@@ -371,12 +391,16 @@ public final class BrowserNeiRegistryCapture {
         if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
         ItemStack query = entry.getValue().copy();
         if (handler.craftingInstance instanceof ICraftingHandler) {
-          IRecipeHandler result = ((ICraftingHandler) handler.craftingInstance).getRecipeHandler("item", query);
+          IRecipeHandler result = ((ICraftingHandler) handler.craftingInstance).getRecipeHandler(
+            "item",
+            query
+          );
           unmatched += assign(result, byLayout, entry, true, deadline);
         }
         if (handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler) {
-          IRecipeHandler result =
-            ((codechicken.nei.recipe.IUsageHandler) handler.usageInstance).getUsageHandler("item", query.copy());
+          IRecipeHandler result = (
+            (codechicken.nei.recipe.IUsageHandler) handler.usageInstance
+          ).getUsageHandler("item", query.copy());
           unmatched += assign(result, byLayout, entry, false, deadline);
         }
         queries++;
@@ -411,7 +435,10 @@ public final class BrowserNeiRegistryCapture {
       if (candidates != null) for (Signature candidate : candidates) {
         if (!query.within(candidate)) continue;
         found = true;
-        (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(stack.getKey(), stack.getValue());
+        (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(
+          stack.getKey(),
+          stack.getValue()
+        );
       }
       if (!found) unmatched++;
     }
@@ -420,6 +447,7 @@ public final class BrowserNeiRegistryCapture {
 
   /** A recipe's slot layout and per-slot items, independent of the render cycle. */
   private static final class Signature {
+
     final String layout;
     final Page page;
     final List<String[]> slotKeys = new ArrayList<>();
@@ -432,10 +460,16 @@ public final class BrowserNeiRegistryCapture {
       this.page = page;
       StringBuilder layout = new StringBuilder();
       try {
-        for (PositionedStack stack : nonNull(handler.getIngredientStacks(index))) add(layout, 'i', stack);
-        PositionedStack result = handler.getResultStack(index);
-        if (result != null) add(layout, 'r', result);
-        for (PositionedStack stack : nonNull(handler.getOtherStacks(index))) add(layout, 'o', stack);
+        // CachedFuelRecipe cycles an unrelated smelting example on a timer.
+        // Only getOtherStacks identifies the fuel returned by loadUsageRecipes.
+        if (!(handler instanceof codechicken.nei.recipe.FuelRecipeHandler)) {
+          for (PositionedStack stack : nonNull(handler.getIngredientStacks(index)))
+            add(layout, 'i', stack);
+          PositionedStack result = handler.getResultStack(index);
+          if (result != null) add(layout, 'r', result);
+        }
+        for (PositionedStack stack : nonNull(handler.getOtherStacks(index)))
+          add(layout, 'o', stack);
       } catch (Throwable error) {
         layout.append("!error");
       }
@@ -443,7 +477,10 @@ public final class BrowserNeiRegistryCapture {
       order = new Integer[slotKeys.size()];
       for (int slot = 0; slot < order.length; slot++) order[slot] = slot;
       // Check the narrowest slots first: a narrowed query fails fast.
-      java.util.Arrays.sort(order, (left, right) -> slotKeys.get(left).length - slotKeys.get(right).length);
+      java.util.Arrays.sort(
+        order,
+        (left, right) -> slotKeys.get(left).length - slotKeys.get(right).length
+      );
     }
 
     private void add(StringBuilder layout, char role, PositionedStack stack) {
@@ -459,7 +496,9 @@ public final class BrowserNeiRegistryCapture {
         keys.add(key);
         exactKeys.add(key);
         damageKeys.add(name + ":" + item.getItemDamage());
-        if (item.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) wildcardKeys.add(name);
+        if (
+          item.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE
+        ) wildcardKeys.add(name);
       }
       slotKeys.add(keys.toArray(new String[0]));
       exact.add(exactKeys);
@@ -477,7 +516,9 @@ public final class BrowserNeiRegistryCapture {
           int nbt = key.indexOf(':', key.lastIndexOf(':') > 0 ? nameEnd(key) + 1 : 0);
           String nameDamage = nbt > 0 ? key.substring(0, nbt) : key;
           if (page.damage.get(slot).contains(nameDamage)) continue;
-          if (page.wildcard.get(slot).contains(nameDamage.substring(0, nameEnd(nameDamage)))) continue;
+          if (
+            page.wildcard.get(slot).contains(nameDamage.substring(0, nameEnd(nameDamage)))
+          ) continue;
           return false;
         }
       }
@@ -493,8 +534,12 @@ public final class BrowserNeiRegistryCapture {
   }
 
   private static String stackKey(ItemStack stack) {
-    return Item.itemRegistry.getNameForObject(stack.getItem()) + ":" + stack.getItemDamage() +
-      (stack.hasTagCompound() ? ":" + stack.getTagCompound().hashCode() : "");
+    return (
+      Item.itemRegistry.getNameForObject(stack.getItem()) +
+      ":" +
+      stack.getItemDamage() +
+      (stack.hasTagCompound() ? ":" + stack.getTagCompound().hashCode() : "")
+    );
   }
 
   private static List<PositionedStack> nonNull(List<PositionedStack> stacks) {
@@ -505,6 +550,7 @@ public final class BrowserNeiRegistryCapture {
 
   /** Records strings drawn through the vanilla font renderer during a handler's drawForeground. */
   private static final class Recorder extends FontRenderer {
+
     private final FontRenderer delegate;
     private List<Text> target;
 
@@ -528,7 +574,9 @@ public final class BrowserNeiRegistryCapture {
 
     @Override
     public int drawString(String text, int x, int y, int color, boolean shadow) {
-      if (target != null && text != null && !text.isEmpty()) target.add(new Text(text, x, y, color, shadow));
+      if (target != null && text != null && !text.isEmpty()) target.add(
+        new Text(text, x, y, color, shadow)
+      );
       return x + delegate.getStringWidth(text);
     }
 
@@ -589,7 +637,9 @@ public final class BrowserNeiRegistryCapture {
     Function<ItemStack, String> retain,
     Function<FluidStack, String> retainFluid
   ) throws Exception {
-    if (captured == null) throw new IllegalStateException("NEI registry was not captured on the client thread");
+    if (captured == null) throw new IllegalStateException(
+      "NEI registry was not captured on the client thread"
+    );
     JsonObject root = new JsonObject();
     root.addProperty("schemaVersion", 1);
     JsonObject config = new JsonObject();
@@ -605,7 +655,9 @@ public final class BrowserNeiRegistryCapture {
       for (PositionedStack catalyst : handler.catalysts) {
         if (catalyst.items == null) continue;
         for (ItemStack item : catalyst.items) {
-          if (item != null && item.getItem() != null) catalysts.add(alternative(item, retain, retainFluid));
+          if (item != null && item.getItem() != null) catalysts.add(
+            alternative(item, retain, retainFluid)
+          );
         }
       }
       entry.add("catalysts", catalysts);
@@ -685,10 +737,16 @@ public final class BrowserNeiRegistryCapture {
       try {
         fluid = StackInfo.getFluid(stack);
       } catch (Throwable ignored) {}
-      boolean display = Item.itemRegistry.getNameForObject(stack.getItem()) != null &&
-        String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem())).toLowerCase().contains("fluiddisplay");
+      boolean display =
+        Item.itemRegistry.getNameForObject(stack.getItem()) != null &&
+        String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()))
+          .toLowerCase()
+          .contains("fluiddisplay");
       if (fluid != null && fluid.getFluid() != null && display) {
-        out.addProperty("goodsId", retainFluid == null ? "f:" + fluid.getFluid().getName() : retainFluid.apply(fluid));
+        out.addProperty(
+          "goodsId",
+          retainFluid == null ? "f:" + fluid.getFluid().getName() : retainFluid.apply(fluid)
+        );
         out.addProperty("amount", fluid.amount);
         out.addProperty("fluid", true);
         return out;
@@ -715,7 +773,9 @@ public final class BrowserNeiRegistryCapture {
     Function<FluidStack, String> retainFluid
   ) throws Exception {
     JsonArray out = new JsonArray();
-    Map<?, ?> maps = (Map<?, ?>) Class.forName("gregtech.api.recipe.RecipeMap").getField("ALL_RECIPE_MAPS").get(null);
+    Map<?, ?> maps = (Map<?, ?>) Class.forName("gregtech.api.recipe.RecipeMap")
+      .getField("ALL_RECIPE_MAPS")
+      .get(null);
     for (Object map : maps.values()) {
       Object defaultCategory = map.getClass().getMethod("getDefaultRecipeCategory").invoke(map);
       Map<Object, JsonArray> byCategory = new IdentityHashMap<>();
@@ -723,16 +783,24 @@ public final class BrowserNeiRegistryCapture {
         Object category = recipe.getClass().getMethod("getRecipeCategory").invoke(recipe);
         if (category == null || category == defaultCategory) continue;
         JsonArray list = byCategory.get(category);
-        if (list == null) byCategory.put(category, list = new JsonArray());
+        if (list == null) byCategory.put(category, (list = new JsonArray()));
         list.add(fingerprint(recipe, retain, retainFluid));
       }
       for (Map.Entry<Object, JsonArray> entry : byCategory.entrySet()) {
         Object category = entry.getKey();
         JsonObject row = new JsonObject();
         row.addProperty("recipeMap", (String) map.getClass().getField("unlocalizedName").get(map));
-        row.addProperty("category", (String) category.getClass().getField("unlocalizedName").get(category));
+        row.addProperty(
+          "category",
+          (String) category.getClass().getField("unlocalizedName").get(category)
+        );
         try {
-          Object setting = ((java.util.function.Supplier<?>) category.getClass().getField("settingSupplier").get(category)).get();
+          Object setting = (
+            (java.util.function.Supplier<?>) category
+              .getClass()
+              .getField("settingSupplier")
+              .get(category)
+          ).get();
           row.addProperty("setting", String.valueOf(setting));
         } catch (Throwable ignored) {}
         row.add("recipes", entry.getValue());
@@ -754,8 +822,14 @@ public final class BrowserNeiRegistryCapture {
     out.addProperty("hidden", type.getField("mHidden").getBoolean(recipe));
     out.add("itemInputs", items((ItemStack[]) type.getField("mInputs").get(recipe), retain));
     out.add("itemOutputs", items((ItemStack[]) type.getField("mOutputs").get(recipe), retain));
-    out.add("fluidInputs", fluids((FluidStack[]) type.getField("mFluidInputs").get(recipe), retainFluid));
-    out.add("fluidOutputs", fluids((FluidStack[]) type.getField("mFluidOutputs").get(recipe), retainFluid));
+    out.add(
+      "fluidInputs",
+      fluids((FluidStack[]) type.getField("mFluidInputs").get(recipe), retainFluid)
+    );
+    out.add(
+      "fluidOutputs",
+      fluids((FluidStack[]) type.getField("mFluidOutputs").get(recipe), retainFluid)
+    );
     return out;
   }
 
@@ -778,7 +852,9 @@ public final class BrowserNeiRegistryCapture {
     if (stacks != null) for (FluidStack stack : stacks) {
       if (stack == null || stack.getFluid() == null) continue;
       JsonArray pair = new JsonArray();
-      pair.add(new JsonPrimitive(retain == null ? "f:" + stack.getFluid().getName() : retain.apply(stack)));
+      pair.add(
+        new JsonPrimitive(retain == null ? "f:" + stack.getFluid().getName() : retain.apply(stack))
+      );
       pair.add(new JsonPrimitive(stack.amount));
       out.add(pair);
     }
@@ -842,7 +918,11 @@ public final class BrowserNeiRegistryCapture {
   private static JsonElement reflect(Object value) {
     if (value == null) return JsonNull.INSTANCE;
     JsonObject out = new JsonObject();
-    for (Class<?> type = value.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+    for (
+      Class<?> type = value.getClass();
+      type != null && type != Object.class;
+      type = type.getSuperclass()
+    ) {
       for (Field field : type.getDeclaredFields()) {
         if (Modifier.isStatic(field.getModifiers())) continue;
         try {
@@ -866,7 +946,9 @@ public final class BrowserNeiRegistryCapture {
 
   private static String sha1(String value) {
     try {
-      byte[] digest = MessageDigest.getInstance("SHA-1").digest(value.getBytes(StandardCharsets.UTF_8));
+      byte[] digest = MessageDigest.getInstance("SHA-1").digest(
+        value.getBytes(StandardCharsets.UTF_8)
+      );
       StringBuilder out = new StringBuilder();
       for (byte b : digest) out.append(String.format("%02x", b));
       return out.toString();

@@ -1624,19 +1624,21 @@ export class DatasetRepository {
             .map((io) => io.goodsId),
         );
         await Promise.all([...groups].map((groupId) => this.entryFor(groupId, signal)));
-        const batch = await Promise.all(matched.map((recipe, recipeIndex) =>
-          this.withNeiTab(
-            applyFrontendPresentation(
-              materializeRecipe(
-                recipe,
-                shardIndex * 1_000_000 + recipeIndex,
-                this.types,
-                this.ingredientGroups,
-                this.gtnhVersion,
+        const batch = await Promise.all(
+          matched.map((recipe, recipeIndex) =>
+            this.withNeiTab(
+              applyFrontendPresentation(
+                materializeRecipe(
+                  recipe,
+                  shardIndex * 1_000_000 + recipeIndex,
+                  this.types,
+                  this.ingredientGroups,
+                  this.gtnhVersion,
+                ),
               ),
             ),
           ),
-        ));
+        );
         await yieldToBrowser();
         return batch;
       },

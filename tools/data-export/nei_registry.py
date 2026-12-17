@@ -231,11 +231,16 @@ def add_generic_pages(sidecar, handler, pages, category):
             if source["alternatives"]
         ]
         texts = [
-            {key: text[key] for key in ("text", "x", "y", "color", "shadow") if key in text}
+            {
+                key: text[key]
+                for key in ("text", "x", "y", "color", "shadow")
+                if key in text
+            }
             for text in page.get("texts", [])
         ]
         payload = {
             "handlerId": handler["id"],
+            "artKey": f"{handler['class']}|{handler['name']}",
             "width": handler["width"],
             "height": page.get("height") or handler["height"],
             "slots": slots,
@@ -254,10 +259,20 @@ def add_generic_pages(sidecar, handler, pages, category):
             # Budget fallback, labelled in the registry: results lead to
             # Recipes, every other positioned stack to Usages.
             produced = sorted(
-                {g for slot in slots if slot["role"] == "output" for g in slot["goodsIds"]}
+                {
+                    g
+                    for slot in slots
+                    if slot["role"] == "output"
+                    for g in slot["goodsIds"]
+                }
             )
             used = sorted(
-                {g for slot in slots if slot["role"] != "output" for g in slot["goodsIds"]}
+                {
+                    g
+                    for slot in slots
+                    if slot["role"] != "output"
+                    for g in slot["goodsIds"]
+                }
             )
         shown = {g for slot in slots for g in slot["goodsIds"]}
         sidecar["records"].append(
@@ -266,7 +281,12 @@ def add_generic_pages(sidecar, handler, pages, category):
                 "category": category,
                 "title": handler["name"],
                 "searchText": " ".join(
-                    [handler["name"], *(text["text"] for text in texts), *produced, *used]
+                    [
+                        handler["name"],
+                        *(text["text"] for text in texts),
+                        *produced,
+                        *used,
+                    ]
                 ),
                 "serviceIconId": icon,
                 "goodsIds": sorted({*produced, *used, *shown}),

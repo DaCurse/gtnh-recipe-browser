@@ -8,12 +8,15 @@ import sharp from 'sharp';
 // pinned Shadow UI 5.47 pack) into one lossless atlas for the browser.
 const [captureDir, gtnhVersion] = process.argv.slice(2);
 if (!captureDir || !gtnhVersion)
-  throw new Error('Usage: node tools/machine-ui-export/nei-handler-art.mjs <capture-dir> <gtnh-version>');
+  throw new Error(
+    'Usage: node tools/machine-ui-export/nei-handler-art.mjs <capture-dir> <gtnh-version>',
+  );
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const SHADOW_UI_SHA256 = 'dbff3a014e64703df3cd82c0ae46ca8762d7da851bafe2e18752dc46c6eff273';
-const options = await readFile(join(captureDir, '..', 'client-instance', '.minecraft', 'options.txt'), 'utf8').catch(
-  () => '',
-);
+const options = await readFile(
+  join(captureDir, '..', 'client-instance', '.minecraft', 'options.txt'),
+  'utf8',
+).catch(() => '');
 if (!options.includes('Shadow.UI.v5.47.zip'))
   throw new Error('The capture client must run with the pinned Shadow UI 5.47 resource pack');
 const index = JSON.parse(await readFile(join(captureDir, 'backgrounds', 'index.json'), 'utf8'));
@@ -21,7 +24,10 @@ const crops = [];
 for (const entry of index) {
   if (!entry.file) continue;
   const bytes = await readFile(join(captureDir, 'backgrounds', entry.file));
-  const { data, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(bytes)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   // A handler that paints nothing (pure code-drawn text) has no background.
   let opaque = false;
   for (let index = 3; index < data.length; index += 4) if (data[index] > 0) opaque = true;
@@ -100,4 +106,6 @@ await writeFile(
     2,
   )}\n`,
 );
-console.log(`${crops.length} handler backgrounds → ${atlasName} (${ATLAS_WIDTH}×${height}, ${atlas.length} bytes)`);
+console.log(
+  `${crops.length} handler backgrounds → ${atlasName} (${ATLAS_WIDTH}×${height}, ${atlas.length} bytes)`,
+);
