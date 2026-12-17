@@ -19,7 +19,7 @@
       goodsIds: string[];
       amounts: number[];
     }>;
-    texts: Array<{ text: string; x: number; y: number; shadow: boolean }>;
+    texts: Array<{ text: string; x: number; y: number; color: number; shadow: boolean }>;
   }
 
   let {
@@ -68,6 +68,7 @@
     {/if}
     {#each page.texts as line, index (index)}
       <span
+        data-ink={line.color}
         class:shadow={line.shadow}
         style:left={line.x * scale + 'px'}
         style:top={line.y * scale + 'px'}
@@ -112,5 +113,53 @@
   }
   .shadow {
     text-shadow: var(--recipe-shadow);
+  }
+  span[data-ink='0'] {
+    color: var(--black);
+  }
+  span[data-ink='65280'] {
+    color: var(--color-nei-decay-value);
+  }
+  span[data-ink='2105376'] {
+    color: var(--color-nei-decay-label);
+  }
+  span[data-ink='3158064'] {
+    color: var(--color-nei-vein-label);
+  }
+  span[data-ink='3615261'] {
+    color: var(--color-nei-coke-oven);
+  }
+  span[data-ink='4210752'] {
+    color: var(--color-nei-panel-label);
+  }
+  span[data-ink='8421504'] {
+    color: var(--color-nei-assembly-label);
+  }
+  span[data-ink='8453920'] {
+    color: var(--color-nei-enchantment);
+  }
+  span[data-ink='10066329'] {
+    color: var(--color-nei-bee-label);
+  }
+  span[data-ink='11206656'] {
+    color: var(--color-nei-arcane-cost);
+  }
+  span[data-ink='12566463'] {
+    color: var(--neutral-80);
+  }
+  span[data-ink='12984640'] {
+    color: var(--color-nei-bee-warning);
+  }
+  span[data-ink='16711680'] {
+    color: var(--red-63);
+  }
+  span[data-ink='16759210'] {
+    color: var(--color-nei-loot-label);
+  }
+  span[data-ink='16776960'] {
+    color: var(--color-nei-diagram-label);
+  }
+  span[data-ink='16777215'] {
+    color: var(--white);
   }
 </style>

@@ -139,6 +139,7 @@ def main():
     parser.add_argument("--infernal-config", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--nei-snapshot", type=Path)
+    parser.add_argument("--expected-version")
     args = parser.parse_args()
     sidecar = json.loads(args.sidecar.read_text(encoding="utf-8"))
     with ZipFile(args.images) as images:
@@ -164,6 +165,16 @@ def main():
         if args.nei_snapshot
         else {}
     )
+    if args.nei_snapshot and args.expected_version:
+        version = (
+            snapshot.get("gtnhVersion")
+            if snapshot.get("retainedBotaniaStacks")
+            else "2.9.0"
+        )
+        if version != args.expected_version:
+            raise ValueError(
+                "NEI handler snapshot version does not match the export session"
+            )
     infernal = infernal_record(
         args.infernal_config, snapshot.get("infernalUsageGoodsIds", ())
     )
