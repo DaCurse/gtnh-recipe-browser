@@ -30,6 +30,9 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run lint:tokens
+      # The script's 12 GB heap is a ceiling for local runs that walk export output;
+      # a clean checkout needs well under 1 GB.
+      - run: npm run deadcode
       - run: npm run check
       - run: npm test
   build:
