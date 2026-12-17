@@ -124,8 +124,15 @@ function closestWords(
     found.push({ word: candidate, whole, order });
   }
   if (found.length === 0) return undefined;
-  // Whole-word corrections before prefix completions; then the more common word.
-  found.sort((a, b) => Number(b.whole) - Number(a.whole) || a.order - b.order);
+  // Whole-word corrections before prefix completions. Typos rarely change the first
+  // letter ("polution" means pollution, not solution); then the more common word.
+  const sameStart = (candidate: string) => Number(candidate[0] === word[0]);
+  found.sort(
+    (a, b) =>
+      Number(b.whole) - Number(a.whole) ||
+      sameStart(b.word) - sameStart(a.word) ||
+      a.order - b.order,
+  );
   return {
     words: found.slice(0, MAX_CANDIDATES).map((entry) => entry.word),
     distance: bestDistance,
