@@ -60,6 +60,16 @@
       "manifestSha256": "65681202c9ec80cdd9d1143e23d52d6c64aad2bc45445e8ea7ac1640f6fc32c1",
       "recipes": 257447,
       "nodes": 152719
+    },
+    "2.9.2-v7-r42478fe628e3": {
+      "id": "recipe-chain-index",
+      "bytes": 4887194,
+      "sha256": "1faf29433c36c258fcceaf321996fa378ab182febf2fb0400d042287b175d2c0",
+      "url": "./assets/recipe-chains/1faf29433c36c258fcceaf321996fa378ab182febf2fb0400d042287b175d2c0",
+      "encoding": "gzip",
+      "manifestSha256": "7f6fb79ca221f3b57ece3b3eb86ef7c5d050a2c971e7eebd295c1f51c13aa2fd",
+      "recipes": 257077,
+      "nodes": 153173
     }
   }
 }
