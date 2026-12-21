@@ -305,7 +305,8 @@ describe('special-data packing', () => {
         ...smallOre,
         id: 'small-ore:iron-material',
         goodsIds: ['i:gregtech:gt.blockores2:32'],
-        payload: { material: 'Iron' },
+        payload: { material: 'Iron', dimensionGoodsIds: { Overworld: 'i:dimension' } },
+        usageGoodsIds: ['i:dimension'],
       },
     ];
     const repository = {
@@ -321,6 +322,7 @@ describe('special-data packing', () => {
       ingredientGroups: [],
     } as unknown as DecodedRepository;
     const expanded = expandGtOreSpecialData({ ...data, records }, repository);
+    expect(expanded.records[1]?.usageGoodsIds).toEqual(['i:dimension']);
 
     for (const record of expanded.records) {
       expect(record.goodsIds).toEqual([

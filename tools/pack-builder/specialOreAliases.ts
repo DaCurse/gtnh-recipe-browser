@@ -108,6 +108,8 @@ export function expandGtOreSpecialData(
     for (const key of ['productionGoodsIds', 'usageGoodsIds'] as const) {
       const value = record[key];
       if (!Array.isArray(value)) continue;
+      // GT5's ore handlers only accept dimension displays for usage queries.
+      if (key === 'usageGoodsIds' && record.payload.dimensionGoodsIds) continue;
       expanded[key] = [...new Set([...value, ...addedAliases])].sort();
     }
     return expanded;

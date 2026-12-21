@@ -134,10 +134,29 @@ def special_category_for(entry):
     return None
 
 
+def slot_goods(value):
+    """Read alternatives from the nested RuntimeSpecialAdapter slot payloads."""
+    if isinstance(value, list):
+        for item in value:
+            yield from slot_goods(item)
+    elif isinstance(value, dict):
+        if value.get("goodsId"):
+            yield value["goodsId"]
+        yield from value.get("goodsIds", [])
+        for item in value.values():
+            if isinstance(item, (list, dict)):
+                yield from slot_goods(item)
+
+
 def add_nei_registry(sidecar, registry):
     if registry.get("schemaVersion") != 1:
         raise ValueError("Unsupported NEI registry capture schema")
     native_scenes = set()
+    soils = {
+        record["payload"]["cropId"]: record["payload"].get("soils", [])
+        for record in sidecar["records"]
+        if record["category"] == "crop-output" and "cropId" in record["payload"]
+    }
     for record in sidecar["records"]:
         payload = record["payload"]
         if payload.get("nativeScene"):
@@ -154,8 +173,42 @@ def add_nei_registry(sidecar, registry):
             record["usageGoodsIds"] = sorted(
                 set(record["goodsIds"]) - set(record["productionGoodsIds"])
             )
+        elif record["category"] in ("gt-ore-vein", "gt-small-ore") and payload.get(
+            "dimensionGoodsIds"
+        ):
+            # PluginGT5VeinStat and PluginGT5SmallOreStat.loadUsageRecipes
+            # both require ItemDimensionDisplay.getDimension(stack).
+            displays = set(payload["dimensionGoodsIds"].values())
+            record["productionGoodsIds"] = sorted(set(record["goodsIds"]) - displays)
+            record["usageGoodsIds"] = sorted(displays)
+        elif record["category"] == "vending-trade":
+            # vendingmachine 0.4.105 NeiRecipeHandler.loadCraftingRecipes
+            # checks toItems. loadUsageRecipes checks fromItems and currency.
+            record["productionGoodsIds"] = sorted(set(slot_goods(payload["toItems"])))
+            record["usageGoodsIds"] = sorted(
+                set(slot_goods([payload["fromItems"], payload["fromCurrency"]]))
+            )
+        elif record["category"] == "mutation-pool" and payload.get("memberSeeds"):
+            # CropsNH 2.0.142 NEICropsNHMutationPoolHandler delegates usage
+            # to crafting, resolving a crop card rather than its harvest.
+            members = sorted(set(slot_goods(payload["memberSeeds"])))
+            record["productionGoodsIds"] = members
+            record["usageGoodsIds"] = members
         elif record["category"] == "crop-breeding" and payload.get("outputSeed"):
             record["productionGoodsIds"] = [payload["outputSeed"]["goodsId"]]
+            # NEICropsNHCropstickBreedingHandler.loadUsageRecipesDo checks
+            # parents, the output's soil list and under-block requirements.
+            used = set(
+                slot_goods(
+                    [
+                        payload["parents"],
+                        soils.get(payload["outputCrop"], []),
+                        payload.get("blocksUnder", payload.get("underBlocks", [])),
+                    ]
+                )
+            )
+            record["usageGoodsIds"] = sorted(used)
+            record["goodsIds"] = sorted(set(record["goodsIds"]) | used)
     handlers = registry["handlers"]
     ids = assign_ids(handlers)
     crafting = ranks(handlers, "crafting")

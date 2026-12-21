@@ -82,3 +82,14 @@ With a registry-enabled dataset selected in the app URL, run
 The check compares each sample's ordered tab names and first active tab in both directions.
 It excludes app-only tabs from the name comparison and saves 1440px and 390px views.
 Inspect the screenshots against the native capture for icon, slot, and text placement.
+
+For the staged 2.9.2 preview run `npm run dev:nei` and use the printed URL.
+The public version index stays unchanged. Use the direct export's `nei-reference.json`
+as the third argument when available. It records the order in the JVM that built
+the pack. Equal-priority registrations can change across separate client launches.
+Append `--all-tabs` after the screenshot directory to save the first card of
+every browser tab at both widths. Use the zero-based position in `results.json`
+for browser images. Match native images by name and occurrence in the separate
+`nei-parity.json`, since positions may differ. Tall cards use the visible viewport.
+The automated comparison covers names, order and initial selection only.
+Run `python tests/test_nei_export.py` to check the directional sidecar mapping.

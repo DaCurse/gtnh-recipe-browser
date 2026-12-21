@@ -7,6 +7,10 @@ does not hardcode atlas coordinates.
 
 ## World-generation loot
 
+Registry captures with a native scene use the NEI Custom Diagram group directly,
+including its directional matches. The following reconstruction rules apply to
+older exports without those scenes.
+
 The NEI Custom Diagram `ForgeWorldgenLoot` generator declares its icon as
 `ItemComponent.create(Item.getItemFromBlock(Blocks.chest), 0)`. The deterministic
 browser anchor is therefore the vanilla `minecraft:chest` item at damage 0.
@@ -140,3 +144,12 @@ The pack builder links recipe maps and categories to handler IDs. Generic pages 
 Where a handler exceeds the lookup budget, the registry records a role-based fallback.
 The browser merges these views with ordinary recipes before selecting the first tab. Quests follows the registered tabs.
 Datasets without a registry show the legacy order with an inline note.
+
+For GTNH 2.9.2, `nei_registry.py` follows the pinned handler methods.
+Vending Machine 0.4.105 tests trade outputs for crafting and payment items
+and currency for usage. CropsNH 2.0.142 mutation pools resolve crop cards in
+both directions. Breeding usages include parents, soils and under-block
+requirements. GT5's vein and small ore handlers accept dimension display
+items for usages. Processing aliases therefore apply only to production
+for those registry records. The complete display payload remains available
+even when a displayed item does not open the tab.

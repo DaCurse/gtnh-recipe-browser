@@ -220,3 +220,10 @@ their full runtime state.
 The browser selects a crop by handler class and tab name. Item coordinates refer to the sprite inside the slot.
 Tank coordinates refer to the fluid region itself. Narrow screens scroll the stage horizontally.
 Two Multiblock Structure handlers require an open recipe window for drawing and have no captured background.
+
+The 2.9.2 preview atlas contains 149 backgrounds. The artwork index also
+maps texture-backed tab icons separately from catalog goods. For native
+diagram groups, `BrowserOreDiagramExporter` records the live scene and
+item matches. Material tools, material parts, ore processing and world-gen
+loot share the diagram renderer. The generic page adapter keeps quantities
+with their alternatives so the visible count changes with the displayed stack.

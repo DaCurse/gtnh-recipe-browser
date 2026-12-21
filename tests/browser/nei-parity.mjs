@@ -2,10 +2,10 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-const [base, playwrightModule, captureFile, screenshots] = process.argv.slice(2);
+const [base, playwrightModule, captureFile, screenshots, mode] = process.argv.slice(2);
 if (!captureFile)
   throw new Error(
-    'Usage: node tests/browser/nei-parity.mjs <app-url> <playwright-module> <nei-parity.json> [screenshots]',
+    'Usage: node tests/browser/nei-parity.mjs <app-url> <playwright-module> <nei-parity.json> [screenshots] [--all-tabs]',
   );
 const capture = JSON.parse(await readFile(captureFile, 'utf8'));
 const definitions = JSON.parse(
@@ -50,6 +50,9 @@ try {
         process.exitCode = 1;
       }
       if (screenshots) {
+        const panel = page.locator('.recipe-list article.nei-panel').first();
+        if (actual.length) await panel.waitFor();
+        await page.evaluate(() => globalThis.document.fonts.ready);
         for (const width of [1440, 390]) {
           await page.setViewportSize({ width, height: 900 });
           await page.screenshot({
@@ -57,6 +60,28 @@ try {
           });
         }
         await page.setViewportSize({ width: 1440, height: 900 });
+        if (mode === '--all-tabs') {
+          const tabs = page.locator('.type-row .machine-tab:not([data-app-only])');
+          for (const index of actual.keys()) {
+            const button = tabs.nth(index);
+            await button.click();
+            await page.mouse.move(0, 0);
+            await page.locator('.type-row[aria-busy="false"]').waitFor();
+            await panel.waitFor();
+            for (const width of [1440, 390]) {
+              await page.setViewportSize({ width, height: 900 });
+              await panel.scrollIntoViewIfNeeded();
+              const path = join(screenshots, [sample.id, view, index, width].join('-') + '.png');
+              // A tall diagram sits inside a scrolling pane. Element screenshots
+              // beyond that pane include unrelated sticky controls and empty space.
+              if ((await panel.boundingBox())?.height > 550) {
+                await panel.evaluate((node) => node.scrollIntoView({ block: 'start' }));
+                await page.screenshot({ path });
+              } else await panel.screenshot({ path });
+            }
+            await page.setViewportSize({ width: 1440, height: 900 });
+          }
+        }
       }
     }
   }
