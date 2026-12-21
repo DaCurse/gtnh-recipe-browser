@@ -21,6 +21,14 @@ that must remain true as new GTNH profiles are added.
 Each profile pins the official GTNH archive URL, size, SHA-256, and version. A future profile must be independently
 verified before it is added; an existing profile must never be silently retargeted.
 
+Use `--version 2.9.3` for the compressed BetterQuesting release. The direct
+export expands `config/betterquesting/DefaultQuests.json.gz` under the
+disposable work directory. Both the request inventory and the Java stack
+resolver read that same projection. The archive and in-game quest source stay
+unchanged. The official client has 3,798 quests, 46 chapters and 3,926
+placements. Run `python tests/test_quest_archive.py` for the signed UUID,
+ordering and overwrite checks.
+
 Apply the exporter overlay and processor patches only to disposable copies. The supported direct-export profiles and their runtime mod pins live in [direct-export.ts](../tools/data-export/direct-export.ts).
 
 For GregTech ore pages, the source of truth is the embedded GTNEIOrePlugin in
