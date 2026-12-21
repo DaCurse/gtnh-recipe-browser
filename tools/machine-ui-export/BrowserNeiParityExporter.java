@@ -561,7 +561,7 @@ public final class BrowserNeiParityExporter {
         .getMethod("createStack", FluidStack.class)
         .invoke(null, new FluidStack(fluid, 1000));
     } else if (sample.has("cropsnh")) {
-      stack = cropSeed(captured);
+      stack = cropSeed(captured, sample.get("cropsnh").getAsString());
     }
     String label = sample.has("label") ? sample.get("label").getAsString() : null;
     if (
@@ -587,7 +587,7 @@ public final class BrowserNeiParityExporter {
     return stack;
   }
 
-  private static ItemStack cropSeed(JsonObject captured) throws Exception {
+  private static ItemStack cropSeed(JsonObject captured, String selector) throws Exception {
     Class<?> registryType = Class.forName(
       "com.gtnewhorizon.cropsnh.farming.registries.CropRegistry"
     );
@@ -597,15 +597,21 @@ public final class BrowserNeiParityExporter {
       .get(null);
     for (Object crop : (Collection<?>) call(registry, "getAllInRegistrationOrder")) {
       if (Boolean.TRUE.equals(call(crop, "hideFromNEI"))) continue;
-      Object requirements = callOrNull(crop, "getGrowthRequirements");
-      if (requirements == null) requirements = callOrNull(crop, "getRequirements");
+      Object requirements;
+      if ("first-with-block-below".equals(selector)) {
+        requirements = callOrNull(crop, "getSubSoilsForNEI", true);
+        if (requirements == null) requirements = callOrNull(crop, "getBlocksUnderForNEI", true);
+      } else if ("first-with-growth-requirement".equals(selector)) {
+        requirements = callOrNull(crop, "getGrowthRequirements");
+        if (requirements == null) requirements = callOrNull(crop, "getRequirements");
+      } else throw new IllegalArgumentException("Unknown seed selector " + selector);
       if (
         !(requirements instanceof Collection) || ((Collection<?>) requirements).isEmpty()
       ) continue;
       captured.addProperty("cropId", String.valueOf(call(crop, "getId")));
       return (ItemStack) call(crop, "getSeedItem", stats);
     }
-    throw new IllegalStateException("No CropsNH crop with a growth requirement");
+    throw new IllegalStateException("No CropsNH crop matched " + selector);
   }
 
   private static Object callOrNull(Object target, String name, Object... args) {

@@ -592,7 +592,9 @@ export async function buildSharedIcons(
         `${atlasInfo.width}x${atlasInfo.height} with ${atlasInfo.channels} channels`,
     );
   }
-  const maxIconId = Math.max(...[...owners.values()].map((owner) => owner.iconId));
+  // GTNH 2.9.3 has more icon owners than V8 accepts as call arguments.
+  let maxIconId = -Infinity;
+  for (const owner of owners.values()) maxIconId = Math.max(maxIconId, owner.iconId);
   const requiredHeight = (Math.floor(maxIconId / 256) + 1) * SHARED_ICON_SPRITE_SIZE;
   if (atlasInfo.height < requiredHeight) {
     throw new Error(`Atlas height ${atlasInfo.height} cannot contain icon ${maxIconId}`);

@@ -1,4 +1,5 @@
 import { trackEvent } from '../analytics';
+import { meteorOreMaterial } from '../special/specialMatching';
 import { onMount, untrack } from 'svelte';
 import { recipeViewCount } from './recipeCounts';
 import {
@@ -76,7 +77,7 @@ export class RecipeBrowserState {
   specialType = $state('');
   specialScope = $state<SpecialScope>('item');
   specialRecords = $state.raw<SpecialRecord[]>([]);
-  private fluidTabCounts = $state.raw<Record<string, number>>();
+  private nativeTabCounts = $state.raw<Record<string, number>>();
   specialLoading = $state(false);
   specialError = $state('');
   specialLoadedShards = $state(0);
@@ -510,8 +511,7 @@ export class RecipeBrowserState {
       return extra.countFor?.(selected.id, view, viewType) ?? 0;
     if (viewType === 'gt-ore-processing' && !this.hasPackedOreScenes)
       return oreDiagramMatches(this.oreDiagramIndex, selected, view).length;
-    if (selected.kind === 'fluid' && this.fluidTabCounts?.[viewType] !== undefined)
-      return this.fluidTabCounts[viewType];
+    if (this.nativeTabCounts?.[viewType] !== undefined) return this.nativeTabCounts[viewType];
     const counts =
       view === 'recipes' ? selected.specialProductionCounts : selected.specialUsageCounts;
     if (counts) return counts[viewType] ?? 0;
@@ -620,7 +620,7 @@ export class RecipeBrowserState {
     const selected = this.context.selected();
     const mode = this.context.mode();
     const contextKey = `${repository.datasetId}:${mode}:${selected.id}`;
-    if (this.lastRecipeContextKey !== contextKey) this.fluidTabCounts = undefined;
+    if (this.lastRecipeContextKey !== contextKey) this.nativeTabCounts = undefined;
     if (this.lastRecipeContextKey !== undefined && this.lastRecipeContextKey !== contextKey) {
       this.tabChoiceContext = undefined;
       this.specialType = '';
@@ -656,17 +656,20 @@ export class RecipeBrowserState {
           if (request === this.recipeRequest) this.oreDiagramIndex = index;
         });
       }
-      // Legacy count projections include every container of this fluid.
-      // Recount only the candidate tabs against the native display lookup.
+      // Catalog counts include filled containers for fluids and only the
+      // exact host stone for meteors. Recount the affected native views.
+      const meteor = view === 'recipes' && meteorOreMaterial(entryId) !== undefined;
       if (
-        selected.kind === 'fluid' &&
+        (selected.kind === 'fluid' || meteor) &&
         repository.neiRegistry.available &&
         view !== 'machineUsages' &&
-        !this.fluidTabCounts
+        !this.nativeTabCounts
       ) {
         const counts =
           view === 'recipes' ? selected.specialProductionCounts : selected.specialUsageCounts;
-        const tabs = Object.keys(counts ?? {}).filter((key) => counts?.[key]);
+        const tabs = meteor
+          ? ['meteor-ritual']
+          : Object.keys(counts ?? {}).filter((key) => counts?.[key]);
         const exact = await Promise.all(
           tabs.map(async (key) => {
             const records = await repository.specialFor(
@@ -679,7 +682,7 @@ export class RecipeBrowserState {
             return [key, records.length] as const;
           }),
         );
-        if (request === this.recipeRequest) this.fluidTabCounts = Object.fromEntries(exact);
+        if (request === this.recipeRequest) this.nativeTabCounts = Object.fromEntries(exact);
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;

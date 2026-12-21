@@ -1,6 +1,11 @@
 import { validateDatasetManifest } from './validateDatasetManifest';
 import { catalogOrderAsset } from '../catalog/catalogOrderIndex';
-import { specialGoodsForDirection, specialGroupMatchesItem } from '../special/specialMatching';
+import {
+  meteorOreMaterial,
+  meteorProducesMaterial,
+  specialGoodsForDirection,
+  specialGroupMatchesItem,
+} from '../special/specialMatching';
 import { physicalDescriptorsFor, sharedPrefixIsPublished } from './datasetLayout';
 import { ingredientGroupPreview } from '../catalog/catalogMaterialization';
 import { matchesRecipeConstraints, type RecipeConstraints } from '../finder/recipeFinder';
@@ -1258,6 +1263,22 @@ export class DatasetRepository {
       view === 'recipes' ? this.goodsDetails.get(entryId)?.productionOreDictionaryId : undefined;
     if (fallbackId) await this.entryFor(fallbackId, signal);
     const entryIds = this.specialRecordIds(entryId, view);
+    const material = meteorOreMaterial(entryId);
+    if (
+      viewType === 'meteor-ritual' &&
+      view === 'recipes' &&
+      material !== undefined &&
+      this.neiRegistry.available
+    ) {
+      return this.specialFromShards(
+        this.specialShardIdsForViewType(viewType),
+        view,
+        viewType,
+        (record) => meteorProducesMaterial(record.payload, material),
+        onProgress,
+        signal,
+      );
+    }
     // NEI queries a fluid display stack. A trade for a filled cell does not
     // match that stack. Keep the wider container search for legacy datasets.
     if (entryIds && this.neiRegistry.available && this.entriesById.get(entryId)?.kind === 'fluid') {
@@ -1516,6 +1537,7 @@ export class DatasetRepository {
             : (lazyDetail?.usageMatchIds ?? [entryId]),
         );
     const gtMembers = new Set(selectedMembers);
+    const breederOutputs = new Set<string>();
     const shards = new Set(baseShards);
     if (matchMode === 'nei' && this.neiRegistry.available && view !== 'machineUsages') {
       // GTNEIDefaultHandler expands fluid containers. Ordinary crafting
@@ -1525,6 +1547,32 @@ export class DatasetRepository {
         selectedMembers.add(entryId);
       }
       const aliases = familiarMaterialGroups(lazyDetail?.oreDictionaryIds ?? []);
+      // CropsNH's getBreedingMachineCatalystsForNEI supplies the full block
+      // choices. NESQL can retain just one wildcard family (e.g. Chisel
+      // copper blocks). Resolve the mutation's output seed to its GT recipe.
+      if (
+        view === 'usages' &&
+        catalogEntry?.specialUsageCounts?.['crop-breeding'] &&
+        !entryId.startsWith('i:cropsnh:genericSeed:')
+      ) {
+        const mutations = await this.specialFor(entryId, view, 'crop-breeding', undefined, signal);
+        for (const mutation of mutations) {
+          const data = mutation.payload as {
+            outputSeed?: { goodsId: string };
+            machineCatalysts?: { goodsId: string }[][];
+          };
+          const seed = data.outputSeed?.goodsId;
+          if (!seed || !data.machineCatalysts?.flat().some((item) => item.goodsId === entryId))
+            continue;
+          await this.entryFor(seed, signal);
+          for (const variant of this.goodsDetails.get(seed)?.specialUsageMatchIds ?? [seed]) {
+            if (!variant.startsWith('i:cropsnh:genericSeed:')) continue;
+            breederOutputs.add(variant);
+            const output = await this.entryFor(variant, signal);
+            for (const shard of output?.productionShards ?? []) shards.add(shard);
+          }
+        }
+      }
       // The native Seed Generator and Crop Breeder queries return seeds with
       // different growth and scan tags. Reuse the pack's crop ID grouping
       // while keeping other seed species and non-GT recipes distinct.
@@ -1547,7 +1595,15 @@ export class DatasetRepository {
       }
     }
     const shardIds = [...shards];
+    const breederMatch = (recipe: PackedRecipe) =>
+      breederOutputs.size > 0 &&
+      recipe.outputs.some((io) => breederOutputs.has(io.goodsId)) &&
+      this.neiRegistry.handlerForRecipe({
+        neiHandlerId: recipe.neiHandlerId,
+        typeId: recipe.recipeTypeId,
+      })?.gtRecipeMap === 'cropsnh.recipes.cropBreeder';
     const matches = (recipe: PackedRecipe) => {
+      if (breederMatch(recipe)) return true;
       if (view === 'machineUsages') {
         const capability = machineCapabilities.find(
           (candidate) => candidate.recipeTypeId === recipe.recipeTypeId,

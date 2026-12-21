@@ -6,10 +6,46 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/data-export"))
 from nei_handler_data import add_material_diagrams, register_view
-from nei_registry import add_nei_registry
+from nei_registry import add_generic_pages, add_nei_registry
 
 
 class NeiExportTest(unittest.TestCase):
+    def test_reordered_bee_products(self):
+        data = dict(
+            records=[],
+            categories=[],
+            serviceIconIds=[],
+            serviceIcons=[],
+            specialViewTypes=[],
+        )
+        handler = {
+            "id": "bee",
+            "name": "Bee Produce",
+            "class": "net.bdew.neiaddons.forestry.bees.BeeProduceHandler",
+            "lookup": "native",
+            "width": 166,
+            "height": 84,
+        }
+        page = {
+            "recipesFor": ["comb"],
+            "usagesFor": ["queen"],
+            "texts": [],
+            "slots": [
+                {
+                    "role": role,
+                    "x": i * 18,
+                    "y": 0,
+                    "alternatives": [{"goodsId": item, "amount": 1}],
+                }
+                for i, (role, item) in enumerate(
+                    [("input", "queen"), ("output", "flesh"), ("auxiliary", "comb")]
+                )
+            ],
+        }
+        add_generic_pages(data, handler, [page], "nei-bee")
+        self.assertEqual(data["records"][0]["productionGoodsIds"], ["comb", "flesh"])
+        self.assertEqual(data["records"][0]["usageGoodsIds"], ["queen"])
+
     def test_directional_queries(self):
         def record(category, **payload):
             return {"category": category, "payload": payload, "goodsIds": ["harvest"]}
@@ -44,6 +80,7 @@ class NeiExportTest(unittest.TestCase):
         self.assertEqual(pool["usageGoodsIds"], ["seed"])
         self.assertEqual(pool["productionGoodsIds"], ["seed"])
         self.assertEqual(breeding["usageGoodsIds"], ["parent", "rock", "soil"])
+        self.assertEqual(breeding["payload"]["soils"], crop["payload"]["soils"])
         self.assertEqual(breeding["productionGoodsIds"], ["seed"])
         self.assertEqual(trade["usageGoodsIds"], ["coin", "input"])
         self.assertEqual(trade["productionGoodsIds"], ["result"])

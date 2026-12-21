@@ -118,7 +118,13 @@ try {
 }
 // Fail malformed or incomplete special exports before the expensive .NET
 // conversion. Cross-checking against processed goods happens during build.
-const specialDataPath = join(nesqlDirectory, 'browser-nei-special-enriched.json');
+// The .NET processor reads the enriched sidecar beside the database. Resumed
+// builds skip .NET and must not overwrite another build's verification input.
+const specialDataPath = join(
+  resumeProcessed ? outputWorkDirectory : nesqlDirectory,
+  'browser-nei-special-enriched.json',
+);
+if (resumeProcessed) await mkdir(outputWorkDirectory, { recursive: true });
 const neiSnapshot = args.get('nei-snapshot');
 run(python, [
   '-B',

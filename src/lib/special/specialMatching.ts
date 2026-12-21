@@ -33,6 +33,21 @@ export function specialGoodsForDirection(
   return [...ids].sort();
 }
 
+/** BloodMagic 1.9.19 NEIMeteorRecipeHandler.matchItem compares GT ore
+ * damage modulo 1000 regardless of the host stone. */
+export function meteorOreMaterial(id: string): number | undefined {
+  const match = /^i:gregtech:gt\.blockores\d*:(\d+)$/.exec(id);
+  return match ? Number(match[1]) % 1000 : undefined;
+}
+
+export function meteorProducesMaterial(payload: unknown, material: number): boolean {
+  const outputs = (payload as { outputs?: { goodsId?: string }[] } | null)?.outputs;
+  return (
+    Array.isArray(outputs) &&
+    outputs.some((output) => output.goodsId && meteorOreMaterial(output.goodsId) === material)
+  );
+}
+
 /** Mirror the export's registered-group aliases without broadening GT host-ore matching. */
 export function specialGroupMatchesItem(
   groupId: string,

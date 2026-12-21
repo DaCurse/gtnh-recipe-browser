@@ -10,6 +10,11 @@
     },
     {
       "id": "crop-seed",
+      "label": "CropsNH seed with a growth requirement",
+      "cropsnh": "first-with-growth-requirement"
+    },
+    {
+      "id": "crop-subsoil",
       "label": "CropsNH seed with a block-below requirement",
       "cropsnh": "first-with-block-below"
     },

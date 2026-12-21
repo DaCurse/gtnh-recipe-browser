@@ -93,3 +93,24 @@ for browser images. Match native images by name and occurrence in the separate
 `nei-parity.json`, since positions may differ. Tall cards use the visible viewport.
 The automated comparison covers names, order and initial selection only.
 Run `python tests/test_nei_export.py` to check the directional sidecar mapping.
+
+### 2.9.2 preview 42478fe628e3
+
+The direct export and browser comparison covered eleven items in both directions.
+All 22 first selections matched. Twenty ordered lists matched, including the
+relative order of all shared tabs in the other two lists. The checks cover
+names and order. They do not certify pixel equivalence or page counts.
+
+| Selection           | Missing browser tabs                               | Evidence                                                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Berry Seeds recipes | Crop Gene Extractor, Scanner, LootBag              | The GT frontends show seeds in additional displayed slots. The packed production index does not link these outputs or the bag's seed variant to this crop.                                                         |
+| Copper Ore usages   | Crops, Crop Breeding, Crop Breeder, Assembly Table | This preview predates the CropsNH subsoil accessor fix. The machine ingredient index does not match the alternative ore. The native Assembly Table query returns two facade variants outside the matched page set. |
+
+The registry has no unlinked ordinary recipe types or populated GregTech
+handlers. This does not imply every page mapped. Check `nei-link-report.json`
+for ambiguous GT categories and `lookupUnmatched` for generic handlers.
+The ore host rule for Meteor Ritual follows Blood Magic 1.9.19
+`NEIMeteorRecipeHandler.matchItem`. The HTGR usage filter follows
+`HighTemperatureGasCooledReactorRecipeMapFrontend.itemInputsGetter`, which
+does not present HTGRLoader's programmed circuit as an input. The recipe
+itself keeps that circuit.

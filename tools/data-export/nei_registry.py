@@ -196,13 +196,16 @@ def add_nei_registry(sidecar, registry):
             record["usageGoodsIds"] = members
         elif record["category"] == "crop-breeding" and payload.get("outputSeed"):
             record["productionGoodsIds"] = [payload["outputSeed"]["goodsId"]]
+            # CachedBreedingRecipe uses the output card's soils and the
+            # mutation's own subsoils. Both slots must be materialized.
+            payload["soils"] = soils.get(payload["outputCrop"], [])
             # NEICropsNHCropstickBreedingHandler.loadUsageRecipesDo checks
             # parents, the output's soil list and under-block requirements.
             used = set(
                 slot_goods(
                     [
                         payload["parents"],
-                        soils.get(payload["outputCrop"], []),
+                        payload["soils"],
                         payload.get("blocksUnder", payload.get("underBlocks", [])),
                     ]
                 )
@@ -330,6 +333,16 @@ def add_generic_pages(sidecar, handler, pages, category):
             # What the handler's own getRecipeHandler / getUsageHandler returned.
             produced = set(page["recipesFor"])
             used = set(page["usagesFor"])
+            # NEIAddons 1.18.8 BaseProduceRecipeHandler.loadCraftingRecipes
+            # searches every product. The queried one can move into the first
+            # result slot, defeating the position-based page signature.
+            if handler["class"] == "net.bdew.neiaddons.forestry.bees.BeeProduceHandler":
+                produced.update(
+                    goods_id
+                    for slot in slots
+                    if slot["role"] in ("output", "auxiliary")
+                    for goods_id in slot["goodsIds"]
+                )
             # Gendustry encodes species and genes in NBT. Older captures matched
             # all variants sharing the same damage value to every page.
             if handler["class"].startswith("net.bdew.gendustry.nei."):
