@@ -113,6 +113,16 @@ export class NeiHandlerRegistry {
     return this.bySpecialView.get(viewTypeId);
   }
 
+  /** HighTemperatureGasCooledReactorRecipeMapFrontend.itemInputsGetter
+   * exposes the first input, shells and fuel. HTGRLoader's control circuit
+   * stays in the machine recipe but is absent from NEI's positioned stacks. */
+  acceptsUsage(recipe: { neiHandlerId?: string; typeId?: string }, goodsId: string): boolean {
+    return (
+      !goodsId.startsWith('i:gregtech:gt.integrated_circuit:') ||
+      this.handlerForRecipe(recipe)?.gtRecipeMap !== 'kubatech.htgrrecipes'
+    );
+  }
+
   /** Handlers whose Usages list every recipe when this goods is looked up. */
   catalystHandlers(goodsId: string, direction: NeiDirection): PackedNeiHandler[] {
     if (direction !== 'usages' || !this.jeiStyleRecipeCatalysts) return [];

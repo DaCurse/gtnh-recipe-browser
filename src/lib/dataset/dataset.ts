@@ -1258,6 +1258,12 @@ export class DatasetRepository {
       view === 'recipes' ? this.goodsDetails.get(entryId)?.productionOreDictionaryId : undefined;
     if (fallbackId) await this.entryFor(fallbackId, signal);
     const entryIds = this.specialRecordIds(entryId, view);
+    // NEI queries a fluid display stack. A trade for a filled cell does not
+    // match that stack. Keep the wider container search for legacy datasets.
+    if (entryIds && this.neiRegistry.available && this.entriesById.get(entryId)?.kind === 'fluid') {
+      entryIds.clear();
+      entryIds.add(entryId);
+    }
     if (entryIds && fallbackId) {
       for (const id of this.ingredientGroups.get(fallbackId)?.itemIds ?? []) entryIds.add(id);
     }
@@ -1512,7 +1518,21 @@ export class DatasetRepository {
     const gtMembers = new Set(selectedMembers);
     const shards = new Set(baseShards);
     if (matchMode === 'nei' && this.neiRegistry.available && view !== 'machineUsages') {
+      // GTNEIDefaultHandler expands fluid containers. Ordinary crafting
+      // handlers receive the fluid display itself, not every filled cell.
+      if (catalogEntry?.kind === 'fluid') {
+        selectedMembers.clear();
+        selectedMembers.add(entryId);
+      }
       const aliases = familiarMaterialGroups(lazyDetail?.oreDictionaryIds ?? []);
+      // The native Seed Generator and Crop Breeder queries return seeds with
+      // different growth and scan tags. Reuse the pack's crop ID grouping
+      // while keeping other seed species and non-GT recipes distinct.
+      if (entryId.startsWith('i:cropsnh:genericSeed:')) {
+        const variants = lazyDetail?.specialUsageMatchIds ?? [];
+        for (const id of variants)
+          if (id !== entryId && id.startsWith('i:cropsnh:genericSeed:')) aliases.push(id);
+      }
       const ore = /^i:(gregtech:gt\.blockores\d*):(\d+)$/.exec(entryId);
       if (ore && view === 'recipes') {
         for (let host = 0; host < 8; host++)
@@ -1536,6 +1556,15 @@ export class DatasetRepository {
           capability !== undefined && machineCanProcessVoltage(capability, recipe.gt?.voltageTier)
         );
       }
+      if (
+        matchMode === 'nei' &&
+        view === 'usages' &&
+        !this.neiRegistry.acceptsUsage(
+          { neiHandlerId: recipe.neiHandlerId, typeId: recipe.recipeTypeId },
+          entryId,
+        )
+      )
+        return false;
       return (view === 'recipes' ? recipe.outputs : recipe.inputs).some((io) => {
         return ingredientMatchesEntry(
           io,

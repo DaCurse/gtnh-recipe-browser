@@ -38,6 +38,16 @@ function handler(
   };
 }
 
+it('matches only visible HTGR inputs without hiding other machine circuits', () => {
+  const registry = new NeiHandlerRegistry([
+    handler('reactor', 0, 0, { gtRecipeMap: 'kubatech.htgrrecipes', recipeTypeIds: ['htgr'] }),
+  ]);
+  const circuit = 'i:gregtech:gt.integrated_circuit:1';
+  expect(registry.acceptsUsage({ typeId: 'htgr' }, circuit)).toBe(false);
+  expect(registry.acceptsUsage({ typeId: 'htgr' }, 'i:example:fuel:0')).toBe(true);
+  expect(registry.acceptsUsage({ typeId: 'assembler' }, circuit)).toBe(true);
+});
+
 // Orders and query positions from the GTNH 2.9.2 capture (handlerordering.csv).
 const steel = [
   handler('smelting', 0, 0),
