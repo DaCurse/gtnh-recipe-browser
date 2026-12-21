@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { PackedNeiHandler } from '../src/lib/dataset/datasetSchema';
-import { NeiHandlerRegistry } from '../src/lib/recipes/neiHandlerRegistry';
+import { familiarMaterialGroups, NeiHandlerRegistry } from '../src/lib/recipes/neiHandlerRegistry';
+
+it('expands familiar GT material forms without mixing materials or treating plates as ingots', () => {
+  expect(familiarMaterialGroups(['o:ingotSteel', 'o:plateSteel'])).toEqual(['o:nuggetSteel']);
+  expect(familiarMaterialGroups(['o:dustTinyCopper'])).toEqual([
+    'o:dustCopper',
+    'o:dustSmallCopper',
+  ]);
+  expect(familiarMaterialGroups(['o:nuggetIron'])).toEqual(['o:ingotIron']);
+});
 
 function handler(
   id: string,

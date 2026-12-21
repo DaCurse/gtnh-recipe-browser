@@ -125,7 +125,11 @@ def glyph(entry):
 
 def special_category_for(entry):
     for category, owner in SPECIAL_CATEGORY_HANDLERS.items():
-        if owner in (entry["class"], entry.get("overlayIdentifier")):
+        if owner in (
+            entry["class"],
+            entry.get("overlayIdentifier"),
+            entry.get("handlerId"),
+        ):
             return category
     return None
 
@@ -133,6 +137,25 @@ def special_category_for(entry):
 def add_nei_registry(sidecar, registry):
     if registry.get("schemaVersion") != 1:
         raise ValueError("Unsupported NEI registry capture schema")
+    native_scenes = set()
+    for record in sidecar["records"]:
+        payload = record["payload"]
+        if payload.get("nativeScene"):
+            native_scenes.add(record["category"])
+        if record["category"] == "loot-bag" and payload.get("bagGoodsId"):
+            record["usageGoodsIds"] = [payload["bagGoodsId"]]
+            record["productionGoodsIds"] = sorted(
+                {drop["goodsId"] for drop in payload["drops"] if drop.get("goodsId")}
+            )
+        elif record["category"] == "crop-output":
+            record["productionGoodsIds"] = sorted(
+                {drop["goodsId"] for drop in payload["drops"] if drop.get("goodsId")}
+            )
+            record["usageGoodsIds"] = sorted(
+                set(record["goodsIds"]) - set(record["productionGoodsIds"])
+            )
+        elif record["category"] == "crop-breeding" and payload.get("outputSeed"):
+            record["productionGoodsIds"] = [payload["outputSeed"]["goodsId"]]
     handlers = registry["handlers"]
     ids = assign_ids(handlers)
     crafting = ranks(handlers, "crafting")
@@ -177,6 +200,8 @@ def add_nei_registry(sidecar, registry):
         category = special_category_for(entry)
         if category:
             row["specialViewTypeId"] = category
+            if category in native_scenes:
+                row["lookup"] = "native"
         elif entry.get("pages") and not entry.get("sampleOnly"):
             category = GENERIC_PREFIX + re.sub(r"[^A-Za-z0-9._@-]+", "-", handler_id)
             if category in {row.get("specialViewTypeId") for row in rows}:
@@ -205,7 +230,7 @@ def add_generic_pages(sidecar, handler, pages, category):
     sidecar["specialViewTypes"].append(
         {"id": category, "label": handler["name"], "serviceIconId": icon}
     )
-    seen = set()
+    seen = {}
     for index, page in enumerate(pages):
         if page.get("error"):
             raise ValueError(f"{handler['id']} page {index} failed: {page['error']}")
@@ -248,9 +273,6 @@ def add_generic_pages(sidecar, handler, pages, category):
         }
         identity = repr(sorted(payload.items(), key=lambda item: item[0]))
         record_id = f"{category}:{hashlib.sha256(identity.encode()).hexdigest()[:20]}"
-        if record_id in seen:
-            continue
-        seen.add(record_id)
         if handler["lookup"] == "native":
             # What the handler's own getRecipeHandler / getUsageHandler returned.
             produced = set(page["recipesFor"])
@@ -283,6 +305,15 @@ def add_generic_pages(sidecar, handler, pages, category):
                 }
             )
         shown = {g for slot in slots for g in slot["goodsIds"]}
+        if record_id in seen:
+            previous = seen[record_id]
+            for key, ids in (
+                ("productionGoodsIds", produced),
+                ("usageGoodsIds", used),
+                ("goodsIds", [*produced, *used]),
+            ):
+                previous[key] = sorted(set(previous[key]).union(ids))
+            continue
         sidecar["records"].append(
             {
                 "id": record_id,
@@ -306,3 +337,4 @@ def add_generic_pages(sidecar, handler, pages, category):
                 "payload": payload,
             }
         )
+        seen[record_id] = sidecar["records"][-1]

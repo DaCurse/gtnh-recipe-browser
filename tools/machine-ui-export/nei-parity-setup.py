@@ -45,7 +45,11 @@ shutil.copytree(
     ignore=shutil.ignore_patterns("build", ".gradle", ".git", "run"),
 )
 package = build / "src/main/java/com/github/dcysteine/nesql/exporter/main"
-for name in ["BrowserNeiParityExporter.java", "BrowserNeiRegistryCapture.java"]:
+for name in [
+    "BrowserNeiParityExporter.java",
+    "BrowserNeiRegistryCapture.java",
+    "BrowserOreDiagramExporter.java",
+]:
     shutil.copy2(root / "tools/machine-ui-export" / name, package / name)
 main = package / "Main.java"
 text = main.read_text(encoding="utf-8")

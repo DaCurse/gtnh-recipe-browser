@@ -210,7 +210,8 @@ public final class BrowserNeiRegistryCapture {
     guiDrawFont.set(null, recorder);
     minecraftFont.set(minecraft, recorder);
     try {
-      for (ICraftingHandler all : GuiCraftingRecipe.getCraftingHandlers("all")) {
+      List<ICraftingHandler> lists = recipeLists(handlers);
+      for (ICraftingHandler all : lists) {
         Handler handler = handlers.get(key(all));
         if (handler == null) continue;
         int count = all.numRecipes();
@@ -223,6 +224,9 @@ public final class BrowserNeiRegistryCapture {
           handler.pages.add(page(all, index, recorder));
         }
         if (!handler.sampleOnly) nativeLookup(all, handler);
+        if (all.getClass().getName().equals("tconstruct.plugins.nei.RecipeHandlerToolMaterials")) {
+          captureToolUsages(handler, recorder);
+        }
         System.out.println(
           "[BrowserNeiRegistryCapture] " + key(all) + ": " + handler.pages.size() + "/" + count
         );
@@ -232,6 +236,55 @@ public final class BrowserNeiRegistryCapture {
       minecraftFont.set(minecraft, original);
     }
     captured = handlers;
+  }
+
+  /** Some handlers enumerate only their own transfer rectangle, even for the recipe list. */
+  static List<ICraftingHandler> recipeLists() {
+    Map<String, Handler> handlers = new LinkedHashMap<>();
+    register(handlers, GuiCraftingRecipe.serialCraftingHandlers, "crafting", true);
+    register(handlers, GuiCraftingRecipe.craftinghandlers, "crafting", false);
+    return recipeLists(handlers);
+  }
+
+  private static List<ICraftingHandler> recipeLists(Map<String, Handler> handlers) {
+    List<ICraftingHandler> lists = new ArrayList<>(GuiCraftingRecipe.getCraftingHandlers("all"));
+    java.util.Set<String> listed = new java.util.HashSet<>();
+    for (ICraftingHandler list : lists) listed.add(key(list));
+    for (Handler registered : handlers.values()) {
+      if (!(registered.craftingInstance instanceof ICraftingHandler)) continue;
+      ICraftingHandler source = (ICraftingHandler) registered.craftingInstance;
+      String overlay = source.getOverlayIdentifier();
+      if (
+        !"etfuturum.blastfurnace".equals(overlay) &&
+        !"etfuturum.smoker".equals(overlay) &&
+        !"mobsinfo.mobhandlerfishing".equals(overlay)
+      ) continue;
+      if (listed.contains(key(source))) continue;
+      ICraftingHandler transfer = source.getRecipeHandler(overlay);
+      if (transfer != null && transfer.numRecipes() > 0) lists.add(transfer);
+    }
+    return lists;
+  }
+
+  // Tinkers' Tool Materials creates two pages for the actual tool part or
+  // material queried. The stacks shown by "all" are only representatives.
+  private static void captureToolUsages(Handler handler, Recorder recorder) {
+    if (!(handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler)) return;
+    codechicken.nei.recipe.IUsageHandler source =
+      (codechicken.nei.recipe.IUsageHandler) handler.usageInstance;
+    java.util.Set<String> indexed = new java.util.HashSet<>();
+    for (Page page : handler.pages) indexed.addAll(page.usagesFor.keySet());
+    for (ItemStack stack : codechicken.nei.ItemList.items) {
+      String id = stackKey(stack);
+      if (!indexed.add(id)) continue;
+      IRecipeHandler matched = source.getUsageHandler("item", stack.copy());
+      if (matched == null) continue;
+      for (int index = 0; index < matched.numRecipes(); index++) {
+        Page page = page(matched, index, recorder);
+        page.usagesFor.put(id, stack.copy());
+        handler.pages.add(page);
+      }
+    }
   }
 
   private static void register(
@@ -280,7 +333,8 @@ public final class BrowserNeiRegistryCapture {
     if (facts.has("gtRecipeMap")) return true;
     if (SAMPLE_ONLY_CLASSES.contains(handler.getClass().getName())) return true;
     String overlay = handler.getOverlayIdentifier();
-    for (String diagram : SAMPLE_ONLY_DIAGRAMS) if (diagram.equals(overlay)) return true;
+    for (String diagram : SAMPLE_ONLY_DIAGRAMS)
+      if (diagram.equals(overlay) || diagram.equals(handler.getHandlerId())) return true;
     return false;
   }
 
@@ -375,7 +429,9 @@ public final class BrowserNeiRegistryCapture {
    * roles, recorded as {@code lookup: "roles"} so the difference stays visible.
    */
   private static void nativeLookup(IRecipeHandler all, Handler handler) {
-    long deadline = System.nanoTime() + LOOKUP_BUDGET_NANOS;
+    // Et Futurum rebuilds the furnace list on each item query.
+    boolean furnace = all instanceof codechicken.nei.recipe.FurnaceRecipeHandler;
+    long deadline = System.nanoTime() + LOOKUP_BUDGET_NANOS * (furnace ? 3 : 1);
     Map<String, List<Signature>> byLayout = new java.util.HashMap<>();
     Map<String, ItemStack> stacks = new LinkedHashMap<>();
     for (int index = 0; index < handler.pages.size(); index++) {
@@ -471,10 +527,21 @@ public final class BrowserNeiRegistryCapture {
           for (PositionedStack stack : nonNull(handler.getIngredientStacks(index)))
             add(layout, 'i', stack);
           PositionedStack result = handler.getResultStack(index);
-          if (result != null) add(layout, 'r', result);
+          if (result != null) {
+            add(layout, 'r', result);
+            if (
+              handler instanceof codechicken.nei.recipe.FurnaceRecipeHandler && result.item != null
+            ) layout.append(Item.itemRegistry.getNameForObject(result.item.getItem()));
+          }
         }
-        for (PositionedStack stack : nonNull(handler.getOtherStacks(index)))
-          add(layout, 'o', stack);
+        // Smelting, Blasting and Smoking instead cycle the fuel under a fixed recipe.
+        if (
+          !(handler instanceof codechicken.nei.recipe.FurnaceRecipeHandler) ||
+          handler instanceof codechicken.nei.recipe.FuelRecipeHandler
+        ) {
+          for (PositionedStack stack : nonNull(handler.getOtherStacks(index)))
+            add(layout, 'o', stack);
+        }
       } catch (Throwable error) {
         layout.append("!error");
       }

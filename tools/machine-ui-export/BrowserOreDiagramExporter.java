@@ -152,6 +152,7 @@ public final class BrowserOreDiagramExporter {
           paths.add(path);
         }
     }
+    List<JsonObject> text = new ArrayList<>();
     for (Object value : (Iterable<?>) field(diagram, "interactables")) {
       if (value.getClass().getName().endsWith("InteractiveComponentGroup")) {
         JsonObject group = new JsonObject();
@@ -164,35 +165,20 @@ public final class BrowserOreDiagramExporter {
         groups.add(group);
       } else if (value.getClass().getName().endsWith("CustomInteractable")) {
         Object drawable = call(value, "drawable");
-        if (
-          !drawable.getClass().getName().endsWith("ComponentLabel")
-        ) throw new IllegalStateException("Unknown diagram label " + drawable.getClass());
-        JsonObject label = new JsonObject();
-        label.add("pos", point(call(value, "position")));
-        label.addProperty("id", identity.of(call(drawable, "component")));
-        label.add("notes", tooltip(call(value, "tooltip")));
-        labels.add(label);
+        captureLabel(
+          drawable,
+          call(value, "position"),
+          tooltip(call(value, "tooltip")),
+          identity,
+          labels,
+          text
+        );
       } else if (!value.getClass().getName().endsWith("AllDiagramsButton")) {
         throw new IllegalStateException("Unknown diagram interaction " + value.getClass());
       }
     }
-    List<JsonObject> text = new ArrayList<>();
     for (Object drawable : (Iterable<?>) call(layout, "labels")) {
-      JsonObject label = new JsonObject();
-      label.add("pos", point(call(drawable, "position")));
-      if (drawable.getClass().getName().endsWith("ComponentLabel")) {
-        label.addProperty("id", identity.of(call(drawable, "component")));
-        label.add("notes", new JsonArray());
-        labels.add(label);
-      } else if (drawable.getClass().getName().endsWith("Text")) {
-        label.addProperty("text", (String) call(drawable, "text"));
-        label.addProperty("colour", ((Number) call(drawable, "colour")).intValue() & 0xffffff);
-        label.addProperty("small", (Boolean) call(drawable, "small"));
-        label.addProperty("shadow", (Boolean) call(drawable, "shadow"));
-        text.add(label);
-      } else {
-        throw new IllegalStateException("Unknown static diagram label " + drawable.getClass());
-      }
+      captureLabel(drawable, call(drawable, "position"), new JsonArray(), identity, labels, text);
     }
     result.add("slots", sorted(slots));
     result.add("paths", sorted(paths));
@@ -200,6 +186,31 @@ public final class BrowserOreDiagramExporter {
     result.add("labels", sorted(labels));
     if (!text.isEmpty()) result.add("text", sorted(text));
     return result;
+  }
+
+  private static void captureLabel(
+    Object drawable,
+    Object position,
+    JsonArray notes,
+    ComponentId identity,
+    List<JsonObject> labels,
+    List<JsonObject> text
+  ) throws Exception {
+    JsonObject label = new JsonObject();
+    label.add("pos", point(position));
+    label.add("notes", notes);
+    if (drawable.getClass().getName().endsWith("ComponentLabel")) {
+      label.addProperty("id", identity.of(call(drawable, "component")));
+      labels.add(label);
+    } else if (drawable.getClass().getName().endsWith("Text")) {
+      label.addProperty("text", (String) call(drawable, "text"));
+      label.addProperty("colour", ((Number) call(drawable, "colour")).intValue() & 0xffffff);
+      label.addProperty("small", (Boolean) call(drawable, "small"));
+      label.addProperty("shadow", (Boolean) call(drawable, "shadow"));
+      text.add(label);
+    } else {
+      throw new IllegalStateException("Unknown diagram label " + drawable.getClass());
+    }
   }
 
   private static String hash(String text) throws Exception {
@@ -257,9 +268,13 @@ public final class BrowserOreDiagramExporter {
     Function<FluidStack, String> retainFluid
   ) throws Exception {
     JsonObject result = new JsonObject();
-    for (String type : new String[] { "Tools", "Parts" }) {
-      String suffix = "material" + type.toLowerCase(Locale.ROOT);
-      Object group = registeredGroup("neicustomdiagram.diagramgroup.gregtech." + suffix);
+    Map<String, String> diagrams = new LinkedHashMap<>();
+    diagrams.put("gt-material-tools", "gregtech.materialtools");
+    diagrams.put("gt-material-parts", "gregtech.materialparts");
+    diagrams.put("gt-ore-processing", "gregtech.oreprocessing");
+    diagrams.put("worldgen-loot", "forge.worldgenloot");
+    for (Map.Entry<String, String> definition : diagrams.entrySet()) {
+      Object group = registeredGroup("neicustomdiagram.diagramgroup." + definition.getValue());
       Map<String, ItemStack> items = new LinkedHashMap<>();
       Map<String, FluidStack> fluids = new LinkedHashMap<>();
       ComponentId retain = component -> {
@@ -293,8 +308,10 @@ public final class BrowserOreDiagramExporter {
       Gson gson = new Gson();
       captured.add("scenes", gson.toJsonTree(scenes));
       captured.add("matches", materialMatches(group, ids, items, fluids, retainItem, retainFluid));
-      if (scenes.isEmpty()) throw new IllegalStateException("No material " + type + " diagrams");
-      result.add("gt-material-" + type.toLowerCase(Locale.ROOT), captured);
+      if (scenes.isEmpty()) throw new IllegalStateException(
+        "No diagrams for " + definition.getKey()
+      );
+      result.add(definition.getKey(), captured);
     }
     return result;
   }

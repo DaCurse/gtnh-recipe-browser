@@ -113,6 +113,12 @@ export function linkNeiHandlers(
       .map((handler) => [handler.gtCategory!, handler]),
   );
   const recipesByType = new Map<string, DecodedRecipe[]>();
+  const members = new Map(
+    [...repository.oreDictionaries, ...repository.ingredientGroups].map((group) => [
+      group.id,
+      new Set(group.itemIds),
+    ]),
+  );
   for (const recipe of repository.recipes) {
     const list = recipesByType.get(recipe.recipeTypeId);
     if (list) list.push(recipe);
@@ -124,7 +130,7 @@ export function linkNeiHandlers(
     const entry = { expected: category.recipes.length, matched: 0, ambiguous: 0 };
     report.categoryRecipes[category.category] = entry;
     if (!handler || !parentTypes) continue;
-    const wanted = new Map<string, number>();
+    const wanted = new Map<string, GtRecipeCategorySource['recipes']>();
     for (const recipe of category.recipes) {
       if (recipe.hidden) continue;
       const key = fingerprint(
@@ -134,7 +140,9 @@ export function linkNeiHandlers(
         recipe.fluidInputs,
         recipe.fluidOutputs,
       );
-      wanted.set(key, (wanted.get(key) ?? 0) + 1);
+      const candidates = wanted.get(key) ?? [];
+      candidates.push(recipe);
+      wanted.set(key, candidates);
     }
     const target = packed.find((value) => value.id === handler.id)!;
     target.recipeTypeIds = [...parentTypes];
@@ -146,10 +154,31 @@ export function linkNeiHandlers(
         if (list) list.push(recipe);
         else byKey.set(key, [recipe]);
       }
-      for (const [key, count] of wanted) {
+      for (const [key, candidates] of wanted) {
         const matches = byKey.get(key) ?? [];
-        if (matches.length > count) entry.ambiguous += matches.length - count;
+        const ambiguous = matches.length > candidates.length;
+        if (ambiguous) entry.ambiguous += matches.length - candidates.length;
         for (const recipe of matches) {
+          // Different inputs can recycle to the same output at the same cost.
+          // Keep the ordinary recipe in its map when only the recycler matches.
+          if (ambiguous) {
+            const inputs = recipe.inputs.filter((input) => input.kind !== 'fluid');
+            const sameInputs = candidates.some((candidate) => {
+              const remaining = [...inputs];
+              if (candidate.itemInputs.length !== remaining.length) return false;
+              for (const [id, amount] of candidate.itemInputs) {
+                const index = remaining.findIndex(
+                  (input) =>
+                    input.amount === amount &&
+                    (input.goodsId === id || members.get(input.goodsId)?.has(id)),
+                );
+                if (index < 0) return false;
+                remaining.splice(index, 1);
+              }
+              return true;
+            });
+            if (!sameInputs) continue;
+          }
           recipeHandlerIds.set(recipe.id, handler.id);
           entry.matched++;
         }

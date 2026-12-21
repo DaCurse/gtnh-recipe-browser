@@ -1099,7 +1099,13 @@ export async function orchestrateDirectExport(
       : undefined;
     if (neiSnapshotPath) await assertPathMissing(neiSnapshotPath, 'Native NEI handler snapshot');
     for (const argument of [
-      ...(neiSnapshotPath ? [`-Dnesql.botania.snapshot=${neiSnapshotPath}`] : []),
+      ...(neiSnapshotPath
+        ? [
+            `-Dnesql.botania.snapshot=${neiSnapshotPath}`,
+            `-Dnesql.nei.reference=${join(workDirectory, 'nei-reference.json')}`,
+            `-Dbrowser.nei.parity.samples=${join(repositoryRoot, 'tests/browser/nei-parity-samples.json')}`,
+          ]
+        : []),
       ...defaultJvmArguments(options, profile, repositoryName, worldName, automationStatusFile),
       ...(options.jvmArgs ?? []),
     ]) {

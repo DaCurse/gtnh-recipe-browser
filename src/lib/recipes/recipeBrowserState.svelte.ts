@@ -266,6 +266,14 @@ export class RecipeBrowserState {
       .filter((handler) => handler.recipeTypeIds.length > 0);
   }
 
+  private isSpecialCatalyst(view: RecipeView, viewType: string): boolean {
+    if (view !== 'usages') return false;
+    const registry = this.context.repository().neiRegistry;
+    return registry
+      .catalystHandlers(this.context.selected().id, view)
+      .some((handler) => handler.specialViewTypeId === viewType);
+  }
+
   /**
    * The tab row. With an NEI registry: NEI's handlers in NEI's order
    * (see neiHandlerRegistry.ts), then app-only views. Without one: recipe
@@ -370,7 +378,8 @@ export class RecipeBrowserState {
         (viewType) =>
           isSpecialViewEnabled(viewType.id) ||
           (viewType.id === 'gt-ore-processing' &&
-            this.oreDiagramIndex?.datasetId === this.context.repository().datasetId),
+            (this.hasPackedOreScenes ||
+              this.oreDiagramIndex?.datasetId === this.context.repository().datasetId)),
       )
       .filter(() => mode !== 'machineUsages')
       .filter((viewType) => {
@@ -463,19 +472,33 @@ export class RecipeBrowserState {
     return this.showingSpecial && this.specialScope === 'all';
   }
 
+  private get hasPackedOreScenes(): boolean {
+    return (
+      this.context.repository().neiRegistry.handlerForSpecialView('gt-ore-processing')?.lookup ===
+      'native'
+    );
+  }
+
   recipeCount(view: RecipeView): number | undefined {
     const selected = this.context.selected();
     return recipeViewCount(
       selected,
       view,
       this.loadedRecipeCounts[`${selected.id}:${view}`],
-      oreDiagramMatches(this.oreDiagramIndex, selected, view).length,
+      this.specialCount(view, 'gt-ore-processing') ?? 0,
     );
   }
 
   specialCount(view: RecipeView, viewType = this.specialType): number | undefined {
     if (!viewType) return undefined;
     const selected = this.context.selected();
+    if (this.isSpecialCatalyst(view, viewType)) {
+      const repo = this.context.repository();
+      return (
+        this.loadedSpecialCounts[`${repo.datasetId}:all:${view}:${viewType}`] ??
+        repo.specialViewTypes?.find((type) => type.id === viewType)?.recordCount
+      );
+    }
     const loadedCount =
       this.loadedSpecialCounts[
         `${this.context.repository().datasetId}:${selected.id}:${view}:${viewType}`
@@ -484,7 +507,7 @@ export class RecipeBrowserState {
     const extra = this.context.extraSpecial?.();
     if (extra?.specialViewTypes?.some((type) => type.id === viewType))
       return extra.countFor?.(selected.id, view, viewType) ?? 0;
-    if (viewType === 'gt-ore-processing')
+    if (viewType === 'gt-ore-processing' && !this.hasPackedOreScenes)
       return oreDiagramMatches(this.oreDiagramIndex, selected, view).length;
     const counts =
       view === 'recipes' ? selected.specialProductionCounts : selected.specialUsageCounts;
@@ -593,8 +616,9 @@ export class RecipeBrowserState {
     const repository = this.context.repository();
     const selected = this.context.selected();
     const mode = this.context.mode();
-    const contextKey = `${mode}:${selected.id}`;
+    const contextKey = `${repository.datasetId}:${mode}:${selected.id}`;
     if (this.lastRecipeContextKey !== undefined && this.lastRecipeContextKey !== contextKey) {
+      this.tabChoiceContext = undefined;
       this.specialType = '';
       this.specialScope = 'item';
       this.specialQuery = '';
@@ -657,7 +681,7 @@ export class RecipeBrowserState {
     this.specialRecords = [];
     if (!specialType) {
       this.allRecipes = [];
-      this.type = '';
+      if (this.tabChoiceContext !== contextKey) this.type = '';
     }
     this.recipeQuery = '';
     this.recipeFilter = '';
@@ -677,12 +701,13 @@ export class RecipeBrowserState {
         this.specialLoading = true;
         const specialController = new AbortController();
         this.specialAbortController = specialController;
-        const cacheEntryId = specialScope === 'all' ? 'all' : entryId;
+        const loadAll = specialScope === 'all' || this.isSpecialCatalyst(view, specialType);
+        const cacheEntryId = loadAll ? 'all' : entryId;
         const cacheKey = `${repository.datasetId}:${cacheEntryId}:${view}:${specialType}`;
         const specialRepo = this.specialProvider(specialType);
         const allLoader = specialRepo.specialForAll ?? specialRepo.specialRecordsForAll;
         const itemLoader = specialRepo.specialFor ?? specialRepo.specialRecordsFor;
-        const loader = specialScope === 'all' ? allLoader : itemLoader;
+        const loader = loadAll ? allLoader : itemLoader;
         if (!loader) {
           this.specialRecords = [];
           this.loadedSpecialCounts = {
@@ -696,7 +721,7 @@ export class RecipeBrowserState {
             loaded = cached.records;
             this.specialTotalShards = cached.totalShards;
             this.specialLoadedShards = cached.totalShards;
-          } else if (specialScope === 'all') {
+          } else if (loadAll) {
             loaded = await (allLoader as NonNullable<typeof allLoader>).call(
               specialRepo,
               view,
@@ -782,6 +807,7 @@ export class RecipeBrowserState {
             append(batch.filter(ownUsage));
           },
           controller.signal,
+          'nei',
         )
       ).filter(ownUsage);
       for (const [index, handler] of catalysts.entries()) {

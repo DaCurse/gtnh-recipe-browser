@@ -291,6 +291,9 @@
             style:color={rowSeparatorColor}>{rowSeparator}</span
           >{/if}
         {#if entry && displayed}
+          {@const stackAmount =
+            item.alternativeAmounts?.[item.alternatives?.indexOf(displayed.id) ?? 0] ?? item.amount}
+          {@const amount = item.alternativeAmounts && stackAmount === 1 ? undefined : stackAmount}
           <div
             class="special-good-cell"
             class:fluid-cell={Boolean(fluidRegion)}
@@ -359,16 +362,16 @@
                     <ItemIcon {entry} size={48} frame={false} />
                   {/if}
                 </div>
-                {#if showAmounts && !fluidRegion && (item.amount !== undefined || item.minAmount !== undefined || item.maxAmount !== undefined)}
+                {#if showAmounts && !fluidRegion && (amount !== undefined || item.minAmount !== undefined || item.maxAmount !== undefined)}
                   <span
                     class="special-amount"
-                    class:non-consumable={item.amount === 0 && entry.kind !== 'fluid'}
+                    class:non-consumable={amount === 0 && entry.kind !== 'fluid'}
                     class:fluid-amount={entry.kind === 'fluid'}
-                    >{item.amount === 0 && entry.kind !== 'fluid'
+                    >{amount === 0 && entry.kind !== 'fluid'
                       ? 'NC'
                       : item.minAmount !== undefined || item.maxAmount !== undefined
                         ? `${item.minAmount ?? item.maxAmount}–${item.maxAmount ?? item.minAmount}`
-                        : displaySpecialAmount(item.amount, entry.kind === 'fluid')}</span
+                        : displaySpecialAmount(amount, entry.kind === 'fluid')}</span
                   >
                 {/if}
                 {#if chance}

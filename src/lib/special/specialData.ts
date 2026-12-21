@@ -69,6 +69,8 @@ interface SpecialServiceIcon {
 
 export interface SpecialGoods {
   goodsId: string;
+  /** Stack sizes parallel to the native handler's cycling alternatives. */
+  alternativeAmounts?: number[];
   /** Catalog-resolved name included in browser exports for human readability. */
   name?: string;
   amount?: number;

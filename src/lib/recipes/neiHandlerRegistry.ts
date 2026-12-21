@@ -41,6 +41,25 @@ export interface NeiTab extends NeiTabSource {
 
 export type NeiTabOrder = 'nei-registry' | 'legacy-tab-order';
 
+// GTNEIDefaultHandler checks OrePrefixes.mFamiliarPrefixes in both directions.
+// These are extra query targets, never substitutions for a displayed ingredient.
+export function familiarMaterialGroups(oreIds: readonly string[]): string[] {
+  const result = new Set<string>();
+  for (const id of oreIds) {
+    const match = /^o:(ingot|nugget|dustTiny|dustSmall|dust)([A-Z].*)$/.exec(id);
+    if (!match) continue;
+    const [, prefix, material] = match;
+    const family =
+      prefix === 'ingot' || prefix === 'nugget'
+        ? ['ingot', 'nugget']
+        : ['dust', 'dustTiny', 'dustSmall'];
+    for (const other of family) {
+      if (other !== prefix) result.add('o:' + other + material);
+    }
+  }
+  return [...result];
+}
+
 export class NeiHandlerRegistry {
   readonly handlers: readonly PackedNeiHandler[];
   readonly jeiStyleRecipeCatalysts: boolean;

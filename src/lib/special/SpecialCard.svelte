@@ -42,7 +42,9 @@
     type SpecialViewType,
   } from './specialData';
   import type { RecipeView } from '../types';
-  import { machineUiTheme } from '../recipes/machineUi';
+  import { machineUiAsset, machineUiTheme } from '../recipes/machineUi';
+  import type { PackedNeiHandler } from '../dataset/datasetSchema';
+  import art from '../recipes/neiHandlerArt.json';
 
   function isNativeHandlerCategory(category: string) {
     return /^(botania|blood-magic|tinkers)-/.test(category);
@@ -50,6 +52,7 @@
 
   let {
     record,
+    handler,
     viewType,
     resolve,
     navigate,
@@ -60,6 +63,7 @@
     questLinksLoading = false,
   }: {
     record: SpecialRecord;
+    handler?: PackedNeiHandler;
     viewType?: SpecialViewType;
     resolve: SpecialResolver;
     navigate: (id: string, view: RecipeView) => void;
@@ -74,8 +78,11 @@
   const inputGoods = $derived(record.inputs ?? []);
   const outputGoods = $derived(record.outputs ?? []);
   const title = $derived(specialTitle(record, category, resolve));
-  const iconEntry = $derived(viewType?.iconId ? resolve(viewType.iconId) : undefined);
-  const iconLabel = $derived(viewType?.label ?? record.category);
+  const iconId = $derived(handler?.iconGoodsId ?? viewType?.iconId);
+  const iconEntry = $derived(iconId ? resolve(iconId) : undefined);
+  const handlerIcons: Record<string, string> = art.icons;
+  const texture = $derived(handler && handlerIcons[handler.class + '|' + handler.name]);
+  const iconLabel = $derived(handler?.name ?? viewType?.label ?? record.category);
   const nativeScene = $derived((record.payload as { nativeScene?: OreScene }).nativeScene);
   const questPayload = $derived(record.payload as { questId?: string; view?: RecipeView });
 
@@ -153,14 +160,18 @@
       title={showingGlobal ? 'Back to this item' : `All ${iconLabel}`}
       aria-label={showingGlobal ? 'Back to this item' : `All ${iconLabel}`}
     >
-      {#if iconEntry}
+      {#if texture}
+        <img src={machineUiAsset(texture)} width="40" height="40" alt="" />
+      {:else if iconEntry}
         <ItemIcon entry={iconEntry} size={40} frame={false} />
       {:else}
         <span class="special-fallback">{viewType?.glyph ?? '✦'}</span>
       {/if}
     </button>
     <div>
-      {#if record.category === 'botania-lexica'}
+      {#if handler && record.category.startsWith('nei-')}
+        <h2>{handler.recipeName || handler.name}</h2>
+      {:else if record.category === 'botania-lexica'}
         <h2>{iconLabel}</h2>
       {:else}
         <span class="special-eyebrow">{iconLabel}</span>
@@ -173,7 +184,9 @@
     >
   </header>
   <div class="special-card-body">
-    {#if record.category.startsWith('nei-')}
+    {#if nativeScene}
+      <OreProcessingDiagram scene={nativeScene} label={iconLabel} {resolve} {navigate} />
+    {:else if record.category.startsWith('nei-')}
       <NeiHandlerPage {record} {resolve} {navigate} />
     {:else if Card}
       <Card {record} {resolve} {navigate} />
@@ -199,11 +212,7 @@
     {:else if isNativeHandlerCategory(category)}
       <NativeHandlerSpecialCard {record} {resolve} {navigate} machineIcon={iconEntry} />
     {:else if category === 'oreProcessing' || category === 'gt-material-tools' || category === 'gt-material-parts'}
-      {#if nativeScene}
-        <OreProcessingDiagram scene={nativeScene} label={iconLabel} {resolve} {navigate} />
-      {:else}
-        <p class="special-empty">No native ore-processing layout is available for this dataset.</p>
-      {/if}
+      <p class="special-empty">No native ore-processing layout is available for this dataset.</p>
     {:else}
       {#if inputGoods.length}<SpecialGoods
           goods={inputGoods}

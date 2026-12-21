@@ -1,4 +1,4 @@
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
@@ -16,7 +16,11 @@ const { chromium } = await import(playwrightModule);
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({
+    serviceWorkers: 'block',
+    viewport: { width: 1440, height: 900 },
+  });
+  const results = [];
   page.setDefaultTimeout(120000);
   for (const sample of capture.samples) {
     if (sample.error) throw new Error(sample.error);
@@ -26,10 +30,11 @@ try {
       url.searchParams.set('item', definition?.browserGoodsId ?? sample.stack.goodsId);
       url.searchParams.set('view', view);
       await page.goto(url.href);
+      const expected = sample[view].map((handler) => handler.recipeTabName || handler.recipeName);
+      await page.locator('.type-row .machine-tab.active, .no-recipes').first().waitFor();
       await page
         .locator('.type-row[data-order="nei-registry"][aria-busy="false"]')
         .waitFor({ state: 'attached' });
-      const expected = sample[view].map((handler) => handler.recipeTabName || handler.recipeName);
       const actual = await page
         .locator('.type-row .machine-tab:not([data-app-only])')
         .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
@@ -37,7 +42,10 @@ try {
         .locator('.type-row .machine-tab.active')
         .first()
         .evaluateAll((buttons) => buttons[0]?.getAttribute('aria-label'));
-      if (!isDeepStrictEqual(actual, expected) || (expected.length && active !== expected[0])) {
+      const matches =
+        isDeepStrictEqual(actual, expected) && (!expected.length || active === expected[0]);
+      results.push({ sample: sample.id, view, expected, actual, active, matches });
+      if (!matches) {
         console.error({ sample: sample.id, view, expected, actual, active });
         process.exitCode = 1;
       }
@@ -52,6 +60,8 @@ try {
       }
     }
   }
+  if (screenshots)
+    await writeFile(join(screenshots, 'results.json'), JSON.stringify(results, null, 2));
 } finally {
   await browser.close();
 }

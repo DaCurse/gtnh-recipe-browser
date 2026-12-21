@@ -1,26 +1,12 @@
 <script lang="ts">
-  import { machineUiAsset, RECIPE_UI_SCALE as scale, type UiSlot } from '../recipes/machineUi';
+  import { machineUiAsset, RECIPE_UI_SCALE as scale } from '../recipes/machineUi';
   import art from '../recipes/neiHandlerArt.json';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import SpecialGoods from './SpecialGoods.svelte';
   import type { SpecialRecord, SpecialResolver } from './specialData';
   import type { RecipeView } from '../types';
 
-  interface Page {
-    artKey: string;
-    width: number;
-    height: number;
-    slots: Array<{
-      x: number;
-      y: number;
-      tank?: boolean;
-      width: number;
-      height: number;
-      goodsIds: string[];
-      amounts: number[];
-    }>;
-    texts: Array<{ text: string; x: number; y: number; color: number; shadow: boolean }>;
-  }
+  import { nativeSlotGoods, nativeSlotPosition, type NeiPage } from './neiPage';
 
   let {
     record,
@@ -33,21 +19,10 @@
   } = $props();
 
   const crops: Record<string, number[]> = art.handlers;
-  const page = $derived(record.payload as unknown as Page);
+  const page = $derived(record.payload as unknown as NeiPage);
   const crop = $derived(crops[page.artKey]);
-  const goods = $derived(
-    page.slots.map((slot) => ({
-      goodsId: slot.goodsIds[0]!,
-      alternatives: slot.goodsIds,
-      amount: slot.amounts[0],
-    })),
-  );
-  const positions = $derived(
-    page.slots.map((slot): UiSlot & { fluidRegion?: [number, number] } => ({
-      pos: slot.tank ? [slot.x, slot.y] : [slot.x - 1, slot.y - 1],
-      fluidRegion: slot.tank ? [slot.width, slot.height] : undefined,
-    })),
-  );
+  const goods = $derived(page.slots.map(nativeSlotGoods));
+  const positions = $derived(page.slots.map(nativeSlotPosition));
 </script>
 
 <div class="scroll">

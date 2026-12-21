@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -59,6 +60,39 @@ const atlas = await sharp({
   .toBuffer();
 const atlasName = `nei-handlers-${hash(atlas).slice(0, 20)}.png`;
 const publicDir = 'public/assets/machine-ui';
+const pack = join(
+  captureDir,
+  '..',
+  'client-instance',
+  '.minecraft',
+  'resourcepacks',
+  'Shadow.UI.v5.47.zip',
+);
+if (hash(await readFile(pack)) !== SHADOW_UI_SHA256) throw new Error('Unexpected Shadow UI pack');
+const { registry } = JSON.parse(await readFile(join(captureDir, 'nei-parity.json'), 'utf8'));
+const icons = {};
+for (const handler of [...registry.crafting, ...registry.usage]) {
+  const image = handler.handlerInfo?.image;
+  if (!image?.resourceLocation) continue;
+  const key = handler.class + '|' + handler.recipeTabName;
+  if (icons[key]) continue;
+  const path = 'assets/' + image.resourceLocation.replace(':', '/');
+  const source = sharp(execFileSync('unzip', ['-p', pack, path]));
+  const metadata = await source.metadata();
+  const scaleX = metadata.width / image.textureWidth;
+  const scaleY = metadata.height / image.textureHeight;
+  const icon = await source
+    .extract({
+      left: image.x * scaleX,
+      top: image.y * scaleY,
+      width: image.width * scaleX,
+      height: image.height * scaleY,
+    })
+    .png()
+    .toBuffer();
+  icons[key] = 'nei-tab-' + hash(icon).slice(0, 20) + '.png';
+  await writeFile(join(publicDir, icons[key]), icon);
+}
 for (const name of await readdir(publicDir))
   if (/^nei-handlers-[0-9a-f]{20}\.png$/.test(name)) await rm(join(publicDir, name));
 await writeFile(join(publicDir, atlasName), atlas);
@@ -75,6 +109,7 @@ await writeFile(
       atlas: atlasName,
       width: ATLAS_WIDTH,
       height,
+      icons,
       handlers,
     },
     null,
@@ -93,6 +128,7 @@ await writeFile(
       license: 'CC-BY-NC-SA-4.0 (Shadow UI) over the mods’ own GUI textures',
       atlas: atlasName,
       atlasSha256: hash(atlas),
+      icons,
       crops: crops.map((crop) => ({
         handler: `${crop.class}|${crop.tabName}`,
         sha256: hash(crop.bytes),

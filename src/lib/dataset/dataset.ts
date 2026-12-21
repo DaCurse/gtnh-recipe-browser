@@ -49,7 +49,7 @@ import {
 import { recordPageSelections } from './recordPages';
 import { installOfflineAssets } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
-import { NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
+import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
 import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation';
 import { hasNativeOreDiagrams, nativeOreRecords } from '../special/oreDiagram';
 import {
@@ -1476,6 +1476,7 @@ export class DatasetRepository {
     view: RecipeView,
     onProgress?: (progress: RecipeLoadProgress) => void,
     signal?: AbortSignal,
+    matchMode: 'exact' | 'nei' = 'exact',
   ): Promise<Recipe[]> {
     await this.entryFor(entryId, signal);
     const isGoods = this.goodsIds.has(entryId);
@@ -1487,7 +1488,7 @@ export class DatasetRepository {
     const catalogEntry = this.entriesById.get(entryId);
     const lazyDetail = this.goodsDetails.get(entryId);
     const machineCapabilities = catalogEntry?.machineCapabilities ?? [];
-    const shardIds =
+    const baseShards =
       view === 'machineUsages'
         ? [...new Set(machineCapabilities.flatMap((capability) => capability.recipeShards))]
         : selectedGroup
@@ -1508,6 +1509,24 @@ export class DatasetRepository {
                 : lazyDetail?.productionMatchIds) ?? [entryId])
             : (lazyDetail?.usageMatchIds ?? [entryId]),
         );
+    const gtMembers = new Set(selectedMembers);
+    const shards = new Set(baseShards);
+    if (matchMode === 'nei' && this.neiRegistry.available && view !== 'machineUsages') {
+      const aliases = familiarMaterialGroups(lazyDetail?.oreDictionaryIds ?? []);
+      const ore = /^i:(gregtech:gt\.blockores\d*):(\d+)$/.exec(entryId);
+      if (ore && view === 'recipes') {
+        for (let host = 0; host < 8; host++)
+          aliases.push('i:' + ore[1] + ':' + ((Number(ore[2]) % 1000) + host * 1000));
+      }
+      const entries = await Promise.all(aliases.map((id) => this.entryFor(id, signal)));
+      for (const alias of entries) {
+        if (!alias) continue;
+        for (const id of alias.members ?? [alias.id]) gtMembers.add(id);
+        const extra = view === 'recipes' ? alias.productionShards : alias.usageShards;
+        for (const id of extra ?? []) shards.add(id);
+      }
+    }
+    const shardIds = [...shards];
     const matches = (recipe: PackedRecipe) => {
       if (view === 'machineUsages') {
         const capability = machineCapabilities.find(
@@ -1518,7 +1537,12 @@ export class DatasetRepository {
         );
       }
       return (view === 'recipes' ? recipe.outputs : recipe.inputs).some((io) => {
-        return ingredientMatchesEntry(io, entryId, selectedMembers, this.ingredientGroups);
+        return ingredientMatchesEntry(
+          io,
+          entryId,
+          recipe.gt ? gtMembers : selectedMembers,
+          this.ingredientGroups,
+        );
       });
     };
     onProgress?.({ loadedShards: 0, totalShards: shardIds.length, batch: [] });

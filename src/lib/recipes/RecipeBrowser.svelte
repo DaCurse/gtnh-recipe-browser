@@ -12,6 +12,8 @@
   import type { DatasetRepository } from '../dataset/dataset';
   import ItemIcon from '../items/ItemIcon.svelte';
   import RecipeCard from './RecipeCard.svelte';
+  import { machineUiAsset } from './machineUi';
+  import handlerArt from './neiHandlerArt.json';
   import SpecialCard from '../special/SpecialCard.svelte';
   import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
@@ -105,12 +107,16 @@
     if (nextQuery !== browserState.recipeQuery) browserState.recipeQuery = nextQuery;
   });
   const entryById = $derived(repository.catalogEntriesById);
+  const handlerIcons: Record<string, string> = handlerArt.icons;
   const related = $derived(itemDataLoading || itemDataError ? [] : browserState.related);
   const tabs = $derived(itemDataLoading || itemDataError ? [] : browserState.tabs);
   const activeLabel = $derived(
     tabs.find((tab) => tab.kind === 'recipes' && tab.key === browserState.type)?.label,
   );
   const specialTypes = $derived(browserState.specialTypes);
+  const specialHandler = $derived(
+    repository.neiRegistry.handlerForSpecialView(browserState.specialType),
+  );
   const visibleSpecialRecords = $derived(browserState.visibleSpecialRecords);
   const visibleRecipes = $derived(browserState.visibleRecipes);
   const recipeSearchTotal = $derived(browserState.recipeSearchTotal);
@@ -365,6 +371,7 @@
       ? browserState.specialType === tab.key
       : !browserState.showingSpecial && browserState.type === tab.key}
     {@const tabIcon = tab.iconId ? entryById.get(tab.iconId) : undefined}
+    {@const texture = tab.handler && handlerIcons[tab.handler.class + '|' + tab.handler.name]}
     <button
       class="machine-tab"
       data-app-only={tab.appOnly ? 'true' : undefined}
@@ -376,7 +383,9 @@
       aria-label={tab.label}
     >
       <span class="machine-tab-icon">
-        {#if tabIcon}
+        {#if texture}
+          <img class="handler-icon" src={machineUiAsset(texture)} width="64" height="64" alt="" />
+        {:else if tabIcon}
           <ItemIcon entry={tabIcon} size={64} spritePixels={64} selected={activeTab} />
         {:else}
           <span class="special-fallback">{tab.glyph ?? '✦'}</span>
@@ -553,6 +562,7 @@
     {#each visibleSpecialRecords as record (record.id)}
       <SpecialCard
         {record}
+        handler={specialHandler}
         viewType={specialTypes.find((tab) => tab.id === browserState.specialType)}
         resolve={(id) => entryById.get(id)}
         {navigate}
@@ -705,6 +715,11 @@
 {/if}
 
 <style>
+  .handler-icon {
+    image-rendering: pixelated;
+    max-width: 100%;
+    height: auto;
+  }
   .legacy-order {
     color: var(--color-text-subtle);
     font-size: var(--text-sm);

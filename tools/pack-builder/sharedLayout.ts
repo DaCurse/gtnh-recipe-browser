@@ -447,27 +447,35 @@ function extendPartitionPrefixes<T extends SharedRecord>(
   const prefixes = new Set(previous);
   // A record outside a previously published sparse trie gets its own leaf.
   // This never changes the meaning of an existing prefix.
+  const buckets = new Map<string, T[]>();
   for (const record of records) {
     const hash = sharedPartitionPrefix(
       record.namespace,
       record.id,
       SHARED_LAYOUT_MAX_PREFIX_NIBBLES,
     );
-    if (![...prefixes].some((prefix) => hash.startsWith(prefix))) prefixes.add(hash);
+    // A published parent and its descendants must all be checked for splits.
+    let matched = false;
+    for (let length = 0; length <= hash.length; length++) {
+      const prefix = hash.slice(0, length);
+      if (!prefixes.has(prefix)) continue;
+      matched = true;
+      const bucket = buckets.get(prefix) ?? [];
+      bucket.push(record);
+      buckets.set(prefix, bucket);
+    }
+    if (!matched) {
+      prefixes.add(hash);
+      buckets.set(hash, [record]);
+    }
   }
   // Existing leaves may be split into descendants when this dataset makes a
   // leaf too large. Keep the parent in the layout: older manifests still use
   // it, while longest-prefix matching routes this dataset to the descendants.
   const leavesToSplit = [...prefixes];
   for (const prefix of leavesToSplit) {
-    const bucket = records.filter((record) =>
-      sharedPartitionPrefix(
-        record.namespace,
-        record.id,
-        SHARED_LAYOUT_MAX_PREFIX_NIBBLES,
-      ).startsWith(prefix),
-    );
-    if (bucket.length === 0) continue;
+    const bucket = buckets.get(prefix);
+    if (!bucket) continue;
     const split = (values: readonly T[], currentPrefix: string): void => {
       const size = sharedMessagePackBytes(
         encodeBucket(
@@ -603,14 +611,13 @@ function sharedSpecialGoodsIndex(
   for (const record of records) {
     const prefixes = specialViews[record.namespace];
     if (!prefixes) continue;
-    const prefix = [...prefixes]
-      .filter((candidate) =>
-        sharedPartitionPrefix(
-          record.namespace,
-          record.id,
-          SHARED_LAYOUT_MAX_PREFIX_NIBBLES,
-        ).startsWith(candidate),
-      )
+    const hash = sharedPartitionPrefix(
+      record.namespace,
+      record.id,
+      SHARED_LAYOUT_MAX_PREFIX_NIBBLES,
+    );
+    const prefix = prefixes
+      .filter((candidate) => hash.startsWith(candidate))
       .sort((left, right) => right.length - left.length)[0];
     if (prefix === undefined) continue;
     shardByRecordId.set(record.id, sharedLogicalId('special', record.namespace, prefix));

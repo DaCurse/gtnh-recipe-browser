@@ -204,6 +204,7 @@ await cp(specialProviderSource, providerTarget);
 for (const filename of [
   'BrowserNeiHandlerExporter.java',
   'BrowserNeiRegistryCapture.java',
+  'BrowserNeiParityExporter.java',
   'BrowserOreDiagramExporter.java',
 ]) {
   await cp(

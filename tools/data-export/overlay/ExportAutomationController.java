@@ -158,6 +158,7 @@ public final class ExportAutomationController {
       ) {
         writeStatus(Phase.PREPARING_PLAYER, "Capturing the NEI handler registry", null);
         BrowserNeiRegistryCapture.captureClientThread();
+        BrowserNeiParityExporter.writeSampleReference();
         return;
       }
 

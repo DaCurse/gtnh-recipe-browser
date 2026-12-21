@@ -208,11 +208,28 @@ public final class BrowserNeiParityExporter {
     // NEI's own "all" query (GuiCraftingRecipe.buildAllRecipesHandler) gives
     // the global page geometry and recipe count of every crafting handler.
     JsonArray all = new JsonArray();
-    for (ICraftingHandler handler : GuiCraftingRecipe.getCraftingHandlers("all")) {
+    for (ICraftingHandler handler : BrowserNeiRegistryCapture.recipeLists()) {
       all.add(resolvedHandler(handler, SAMPLE_PAGES_PER_HANDLER));
     }
     result.add("allCrafting", all);
     captureBackgrounds(new File(output, "backgrounds"));
+    try (
+      java.io.Writer writer = Files.newBufferedWriter(
+        new File(output, "nei-diagrams.json").toPath(),
+        StandardCharsets.UTF_8
+      )
+    ) {
+      new GsonBuilder()
+        .disableHtmlEscaping()
+        .create()
+        .toJson(
+          BrowserOreDiagramExporter.exportMaterials(
+            BrowserNeiRegistryCapture::localGoodsId,
+            stack -> "f:" + stack.getFluid().getName()
+          ),
+          writer
+        );
+    }
     // Debug the export-time registry capture on the same client.
     BrowserNeiRegistryCapture.captureClientThread();
     try (
@@ -229,6 +246,30 @@ public final class BrowserNeiParityExporter {
     System.out.println("[BrowserNeiParityExporter] registry pages captured");
     System.out.println("[BrowserNeiParityExporter] all-recipes geometry captured: " + all.size());
 
+    result.add("samples", captureSamples(shots));
+    return result;
+  }
+
+  // Equal priorities keep registration order, which can differ between launches.
+  // Record the reference in the same JVM as the exported dataset.
+  static void writeSampleReference() throws Exception {
+    String destination = System.getProperty("nesql.nei.reference");
+    if (destination == null) return;
+    JsonObject result = new JsonObject();
+    result.addProperty("schemaVersion", 1);
+    result.add("samples", captureSamples(null));
+    try (
+      java.io.Writer writer = Files.newBufferedWriter(
+        Paths.get(destination),
+        StandardCharsets.UTF_8,
+        java.nio.file.StandardOpenOption.CREATE_NEW
+      )
+    ) {
+      new GsonBuilder().disableHtmlEscaping().create().toJson(result, writer);
+    }
+  }
+
+  private static JsonArray captureSamples(List<Shot> shots) throws Exception {
     JsonArray samples = new JsonArray();
     String sampleFile = System.getProperty("browser.nei.parity.samples");
     JsonObject definition = new JsonParser()
@@ -259,14 +300,16 @@ public final class BrowserNeiParityExporter {
             new ArrayList<IRecipeHandler>(GuiUsageRecipe.getUsageHandlers("item", stack))
           )
         );
-        int recipes = captured.getAsJsonArray("recipes").size();
-        int usages = captured.getAsJsonArray("usages").size();
-        for (int tab = 0; tab < Math.min(recipes, MAX_TABS_PER_DIRECTION); tab++) shots.add(
-          new Shot(id, "recipes", stack, tab)
-        );
-        for (int tab = 0; tab < Math.min(usages, MAX_TABS_PER_DIRECTION); tab++) shots.add(
-          new Shot(id, "usages", stack, tab)
-        );
+        if (shots != null) {
+          int recipes = captured.getAsJsonArray("recipes").size();
+          int usages = captured.getAsJsonArray("usages").size();
+          for (int tab = 0; tab < Math.min(recipes, MAX_TABS_PER_DIRECTION); tab++) shots.add(
+            new Shot(id, "recipes", stack, tab)
+          );
+          for (int tab = 0; tab < Math.min(usages, MAX_TABS_PER_DIRECTION); tab++) shots.add(
+            new Shot(id, "usages", stack, tab)
+          );
+        }
       } catch (Throwable error) {
         error.printStackTrace();
         captured.addProperty("error", error.toString());
@@ -274,8 +317,7 @@ public final class BrowserNeiParityExporter {
       samples.add(captured);
       System.out.println("[BrowserNeiParityExporter] sample " + id);
     }
-    result.add("samples", samples);
-    return result;
+    return samples;
   }
 
   private static JsonArray handlers(
@@ -718,7 +760,7 @@ public final class BrowserNeiParityExporter {
     directory.mkdirs();
     Minecraft minecraft = Minecraft.getMinecraft();
     JsonArray index = new JsonArray();
-    for (ICraftingHandler handler : GuiCraftingRecipe.getCraftingHandlers("all")) {
+    for (ICraftingHandler handler : BrowserNeiRegistryCapture.recipeLists()) {
       if (handler.getClass().getName().startsWith("gregtech.")) continue;
       JsonObject entry = new JsonObject();
       entry.addProperty("class", handler.getClass().getName());

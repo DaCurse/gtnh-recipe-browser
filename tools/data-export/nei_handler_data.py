@@ -204,11 +204,29 @@ def add_nei_handlers(sidecar, snapshot):
             add_material_diagrams(
                 sidecar, category, snapshot["materialDiagrams"][category]
             )
+        for category in ("gt-ore-processing", "worldgen-loot"):
+            group = snapshot["materialDiagrams"].get(category)
+            if group:
+                add_material_diagrams(sidecar, category, group)
 
 
 def add_material_diagrams(sidecar, category, group):
     label = group["label"]
-    icon = register_view(sidecar, category, label, group["icon"])
+    existing = next(
+        (view for view in sidecar["specialViewTypes"] if view["id"] == category), None
+    )
+    if existing:
+        # Replace the compatibility graph with the real NEI scenes. Keep the
+        # service ID so legacy navigation and cross-version links still resolve.
+        icon = existing["serviceIconId"]
+        existing["label"] = label
+        service = next(item for item in sidecar["serviceIcons"] if item["id"] == icon)
+        service.update(label=label, goodsId=group["icon"])
+        sidecar["records"] = [
+            row for row in sidecar["records"] if row["category"] != category
+        ]
+    else:
+        icon = register_view(sidecar, category, label, group["icon"])
     recipes = invert_scene_matches(group["matches"]["CRAFTING"])
     usages = invert_scene_matches(group["matches"]["USAGE"])
     if not recipes and not usages:
@@ -226,7 +244,11 @@ def add_material_diagrams(sidecar, category, group):
         )
         goods.update(directions["recipes"])
         goods.update(directions["usages"])
-        record_id = f"{category}:{scene_id}"
+        prefix = {
+            "gt-ore-processing": "ore-processing",
+            "worldgen-loot": "worldgen",
+        }.get(category, category)
+        record_id = f"{prefix}:{scene_id}"
         sidecar["records"].append(
             {
                 "id": record_id,
