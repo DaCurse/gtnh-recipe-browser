@@ -36,7 +36,10 @@ public final class RuntimeQuestItems {
 
   public static void export(NeiSpecialOverlay.Sink sink) throws Exception {
     File game = (File) FMLInjectionData.data()[6];
-    Path root = new File(game, "config/betterquesting/DefaultQuests").toPath();
+    String override = System.getProperty("nesql.quest.root");
+    Path root = (
+      override == null ? new File(game, "config/betterquesting/DefaultQuests") : new File(override)
+    ).toPath();
     if (!Files.isDirectory(root)) throw new IllegalStateException(
       "Missing native questbook " + root
     );

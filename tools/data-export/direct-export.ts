@@ -1107,14 +1107,25 @@ export async function orchestrateDirectExport(
         }
       }
     }
+    const questDirectory = join(
+      instanceDirectory,
+      '.minecraft/config/betterquesting/DefaultQuests',
+    );
+    const compressedQuests = profile.version === '2.9.3';
+    const questRoot = compressedQuests ? join(workDirectory, 'DefaultQuests') : questDirectory;
     if (!dependencies.prepare) {
       await assertPathMissing(
         join(instanceDirectory, '.minecraft/nesql', repositoryName),
         'Existing NESQL export repository',
       );
-      const questReferences = await questItemReferences(
-        join(instanceDirectory, '.minecraft/config/betterquesting/DefaultQuests'),
-      );
+      if (compressedQuests) {
+        await defaultCommandRunner({
+          command: process.platform === 'win32' ? 'python' : 'python3',
+          args: ['tools/data-export/split_questbook.py', questDirectory + '.json.gz', questRoot],
+          cwd: repositoryRoot,
+        });
+      }
+      const questReferences = await questItemReferences(questRoot);
       if (!questReferences.length)
         throw new Error('The prepared client contains no quest item references');
       await writeFile(
@@ -1163,6 +1174,7 @@ export async function orchestrateDirectExport(
             `-Dbrowser.nei.parity.samples=${join(repositoryRoot, 'tests/browser/nei-parity-samples.json')}`,
           ]
         : []),
+      ...(compressedQuests ? [`-Dnesql.quest.root=${questRoot}`] : []),
       ...defaultJvmArguments(options, profile, repositoryName, worldName, automationStatusFile),
       ...(options.jvmArgs ?? []),
     ]) {

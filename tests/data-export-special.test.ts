@@ -334,6 +334,8 @@ describe('NEI special sidecar contract', () => {
     expect(adapter).toContain('payload.put("poolId", poolId)');
     expect(adapter).toContain('getSoilsForNEI", true');
     expect(adapter).toContain('getBlocksUnderForNEI", true');
+    expect(adapter).toContain('getSubSoilsForNEI", true');
+    expect(adapter).toContain('getSubSoilsForNEI", cached');
     expect(adapter).toContain('returned no DEFAULT_ANALYZED seed item');
     expect(adapter).toContain('SmallOreDrops');
     expect(adapter).toContain('recipeChance');

@@ -1911,8 +1911,9 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       addItem(sink, goods, stack, "alternate seed");
     for (Object stack : list(callOrNull(crop, "getSoilsForNEI", true)))
       addItem(sink, goods, stack, "crop soil");
-    for (Object stack : list(callOrNull(crop, "getBlocksUnderForNEI", true)))
-      addItem(sink, goods, stack, "crop block");
+    Object subSoils = callOrNull(crop, "getSubSoilsForNEI", true);
+    if (subSoils == null) subSoils = callOrNull(crop, "getBlocksUnderForNEI", true);
+    for (Object stack : list(subSoils)) addItem(sink, goods, stack, "crop block");
     Collections.sort(goods);
     return unique(goods);
   }
@@ -1973,6 +1974,11 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
     Object owner,
     boolean cached
   ) {
+    // CropsNH 2.0.142 CachedCropRecipe and CachedBreedingRecipe both use
+    // getSubSoilsForNEI. Preserve the exact alternatives, since expanding a
+    // block's other ore dictionary memberships admits unrelated blocks.
+    Object subSoils = callOrNull(owner, "getSubSoilsForNEI", cached);
+    if (subSoils != null) return itemPayloads(sink, subSoils);
     Set<String> names = new TreeSet<>();
     Object requirements = callOrNull(owner, "getGrowthRequirements");
     if (requirements == null) requirements = callOrNull(owner, "getRequirements");
