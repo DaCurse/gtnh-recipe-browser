@@ -195,6 +195,52 @@ const RELEASE_292_RUNTIME_MODS: readonly RuntimeModPin[] = [
   },
 ];
 
+const RELEASE_293_RUNTIME_MODS: readonly RuntimeModPin[] = [
+  { jarName: 'cropsnh-2.0.143.jar', modId: 'cropsnh', version: '2.0.143', sourceName: 'CropsNH' },
+  {
+    jarName: 'gregtech-5.09.54.279.jar',
+    modId: 'gregtech',
+    version: '5.09.54.279',
+    sourceName: 'GT5-Unofficial',
+  },
+  {
+    jarName: 'BloodMagic-1.9.21.jar',
+    modId: 'AWWayofTime',
+    version: '1.9.21',
+    sourceName: 'BloodMagic',
+  },
+  {
+    jarName: 'EnhancedLootBags-1.3.5.jar',
+    modId: 'enhancedlootbags',
+    version: '1.3.5',
+    sourceName: 'EnhancedLootBags',
+  },
+  {
+    jarName: 'vendingmachine-0.4.107.jar',
+    modId: 'vendingmachine',
+    version: '0.4.107',
+    sourceName: 'VendingMachine',
+  },
+  {
+    jarName: 'NEICustomDiagram-1.8.38.jar',
+    modId: 'neicustomdiagram',
+    version: '1.8.38',
+    sourceName: 'NEICustomDiagram',
+  },
+  {
+    jarName: 'roguelike-1.6.6-GTNH.jar',
+    modId: 'Roguelike',
+    version: '1.6.6-GTNH',
+    sourceName: 'RoguelikeDungeons',
+  },
+  {
+    jarName: 'TwilightForest-2.7.47.jar',
+    modId: 'TwilightForest',
+    version: '2.7.47',
+    sourceName: 'TwilightForest',
+  },
+];
+
 const RC_2_RUNTIME_MODS: readonly RuntimeModPin[] = [
   { jarName: 'cropsnh-2.0.134.jar', modId: 'cropsnh', version: '2.0.134', sourceName: 'CropsNH' },
   {
@@ -274,6 +320,17 @@ export const DIRECT_EXPORT_PROFILES: Readonly<Record<string, DirectExportProfile
     sha256: '29b7df378d66c31eac220ddc1aa490e9c826f57c7b8538bece718e1957ae2997',
     sourcePage: 'https://www.gtnewhorizons.com/version-history/',
     runtimeMods: RELEASE_292_RUNTIME_MODS,
+  },
+  '2.9.3': {
+    compileDependencyOverrides: ['com.github.GTNewHorizons:Galacticraft:3.4.41-GTNH'],
+    version: '2.9.3',
+    archiveFileName: 'GT_New_Horizons_2.9.3_Java_17-26.zip',
+    clientUrl:
+      'https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.3_Java_17-26.zip',
+    bytes: 754_596_395,
+    sha256: 'dab0362d995f99834b8a08ab97a5de416cb28e091acab49fd4defc2ac84581a1',
+    sourcePage: 'https://www.gtnewhorizons.com/version-history/',
+    runtimeMods: RELEASE_293_RUNTIME_MODS,
   },
   // Official runnable client, reviewed separately from the former locally assembled ZIP.
   '2.9.0': {

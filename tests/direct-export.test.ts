@@ -135,7 +135,12 @@ describe('direct export orchestration', () => {
       '2.9.0-RC-2',
       '2.9.1',
       '2.9.2',
+      '2.9.3',
     ]);
+    expect(getDirectExportProfile('2.9.3')).toMatchObject({
+      bytes: 754596395,
+      sha256: 'dab0362d995f99834b8a08ab97a5de416cb28e091acab49fd4defc2ac84581a1',
+    });
     expect(getDirectExportProfile('2.9.0')).toMatchObject({
       bytes: 747848389,
       sha256: '6d0ebe7e6be18fb74b4fc920916cc5710e142a3f885072d324da05244d398b16',
