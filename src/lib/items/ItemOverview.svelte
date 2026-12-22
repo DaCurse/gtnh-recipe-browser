@@ -4,6 +4,7 @@
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import { oreDictionaryName } from './oreDictionaryName';
   import ItemVersionComparison from './ItemVersionComparison.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
   import { oreCycle } from './oreCycle';
@@ -51,7 +52,12 @@
 
 {#if (selected.kind === 'oreDict' || selected.kind === 'itemGroup') && selected.members}
   <div class="ore-members" aria-label="Interchangeable ingredient members">
-    <p>{selected.members.length.toLocaleString()} ACCEPTED ITEMS</p>
+    <p>
+      {selected.members.length.toLocaleString()}
+      {selected.members.length === 1 ? 'item counts' : 'items count'} as
+      {#if selected.kind === 'oreDict'}<span class="symbol">{oreDictionaryName(selected.id)}</span
+        >{:else}{selected.name}{/if}
+    </p>
     <div>
       {#each selected.members as memberId (memberId)}
         {@const member = entryById.get(memberId)}

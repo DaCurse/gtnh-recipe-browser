@@ -38,7 +38,10 @@ async function compare() {
     url.searchParams.set('view', view);
     await page.goto(url.href);
     const expected = sample[view].map((handler) => handler.recipeTabName || handler.recipeName);
-    await page.locator('.type-row .machine-tab.active, .no-recipes').first().waitFor();
+    await page
+      .locator('.type-row .machine-tab.active, .recipe-list .empty-state')
+      .first()
+      .waitFor();
     await page
       .locator('.type-row[data-order="nei-registry"][aria-busy="false"]')
       .waitFor({ state: 'attached' });

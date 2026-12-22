@@ -2,6 +2,7 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
+  import ProgressBar from '../ui/ProgressBar.svelte';
   import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
@@ -104,28 +105,11 @@
     </div>
   </section>
   <div class="landing-load" class:complete={!loading} aria-hidden={!loading}>
-    <div class="loading-caption">
-      <span role="status">Loading item catalogue</span>
-      {#if loadingPercent > 0}
-        <data value={loadingPercent} aria-hidden="true">{loadingPercent}%</data>
-      {:else}
-        <span aria-hidden="true">Starting…</span>
-      {/if}
-    </div>
-    <div
-      class="landing-load-bar"
-      role="progressbar"
-      aria-label="Item catalogue loading"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      aria-valuenow={loadingPercent > 0 ? loadingPercent : undefined}
-    >
-      <span
-        class:indeterminate={loadingPercent === 0}
-        style:width={loadingPercent > 0 ? `${loadingPercent}%` : '28%'}
-      ></span>
-    </div>
-    <p>You can open the catalogue while this finishes.</p>
+    <p role="status">Loading items. You can open them while this finishes.</p>
+    <ProgressBar
+      label="Item catalogue loading"
+      value={loadingPercent > 0 ? loadingPercent : undefined}
+    />
   </div>
   <section class="showcase" aria-label="Explore GTNH items" aria-busy={loadingShowcase}>
     {#if loadingShowcase}
@@ -246,60 +230,20 @@
   }
   .actions :global(a) {
     padding: 14px 22px;
-    border: 1px solid var(--sand-49);
-    border-radius: var(--radius-md);
-    text-decoration: none;
-    color: var(--neutral-93);
-    font-weight: 650;
-    font-size: var(--text-base);
-    background: var(--color-surface);
-  }
-  .actions :global(a:hover) {
-    filter: brightness(1.12);
   }
   .landing-load {
     width: min(440px, calc(100% - 48px));
     margin: 2px auto 0;
-    color: var(--neutral-63);
-    font-size: var(--text-sm);
-    line-height: 1.5;
   }
   .landing-load.complete {
     visibility: hidden;
   }
-  .loading-caption {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 2px;
-  }
-  .landing-load-bar {
-    height: 3px;
-    overflow: hidden;
-    border-radius: var(--radius-sm);
-    background: var(--neutral-74-a11);
-  }
-  .landing-load-bar > span {
-    display: block;
-    height: 100%;
-    background: var(--gold-69);
-    transition: width 0.2s ease;
-  }
-  .landing-load-bar > .indeterminate {
-    animation: load-drift 1.8s ease-in-out infinite;
-  }
   .landing-load p {
-    margin: 6px 0 0;
+    margin: 0 0 8px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+    line-height: 1.5;
     text-align: center;
-    color: var(--neutral-59);
-  }
-  @keyframes load-drift {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(360%);
-    }
   }
   .showcase {
     overflow: hidden;
@@ -349,13 +293,12 @@
   }
   .sequence a {
     display: block;
-    border-radius: var(--radius-md);
   }
   .sequence a:hover {
     filter: brightness(1.2);
   }
   .sequence a:focus-visible {
-    outline: 2px solid var(--gold-78);
+    outline-offset: -2px;
   }
   @keyframes drift {
     to {
@@ -363,12 +306,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .track,
-    .landing-load-bar > .indeterminate {
+    .track {
       animation: none;
-    }
-    .landing-load-bar > span {
-      transition: none;
     }
   }
 </style>

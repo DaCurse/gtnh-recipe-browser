@@ -80,10 +80,7 @@
     right: 2px;
     width: 6px;
     height: 6px;
-    border-radius: 50%;
-    background: var(--gold-73);
-    opacity: 0.65;
-    box-shadow: 0 0 7px var(--gold-72-a40);
+    background: var(--color-selected);
     pointer-events: none;
   }
 </style>

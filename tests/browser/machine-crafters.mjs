@@ -29,16 +29,18 @@ try {
     await page.goto(url.href);
     const card = page.locator('.recipe-list article.card').first();
     await card.waitFor({ timeout: 120000 });
-    await page.waitForFunction(() => !document.querySelector('.recipe-loading.recipe-progress'));
+    await page.waitForFunction(
+      () => !document.querySelector('.recipe-loading, .pane-progress > *'),
+    );
     assert.match(await page.locator('.view-tabs').innerText(), /Machine Usages\s+[1-9][0-9]*/);
     assert.equal(
-      await page.locator('.export-actions button').count(),
+      await page.locator('.category-export').count(),
       1,
       'One contextual export action, without a duplicate machine download',
     );
     if (id === 262) {
       const pending = page.waitForEvent('download');
-      await page.locator('.export-actions button').click();
+      await page.locator('.category-export').click();
       const full = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
       assert.equal(full.view, 'machineUsages');
       assert.equal(full.recipeType, category);
@@ -49,8 +51,8 @@ try {
       assert(full.records.every((recipe) => recipe.type === category));
       await page.getByRole('textbox', { name: 'Filter machine usages', exact: true }).fill('glass');
       const filteredDownload = page.waitForEvent('download');
-      await page.locator('.export-actions button').click();
-      await page.getByRole('button', { name: 'Filtered results', exact: true }).click();
+      await page.locator('.category-export').click();
+      await page.locator('.export-choice').filter({ hasText: 'Matching only' }).click();
       const filtered = JSON.parse(await readFile(await (await filteredDownload).path(), 'utf8'));
       assert.equal(filtered.filter.applied, true);
       assert(filtered.records.length > 0 && filtered.records.length < full.records.length);
@@ -61,11 +63,11 @@ try {
     const crafter = card.locator('.machine-mark.interactive');
     assert.match(await crafter.getAttribute('aria-label'), new RegExp(`^${currentName}:`));
     await crafter.click();
-    const modal = page.getByRole('dialog', { name: `Valid machines for ${category}` });
+    const modal = page.getByRole('dialog', { name: `Machines for ${category}` });
     await modal.waitFor();
     const current = modal.getByText(currentName, { exact: true });
     assert.equal(await current.count(), 1);
-    assert.match(await current.locator('..').innerText(), /Single-block machine tier/);
+    assert.match(await current.locator('..').innerText(), /Used by this recipe/);
     if (category === 'Furnace') {
       assert.match(await modal.innerText(), /Basic Microwave/);
       assert.match(await modal.innerText(), /Advanced Electric Oven/);

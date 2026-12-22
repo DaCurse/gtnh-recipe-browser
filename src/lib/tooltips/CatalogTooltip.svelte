@@ -1,5 +1,6 @@
 <script lang="ts">
   import { blockColors, blockColorPalette } from '../search/blockColors';
+  import { oreDictionaryName } from '../items/oreDictionaryName';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import NbtTree from '../items/NbtTree.svelte';
   import { keyboardModifiers } from '../ui/keyboardModifiers.svelte';
@@ -17,6 +18,8 @@
     notes?: readonly string[];
     colorScores?: string;
   } = $props();
+
+  const oreNames = $derived((entry.oreDictionaryIds ?? []).map(oreDictionaryName));
 
   const visibleColors = $derived(
     blockColors.flatMap((color, index) => {
@@ -37,6 +40,9 @@
   <div class="tooltip-header">
     <MinecraftText lines={entry.formattedName} raw={entry.rawName} fallback={entry.name} />
   </div>
+  {#if oreNames.length}
+    <div class="tooltip-keys" class:held={keyboardModifiers.ctrl}>[ctrl]</div>
+  {/if}
   <div class="tooltip-debug">{entry.id}</div>
   {#if entry.formula || entry.rawTooltip || entry.formattedTooltip?.length || entry.tooltip.length}
     <div class="tooltip-text">
@@ -66,10 +72,12 @@
     </div>
   {/if}
   {#if keyboardModifiers.shift && entry.showNbt && entry.nbt}<NbtTree source={entry.nbt} />{/if}
-  {#if entry.oreDictionaryIds?.length}
+  {#if keyboardModifiers.ctrl && oreNames.length}
+    <!-- Wording and colors of the pack's own tooltips (Chromatic Tooltips). -->
     <div class="tooltip-ore-dictionaries">
-      <span>Ore dictionary</span>
-      {entry.oreDictionaryIds.map((id) => (id.startsWith('o:') ? id.slice(2) : id)).join(', ')}
+      <MinecraftText
+        text={['§7Ore Dictionary Names:', ...oreNames.map((name) => `§8 - §e${name}`)].join('\n')}
+      />
     </div>
   {/if}
   <div class="tooltip-mod">{entry.mod}</div>
@@ -110,20 +118,23 @@
   }
   .tooltip-ore-dictionaries {
     margin-top: 4px;
-    color: var(--mauve-72);
     font:
       18px/24px Minecraft,
       monospace;
     text-shadow: 2px 2px var(--mc-text-shadow);
     overflow-wrap: anywhere;
   }
-  .tooltip-ore-dictionaries span {
-    display: block;
-    color: var(--neutral-69);
-    font: 11px/1.4 var(--font-sans);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    text-shadow: none;
+  .tooltip-keys {
+    color: var(--mc-8);
+  }
+  /* No Ctrl key to hold on phones and tablets. */
+  @media (hover: none) {
+    .tooltip-keys {
+      display: none;
+    }
+  }
+  .tooltip-keys.held {
+    color: var(--mc-6);
   }
   .minecraft-tooltip.compact .tooltip-debug,
   .minecraft-tooltip.compact .tooltip-mod {

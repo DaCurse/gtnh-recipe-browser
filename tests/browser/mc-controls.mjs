@@ -88,12 +88,12 @@ try {
         await button.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
         'Button labels must fit',
       );
-      assert((await state(button)).height >= (width <= 800 ? 44 : 40));
+      assert((await state(button)).height >= 40);
     }
     if (screenshots) await page.screenshot({ path: `${screenshots}/finder-${width}.png` });
   }
   await page.locator('header .version').click();
-  await page.getByRole('dialog', { name: 'Dataset manager' }).waitFor();
+  await page.getByRole('dialog', { name: 'Versions' }).waitFor();
   const download = page.locator('.dataset-actions .mc-button').first();
   assert.match(
     (await state(download)).source,
@@ -109,13 +109,13 @@ try {
     );
   }
   if (screenshots) await page.screenshot({ path: `${screenshots}/datasets-mobile.png` });
-  await page.locator('.manager .close').click();
+  await page.locator('.manager [aria-label="Close"]').click();
   const furnace = new URL(base);
   furnace.searchParams.set('item', 'i:gregtech:gt.blockmachines:262');
   furnace.searchParams.set('view', 'machine-usages');
   await page.goto(furnace.href);
   await page.locator('.recipe-list article.card').first().waitFor({ timeout: 45_000 });
-  await page.waitForFunction(() => !document.querySelector('.recipe-loading.recipe-progress'));
+  await page.waitForFunction(() => !document.querySelector('.recipe-loading, .pane-progress > *'));
   const previous = page.locator('.recipe-pagination button').first();
   await previous.waitFor();
   assert(await previous.isDisabled());

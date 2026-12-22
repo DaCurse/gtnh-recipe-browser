@@ -151,7 +151,7 @@ try {
   const startSearch = performance.now();
   await search.fill('iron ingot');
   await page.locator('.item-tile[aria-label="Iron Ingot"]').first().waitFor({ timeout: 60_000 });
-  await page.locator('.mini-spinner').waitFor({ state: 'hidden', timeout: 60_000 });
+  await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
   const firstSearchMilliseconds = Math.round(performance.now() - startSearch);
   await waitForCache((key) =>
     /^prepared-v\d+:[a-f0-9]{64}:search-syntax-v\d+:base:search$/.test(key),
@@ -162,7 +162,7 @@ try {
   const searchUrl = page.url();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile[aria-label="Iron Ingot"]').first().waitFor({ timeout: 60_000 });
-  await page.locator('.mini-spinner').waitFor({ state: 'hidden', timeout: 60_000 });
+  await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
   assert.equal(page.url(), searchUrl, 'Search bookmarks must survive refresh');
   assert.deepEqual(
     await page
@@ -172,9 +172,9 @@ try {
   );
   await search.fill('enderios');
   await page.getByRole('button', { name: '"Enderios"', exact: true }).waitFor({ timeout: 60_000 });
-  await page.locator('.mini-spinner').waitFor({ state: 'hidden', timeout: 60_000 });
+  await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
   await search.fill('');
-  await page.locator('.mini-spinner').waitFor({ state: 'hidden' });
+  await page.locator('.search-progress').waitFor({ state: 'hidden' });
   // A tile with variants opens the picker instead of an item page.
   await page
     .locator('.item-tile')

@@ -8,12 +8,10 @@ import type { Recipe } from '../types';
 export class RecipeChainState {
   ready = $state(false);
   loading = $state(true);
-  stage = $state('Loading recipe graph…');
   error = $state('');
   paths = $state.raw<Array<ChainPath & { recipes: Recipe[]; routes: Array<Recipe[] | null> }>>([]);
   allowExtras = $state(true);
   maxDepth = $state(12);
-  visited = $state(0);
   routeLoading = $state(false);
   expanding = $state(false);
   routeLimit = $state(10);
@@ -45,7 +43,6 @@ export class RecipeChainState {
         this.loading = true;
         this.error = '';
         this.paths = [];
-        this.stage = 'Loading recipe graph…';
       });
       worker.onerror = () => {
         if (controller.signal.aborted) return;
@@ -69,15 +66,10 @@ export class RecipeChainState {
           this.routeLimit = this.completedLimit;
           return;
         }
-        if (message.type === 'progress') {
-          this.visited = message.visited;
-          return;
-        }
         if (message.type !== 'results') return;
         const id = this.request;
         const resolveController = new AbortController();
         this.resolveController = resolveController;
-        this.stage = 'Loading route recipes…';
         const previous = this.expanding ? this.paths : [];
         void Promise.all(
           (message.paths as ChainPath[]).map(async (path) => {
@@ -165,7 +157,6 @@ export class RecipeChainState {
         .chainIndex(controller.signal)
         .then(({ bytes, manifestSha256 }) => {
           if (controller.signal.aborted) return;
-          this.stage = 'Preparing recipe graph…';
           worker.postMessage(
             { type: 'init', datasetId: repository.datasetId, manifestSha256, bytes: bytes.buffer },
             [bytes.buffer],
@@ -213,8 +204,6 @@ export class RecipeChainState {
         this.error = '';
         this.loading = true;
         this.routeLoading = false;
-        this.visited = 0;
-        this.stage = keepResults ? 'Searching more routes…' : 'Searching recipe chains…';
         try {
           this.worker?.postMessage({
             type: 'search',

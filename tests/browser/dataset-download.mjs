@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage({ serviceWorkers: 'block' });
   await page.route('https://**.posthog.com/**', (route) => route.abort());
   await page.goto(appUrl);
-  await page.getByRole('button', { name: /Open dataset manager/ }).click();
+  await page.getByRole('button', { name: /Change version/ }).click();
   const selected = page
     .getByRole('region', { name: 'Items & recipes' })
     .locator('article.dataset')
@@ -30,11 +30,11 @@ try {
   const progress = older.getByRole('progressbar', { name: 'Offline download progress' });
   await progress.waitFor();
   await older.getByText('Preparing download…', { exact: true }).waitFor();
-  assert.equal(await progress.getAttribute('value'), null);
+  assert.equal(await progress.getAttribute('aria-valuenow'), null);
   assert.equal(await selected.getByRole('progressbar').count(), 0);
   releaseManifest();
 
-  await older.locator('progress[value]').waitFor({ timeout: 120000 });
+  await older.locator('[role="progressbar"][aria-valuenow]').waitFor({ timeout: 120000 });
   await older.getByText('Available offline', { exact: true }).waitFor({ timeout: 240000 });
   assert.equal(await progress.count(), 0);
   assert.equal(await selected.getByText('Selected', { exact: true }).isVisible(), true);

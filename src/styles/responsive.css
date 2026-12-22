@@ -27,14 +27,6 @@
   .mobile-hidden {
     display: none;
   }
-  .search-wrap {
-    margin: 12px;
-    height: 48px;
-  }
-  .result-bar {
-    min-height: 38px;
-    padding: 0 14px;
-  }
   .back {
     display: flex;
   }
@@ -84,45 +76,6 @@
     width: 100%;
     margin: auto;
   }
-  .no-recipes,
-  .recipe-loading {
-    padding: 42px 12px;
-  }
-  .recipe-loading.partial {
-    padding: 16px 12px;
-  }
-  .recipe-pagination {
-    grid-template-columns: 1fr 1fr;
-  }
-  .recipe-pagination span {
-    grid-column: 1/-1;
-    grid-row: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner,
-  .mini-spinner {
-    animation-duration: 1.8s;
-  }
-}
-
-.recipe-loading.recipe-progress {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 12px;
-}
-.recipe-progress .spinner {
-  width: 16px;
-  height: 16px;
-}
-.recipe-loading.recipe-progress b {
-  margin: 0;
-}
-.recipe-progress small {
-  flex-basis: 100%;
 }
 
 .primary-nav {
@@ -145,22 +98,8 @@
 
 /* Touch holds open inspection dialogs; their text should not become a selection. */
 @media (any-pointer: coarse) {
-  :is(
-    [data-touch-item],
-    .item-action-dialog,
-    .ore-choice,
-    .special-choice,
-    .crafter-modal,
-    .variant-picker
-  ),
-  :is(
-      [data-touch-item],
-      .item-action-dialog,
-      .ore-choice,
-      .special-choice,
-      .crafter-modal,
-      .variant-picker
-    )
+  :is([data-touch-item], .item-action-dialog, .ore-choice, .crafter-modal, .variant-picker),
+  :is([data-touch-item], .item-action-dialog, .ore-choice, .crafter-modal, .variant-picker)
     *:not(input):not(textarea) {
     -webkit-user-select: none;
     user-select: none;

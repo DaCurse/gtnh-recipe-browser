@@ -40,14 +40,14 @@ describe('dataset load diagnostics', () => {
   });
 
   it('drops page counts from stages in any number format', () => {
-    expect(datasetLoadStage('Loading bootstrap page 1,234 of 2,000')).toBe(
-      'Loading bootstrap page # of #',
+    expect(datasetLoadStage('Loading items, part 1,234 of 2,000')).toBe(
+      'Loading items, part # of #',
     );
-    expect(datasetLoadStage('Loading bootstrap page 1\u202f234 of 2\u00a0000')).toBe(
-      'Loading bootstrap page # of #',
+    expect(datasetLoadStage('Loading items, part 1\u202f234 of 2\u00a0000')).toBe(
+      'Loading items, part # of #',
     );
-    expect(datasetLoadStage('Loading bootstrap page \u0661\u066c\u0662 of \u0663')).toBe(
-      'Loading bootstrap page # of #',
+    expect(datasetLoadStage('Loading items, part \u0661\u066c\u0662 of \u0663')).toBe(
+      'Loading items, part # of #',
     );
   });
 });

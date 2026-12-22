@@ -12,6 +12,15 @@
   import type { DatasetRepository } from '../dataset/dataset';
   import ItemIcon from '../items/ItemIcon.svelte';
   import RecipeCard from './RecipeCard.svelte';
+  import { countFontSize } from './countFontSize';
+  import { oreDictionaryName } from '../items/oreDictionaryName';
+  import { pageRange } from '../ui/pageRange';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import LoadingProgress from '../ui/LoadingProgress.svelte';
+  import Pager from '../ui/Pager.svelte';
+  import ProgressBar from '../ui/ProgressBar.svelte';
+  import SearchField from '../ui/SearchField.svelte';
+  import Window from '../ui/Window.svelte';
   import { handlerIconUrl } from './neiHandlerArt';
   import SpecialCard from '../special/SpecialCard.svelte';
   import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
@@ -33,6 +42,7 @@
     setSpecialNavigation,
     navigate,
     openQuest,
+    retryItem,
   }: {
     repository: DatasetRepository;
     selected: CatalogEntry;
@@ -48,6 +58,7 @@
     setSpecialNavigation: (specialType: string, specialScope: SpecialScope) => void;
     navigate: (id: string, view: RecipeView) => void;
     openQuest: (id: string, version: string, chapter?: string) => void;
+    retryItem: () => void;
   } = $props();
 
   let questLinks = $state.raw<QuestLinksRepository>();
@@ -121,39 +132,12 @@
   const recipeSearchTotal = $derived(browserState.recipeSearchTotal);
   const recipePageCount = $derived(browserState.recipePageCount);
   const recipeSearchPending = $derived(browserState.recipeSearchPending);
-  const paneExportAvailable = $derived(
-    !itemDataLoading &&
-      !browserState.itemDataLoading &&
-      !itemDataError &&
-      !browserState.recipeLoading &&
-      !browserState.specialLoading &&
-      !recipeSearchPending &&
-      !browserState.specialSearchPending &&
-      (browserState.showingSpecial
-        ? !browserState.specialError && visibleSpecialRecords.length > 0
-        : !browserState.recipeError && visibleRecipes.length > 0),
-  );
   const modeLabel = $derived(browserState.modeLabel);
-  const categoryExportLabel = $derived(
-    browserState.showingSpecial
-      ? `Export all ${browserState.specialTypeLabel}`
-      : `Export all ${modeLabel}`,
-  );
-  const paneExportLabel = $derived(
-    browserState.showingSpecial
-      ? browserState.showingGlobalSpecial
-        ? `Export all ${browserState.specialTypeLabel}`
-        : `Export all ${selected.name} ${browserState.specialTypeLabel}`
-      : `Export all ${activeLabel || selected.name} ${modeLabel}`,
-  );
+  const modeTitle = $derived(modeLabel[0]!.toUpperCase() + modeLabel.slice(1));
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
   const specialSearchPending = $derived(browserState.specialSearchPending);
   const recipeCount = (view: RecipeView) => browserState.recipeCount(view);
-  function countFontSize(count: number): string {
-    const length = count.toLocaleString().length;
-    return `${length <= 3 ? 11 : length <= 5 ? 10 : length <= 7 ? 9 : 8}px`;
-  }
   let recipeListWidth = $state(0);
   const oreCardWidth = $derived(browserState.oreCardWidth);
   $effect(() => {
@@ -163,38 +147,82 @@
 
   type ExportTarget = 'pane' | 'category';
   type ExportChoice = 'filtered' | 'all';
-  let exportPrompt = $state<ExportTarget | null>(null);
+  let exportOpen = $state(false);
   let exportWorking = $state(false);
   let exportError = $state('');
+  const exportDisabled = $derived(
+    itemDataLoading ||
+      browserState.itemDataLoading ||
+      Boolean(itemDataError) ||
+      exportWorking ||
+      browserState.recipeLoading ||
+      browserState.specialLoading ||
+      recipeSearchPending ||
+      browserState.specialSearchPending,
+  );
+  const paneQuery = $derived(
+    browserState.showingSpecial ? browserState.specialQuery : browserState.recipeQuery,
+  );
+  /** What can be saved from here, from the narrowest to everything. */
+  const exportChoices = $derived.by(() => {
+    const special = browserState.showingSpecial;
+    const tab = special ? browserState.specialTypeLabel : activeLabel;
+    const choices: { name: string; note: string; target: ExportTarget; choice: ExportChoice }[] =
+      [];
+    if (paneQuery.trim()) {
+      const total = special ? browserState.specialSearchTotal : recipeSearchTotal;
+      if (total)
+        choices.push({
+          name: 'Matching only',
+          note: `${total.toLocaleString()} in ${tab ?? selected.name}`,
+          target: 'pane',
+          choice: 'filtered',
+        });
+    }
+    if (special) {
+      if (!browserState.showingGlobalSpecial && browserState.specialRecords.length)
+        choices.push({
+          name: tab!,
+          note: `Only for ${selected.name}`,
+          target: 'pane',
+          choice: 'all',
+        });
+      choices.push({ name: `All ${tab}`, note: 'Every item', target: 'category', choice: 'all' });
+    } else {
+      const recipeTabs = tabs.filter((candidate) => candidate.kind === 'recipes');
+      if (tab && recipeTabs.length > 1)
+        choices.push({
+          name: `${tab} only`,
+          note: `${(recipeTabs.find((candidate) => candidate.key === browserState.type)?.count ?? 0).toLocaleString()} ${modeLabel}`,
+          target: 'pane',
+          choice: 'all',
+        });
+      choices.push({
+        name: 'Everything',
+        note: `All ${modeLabel} for ${selected.name}`,
+        // With a single tab, the file says which one it holds.
+        target: recipeTabs.length > 1 ? 'category' : 'pane',
+        choice: 'all',
+      });
+    }
+    return choices;
+  });
 
-  function exportQuery(target: ExportTarget): string {
-    if (target === 'category') return '';
-    return browserState.showingSpecial ? browserState.specialQuery : browserState.recipeQuery;
+  function requestExport() {
+    exportError = '';
+    if (exportChoices.length === 1) save(exportChoices[0]!.target, exportChoices[0]!.choice);
+    else exportOpen = true;
   }
 
-  function requestExport(target: ExportTarget) {
+  function save(target: ExportTarget, choice: ExportChoice) {
+    exportOpen = false;
     trackEvent('data_export_clicked', {
       target,
       view: mode,
       kind: browserState.showingSpecial ? 'special' : 'recipes',
       dataset_version: repository.gtnhVersion,
     });
-    exportError = '';
-    if (target === 'category') {
-      void performExport(target, 'all');
-      return;
-    }
-    if (exportQuery(target).trim()) {
-      exportPrompt = target;
-      return;
-    }
-    void performExport(target, 'all');
-  }
-
-  function confirmExport(choice: ExportChoice) {
-    const target = exportPrompt;
-    exportPrompt = null;
-    if (target) void performExport(target, choice);
+    void performExport(target, choice);
   }
 
   async function performExport(target: ExportTarget, choice: ExportChoice) {
@@ -213,7 +241,7 @@
         dataset_version: repository.gtnhVersion,
         duration_ms: Math.round(performance.now() - started),
       });
-    const query = exportQuery(target);
+    const query = target === 'category' ? '' : paneQuery;
     const applyFilter = choice === 'filtered' && query.trim().length > 0;
     try {
       if (target === 'category') {
@@ -323,38 +351,32 @@
   {/if}
   {#if related.length > 0 || browserState.showingSpecial}
     <button
-      class="mc-button category-export"
+      class="mc-button icon-button category-export"
       type="button"
-      onclick={() => requestExport('category')}
-      disabled={itemDataLoading ||
-        Boolean(itemDataError) ||
-        exportWorking ||
-        browserState.recipeLoading ||
-        browserState.specialLoading}
-      title={categoryExportLabel}
-      aria-label={categoryExportLabel}
+      onclick={requestExport}
+      disabled={exportDisabled}
+      title="Download recipes"
+      aria-label="Download recipes"
     >
-      <svg class="export-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"></path>
       </svg>
     </button>
   {/if}
 </nav>
-
+{#if exportError}
+  <p class="pane-note" role="alert">The download didn’t work. {exportError}</p>
+{/if}
 {#if mode === 'recipes' && selected.productionOreDictionaryId}
-  <div class="ore-production-note">
-    No direct output exists for this exact item. Showing recipes which produce an interchangeable <button
-      class="mc-button"
+  <p class="pane-note ore-production-note">
+    Nothing makes this exact item. Showing recipes for any <button
+      class="symbol"
       onclick={() => navigate(selected.productionOreDictionaryId!, 'recipes')}
-    >
-      {selected.productionOreDictionaryId!.replace(/^o:/, '')}
-    </button> member.
-  </div>
+      >{oreDictionaryName(selected.productionOreDictionaryId!)}</button
+    >.
+  </p>
 {/if}
 
-{#if tabs.length && mode !== 'machineUsages' && !repository.neiRegistry.available}
-  <small class="legacy-order">This dataset uses the older tab order.</small>
-{/if}
 <div
   class="type-row"
   data-order={repository.neiRegistry.order}
@@ -401,87 +423,68 @@
   {/each}
 </div>
 
-<div class="pane-toolbar">
-  {#if browserState.showingSpecial}
-    <div class="recipe-search-block">
-      <div class="recipe-search-wrap">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5"></circle>
-          <path d="m15.5 15.5 4 4"></path>
-        </svg>
-        <input
-          bind:value={browserState.specialQuery}
-          placeholder={`Filter ${browserState.specialTypeLabel} by item, dimension, or metadata…`}
-          aria-label={`Filter ${browserState.specialTypeLabel}`}
-        />
-        {#if browserState.specialQuery}
-          <button
-            onclick={() => (browserState.specialQuery = '')}
-            aria-label="Clear special-data filter"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m7 7 10 10M17 7 7 17"></path>
-            </svg>
-          </button>
-        {/if}
-      </div>
-      <small
-        >{specialSearchPending
-          ? 'Filtering…'
-          : `${specialSearchTotal.toLocaleString()} matching ${browserState.specialTypeLabel}`}</small
-      >
-    </div>
-  {:else if related.length > 0}
-    <div class="recipe-search-block">
-      <div class="recipe-search-wrap">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5"></circle>
-          <path d="m15.5 15.5 4 4"></path>
-        </svg>
-        <input
-          value={browserState.recipeQuery}
-          oninput={(event) => updateRecipeQuery((event.currentTarget as HTMLInputElement).value)}
-          placeholder={`Filter ${modeLabel} by item, mod, or metadata…`}
-          aria-label={`Filter ${modeLabel}`}
-        />
-        {#if browserState.recipeQuery}
-          <button onclick={() => updateRecipeQuery('')} aria-label="Clear recipe filter">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m7 7 10 10M17 7 7 17"></path>
-            </svg>
-          </button>
-        {/if}
-      </div>
-      <small
-        >{recipeSearchPending
-          ? 'Filtering…'
-          : `${recipeSearchTotal.toLocaleString()} matching ${modeLabel}`}{#if browserState.catalystListTotal}.
-          This tab lists {browserState.loadedCatalystCount.toLocaleString()}
-          of {browserState.catalystListTotal.toLocaleString()} recipes. Open an item to see all of its
-          recipes.{/if}</small
-      >
-    </div>
-  {/if}
-  <div class="export-actions">
-    {#if paneExportAvailable}<button
-        class="quiet-export"
-        type="button"
-        onclick={() => requestExport('pane')}
-        disabled={itemDataLoading ||
-          Boolean(itemDataError) ||
-          exportWorking ||
-          browserState.recipeLoading ||
-          browserState.specialLoading}
-        title={paneExportLabel}
-        aria-label={paneExportLabel}
-      >
-        <svg class="export-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"></path>
-        </svg>
-      </button>{/if}
+{#snippet matchCount(
+  total: number,
+  pending: boolean,
+  loading: boolean,
+  filtered: boolean,
+  progress: number | undefined,
+  noun: string,
+)}
+  <small
+    >{pending
+      ? 'Filtering…'
+      : `${total.toLocaleString()} ${filtered ? 'matching ' : ''}${noun}${loading ? ' so far' : ''}`}</small
+  >
+  <!-- Always takes its space, so recipes stay put when loading ends. -->
+  <div class="pane-progress">
+    {#if loading}<ProgressBar thin label={`Loading ${noun}`} value={progress} />{/if}
   </div>
-  {#if exportError}<p class="export-error">Could not download JSON: {exportError}</p>{/if}
-</div>
+{/snippet}
+
+{#if browserState.showingSpecial || related.length > 0}
+  <div class="pane-toolbar">
+    {#if browserState.showingSpecial}
+      <SearchField
+        bind:value={browserState.specialQuery}
+        placeholder={`Filter ${browserState.specialTypeLabel}`}
+        label={`Filter ${browserState.specialTypeLabel}`}
+        clearLabel="Clear filter"
+      />
+      {@render matchCount(
+        specialSearchTotal,
+        specialSearchPending,
+        browserState.specialLoading,
+        Boolean(browserState.specialFilter),
+        browserState.specialTotalShards
+          ? (100 * browserState.specialLoadedShards) / browserState.specialTotalShards
+          : undefined,
+        specialSearchTotal === 1 ? 'result' : 'results',
+      )}
+    {:else}
+      <SearchField
+        bind:value={() => browserState.recipeQuery, updateRecipeQuery}
+        placeholder={`Filter ${modeLabel}`}
+        label={`Filter ${modeLabel}`}
+        clearLabel="Clear filter"
+      />
+      {@render matchCount(
+        recipeSearchTotal,
+        recipeSearchPending,
+        browserState.recipeLoading,
+        Boolean(browserState.recipeFilter),
+        browserState.recipeTotalShards
+          ? (100 * browserState.recipeLoadedShards) / browserState.recipeTotalShards
+          : undefined,
+        recipeSearchTotal === 1 ? modeLabel.slice(0, -1) : modeLabel,
+      )}
+      {#if browserState.catalystListTotal}<small
+          >This tab lists {browserState.loadedCatalystCount.toLocaleString()} of {browserState.catalystListTotal.toLocaleString()}
+          recipes. Open an item to see all of its recipes.</small
+        >{/if}
+    {/if}
+  </div>
+{/if}
 
 <div
   class="recipe-list"
@@ -491,73 +494,44 @@
   bind:clientWidth={recipeListWidth}
 >
   {#if itemDataError}
-    <div class="no-recipes recipe-error" role="alert">
-      <span aria-hidden="true">!</span>
-      <b>Could not load this item</b>
-      <p>{itemDataError}</p>
-    </div>
+    <EmptyState
+      error
+      title="This item didn’t load"
+      text="Check your connection and try again."
+      details={itemDataError}
+      retry={retryItem}
+    />
   {:else if itemDataLoading || browserState.itemDataLoading}
-    <div class="recipe-loading" role="status">
-      <span class="spinner" aria-hidden="true"></span>
-      <b>Loading {modeLabel}…</b>
-      <div class="load-progress compact indeterminate" aria-hidden="true"><span></span></div>
-    </div>
+    <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
   {:else if browserState.showingSpecial && browserState.specialLoading && browserState.specialRecords.length === 0}
-    <div
-      class:partial={browserState.specialRecords.length > 0}
-      class="recipe-loading"
-      aria-live="polite"
-    >
-      <span class="spinner" aria-hidden="true"></span>
-      <b>Loading {browserState.specialTypeLabel}…</b>
-      <p>
-        {browserState.specialTotalShards > 0
-          ? `${browserState.specialLoadedShards} of ${browserState.specialTotalShards} special-data chunks`
-          : 'Finding the NEI data needed for this item.'}
-      </p>
-      {#if browserState.specialTotalShards > 0}
-        <div class="load-progress compact">
-          <span
-            style:width={`${(browserState.specialLoadedShards / browserState.specialTotalShards) * 100}%`}
-          ></span>
-        </div>
-      {/if}
+    <div class="recipe-loading">
+      <LoadingProgress
+        title={`Loading ${browserState.specialTypeLabel}…`}
+        progress={browserState.specialTotalShards
+          ? (100 * browserState.specialLoadedShards) / browserState.specialTotalShards
+          : undefined}
+      />
     </div>
   {:else if browserState.showingSpecial && browserState.specialError}
-    <div class="no-recipes recipe-error">
-      <span>!</span>
-      <b>Could not load {browserState.specialTypeLabel}</b>
-      <p>{browserState.specialError}</p>
-      <button class="mc-button" onclick={() => browserState.refresh()}>Try again</button>
-    </div>
+    <EmptyState
+      error
+      title={`${browserState.specialTypeLabel} didn’t load`}
+      text="Check your connection and try again."
+      details={browserState.specialError}
+      retry={() => browserState.refresh()}
+    />
   {:else if browserState.showingSpecial && specialSearchPending && visibleSpecialRecords.length === 0}
-    <div class="recipe-loading partial" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <b>Filtering {browserState.specialTypeLabel}…</b>
-    </div>
+    <div class="recipe-loading"><LoadingProgress title="Filtering…" /></div>
   {:else if browserState.showingSpecial && visibleSpecialRecords.length === 0}
-    <div class="no-recipes">
-      <b
-        >{browserState.specialFilter
-          ? `No ${modeLabel} for ${browserState.specialTypeLabel} match your search.`
-          : `No ${modeLabel} for ${browserState.specialTypeLabel} found.`}</b
-      >
-      <p>
-        {browserState.specialFilter
-          ? 'Try fewer terms or clear the filter.'
-          : 'No entries in this tab match this item.'}
-      </p>
-    </div>
-  {:else if browserState.showingSpecial}
-    {#if browserState.specialLoading}
-      <div class="recipe-loading partial" aria-live="polite">
-        <span class="mini-spinner" aria-hidden="true"></span>
-        <b>Loading more {browserState.specialTypeLabel}…</b>
-        {#if browserState.specialTotalShards > 0}<small
-            >{browserState.specialLoadedShards} of {browserState.specialTotalShards} chunks</small
-          >{/if}
-      </div>
+    {#if browserState.specialFilter}
+      <EmptyState title="Nothing matches" text="Try fewer words or clear the filter." />
+    {:else}
+      <EmptyState
+        title="Nothing here"
+        text={`This item has no ${browserState.specialTypeLabel}.`}
+      />
     {/if}
+  {:else if browserState.showingSpecial}
     {#each visibleSpecialRecords as record (record.id)}
       <SpecialCard
         {record}
@@ -579,138 +553,91 @@
       />
     {/each}
     {#if specialSearchTotal > browserState.specialPageSize}
-      <nav class="recipe-pagination" aria-label="Special data pages">
-        <button
-          class="mc-button"
-          disabled={browserState.specialPage === 0}
-          onclick={() => browserState.setSpecialPage(browserState.specialPage - 1)}>Previous</button
-        >
-        <span>
-          {browserState.specialPage * browserState.specialPageSize + 1}–{Math.min(
-            (browserState.specialPage + 1) * browserState.specialPageSize,
+      <div class="recipe-pagination">
+        <Pager
+          page={browserState.specialPage}
+          pages={specialPageCount}
+          label="Result pages"
+          text={pageRange(
+            browserState.specialPage,
+            browserState.specialPageSize,
             specialSearchTotal,
           )}
-          of {specialSearchTotal.toLocaleString()}
-        </span>
-        <button
-          class="mc-button"
-          disabled={browserState.specialPage >= specialPageCount - 1}
-          onclick={() => browserState.setSpecialPage(browserState.specialPage + 1)}>Next</button
-        >
-      </nav>
-    {/if}
-  {:else if browserState.recipePreparing}
-    <div class="recipe-loading" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <b>Preparing recipes…</b>
-    </div>
-  {:else if browserState.recipeLoading && visibleRecipes.length === 0}
-    <div class:partial={related.length > 0} class="recipe-loading" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <b>Loading {modeLabel}…</b>
-      <p>
-        {browserState.recipeTotalShards > 0
-          ? `${browserState.recipeLoadedShards} of ${browserState.recipeTotalShards} recipe chunks`
-          : 'Finding the recipe data needed for this item.'}
-      </p>
-      {#if browserState.recipeTotalShards > 0}
-        <div class="load-progress compact">
-          <span
-            style:width={`${(browserState.recipeLoadedShards / browserState.recipeTotalShards) * 100}%`}
-          ></span>
-        </div>
-      {/if}
-    </div>
-  {:else if browserState.recipeError}
-    <div class="no-recipes recipe-error">
-      <span>!</span>
-      <b>Could not load {modeLabel}</b>
-      <p>{browserState.recipeError}</p>
-      <button class="mc-button" onclick={() => browserState.refresh()}>Try again</button>
-    </div>
-  {:else if !browserState.recipeLoading && recipeSearchPending && visibleRecipes.length === 0}
-    <div class="recipe-loading partial" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <b>Filtering {modeLabel}…</b>
-    </div>
-  {:else if !browserState.recipeLoading && visibleRecipes.length === 0}
-    <div class="no-recipes">
-      <b
-        >{browserState.recipeFilter
-          ? `No ${modeLabel} match your search.`
-          : `No ${modeLabel} found.`}</b
-      >
-      <p>
-        {browserState.recipeFilter
-          ? 'Try fewer terms or clear the filter.'
-          : 'No entries match this item.'}
-      </p>
-    </div>
-  {:else}
-    {#if browserState.recipeLoading}
-      <div class="recipe-loading partial recipe-progress" role="status">
-        <span class="spinner" aria-hidden="true"></span>
-        <b>Loading more {modeLabel}…</b>
-        <small
-          >{browserState.recipeLoadedShards} of {browserState.recipeTotalShards} recipe chunks</small
-        >
+          change={(page) => browserState.setSpecialPage(page)}
+        />
       </div>
     {/if}
+  {:else if browserState.recipePreparing}
+    <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
+  {:else if browserState.recipeLoading && visibleRecipes.length === 0}
+    <div class="recipe-loading">
+      <LoadingProgress
+        title={`Loading ${modeLabel}…`}
+        progress={browserState.recipeTotalShards
+          ? (100 * browserState.recipeLoadedShards) / browserState.recipeTotalShards
+          : undefined}
+      />
+    </div>
+  {:else if browserState.recipeError}
+    <EmptyState
+      error
+      title={`${modeTitle} didn’t load`}
+      text="Check your connection and try again."
+      details={browserState.recipeError}
+      retry={() => browserState.refresh()}
+    />
+  {:else if recipeSearchPending && visibleRecipes.length === 0}
+    <div class="recipe-loading"><LoadingProgress title="Filtering…" /></div>
+  {:else if visibleRecipes.length === 0}
+    {#if browserState.recipeFilter}
+      <EmptyState title={`No ${modeLabel} match`} text="Try fewer words or clear the filter." />
+    {:else}
+      <EmptyState
+        title={`No ${modeLabel}`}
+        text={mode === 'recipes'
+          ? 'Nothing makes this item.'
+          : mode === 'usages'
+            ? 'Nothing uses this item.'
+            : 'This machine has no recipes.'}
+      />
+    {/if}
+  {:else}
     {#each visibleRecipes as recipe (recipe.id)}
       <RecipeCard {recipe} title={recipe.tabLabel} {navigate} resolve={(id) => entryById.get(id)} />
     {/each}
     {#if recipeSearchTotal > browserState.recipePageSize}
-      <nav class="recipe-pagination" aria-label="Recipe pages">
-        <button
-          class="mc-button"
-          disabled={browserState.recipePage === 0}
-          onclick={() => browserState.setPage(browserState.recipePage - 1)}>Previous</button
-        >
-        <span>
-          {browserState.recipePage * browserState.recipePageSize + 1}–{Math.min(
-            (browserState.recipePage + 1) * browserState.recipePageSize,
-            recipeSearchTotal,
-          )}
-          of {recipeSearchTotal.toLocaleString()}
-        </span>
-        <button
-          class="mc-button"
-          disabled={browserState.recipePage >= recipePageCount - 1}
-          onclick={() => browserState.setPage(browserState.recipePage + 1)}>Next</button
-        >
-      </nav>
+      <div class="recipe-pagination">
+        <Pager
+          page={browserState.recipePage}
+          pages={recipePageCount}
+          label="Recipe pages"
+          text={pageRange(browserState.recipePage, browserState.recipePageSize, recipeSearchTotal)}
+          change={(page) => browserState.setPage(page)}
+        />
+      </div>
     {/if}
   {/if}
 </div>
 
-{#if exportPrompt}
-  <div
-    class="export-scrim"
-    role="presentation"
-    onclick={(event) => {
-      if (event.currentTarget === event.target) exportPrompt = null;
-    }}
+{#if exportOpen}
+  <Window
+    name="export-dialog"
+    title="Download recipes"
+    width={460}
+    close={() => (exportOpen = false)}
   >
-    <div class="export-dialog" role="dialog" aria-modal="true" aria-label="Choose JSON records">
-      <button class="export-close" aria-label="Close" onclick={() => (exportPrompt = null)}
-        >×</button
-      >
-      <p class="eyebrow">DOWNLOAD JSON</p>
-      <h2>Choose records</h2>
-      <div class="export-message">
-        This export has an active filter: <pre class="export-filter">"{exportQuery(
-            exportPrompt,
-          )}"</pre>
-        . Would you like to download only matching records or all records in this view?
-      </div>
-      <div class="export-choice-actions">
-        <button class="mc-button primary" onclick={() => confirmExport('filtered')}
-          >Filtered results</button
-        >
-        <button class="mc-button" onclick={() => confirmExport('all')}>All results</button>
-      </div>
-    </div>
-  </div>
+    {#if paneQuery.trim()}<p class="export-filter">
+        You’re filtering by <span class="symbol">{paneQuery.trim()}</span>
+      </p>{/if}
+    {#each exportChoices as option (option.name)}
+      <button class="export-choice" onclick={() => save(option.target, option.choice)}>
+        <span><b>{option.name}</b><small>{option.note}</small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"></path>
+        </svg>
+      </button>
+    {/each}
+  </Window>
 {/if}
 
 <style>
@@ -719,8 +646,54 @@
     max-width: 100%;
     height: auto;
   }
-  .legacy-order {
+  .export-filter {
+    margin: 0 0 10px;
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+  }
+  .export-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 60px;
+    margin: 0 -16px;
+    padding: 10px 20px 10px 16px;
+    border: 0;
+    border-top: 1px solid var(--color-border-subtle);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .export-choice:hover {
+    background: var(--color-surface-raised);
+  }
+  .export-choice:focus-visible {
+    outline-offset: -2px;
+  }
+  .export-choice:last-child {
+    margin-bottom: -16px;
+  }
+  .export-choice:first-child {
+    margin-top: -14px;
+    border-top: 0;
+  }
+  .export-choice b {
+    display: block;
+    font: 400 16px/22px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
+  }
+  .export-choice small {
     color: var(--color-text-subtle);
     font-size: var(--text-sm);
+  }
+  .export-choice svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: var(--color-text-subtle);
+    stroke-width: 2;
+    stroke-linecap: square;
   }
 </style>

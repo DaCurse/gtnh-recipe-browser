@@ -3,7 +3,10 @@
   import { ItemTouch } from '../items/itemTouch.svelte';
   import type { CatalogEntry, Recipe, RecipeView } from '../types';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
+  import ItemActionRow from '../items/ItemActionRow.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import Window from '../ui/Window.svelte';
   import RecipeGrid from './RecipeGrid.svelte';
   import MachineRecipeStage from './MachineRecipeStage.svelte';
   import RecipeStats from './RecipeStats.svelte';
@@ -15,6 +18,7 @@
     machineUiTheme,
     RECIPE_UI_SCALE,
   } from './machineUi';
+  import { fadeOverflow } from '../ui/fadeOverflow';
   import { recipeItemInputLabel } from './recipePresentation';
   let {
     recipe,
@@ -112,10 +116,10 @@
     navigate(id, view);
   }
 
-  function crafterRole(role: 'singleblock' | 'multiblock' | 'default'): string {
-    if (role === 'singleblock') return 'Single-block machine tier';
-    if (role === 'multiblock') return 'Multiblock machine';
-    return 'Default crafter';
+  function crafterNote(role: 'singleblock' | 'multiblock' | 'default', current: boolean) {
+    return [current ? 'Used by this recipe' : '', role === 'multiblock' ? 'Multiblock' : '']
+      .filter(Boolean)
+      .join(' · ');
   }
 </script>
 
@@ -138,7 +142,7 @@
             hold: openCrafterModal,
             clearHover: () => (tooltipVisible = false),
           }}
-          aria-label={`${crafter.name}: view valid machines for ${recipe.type}`}
+          aria-label={`${crafter.name}: machines for ${recipe.type}`}
           onpointerenter={showPointerTooltip}
           onpointermove={movePointerTooltip}
           onpointerleave={() => (tooltipVisible = false)}
@@ -158,7 +162,7 @@
       <strong>{title}</strong>
     </div>
   </div>
-  <div class="recipe-stage">
+  <div class="recipe-stage" use:fadeOverflow>
     {#if machineUi}
       <MachineRecipeStage recipe={displayRecipe} profile={machineUi} {navigate} {resolve} />
     {:else}
@@ -212,64 +216,31 @@
     entry={crafter}
     x={tooltipX}
     y={tooltipY}
-    action="Click: Valid machines · Right-click: Current machine usages"
+    action="Click: Machines · Right-click: Machine usages"
   />
 {/if}
 
-<svelte:window
-  onkeydown={(event) => {
-    if (crafterModalOpen && event.key === 'Escape') crafterModalOpen = false;
-  }}
-/>
-
 {#if crafterModalOpen}
-  <div
-    class="crafter-scrim"
-    role="presentation"
-    onclick={(event) => {
-      if (event.currentTarget === event.target) crafterModalOpen = false;
-    }}
+  <Window
+    name="crafter-modal"
+    title={`Machines for ${recipe.type}`}
+    width={640}
+    close={() => (crafterModalOpen = false)}
   >
-    <div
-      class="crafter-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Valid machines for ${recipe.type}`}
-    >
-      <button class="crafter-close" onclick={() => (crafterModalOpen = false)} aria-label="Close">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"></path></svg>
-      </button>
-      <p>VALID MACHINES</p>
-      <h2>{recipe.type}</h2>
-      <div class="crafter-list">
-        {#each crafterOptions as option (option.id)}
-          <section class:current={option.id === recipe.crafterId} class="crafter-option">
-            <ItemIcon entry={option.entry} size={56} />
-            <div>
-              <b>{option.entry.name}</b>
-              <small
-                >{crafterRole(option.role)}{option.id === recipe.crafterId
-                  ? ' · shown on this recipe'
-                  : ''}</small
-              >
-            </div>
-            <span>
-              <button class="mc-button" onclick={() => inspectCrafter(option.id, 'recipes')}
-                >Recipes</button
-              >
-              <button class="mc-button" onclick={() => inspectCrafter(option.id, 'machineUsages')}
-                >Machine Usages</button
-              >
-            </span>
-          </section>
-        {:else}
-          <div class="crafter-empty">
-            No concrete machine entries are available for this category.
-          </div>
-        {/each}
-      </div>
-    </div>
-  </div>
+    {#each crafterOptions as option (option.id)}
+      <ItemActionRow
+        entry={option.entry}
+        note={crafterNote(option.role, option.id === recipe.crafterId)}
+        current={option.id === recipe.crafterId}
+        actions={[
+          { label: 'Recipes', run: () => inspectCrafter(option.id, 'recipes') },
+          { label: 'Machine usages', run: () => inspectCrafter(option.id, 'machineUsages') },
+        ]}
+      />
+    {:else}
+      <EmptyState title="No machines listed" />
+    {/each}
+  </Window>
 {/if}
 
 <style>
@@ -343,155 +314,9 @@
     width: 38px;
     height: 34px;
   }
-  .crafter-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    display: grid;
-    place-items: center;
-    padding: 18px;
-    background: var(--neutral-12-a80);
-    backdrop-filter: blur(6px);
-  }
-  .crafter-modal {
-    position: relative;
-    width: min(620px, 100%);
-    max-height: min(82vh, 720px);
-    overflow: auto;
-    padding: 28px;
-    border: 1px solid var(--neutral-43);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: 0 30px 90px var(--black);
-    text-align: left;
-  }
-  .crafter-modal > p {
-    margin: 0 46px 7px 0;
-    color: var(--neutral-74);
-    font:
-      9px/13px Minecraft,
-      ui-sans-serif,
-      system-ui,
-      sans-serif;
-    letter-spacing: 0;
-    text-shadow: 2px 2px var(--mc-text-shadow);
-  }
-  .crafter-modal h2 {
-    margin: 0 46px 20px 0;
-    color: var(--color-text);
-    font:
-      18px/24px Minecraft,
-      ui-sans-serif,
-      system-ui,
-      sans-serif;
-    text-shadow: 2px 2px var(--mc-text-shadow);
-  }
-  .crafter-close {
-    position: absolute;
-    right: 10px;
-    top: 10px;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-  }
-  .crafter-close svg {
-    width: 21px;
-    height: 21px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-  }
-  .crafter-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .crafter-option {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-  }
-  .crafter-option.current {
-    border-color: var(--neutral-57);
-    background: var(--neutral-32);
-  }
-  .crafter-option > div {
-    min-width: 0;
-  }
-  .crafter-option b,
-  .crafter-option small {
-    display: block;
-  }
-  .crafter-option b {
-    overflow: hidden;
-    color: var(--neutral-92);
-    font-size: var(--text-base);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .crafter-option small {
-    margin-top: 5px;
-    color: var(--neutral-69);
-    font-size: var(--text-xs);
-  }
-  .crafter-option > span {
-    display: flex;
-    gap: 7px;
-  }
-  .crafter-option button {
-    min-width: 82px;
-    min-height: 44px;
-    padding: 0 11px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-    background: var(--neutral-35);
-    color: var(--neutral-92);
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .crafter-option button:first-child {
-    background: var(--neutral-87);
-    color: var(--neutral-21);
-    border-color: var(--neutral-87);
-  }
-  .crafter-empty {
-    padding: 28px 12px;
-    color: var(--color-text-subtle);
-    text-align: center;
-  }
   @media (max-width: 520px) {
     .recipe-flow {
       grid-template-columns: max-content 46px max-content;
-      padding: 12px 8px;
-    }
-    .crafter-scrim {
-      align-items: center;
-      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-    }
-    .crafter-modal {
-      max-height: calc(100dvh - 32px);
-      padding: 24px 16px;
-    }
-    .crafter-option {
-      grid-template-columns: 56px minmax(0, 1fr);
-    }
-    .crafter-option > span {
-      grid-column: 1/-1;
-    }
-    .crafter-option button {
-      flex: 1;
     }
   }
 </style>

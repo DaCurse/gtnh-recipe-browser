@@ -134,8 +134,11 @@ try {
   });
   await waitEvent('item_viewed', (properties) => properties.item_name === 'Iron Ingot');
   await verifyComparison('item');
+  // The first tab can be an NEI page, which has its own downloads.
+  await page.locator('.machine-tab:not(.special-tab)').first().click();
   const downloaded = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export all recipes', exact: true }).click();
+  await page.locator('.category-export').click();
+  await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   await downloaded;
   await waitEvent('data_export_clicked', (properties) => properties.target === 'category');
   const exported = await waitEvent(
@@ -151,7 +154,8 @@ try {
       return window.originalExportUrl(blob);
     };
   });
-  await page.getByRole('button', { name: 'Export all recipes', exact: true }).click();
+  await page.locator('.category-export').click();
+  await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   await waitEvent('data_export_failed', (properties) => properties.target === 'category');
   await page.evaluate(() => {
     URL.createObjectURL = window.originalExportUrl;
@@ -196,8 +200,8 @@ try {
   });
   await choices.getByRole('button', { name: 'Next route', exact: true }).click();
   await waitEvent('chain_route_viewed', (properties) => properties.route_number === 2);
-  await choices.getByRole('button', { name: 'Search more routes', exact: true }).click();
-  await page.getByRole('button', { name: 'Stop searching', exact: true }).click();
+  await page.getByRole('button', { name: 'Find more', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop looking', exact: true }).click();
   await waitEvent('chain_more_requested');
   await waitEvent('chain_more_stopped');
   await page.goto(`${production}/?page=quests&quest-version=2.9.0&chapter=q0&quest=q0`);
@@ -266,8 +270,8 @@ try {
       .map((row) => row.properties.enabled),
     [true, false],
   );
-  await page.getByRole('button', { name: /Open dataset manager/ }).click();
-  const manager = page.getByRole('dialog', { name: 'Dataset manager' });
+  await page.getByRole('button', { name: /Change version/ }).click();
+  const manager = page.getByRole('dialog', { name: 'Versions' });
   await manager.getByRole('button', { name: 'Questbook', exact: true }).click();
   const choose = manager
     .locator('section:visible article')

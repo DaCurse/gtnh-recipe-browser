@@ -1,8 +1,11 @@
 <script lang="ts">
+  import BackIcon from '../ui/BackIcon.svelte';
+  import CloseIcon from '../ui/CloseIcon.svelte';
+  import EmptyState from '../ui/EmptyState.svelte';
   import LoadingProgress from '../ui/LoadingProgress.svelte';
   import { trackEvent, createSearchReporter } from '../analytics';
   import { questAnalyticsProperties } from './analytics';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { questPreview } from './preview.svelte';
   import type { RecipeView } from '../types';
   import QuestCanvas from './QuestCanvas.svelte';
@@ -16,7 +19,15 @@
     recipeVersion,
     navigate,
   }: { recipeVersion: string; navigate: (id: string, view: RecipeView) => boolean } = $props();
-  let sidebarOpen = $state(false);
+  /** On phones the chapters take the whole screen instead of sitting beside the map. */
+  let chaptersOpen = $state(false);
+  let chapterList = $state<HTMLElement>();
+  async function openChapters() {
+    clearPreview();
+    chaptersOpen = true;
+    await tick();
+    chapterList?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  }
   let message = $state('');
   const repository = $derived(questbook.repository);
   const chapter = $derived(repository?.chapters.get(questbook.chapterId));
@@ -93,8 +104,7 @@
   }
   function goItem(id: string, view: RecipeView) {
     const target = repository?.destination(id) ?? id;
-    if (!navigate(target, view))
-      message = 'This item is unavailable in the selected recipe dataset.';
+    if (!navigate(target, view)) message = `This item isn’t in ${recipeVersion}.`;
   }
   onMount(() => {
     questbook.restore(new URLSearchParams(location.search));
@@ -119,31 +129,38 @@
 <section class="questbook-browser" aria-label="Questbook Browser">
   {#if questbook.status === 'loading' || questbook.status === 'idle'}
     <LoadingProgress
-      title="Loading questbook…"
+      title="Loading quests…"
       progress={questbook.progress}
       label="Questbook loading"
     />
   {:else if questbook.status === 'error'}
-    <div class="quest-loading" role="alert">
-      <h1>Questbook could not be loaded</h1>
-      <p>{questbook.error}</p>
-      <button class="mc-button" onclick={() => questbook.load(recipeVersion)}>Retry</button>
-    </div>
+    <EmptyState
+      error
+      title="Questbook didn’t load"
+      text="Check your connection and try again."
+      details={questbook.error}
+      retry={() => questbook.load(recipeVersion)}
+    />
   {:else if repository}
-    {#if recipeVersion && recipeVersion !== '…' && repository.pack.version !== recipeVersion}
-      <p class="quest-version-warning" role="status">
-        Questbook {repository.pack.version} · Item dataset {recipeVersion}. Some items may differ.
-      </p>
+    {#if !quest}
+      <div class="mobile-search">
+        {#if chaptersOpen}
+          <button
+            class="mc-button"
+            aria-label="Back to quests"
+            onclick={() => (chaptersOpen = false)}><BackIcon /> Back</button
+          >
+          <h1>Chapters</h1>
+        {:else}
+          <button class="mc-button" onclick={openChapters}>Chapters</button>
+          <QuestSearch query={questbook.query} change={search} />
+        {/if}
+      </div>
     {/if}
-    {#if !quest}<div class="mobile-search">
-        <button
-          class="mc-button"
-          aria-expanded={sidebarOpen}
-          onclick={() => (sidebarOpen = !sidebarOpen)}>Chapters</button
-        ><QuestSearch query={questbook.query} change={search} />
-      </div>{/if}
     {#if message}<div class="quest-message" role="status">
-        {message}<button aria-label="Dismiss message" onclick={() => (message = '')}>×</button>
+        {message}<button aria-label="Dismiss message" onclick={() => (message = '')}
+          ><CloseIcon /></button
+        >
       </div>{/if}
     {#if quest}
       {#key quest.id}<QuestDetail
@@ -158,19 +175,14 @@
         />{/key}
     {:else}
       <div class="questbook-layout">
-        {#if sidebarOpen}<button
-            class="chapter-backdrop"
-            aria-label="Close chapters"
-            onclick={() => (sidebarOpen = false)}
-          ></button>{/if}
-        <aside class="quest-chapters" class:mobile-open={sidebarOpen} aria-label="Quest chapters">
+        <aside class="quest-chapters" class:mobile-open={chaptersOpen} aria-label="Quest chapters">
           <p class="quest-total">
             <data value={repository.pack.quests.length}
               >{repository.pack.quests.length.toLocaleString()}</data
-            > Quests
+            > quests
           </p>
           <div class="desktop-search"><QuestSearch query={questbook.query} change={search} /></div>
-          <div class="chapter-list">
+          <div class="chapter-list" bind:this={chapterList}>
             {#each repository.pack.chapters as line (line.id)}
               <button
                 class="mc-button wrap quest-chapter"
@@ -179,7 +191,7 @@
                 onclick={() => {
                   clearPreview();
                   questbook.chapter(line.id);
-                  sidebarOpen = false;
+                  chaptersOpen = false;
                 }}
               >
                 <QuestIcon
@@ -194,7 +206,10 @@
         <section class="quest-page">
           {#if questbook.query.trim()}
             <div class="quest-search-results" aria-label="Quest search results">
-              <h1>{matches.length.toLocaleString()} quests</h1>
+              {#if matches.length}<h1>
+                  {matches.length.toLocaleString()}
+                  {matches.length === 1 ? 'quest' : 'quests'}
+                </h1>{/if}
               {#each matches.slice(0, questbook.searchLimit) as result (result.id)}
                 <article class="quest-search-result" data-quest={result.id}>
                   <div class="quest-result-info">
@@ -214,23 +229,23 @@
                   </div>
                   <div class="quest-result-actions">
                     <button
-                      class="mc-button quest-result-action"
+                      class="mc-button small quest-result-action"
                       aria-label={`Open quest: ${plainQuestText(result.name)}`}
                       onclick={() => openQuest(result.id)}>Open quest</button
                     >
                     <button
-                      class="mc-button quest-result-action"
+                      class="mc-button small quest-result-action"
                       aria-label={`Show in chapter: ${plainQuestText(result.name)}`}
                       disabled={!repository.memberships.get(result.id)?.length}
                       onclick={() => {
                         clearPreview();
-                        sidebarOpen = false;
+                        chaptersOpen = false;
                         questbook.locate(result.id);
                       }}>Show in chapter</button
                     >
                   </div>
                 </article>
-              {:else}<p>No matching quests.</p>{/each}
+              {:else}<EmptyState title="No quests found" text="Try fewer words." />{/each}
               {#if matches.length > questbook.searchLimit}<button
                   class="mc-button more-quests"
                   onclick={() => (questbook.searchLimit += 60)}>Show more quests</button
@@ -258,9 +273,15 @@
                 {clearPreview}
                 {pointerKind}
               />{/key}
-          {:else}<p>Select a chapter to explore its quests.</p>{/if}
+          {:else}<EmptyState title="Pick a chapter" />{/if}
         </section>
       </div>
+    {/if}
+    {#if recipeVersion && recipeVersion !== '…' && repository.pack.version !== recipeVersion}
+      <p class="quest-version-warning" role="status">
+        Quests are from {repository.pack.version}, items from {recipeVersion}. Some items may
+        differ.
+      </p>
     {/if}
   {/if}
 </section>
@@ -284,15 +305,20 @@
     min-width: 0;
   }
   .quest-total {
-    font: 19px Minecraft;
-    color: var(--gold-78);
-    margin: 18px 16px 10px;
-    text-shadow: 2px 2px var(--mc-text-shadow);
+    margin: 16px 16px 8px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
   }
   .desktop-search {
     margin: 4px 12px 12px;
   }
   .quest-message button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: -8px -10px -8px 0;
+    padding: 0;
     background: none;
     border: 0;
     cursor: pointer;
@@ -318,9 +344,8 @@
     font-size: var(--text-base);
     line-height: 1.3;
   }
-  .quest-chapter.selected {
-    outline: 1px solid var(--blue-80);
-    outline-offset: -2px;
+  .quest-chapter.selected :global(.quest-text) {
+    color: var(--color-selected);
   }
   .quest-page {
     display: flex;
@@ -344,7 +369,7 @@
   }
   .chapter-title small {
     font-size: var(--text-sm);
-    color: var(--slate-59);
+    color: var(--color-text-subtle);
     white-space: nowrap;
   }
   .compact-chapter-icon {
@@ -379,7 +404,7 @@
     display: block;
     margin-top: 4px;
     font-size: var(--text-sm);
-    color: var(--slate-69);
+    color: var(--color-text-subtle);
   }
   .quest-result-actions {
     display: flex;
@@ -391,37 +416,24 @@
   .more-quests {
     padding: 10px 18px;
   }
-  .quest-loading {
-    margin: auto;
-    padding: 30px;
-    text-align: center;
-    max-width: 600px;
-  }
-  .quest-loading h1 {
-    margin-bottom: 16px;
-  }
-  .quest-loading p {
-    color: var(--slate-66);
-    font-size: var(--text-md);
-  }
   .quest-version-warning {
     flex: none;
     margin: 0;
     padding: 4px 12px;
     font-size: var(--text-sm);
     line-height: 1.4;
-    color: var(--gold-78);
-    border-bottom: 1px solid var(--sand-41);
+    color: var(--color-text-subtle);
+    border-top: 1px solid var(--color-border-subtle);
   }
   .quest-message {
     display: flex;
+    align-items: center;
     justify-content: space-between;
     padding: 8px 18px;
     font-size: var(--text-sm);
-    color: var(--gold-78);
-    border-bottom: 1px solid var(--sand-41);
+    color: var(--color-text-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
-  .chapter-backdrop,
   .mobile-search {
     display: none;
   }
@@ -453,19 +465,11 @@
     .quest-chapters.mobile-open {
       display: flex;
       position: absolute;
-      z-index: 15;
-      inset: 0 auto 0 0;
-      width: min(310px, calc(100% - 40px));
-      background: var(--color-surface-sunken);
-      box-shadow: 8px 0 20px var(--black-a53);
-    }
-    .chapter-backdrop {
-      display: block;
-      position: absolute;
-      z-index: 14;
       inset: 0;
-      border: 0;
-      background: var(--black-a53);
+    }
+    /* Hidden rather than removed, so the map keeps its place. */
+    .quest-chapters.mobile-open ~ .quest-page {
+      visibility: hidden;
     }
     .chapter-title {
       padding: 12px;

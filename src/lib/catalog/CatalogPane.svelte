@@ -6,7 +6,12 @@
   import { createSearchReporter, trackEvent } from '../analytics';
   import CatalogVariantIcon from './CatalogVariantIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import LoadingProgress from '../ui/LoadingProgress.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
+  import ProgressBar from '../ui/ProgressBar.svelte';
+  import SearchField from '../ui/SearchField.svelte';
+  import Select from '../ui/Select.svelte';
   import { minecraftHtmlPlainText } from '../ui/minecraftText';
   import VariantPicker from './VariantPicker.svelte';
   import { resolveCatalogVariant } from './catalogVariants';
@@ -18,7 +23,6 @@
     type CatalogSearchDocument,
   } from '../search/catalogSearch';
   import { catalogSortOptions, isCatalogSort, sortCatalog, type CatalogSort } from './catalogSort';
-  import HighlightedSearchInput from '../search/HighlightedSearchInput.svelte';
   import { plainNameQuery, sortSearchMatches } from '../search/searchRanking';
   import {
     buildTypoIndex,
@@ -317,7 +321,7 @@
     } catch (error) {
       if (request !== searchRequest) return;
       console.error('Catalog fallback search failed', error);
-      searchLoadError = 'Search could not load. Check your connection and try again.';
+      searchLoadError = 'Search didn’t load. Check your connection.';
       searchIds = [];
       searchTotal = 0;
       searchPending = false;
@@ -376,7 +380,7 @@
 
   function handleSearchWorkerFailure(error: unknown): void {
     console.error('Catalog search worker failed', error);
-    searchWorkerError = 'Search index unavailable; showing the catalog with a local fallback.';
+    searchWorkerError = 'Search is running in a simpler mode. Some matches may be missing.';
     searchReady = false;
     searchPending = false;
     searchLoadingMore = false;
@@ -390,14 +394,19 @@
     void fallbackSearch(nextQuery, request);
   });
 
+  let arrivedUnder: CatalogBrowseEntry | undefined;
   function showPointerTooltip(event: PointerEvent, entry: CatalogBrowseEntry) {
     if (event.pointerType === 'touch' || pinnedTooltipItem) return;
+    // A list that opens under a resting pointer waits for the pointer to move.
+    arrivedUnder = event.movementX || event.movementY ? undefined : entry;
+    if (arrivedUnder) return;
     tooltipEntry = entry;
     tooltipX = event.clientX;
     tooltipY = event.clientY;
   }
 
-  function movePointerTooltip(event: PointerEvent) {
+  function movePointerTooltip(event: PointerEvent, entry: CatalogBrowseEntry) {
+    if (arrivedUnder === entry) showPointerTooltip(event, entry);
     if (!tooltipEntry || pinnedTooltipItem || event.pointerType === 'touch') return;
     tooltipX = event.clientX;
     tooltipY = event.clientY;
@@ -447,17 +456,12 @@
       return !!minecraftHtmlPlainText(entry.rawTooltip).trim();
     return entry.tooltip.some((line) => line.trim());
   }
-  function variantSummary(entry: CatalogBrowseEntry): string {
-    return entry.variantKind === 'gtOre'
-      ? `${entry.variantCount.toLocaleString()} host-stone variants`
-      : `${entry.variantCount.toLocaleString()} exact variants`;
-  }
+  const variantSummary = (entry: CatalogBrowseEntry) =>
+    `${entry.variantCount.toLocaleString()} variants`;
 
   function variantAction(entry: CatalogBrowseEntry): string | undefined {
     if (entry.variantKind === 'single') return undefined;
-    return entry.variantKind === 'gtOre'
-      ? `Click to choose one of ${entry.variantCount.toLocaleString()} host-stone variants`
-      : `Click to choose one of ${entry.variantCount.toLocaleString()} exact variants`;
+    return `Click to choose one of ${variantSummary(entry)}`;
   }
 
   function requestMoreItems() {
@@ -594,105 +598,87 @@
 
 <aside class="catalog-sidebar" class:mobile-hidden={detailsOpen}>
   <div class="search-wrap">
-    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6.5"></circle>
-      <path d="m15.5 15.5 4 4"></path>
-    </svg>
-    <HighlightedSearchInput
+    <SearchField
       bind:input={searchInput}
       bind:value={() => query, editQuery}
       placeholder="Search items, fluids, or @mod…"
       label="Search catalog"
+      syntax
       {correctedWords}
+      autofocus
+      shortcut="Ctrl K"
     />
-    {#if query}
-      <button class="clear-search" onclick={() => editQuery('')} aria-label="Clear search">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m7 7 10 10M17 7 7 17"></path>
-        </svg>
-      </button>
-    {/if}
-    <kbd>Ctrl K</kbd>
   </div>
-  <div class="sort-controls">
-    <div class="sort-bar">
-      <button
-        class="search-help"
-        bind:this={guideOpener}
-        onclick={() => {
-          guideOpen = true;
-          trackEvent('search_help_opened', { search_context: searchContext });
-        }}>Search syntax</button
+  <div class="sort-bar">
+    <button
+      class="search-help"
+      bind:this={guideOpener}
+      onclick={() => {
+        guideOpen = true;
+        trackEvent('search_help_opened', { search_context: searchContext });
+      }}>Search syntax</button
+    >
+    <Select
+      label="Sort items"
+      options={catalogSortOptions}
+      bind:value={() => sort, (value) => changeSort(value)}
+    />
+    <button
+      class="mc-button icon-button reshuffle"
+      aria-label={sort === 'shuffle' ? 'Reshuffle items' : 'Shuffle items'}
+      title={sort === 'shuffle' ? 'Reshuffle items' : 'Shuffle items'}
+      onclick={() => changeSort('shuffle', true)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"
+        ><path
+          d="M4 6h3c4 0 6 12 10 12h3m-4-4 4 4-4 4M4 18h3c1.5 0 2.7-1.7 4-4m2-4c1.3-2.3 2.5-4 4-4h3m-4-4 4 4-4 4"
+        /></svg
       >
-      <span class="mc-button-surface sort-select">
-        <select
-          id="catalog-sort-{searchContext}"
-          aria-label="Sort items"
-          value={sort}
-          title={catalogSortOptions.find((option) => option.value === sort)?.description}
-          onchange={(event) => {
-            const value = event.currentTarget.value;
-            if (isCatalogSort(value)) changeSort(value);
-          }}
-        >
-          {#each catalogSortOptions as option (option.value)}
-            <option value={option.value} title={option.description}>{option.label}</option>
-          {/each}
-        </select>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
-      </span>
-      <button
-        class="mc-button reshuffle"
-        aria-label={sort === 'shuffle' ? 'Reshuffle items' : 'Shuffle items'}
-        title={sort === 'shuffle' ? 'Reshuffle items' : 'Shuffle items'}
-        onclick={() => changeSort('shuffle', true)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path
-            d="M4 6h3c4 0 6 12 10 12h3m-4-4 4 4-4 4M4 18h3c1.5 0 2.7-1.7 4-4m2-4c1.3-2.3 2.5-4 4-4h3m-4-4 4 4-4 4"
-          /></svg
-        >
-      </button>
-    </div>
+    </button>
   </div>
   <div class="result-bar">
     <span>
       {#if searchPending && !searchReady}
-        PREPARING ITEMS &amp; FLUIDS{#if searchInitProgress}
-          · <data value={searchInitProgress}>{searchInitProgress}%</data>
-        {/if}
+        Loading items
       {:else}
-        <data value={searchTotal}>{searchTotal.toLocaleString()}</data> ITEMS &amp; FLUIDS
+        {searchTotal.toLocaleString()}
+        {searchTotal === 1 ? 'item or fluid' : 'items and fluids'}
       {/if}
     </span>
-    <span class="search-tools">
-      <span class="layout-switch" role="group" aria-label="Catalogue layout">
-        <button
-          aria-label="List view"
-          title="List view"
-          aria-pressed={layout === 'list'}
-          onclick={() => setLayout('list')}
+    <span class="layout-switch" role="group" aria-label="Catalogue layout">
+      <button
+        class="mc-button icon-button"
+        aria-label="List view"
+        title="List view"
+        aria-pressed={layout === 'list'}
+        onclick={() => setLayout('list')}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true"
+          ><path d="M3 5h1M3 10h1M3 15h1M8 5h9M8 10h9M8 15h9" /></svg
         >
-          <svg viewBox="0 0 20 20" aria-hidden="true"
-            ><path d="M3 4h2v2H3zM3 9h2v2H3zM3 14h2v2H3zM8 5h9M8 10h9M8 15h9" /></svg
-          >
-        </button>
-        <button
-          aria-label="Grid view"
-          title="Grid view"
-          aria-pressed={layout === 'grid'}
-          onclick={() => setLayout('grid')}
+      </button>
+      <button
+        class="mc-button icon-button"
+        aria-label="Grid view"
+        title="Grid view"
+        aria-pressed={layout === 'grid'}
+        onclick={() => setLayout('grid')}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true"
+          ><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z" /></svg
         >
-          <svg viewBox="0 0 20 20" aria-hidden="true"
-            ><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z" /></svg
-          >
-        </button>
-      </span>
-      {#if searchPending}<span class="mini-spinner" aria-label="Searching"></span>{/if}
+      </button>
     </span>
+    {#if searchPending}<span class="search-progress"
+        ><ProgressBar
+          label="Searching"
+          thin
+          value={searchReady || !searchInitProgress ? undefined : searchInitProgress}
+        /></span
+      >{/if}
   </div>
   {#if searchCorrections.length > 0 && !searchPending}
-    <p class="typo-note" role="status">
+    <p class="catalog-note" role="status">
       No exact matches. Showing results for
       {#each searchCorrections as correction, index (correction.from)}{index > 0 ? ', ' : ' '}<b
           >{correction.to.slice(0, 2).join(' / ')}</b
@@ -700,21 +686,18 @@
     </p>
   {/if}
   {#if searchWorkerError}
-    <div class="search-fallback-note" role="status">
+    <p class="catalog-note search-fallback-note" role="status">
       {searchLoadError || searchWorkerError}
       {#if searchLoadError}<button
           onclick={() => {
             void fallbackSearch(query, ++searchRequest);
-          }}>Retry</button
+          }}>Try again</button
         >{/if}
-    </div>
+    </p>
   {/if}
   <div class="item-grid" class:list-view={layout === 'list'} class:grid-view={layout === 'grid'}>
     {#if searchPending && visibleEntries.length === 0}
-      <div class="catalog-empty search-loading">
-        <span class="spinner" aria-hidden="true"></span>
-        <b>Preparing item list…</b>
-      </div>
+      <LoadingProgress title="Loading items…" progress={searchInitProgress || undefined} />
     {:else}
       {#each visibleEntries as entry (entry.id)}
         {@const description = hasDescription(entry)}
@@ -742,7 +725,7 @@
               },
             }}
             onpointerenter={(event) => showPointerTooltip(event, entry)}
-            onpointermove={movePointerTooltip}
+            onpointermove={(event) => movePointerTooltip(event, entry)}
             onpointerleave={leaveTooltipTile}
             onfocus={(event) => showFocusTooltip(event, entry)}
             onblur={leaveTooltipTile}
@@ -795,9 +778,7 @@
           {/if}
         </div>
       {:else}
-        <div class="catalog-empty">
-          <b>No matches</b><span>Try fewer terms or another @mod filter.</span>
-        </div>
+        <EmptyState title="No items found" text="Try fewer words, or a different @mod." />
       {/each}
       {#if visibleEntries.length < searchTotal}
         <button class="mc-button item-more" use:loadMoreItems onclick={requestMoreItems}>
@@ -853,119 +834,29 @@
 {#if guideOpen}<SearchGuide close={() => (guideOpen = false)} opener={guideOpener} />{/if}
 
 <style>
-  .sort-controls {
-    padding: 0 14px 6px;
+  .search-wrap {
     flex: none;
+    padding: 14px 14px 10px;
   }
   .sort-bar {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: flex-end;
     gap: 6px;
+    padding: 0 14px 6px;
   }
-  .sort-select {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex: none;
-    width: fit-content;
-    max-width: calc(100% - 90px);
+  .sort-bar :global(.select) {
     min-width: 0;
-    border-radius: 0;
-    color: var(--neutral-89);
-    font:
-      400 14px/20px Minecraft,
-      monospace;
-    text-shadow: 1px 1px var(--neutral-25);
-  }
-  .sort-select select {
-    appearance: none;
-    width: auto;
-    max-width: 100%;
-    min-width: 0;
-    min-height: 24px;
-    border: 0;
-    outline: 0;
-    padding: 2px 22px 2px 4px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-shadow: inherit;
-    cursor: pointer;
-  }
-  .sort-select option {
-    color: var(--neutral-89);
-    background: var(--color-surface-raised);
-    text-shadow: none;
-  }
-  .sort-select:focus-within {
-    border-color: var(--neutral-67);
-    outline: 1px solid var(--neutral-67);
-  }
-  .sort-select svg {
-    position: absolute;
-    right: 8px;
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-  }
-  .reshuffle svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: square;
-    stroke-linejoin: miter;
-  }
-  .layout-switch {
-    display: flex;
-    gap: 2px;
-  }
-  .layout-switch button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 6px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--color-text-subtle);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-  }
-  .layout-switch button:hover {
-    background: var(--neutral-32);
-    color: var(--color-text);
-  }
-  .layout-switch button[aria-pressed='true'] {
-    background: var(--neutral-35);
-    border-color: var(--neutral-51);
-    color: var(--color-text);
-  }
-  .layout-switch svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-  }
-  .search-tools {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
   .search-help {
+    min-height: 40px;
+    margin-right: auto;
+    padding: 0;
     border: 0;
     background: none;
-    padding: 7px 0;
-    margin-right: auto;
-    color: var(--neutral-69);
+    color: var(--color-text-subtle);
     font-size: var(--text-sm);
-    font-weight: 400;
     white-space: nowrap;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -974,37 +865,54 @@
   .search-help:hover {
     color: var(--color-text-secondary);
   }
-  .search-fallback-note button {
-    margin-left: 6px;
+  .result-bar {
+    position: relative;
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px 8px;
+    border-bottom: 1px solid var(--color-border-subtle);
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+  .layout-switch {
+    display: flex;
+    gap: 6px;
+  }
+  /* Over the divider, so results don't move while a search runs. */
+  .search-progress {
+    position: absolute;
+    inset: auto 0 -3px;
+    z-index: 1;
+    animation: search-progress-appear 0s 0.2s backwards;
+  }
+  @keyframes search-progress-appear {
+    from {
+      visibility: hidden;
+    }
+  }
+  .catalog-note {
+    flex: none;
+    margin: 0;
+    padding: 8px 14px 4px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  .catalog-note b {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+  .catalog-note button {
+    margin-left: 4px;
+    padding: 4px;
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
-  }
-
-  .typo-note {
-    margin: 0;
-    padding: 4px 12px 6px;
-    font-size: var(--text-sm);
-    line-height: 1.35;
-    color: var(--color-text-subtle);
-  }
-  .typo-note b {
-    font-weight: 600;
-    color: var(--color-text);
-  }
-
-  .catalog-empty {
-    grid-column: 1/-1;
-    padding: 60px 20px;
-    text-align: center;
-    color: var(--neutral-63);
-  }
-  .catalog-empty b,
-  .catalog-empty span {
-    display: block;
-    margin: 8px;
   }
 </style>

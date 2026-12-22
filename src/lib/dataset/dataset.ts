@@ -540,7 +540,7 @@ export class DatasetRepository {
         gtnhVersion: progressContext.gtnhVersion,
       });
     };
-    report(3, 'Checking available GTNH versions');
+    report(3, 'Checking for updates');
     let versionsResult = await loadVersionsIndex(150);
     const installed = await listDatasets();
     // A preview/deep link can name a revision published after the cached index.
@@ -582,9 +582,9 @@ export class DatasetRepository {
         : undefined);
     if (!selected) throw new Error('No published GTNH datasets are available');
     progressContext.gtnhVersion = selected.gtnhVersion;
-    report(5, 'Dataset selected');
+    report(5, 'Opening this version');
     const manifestUrl = new URL(selected.packManifestUrl, versionsResult.url).href;
-    report(8, 'Loading dataset manifest');
+    report(8, 'Opening this version');
     const manifestResult = await fetchJsonNetworkFirst<DatasetManifest>(
       manifestUrl,
       `manifest:${manifestUrl}`,
@@ -604,7 +604,7 @@ export class DatasetRepository {
         [...sameVersionStates, ...legacyStates].map((state) => [state.datasetId, state] as const),
       ).values(),
     ];
-    report(12, 'Restoring cached items');
+    report(12, 'Opening saved items');
     const cacheKey = preparedCatalogKey(manifest, manifestResult.url);
     let prepared = await getPreparedCatalog(manifest.datasetId, cacheKey);
     const wasCached = Boolean(prepared);
@@ -685,11 +685,11 @@ export class DatasetRepository {
       repository.preparedCatalog = undefined;
     }
     if (obsoleteStates.length > 0) {
-      report(97, 'Migrating cached dataset bookkeeping');
+      report(97, 'Updating saved data');
       await migrateObsoleteDatasetStates(manifest.datasetId, obsoleteStates);
     }
     repository.pendingRolloutEpoch = selection.rolloutEpoch;
-    report(100, 'Catalog ready');
+    report(100, 'Ready');
     return repository;
   }
 

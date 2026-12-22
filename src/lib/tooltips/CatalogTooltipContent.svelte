@@ -23,8 +23,8 @@
 
 {#if loading}<TooltipSkeleton />
 {:else if error}<div class="tooltip-error" role="status">
-    Item info could not be loaded. {#if retry}<button class="mc-button" onclick={retry}
-        >Retry</button
+    Item info didn’t load. {#if retry}<button class="mc-button small" onclick={retry}
+        >Try again</button
       >{/if}
   </div>
 {:else}<CatalogTooltip {entry} {action} {notes} {colorScores} />{/if}

@@ -199,10 +199,8 @@
   .special-stat-grid b {
     color: var(--recipe-text);
     font:
-      9px/13px Minecraft,
+      12px/16px Minecraft,
       monospace;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
   }
   .loot-group {
     min-width: 0;
@@ -224,7 +222,7 @@
   .loot-group header span {
     color: var(--recipe-text);
     font:
-      9px/13px Minecraft,
+      12px/16px Minecraft,
       monospace;
   }
 

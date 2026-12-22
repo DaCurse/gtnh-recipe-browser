@@ -22,6 +22,9 @@
   } from './submission';
   import { queueFeedback, startFeedbackDelivery } from './outbox';
   import { feedbackAvailable } from '../deployment';
+  import Checkbox from '../ui/Checkbox.svelte';
+  import CloseIcon from '../ui/CloseIcon.svelte';
+  import Window from '../ui/Window.svelte';
 
   let { children }: { children: Snippet<[() => void]> } = $props();
   const meaningfulEvents = new Set([
@@ -44,12 +47,12 @@
   let enabled = $state(true);
   let invitation = $state(false);
   let source: FeedbackSource = $state('manual');
-  let dialog: HTMLDialogElement;
-  let returnFocus: HTMLElement | null = null;
+  let opened = $state(false);
+  let doneButton = $state<HTMLButtonElement>();
   const categoryIcons: Record<FeedbackCategory, string> = {
     General: 'M4 5h16v11H9l-5 4z M8 9h8m-8 3h6',
     Bug: 'M9 9V7a3 3 0 0 1 6 0v2M9 4 7 2m8 2 2-2M7 10 4 8m13 2 3-2M7 14H3m14 0h4M8 17l-4 3m12-3 4 3M12 9v11M7 9h10v6a5 5 0 0 1-10 0z',
-    Idea: 'M9 18v-2a6 6 0 1 1 6 0v2m-6 0h6m-5 3h4M12 2V1M4 5 2 3m18 2 2-2',
+    Idea: 'M9 19v-2a6 6 0 1 1 6 0v2m-6 0h6m-5 3h4M12 3.7V1M4.6 6.2 2.7 4.3m16.7 1.9 1.9-1.9',
     Help: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01',
   };
   let category = $state<FeedbackCategory>('General');
@@ -117,7 +120,7 @@
       const before = engagement.invitationUntil || engagement.cooldownUntil;
       if (
         !invitationElement?.matches(':focus-within, :hover') &&
-        !(dialog.open && source === 'automatic')
+        !(opened && source === 'automatic')
       ) {
         advance(engagement, now);
       }
@@ -155,8 +158,7 @@
   });
 
   function openFeedback(origin: FeedbackSource) {
-    if (dialog.open) return;
-    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (opened) return;
     source = origin;
     invitation = false;
     if (submitted) {
@@ -164,7 +166,7 @@
       category = 'General';
       message = '';
     }
-    dialog.showModal();
+    opened = true;
     trackEvent('feedback_form_opened', { source });
   }
 
@@ -190,9 +192,11 @@
       }
       trackEvent('feedback_dismissed', { source, surface: 'form' });
     }
-    dialog.close();
-    if (returnFocus?.isConnected) returnFocus.focus();
-    else focusFeedback();
+    opened = false;
+    // The invitation that opened the form is gone, so there's nothing to return focus to.
+    void tick().then(() => {
+      if (document.activeElement === document.body) focusFeedback();
+    });
   }
 
   async function submit() {
@@ -211,88 +215,79 @@
     message = '';
     submitted = true;
     await tick();
-    dialog.querySelector('button')?.focus();
+    doneButton?.focus();
   }
 </script>
 
 {@render children(() => openFeedback('manual'))}
 
 {#if invitation}
-  <aside bind:this={invitationElement} class="invitation" aria-label="Feedback invitation">
+  <aside
+    bind:this={invitationElement}
+    class="invitation window-frame"
+    aria-label="Feedback invitation"
+  >
     <span class="invite-title" role="status">Help improve the browser?</span>
     <button class="mc-button invite-action" onclick={() => openFeedback('automatic')}
       >Share feedback</button
     >
     <button class="close" aria-label="Dismiss feedback invitation" onclick={dismissInvitation}
-      >×</button
+      ><CloseIcon /></button
     >
   </aside>
 {/if}
 
-<dialog
-  bind:this={dialog}
-  aria-labelledby="feedback-title"
-  oncancel={(event) => {
-    event.preventDefault();
-    closeFeedback();
-  }}
->
-  <div class="title-row">
-    <h2 id="feedback-title">Share feedback</h2>
-    <button class="close" aria-label="Close feedback" onclick={closeFeedback}>×</button>
-  </div>
-  {#if submitted}
-    <p role="status">Thanks for your feedback!</p>
-    <button class="mc-button" onclick={closeFeedback}>Done</button>
-  {:else}
-    <form
-      onsubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      {#if source === 'manual'}
-        <fieldset class="categories">
-          <legend>Feedback type</legend>
-          {#each feedbackCategories as option (option)}
-            <label data-category={option}>
-              <input type="radio" name="feedback-category" value={option} bind:group={category} />
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={categoryIcons[option]} />
-              </svg>
-              {option}
-            </label>
-          {/each}
-        </fieldset>
-      {/if}
-      <label for="feedback-message">Message</label>
-      <textarea
-        id="feedback-message"
-        bind:value={message}
-        maxlength={MAX_FEEDBACK_LENGTH}
-        required
-        aria-describedby="feedback-privacy"
-        rows="5"></textarea>
-      <p id="feedback-privacy">Anonymous. Leave out personal information.</p>
-      <label class="preference">
-        <input
-          type="checkbox"
+{#if opened}
+  <Window title="Share feedback" width={512} close={closeFeedback}>
+    {#if submitted}
+      <p role="status">Thanks for your feedback!</p>
+      <button class="mc-button" bind:this={doneButton} onclick={closeFeedback}>Done</button>
+    {:else}
+      <form
+        onsubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        {#if source === 'manual'}
+          <fieldset class="categories">
+            <legend>Feedback type</legend>
+            {#each feedbackCategories as option (option)}
+              <label data-category={option}>
+                <input type="radio" name="feedback-category" value={option} bind:group={category} />
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={categoryIcons[option]} />
+                </svg>
+                {option}
+              </label>
+            {/each}
+          </fieldset>
+        {/if}
+        <label for="feedback-message">Message</label>
+        <textarea
+          id="feedback-message"
+          bind:value={message}
+          maxlength={MAX_FEEDBACK_LENGTH}
+          required
+          aria-describedby="feedback-privacy"
+          rows="5"></textarea>
+        <p id="feedback-privacy">Anonymous. Leave out personal information.</p>
+        <Checkbox
           checked={enabled}
-          onchange={(event) => {
-            enabled = event.currentTarget.checked;
+          onchange={(checked) => {
+            enabled = checked;
             engagement.enabled = enabled;
             if (!enabled) invitation = false;
             saveEngagement(engagement);
-          }}
-        />
-        Show occasional feedback invitations
-      </label>
-      <div class="actions">
-        <button class="mc-button" disabled={!message.trim()} type="submit">Send feedback</button>
-      </div>
-    </form>
-  {/if}
-</dialog>
+          }}>Show occasional feedback invitations</Checkbox
+        >
+        <div class="actions">
+          <button class="mc-button" disabled={!message.trim()} type="submit">Send feedback</button>
+        </div>
+      </form>
+    {/if}
+  </Window>
+{/if}
 
 <style>
   .invitation {
@@ -303,79 +298,51 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    width: min(17rem, calc(100% - 24px));
-    box-sizing: border-box;
+    width: min(296px, calc(100% - 24px));
     padding: 4px 12px 12px;
-    background: var(--color-surface-sunken);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: 0 8px 24px var(--black-a60);
-    color: var(--neutral-92);
   }
   .invite-title {
-    font: 500 0.875rem/1.4 var(--font-sans);
+    font: 400 14px/20px var(--font-pixel);
+    text-shadow: 1px 1px var(--mc-text-shadow);
+    white-space: nowrap;
   }
-  .invitation .close {
+  .close {
     grid-column: 2;
     grid-row: 1;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
     margin-right: -8px;
-    color: var(--neutral-74);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
   }
-  .invitation .close:is(:hover, :focus-visible) {
-    color: var(--color-text-strong);
+  .close:hover {
+    color: var(--color-text);
   }
   .invite-action {
     grid-column: 1 / -1;
     grid-row: 2;
     width: 100%;
   }
-  dialog {
-    width: min(32rem, calc(100% - 24px));
-    max-height: calc(100dvh - 24px);
-    padding: 16px;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-sunken);
-    color: var(--color-text);
-    border-radius: var(--radius-md);
-    overflow: auto;
-  }
-  dialog::backdrop {
-    background: var(--black-a67);
-  }
-  .title-row,
   .actions {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .actions {
     justify-content: flex-end;
-  }
-  h2 {
-    margin: 0;
-    font:
-      1.15rem/1.4 Minecraft,
-      sans-serif;
-  }
-  .close {
-    min-width: 44px;
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font-size: 1.4rem;
-    cursor: pointer;
   }
   .categories {
     display: flex;
     gap: 8px;
+    min-width: 0;
     padding: 0;
     margin: 0;
-    border: none;
+    border: 0;
   }
   .categories legend {
-    margin-bottom: 4px;
+    margin-bottom: 6px;
+    padding: 0;
   }
   .categories label {
     flex: 1;
@@ -385,10 +352,8 @@
     justify-content: center;
     gap: 6px;
     min-height: 44px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--neutral-27);
-    color: var(--neutral-89);
+    border: 2px solid var(--color-bevel-light);
+    color: var(--color-text-secondary);
   }
   [data-category='General'] {
     --category-accent: var(--neutral-83);
@@ -403,15 +368,15 @@
     --category-accent: var(--blue-80-2);
   }
   .categories label:hover {
-    border-color: var(--neutral-57);
+    background: var(--color-surface-raised);
   }
   .categories label:has(:checked) {
-    color: var(--category-accent);
-    border-color: var(--category-accent);
-    background: color-mix(in srgb, var(--category-accent) 12%, var(--neutral-27));
+    border-color: var(--color-selected);
+    background: var(--color-surface-raised);
+    color: var(--color-selected);
   }
   .categories label:has(:focus-visible) {
-    outline: 2px solid var(--neutral-92);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
   .categories input {
@@ -424,8 +389,8 @@
     cursor: pointer;
   }
   .categories svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     color: var(--category-accent);
     fill: none;
     stroke: currentColor;
@@ -433,12 +398,12 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  @media (max-width: 400px) {
+  @media (max-width: 420px) {
     .categories label {
       flex-direction: column;
       gap: 2px;
-      padding-block: 4px;
-      font-size: 0.8rem;
+      padding-block: 6px;
+      font-size: var(--text-md);
     }
   }
   form {
@@ -447,28 +412,25 @@
   }
   textarea {
     width: 100%;
-    padding: 8px;
-    background: var(--neutral-21);
+    padding: 8px 10px;
+    border: 2px solid var(--color-bevel-light);
+    border-radius: 0;
+    background: var(--color-field);
     color: inherit;
-    border: 1px solid var(--color-border);
     font: inherit;
-    font-size: max(16px, 1em);
+    font-size: var(--text-lg);
     resize: vertical;
   }
+  textarea:focus-visible {
+    border-color: var(--color-focus);
+    outline: 0;
+  }
   p {
-    margin: 0 0 8px;
+    margin: 0 0 12px;
   }
   #feedback-privacy {
-    color: var(--neutral-74);
-    font-size: 0.875rem;
-  }
-  .preference {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-  }
-  .preference input {
-    accent-color: var(--gold-80);
+    margin: 0;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
   }
 </style>

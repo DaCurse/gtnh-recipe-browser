@@ -52,19 +52,15 @@
     {/if}
     <FeedbackButton {openFeedback} />
     <button
-      class:has-update={datasetUpdateAvailable}
       class="mc-button version"
-      aria-label={`Dataset ${datasetVersion}. Open dataset manager`}
-      title={`Dataset ${datasetVersion} · ${datasetUpdateAvailable ? 'New revision available' : activeDataset?.status === 'complete' ? 'Offline ready' : activeDataset ? 'Catalog cached' : 'Online only'}`}
+      aria-label={`GTNH ${datasetVersion}. Change version`}
+      title={`GTNH ${datasetVersion} · ${datasetUpdateAvailable ? 'Update available' : activeDataset?.status === 'complete' ? 'Available offline' : activeDataset ? 'Partly saved for offline use' : 'Online only'}`}
       onclick={openDatasetManager}
     >
       <span class="version-title">
         <span class="version-number">{datasetVersion}</span>
         {#if datasetUpdateAvailable}
-          <span
-            class="revision-blip"
-            title="A newer published dataset revision is available for this GTNH version."
-          ></span>
+          <span class="revision-blip" title="Newer data is available for this version."></span>
         {/if}
       </span>
       <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -75,7 +71,7 @@
 </header>
 
 {#if shellUpdating}
-  <div class="update-banner" role="status">Updating the app… This page will refresh shortly.</div>
+  <div class="update-banner window-frame" role="status">Updating the app…</div>
 {/if}
 
 <style>
@@ -87,8 +83,7 @@
     align-items: center;
     padding: 0 16px;
     border-bottom: 1px solid var(--color-border-subtle);
-    background: var(--neutral-21-a91);
-    backdrop-filter: blur(15px);
+    background: var(--neutral-21);
     z-index: 5;
   }
   .brand {
@@ -138,11 +133,6 @@
     min-height: 40px;
     padding: 4px 26px 4px 8px;
     position: relative;
-    border: 1px solid var(--neutral-37);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    text-align: left;
-    cursor: pointer;
   }
   .version .version-title {
     display: flex;
@@ -157,26 +147,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .version.has-update {
-    border-color: var(--gold-53);
-    box-shadow: 0 0 0 1px var(--gold-82-a11);
-  }
   .revision-blip {
-    display: inline-block;
     width: 8px;
     height: 8px;
     flex: 0 0 8px;
-    border: 1px solid var(--gold-95);
-    border-radius: 50%;
-    background: var(--gold-89-2);
-    box-shadow: 0 0 8px var(--gold-84);
-    animation: revision-pulse 2.4s ease-in-out infinite;
-  }
-  @keyframes revision-pulse {
-    50% {
-      opacity: 0.55;
-      box-shadow: 0 0 3px var(--gold-84-3);
-    }
+    background: var(--color-selected);
   }
   .chevron-icon {
     position: absolute;
@@ -188,8 +163,7 @@
     fill: none;
     stroke: var(--neutral-71);
     stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    stroke-linecap: square;
   }
   .update-banner {
     position: fixed;
@@ -197,11 +171,9 @@
     inset: 12px 12px auto;
     width: fit-content;
     margin-inline: auto;
-    padding: 8px 12px;
-    border: 1px solid var(--slate-52);
-    background: var(--neutral-21);
-    color: var(--color-text);
-    font-size: var(--text-base);
+    padding: 12px 18px;
+    font: 400 14px/20px var(--font-pixel);
+    text-shadow: 1px 1px var(--mc-text-shadow);
     pointer-events: none;
   }
   .header-utilities {

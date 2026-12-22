@@ -123,7 +123,7 @@ try {
     const version = index.versions.find((candidate) => candidate.datasetId === datasetId);
     await page.locator('header .version').click();
     const row = page
-      .getByRole('dialog', { name: 'Dataset manager' })
+      .getByRole('dialog', { name: 'Versions' })
       .locator('.dataset')
       .filter({ has: page.getByText(version.gtnhVersion, { exact: true }) });
     await row.getByRole('button', { name: 'Use version', exact: true }).click();

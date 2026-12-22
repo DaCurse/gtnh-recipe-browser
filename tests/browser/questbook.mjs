@@ -86,7 +86,7 @@ try {
     'Navigating away does not restart a quest download',
   );
   assert.deepEqual(failures, []);
-  assert.equal(await page.locator('.quest-total').innerText(), '3,814 Quests');
+  assert.equal(await page.locator('.quest-total').innerText(), '3,814 quests');
   assert.equal(await page.locator('.quest-chapter').count(), 46);
   assert.equal(
     await page.getByRole('button', { name: 'Chapters', exact: true }).isVisible(),
@@ -184,19 +184,19 @@ try {
   const otherRecipes = new URL(base);
   otherRecipes.searchParams.set('version', recipeDataset('2.8.0'));
   await page.goto(otherRecipes.href, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Dataset 2\.8\.0\. Open dataset manager/ }).click();
-  const manager = page.getByRole('dialog', { name: 'Dataset manager' });
+  await page.getByRole('button', { name: /GTNH 2\.8\.0\. Change version/ }).click();
+  const manager = page.getByRole('dialog', { name: 'Versions' });
   await manager.getByRole('button', { name: 'Questbook', exact: true }).click();
   const selectedQuestbook = manager
     .getByRole('region', { name: 'Questbook' })
     .locator('article.active');
-  await selectedQuestbook.getByText('Quest data cached', { exact: true }).waitFor();
+  await selectedQuestbook.getByText('Saved on this device', { exact: true }).waitFor();
   assert.match(await selectedQuestbook.getByRole('heading').innerText(), /^2\.9\.0\s*Selected$/);
   assert.equal(await selectedQuestbook.getByRole('button').count(), 0);
-  await manager.getByRole('button', { name: 'Close dataset manager' }).click();
+  await manager.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('link', { name: 'Questbook Browser', exact: true }).click();
   await page.locator('.quest-node').first().waitFor({ timeout: 60000 });
-  assert.equal(await page.locator('.quest-total').innerText(), '3,814 Quests');
+  assert.equal(await page.locator('.quest-total').innerText(), '3,814 quests');
   assert.equal(questRequests.filter((url) => url.endsWith('.mpk')).length, 1);
 
   detailUrl.searchParams.set('quest', '00000000-0000-0000-0000-00000000000a');

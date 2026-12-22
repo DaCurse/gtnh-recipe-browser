@@ -3,6 +3,10 @@
   import { trackEvent } from '../analytics';
   import IconSkeleton from '../items/IconSkeleton.svelte';
   import TooltipSkeleton from '../tooltips/TooltipSkeleton.svelte';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import ProgressBar from '../ui/ProgressBar.svelte';
+  import Select from '../ui/Select.svelte';
+  import Window from '../ui/Window.svelte';
 
   interface Version {
     id: string;
@@ -31,8 +35,7 @@
     preview: Snippet<[Entry]>;
   } = $props();
 
-  let dialog: HTMLDialogElement;
-  let trigger: HTMLButtonElement;
+  let opened = $state(false);
   let versions = $state.raw<Version[]>([]);
   let selectedId = $state('');
   let versionState = $state<'loading' | 'ready' | 'error'>('loading');
@@ -50,7 +53,7 @@
   let comparisonTrigger = $state<ComparisonTrigger>();
 
   $effect(() => {
-    if (!comparisonTrigger || pending || !dialog?.open) return;
+    if (!comparisonTrigger || pending || !opened) return;
     const comparedVersion = versions.find((version) => version.id === selectedId);
     if (!comparedVersion) return;
     const outcome =
@@ -124,10 +127,10 @@
   }
 
   function open() {
-    if (dialog.open) return;
+    if (opened) return;
     const request = (session = new AbortController());
     progress = undefined;
-    dialog.showModal();
+    opened = true;
     trackEvent('version_comparison_opened', { subject, from_version: current.label });
     void read(current.id, request, (result) => (baseline = result));
     void list(request);
@@ -139,16 +142,15 @@
     targetRequest?.abort();
   }
 
-  function closed() {
+  function close() {
+    opened = false;
     abort();
-    trigger.focus({ preventScroll: true });
   }
 
   onDestroy(abort);
 </script>
 
 <button
-  bind:this={trigger}
   class="compare"
   aria-label="Compare versions"
   aria-haspopup="dialog"
@@ -165,72 +167,66 @@
   {#if result.status === 'ready'}
     {@render preview(result.entry)}
   {:else if result.status === 'missing'}
-    <p>This {subject} is unavailable in this version.</p>
+    <EmptyState title="Not in this version" />
   {:else}
-    <p role="status">Could not load this {subject}.</p>
-    <button class="mc-button" onclick={retry}>Retry</button>
+    <EmptyState
+      error
+      title={`This ${subject} didn’t load`}
+      text="Check your connection and try again."
+      {retry}
+    />
   {/if}
 {/snippet}
 
-<dialog bind:this={dialog} aria-label="Compare versions" onclose={closed}>
-  <header>
-    <h2>Compare versions</h2>
-    <button class="mc-button close" aria-label="Close comparison" onclick={() => dialog.close()}
-      >×</button
-    >
-  </header>
-  <div class="version-control">
+{#if opened}
+  <Window name="version-comparison" title="Compare versions" width={960} padded={false} {close}>
     {#if versionState === 'error'}
-      <p role="status">Could not load versions.</p>
-      <button class="mc-button" onclick={() => session && void list(session)}>Retry</button>
+      <EmptyState
+        error
+        title="Versions didn’t load"
+        text="Check your connection and try again."
+        retry={() => session && void list(session)}
+      />
     {:else if versionState === 'ready' && versions.length}
-      <label>
-        <span>Compare with</span>
-        <select
-          value={selectedId}
-          onchange={(event) => choose(event.currentTarget.value, 'selected')}
-        >
-          {#each versions as version (version.id)}
-            <option value={version.id}>{version.label}</option>
-          {/each}
-        </select>
-      </label>
+      <div class="version-control">
+        <span aria-hidden="true">Compare with</span>
+        <Select
+          label="Compare with"
+          bind:value={() => selectedId, (id) => choose(id, 'selected')}
+          options={versions.map((version) => ({ value: version.id, label: version.label }))}
+        />
+      </div>
     {:else if versionState === 'ready'}
-      <p>No other versions are available.</p>
+      <p class="version-control">No other versions to compare with.</p>
     {/if}
-  </div>
-  {#if pending}
-    <div class="comparison-loading" aria-busy="true">
-      <div aria-hidden="true">
-        <IconSkeleton size={64} />
-        <TooltipSkeleton />
+    {#if pending}
+      <div class="comparison-loading" aria-busy="true">
+        <div aria-hidden="true">
+          <IconSkeleton size={64} />
+          <TooltipSkeleton />
+        </div>
+        <ProgressBar label="Loading comparison" value={progress} />
       </div>
-      <div class="progress">
-        <span>Loading comparison</span>
-        {#if progress !== undefined}<data value={progress} aria-hidden="true">{progress}%</data
-          >{/if}
-        <progress aria-label="Loading comparison" max="100" value={progress}></progress>
-      </div>
-    </div>
-  {:else}
-    <div class="panels">
-      <section aria-label={current.label}>
-        <h3>{current.label} <small>Current</small></h3>
-        {@render panel(baseline, () => {
-          if (!session) return;
-          if (selectedId) comparisonTrigger = 'retry';
-          void read(current.id, session, (result) => (baseline = result));
-        })}
-      </section>
-      {#if versionState === 'ready' && selectedId}
-        <section aria-label="Comparison version">
-          <h3>{versions.find((version) => version.id === selectedId)?.label}</h3>
-          {@render panel(target, () => choose(selectedId, 'retry'))}
+    {:else}
+      <div class="panels">
+        <section aria-label={current.label}>
+          <h3>{current.label} <small>Current</small></h3>
+          {@render panel(baseline, () => {
+            if (!session) return;
+            if (selectedId) comparisonTrigger = 'retry';
+            void read(current.id, session, (result) => (baseline = result));
+          })}
         </section>
-      {/if}
-    </div>
-  {/if}
-</dialog>
+        {#if versionState === 'ready' && selectedId}
+          <section aria-label="Comparison version">
+            <h3>{versions.find((version) => version.id === selectedId)?.label}</h3>
+            {@render panel(target, () => choose(selectedId, 'retry'))}
+          </section>
+        {/if}
+      </div>
+    {/if}
+  </Window>
+{/if}
 
 <style>
   .compare {
@@ -243,19 +239,13 @@
     min-height: 44px;
     padding: 4px 8px;
     border: 0;
-    border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--neutral-74);
-    font: 0.8rem var(--font-sans);
+    color: var(--color-text-muted);
+    font: var(--text-md) var(--font-sans);
     cursor: pointer;
   }
-  .compare:is(:hover, :focus-visible) {
-    background: var(--white-a05);
-    color: var(--neutral-92);
-  }
-  .compare:focus-visible {
-    outline: 2px solid var(--gold-80);
-    outline-offset: -2px;
+  .compare:hover {
+    color: var(--color-text);
   }
   svg {
     width: 19px;
@@ -266,72 +256,22 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  dialog {
-    width: min(60rem, calc(100% - 24px));
-    max-height: calc(100dvh - 24px);
-    padding: 0;
-    color: var(--neutral-92);
-    background: var(--color-surface-sunken);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    overscroll-behavior: contain;
-  }
-  dialog::backdrop {
-    background: var(--black-a67);
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 14px;
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface-sunken);
-  }
-  h2,
-  h3 {
-    margin: 0;
-    font:
-      1.05rem/1.4 Minecraft,
-      sans-serif;
-  }
-  small {
-    color: var(--neutral-74);
-    font: 0.8rem var(--font-sans);
-  }
-  .close {
-    min-width: 44px;
-    min-height: 44px;
-    font-size: 1.25rem;
-  }
   .version-control {
-    padding: 4px 12px;
-    border-bottom: 1px solid var(--color-border);
-  }
-  .version-control:empty {
-    display: none;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .comparison-loading {
-    width: min(30rem, 100%);
+    display: grid;
+    gap: 16px;
+    width: min(480px, 100%);
     margin: 0 auto;
-    padding: 12px 16px 20px;
-  }
-  .progress {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px;
-    margin-top: 14px;
-    color: var(--neutral-78);
-    font-size: 0.85rem;
-  }
-  progress {
-    flex: 0 0 100%;
-    height: 6px;
-    accent-color: var(--gold-80);
+    padding: 16px;
   }
   .panels {
     display: grid;
@@ -339,28 +279,25 @@
   }
   section {
     min-width: 0;
-    padding: 12px;
+    padding: 12px 16px 16px;
     overflow-wrap: anywhere;
   }
   section + section {
-    border-left: 1px solid var(--color-border);
+    border-left: 1px solid var(--color-border-subtle);
   }
-  h3,
-  label {
+  h3 {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    margin: 0 0 10px;
+    font: 400 16px/22px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
-  select {
-    max-width: 100%;
-    min-height: 36px;
-    padding: 4px 7px;
-    border: 1px solid var(--neutral-45);
-    color: inherit;
-    background: var(--neutral-27);
-    font-size: 1rem;
+  small {
+    color: var(--color-text-subtle);
+    font: var(--text-sm) var(--font-sans);
+    text-shadow: none;
   }
   @media (max-width: 800px) {
     .compare span {
@@ -373,7 +310,7 @@
     }
     section + section {
       border-left: 0;
-      border-top: 1px solid var(--color-border);
+      border-top: 1px solid var(--color-border-subtle);
     }
   }
 </style>

@@ -34,106 +34,12 @@ aside:where(.catalog-sidebar, .quest-chapters) {
   background: var(--neutral-63);
 }
 .sidebar-resizer:focus-visible {
-  outline: 2px solid var(--neutral-76);
   outline-offset: -3px;
 }
 .resizing,
 .resizing * {
   cursor: col-resize !important;
   user-select: none !important;
-}
-.search-wrap {
-  margin: 16px 14px 10px;
-  height: 44px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-deep);
-  box-shadow: inset 0 1px 5px var(--black-a33);
-}
-.search-wrap:focus-within {
-  border-color: var(--neutral-66);
-  box-shadow: 0 0 0 2px var(--neutral-76-a13);
-}
-.search-icon {
-  width: 19px;
-  height: 19px;
-  flex: 0 0 19px;
-  fill: none;
-  stroke: var(--neutral-67);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.search-wrap input {
-  min-width: 0;
-  flex: 1;
-  align-self: stretch;
-  border: 0;
-  outline: 0;
-  color: var(--color-text);
-  background: transparent;
-  font-size: var(--text-base);
-  line-height: 44px;
-}
-.search-wrap input::placeholder {
-  color: var(--color-text-placeholder);
-}
-.search-wrap button {
-  border: 0;
-  background: none;
-  cursor: pointer;
-  color: var(--neutral-69);
-}
-.search-wrap .clear-search {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-}
-.clear-search svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-kbd {
-  color: var(--neutral-57);
-  border: 1px solid var(--neutral-37);
-  border-radius: var(--radius-sm);
-  padding: 3px 6px;
-  font: 11px var(--font-mono);
-  white-space: nowrap;
-}
-.result-bar {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 38px;
-  padding: 0 17px;
-  color: var(--neutral-66);
-  font-size: var(--text-sm);
-  font-weight: 650;
-  letter-spacing: 0.55px;
-  border-bottom: 1px solid var(--neutral-32);
-}
-.search-fallback-note {
-  margin: 0;
-  padding: 6px 17px;
-  color: var(--gold-73);
-  font-size: var(--text-sm);
-  line-height: 1.35;
-  border-bottom: 1px solid var(--sand-33);
-  background: var(--sand-26);
 }
 .item-grid {
   min-width: 0;
@@ -154,7 +60,6 @@ kbd {
   align-items: center;
   gap: 4px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
   overflow: hidden;
@@ -190,29 +95,19 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--neutral-66);
-  font-size: var(--text-2xs);
-  text-transform: capitalize;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  line-height: 16px;
 }
 .tooltip-preview,
 .row-arrow {
   display: none;
-}
-.search-loading .spinner {
-  width: 30px;
-  height: 30px;
-  margin: 0 auto 14px;
 }
 .item-more {
   grid-column: 1/-1;
   width: min(420px, calc(100% - 20px));
   min-height: 46px;
   margin: 14px auto 20px;
-  border: 1px solid var(--neutral-45);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  color: var(--neutral-85);
-  cursor: pointer;
 }
 .item-grid.list-view {
   display: grid;
@@ -245,24 +140,6 @@ kbd {
   background: var(--neutral-27);
   border-color: var(--neutral-32);
 }
-.item-grid.list-view .item-summary {
-  display: grid;
-  grid-template-rows: max-content minmax(0, 1fr) max-content;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
-  gap: 3px;
-}
-.item-grid.list-view .item-summary.has-variants {
-  grid-template-rows: max-content max-content minmax(0, 1fr) max-content;
-}
-.item-grid.list-view .item-summary.no-description {
-  height: auto;
-  max-height: none;
-  grid-template-rows: none;
-  grid-auto-rows: max-content;
-  align-self: center;
-}
 .item-grid.list-view .item-summary strong {
   font:
     700 16px/20px Minecraft,
@@ -270,34 +147,28 @@ kbd {
   color: var(--color-text);
   text-shadow: 2px 2px var(--neutral-25);
 }
-.item-grid.list-view .item-summary small {
-  font-size: var(--text-2xs);
-  color: var(--neutral-63);
-  letter-spacing: 0.2px;
-}
+/* One whole line of the description; the item page shows the rest. */
 .item-grid.list-view .tooltip-preview {
   display: block;
-  max-height: 48px;
-  min-height: 0;
-  contain: paint;
-  margin-top: 2px;
   overflow: hidden;
   color: var(--mauve-72);
   font:
-    400 15px/22px Minecraft,
-    ui-monospace,
+    400 12px/16px Minecraft,
     monospace;
-  text-shadow: 2px 2px var(--mc-text-shadow);
-  white-space: normal;
+  text-shadow: 1px 1px var(--mc-text-shadow);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.item-grid.list-view .tooltip-preview .minecraft-line {
-  min-height: 22px;
+.item-grid.list-view .tooltip-preview :is(.minecraft-text, .minecraft-line:not(.empty)) {
+  display: inline;
+}
+.item-grid.list-view .tooltip-preview .minecraft-line:not(.empty) ~ .minecraft-line {
+  display: none;
 }
 .item-grid.list-view .tooltip-preview b {
   margin-right: 5px;
   color: var(--color-text-strong);
   font: inherit;
-  text-shadow: 2px 2px var(--mc-text-shadow);
 }
 .item-grid.list-view .row-arrow {
   display: block;
@@ -310,13 +181,11 @@ kbd {
 }
 .item-grid.list-view .item-summary .item-mod {
   display: block;
-  margin-top: 3px;
   color: var(--blue-56);
-  text-transform: none;
   font:
-    400 18px/22px Minecraft,
+    400 12px/16px Minecraft,
     monospace;
-  text-shadow: 2px 2px var(--neutral-25);
+  text-shadow: 1px 1px var(--neutral-25);
 }
 
 .catalog-item {
@@ -348,12 +217,6 @@ kbd {
 .catalog-item-actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-}
-
-@media (max-width: 800px), (pointer: coarse) {
-  .search-wrap kbd {
-    display: none;
-  }
 }

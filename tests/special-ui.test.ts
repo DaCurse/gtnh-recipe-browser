@@ -102,17 +102,13 @@ describe('NEI special browser presentation', () => {
     const machineTabs = browser.indexOf('class="type-row"');
     expect(categoryExport).toBeGreaterThan(viewTabs);
     expect(categoryExport).toBeLessThan(machineTabs);
-    expect(browser).toContain('const paneExportLabel = $derived');
-    expect(browser).toContain('aria-label={paneExportLabel}');
-    expect(browser).toMatch(
-      /<pre class="export-filter">\s*"\{exportQuery\(\s*exportPrompt,?\s*\)\}"\s*<\/pre>/,
-    );
-    expect(browser).toContain(
-      'Would you like to download only matching records or all records in this view?',
-    );
-    expect(browser).toContain(
-      'oninput={(event) => updateRecipeQuery((event.currentTarget as HTMLInputElement).value)}',
-    );
+    expect(browser.match(/class="[^"]*\bcategory-export\b/g)).toHaveLength(1);
+    expect(browser).toContain('aria-label="Download recipes"');
+    // What to download is asked in one window, which shows the active filter.
+    expect(browser).toContain('<span class="symbol">{paneQuery.trim()}</span>');
+    expect(browser).toContain("name: 'Matching only'");
+    expect(browser).toContain("name: 'Everything'");
+    expect(browser).toContain('bind:value={() => browserState.recipeQuery, updateRecipeQuery}');
   });
 
   it('does not carry a special tab into another item or recipe direction', async () => {

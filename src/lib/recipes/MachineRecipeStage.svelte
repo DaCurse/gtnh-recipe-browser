@@ -76,7 +76,6 @@
           ingredients={ingredients[group.group]}
           positions={group.slots}
           label={group.group.replace('item', 'Item ').replace('fluid', 'Fluid ')}
-          showLabel={false}
           showSlots={profile.slotFrames !== false}
           fluid={group.group.startsWith('fluid')}
           showChances={group.group.endsWith('Outputs')}

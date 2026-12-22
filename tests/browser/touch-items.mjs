@@ -196,14 +196,14 @@ try {
   await route({ page: 'items', search: 'Wrench' });
   const family = page
     .locator('.item-tile')
-    .filter({ hasText: /exact variants/ })
+    .filter({ hasText: /variants/ })
     .first();
   await family.waitFor({ timeout: 45_000 });
   await hold(family);
   await page.locator('.variant-picker').waitFor();
   await page.locator('.variant-row').first().click();
   await actionDialog.waitFor();
-  await actionDialog.getByRole('button', { name: 'Close item actions' }).click();
+  await actionDialog.getByRole('button', { name: 'Close', exact: true }).click();
   assert.equal(await preview.count(), 0);
 
   await route({
@@ -219,7 +219,7 @@ try {
   await closePreview();
   await hold(special);
   await actionDialog.waitFor();
-  await actionDialog.getByRole('button', { name: 'Close item actions' }).click();
+  await actionDialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Not every release has ore diagrams.
   const index = await fetch(new URL('versions-v7.json', base)).then((response) => response.json());
@@ -241,7 +241,7 @@ try {
   await hold(page.locator('.diagram-machine').first());
   await actionDialog.waitFor();
   await actionDialog.getByRole('button', { name: 'Machine Usages', exact: true }).waitFor();
-  await actionDialog.getByRole('button', { name: 'Close item actions' }).click();
+  await actionDialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   await route({ page: 'finder' });
   await page.getByRole('button', { name: '+ Add input', exact: true }).click();
@@ -253,7 +253,7 @@ try {
   await pickerItem.tap();
   await page.locator('.ingredient-chip').waitFor();
   assert.equal(await preview.count(), 0, 'Finder controls keep single-tap selection');
-  await page.locator('.ingredient-chip').tap();
+  await page.locator('.ingredient-chip').getByRole('button').tap();
   await page.locator('.ingredient-chip').waitFor({ state: 'hidden' });
 
   // A desktop mouse still performs the original one-click / right-click actions.

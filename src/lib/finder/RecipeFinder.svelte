@@ -4,7 +4,15 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
+  import SlotSurface from '../ui/SlotSurface.svelte';
   import RecipeCard from '../recipes/RecipeCard.svelte';
+  import CloseIcon from '../ui/CloseIcon.svelte';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import Pager from '../ui/Pager.svelte';
+  import ProgressBar from '../ui/ProgressBar.svelte';
+  import Window from '../ui/Window.svelte';
+  import { pageRange } from '../ui/pageRange';
+  import { countFontSize } from '../recipes/countFontSize';
   import RecipeChain from './RecipeChain.svelte';
   import { RecipeFinderState } from './recipeFinderState.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
@@ -52,15 +60,14 @@
   const visible = $derived(filtered.slice(finderState.page * 20, (finderState.page + 1) * 20));
   const hasConstraints = $derived(constraints.inputs.length + constraints.outputs.length > 0);
   const missing = $derived(
-    [...constraints.inputs, ...constraints.outputs].some((id) => !entries.has(id)),
+    [...constraints.inputs, ...constraints.outputs].filter((id) => !entries.has(id)).length,
   );
   let picker = $state<'inputs' | 'outputs' | null>(null);
   let pickerQuery = $state('');
   let pickerInput = $state<HTMLInputElement>();
   let pickerWidth = $state(410);
   let resizing = $state(false);
-  let dialog = $state<HTMLDialogElement>();
-  let opener: HTMLButtonElement | undefined;
+  let opener = $state<HTMLButtonElement>();
   const tooltip = new CatalogTooltipHover();
   $effect(() => {
     const id = tooltip.entry?.id;
@@ -68,12 +75,6 @@
       tooltip.clear();
   });
 
-  $effect(() => {
-    if (picker && dialog && !dialog.open) {
-      dialog.showModal();
-      pickerInput?.focus();
-    }
-  });
   function openPicker(side: 'inputs' | 'outputs', event: MouseEvent) {
     tooltip.clear();
     opener = event.currentTarget as HTMLButtonElement;
@@ -81,9 +82,7 @@
     picker = side;
   }
   function closePicker() {
-    dialog?.close();
     picker = null;
-    opener?.focus();
   }
   function add(id: string) {
     if (!picker) return;
@@ -116,14 +115,15 @@
         </p>
       </div>
       {#if hasConstraints}<button
-          class="mc-button finder-button"
+          class="mc-button"
           onclick={() => change({ inputs: [], outputs: [] })}>Clear all</button
         >{/if}
     </div>
     <nav class="finder-modes" aria-label="Finder mode">
       <button class="mc-button" aria-pressed={mode === 'recipes'} onclick={() => setMode('recipes')}
         >Single recipe</button
-      ><button class="mc-button" aria-pressed={mode === 'chain'} onclick={() => setMode('chain')}
+      >
+      <button class="mc-button" aria-pressed={mode === 'chain'} onclick={() => setMode('chain')}
         >Recipe chain</button
       >
     </nav>
@@ -136,30 +136,32 @@
         >
           <div class="side-heading">
             <h2>{side === 'inputs' ? 'Inputs' : 'Outputs'}</h2>
-            <button
-              class="mc-button finder-button"
-              onclick={(event) => openPicker(direction, event)}
+            <button class="mc-button" onclick={(event) => openPicker(direction, event)}
               >+ Add {side === 'inputs' ? 'input' : 'output'}</button
             >
           </div>
           <div class="ingredient-chips">
             {#each constraints[direction] as id (id)}
               {@const entry = entries.get(id)}
-              <button
-                class="ingredient-chip"
-                aria-label={`Remove ${entry?.name ?? id} from ${side}`}
-                onclick={() => remove(direction, id)}
-                onpointerenter={(event) => tooltip.pointer(event, entry)}
-                onpointermove={(event) => tooltip.pointer(event)}
-                onpointerleave={() => tooltip.clear()}
-                onfocus={(event) => tooltip.focus(event, entry)}
-                onblur={() => tooltip.clear()}
-              >
-                {#if entry}<ItemIcon {entry} size={32} />{/if}<span
-                  >{entry?.name ?? id}<small>{entry?.mod ?? 'Unavailable in this version'}</small
+              <div class="ingredient-chip">
+                {#if entry}<ItemIcon {entry} size={32} />{/if}
+                <!-- svelte-ignore a11y_no_static_element_interactions (The tooltip repeats what the item's own page shows.) -->
+                <span
+                  onpointerenter={(event) => tooltip.pointer(event, entry)}
+                  onpointermove={(event) => tooltip.pointer(event)}
+                  onpointerleave={() => tooltip.clear()}
+                  >{entry?.name ?? id}<small
+                    >{entry?.mod ?? `Not in ${repository.gtnhVersion}`}</small
                   ></span
-                ><b aria-hidden="true">×</b>
-              </button>
+                >
+                <button
+                  aria-label={`Remove ${entry?.name ?? id} from ${side}`}
+                  title="Remove"
+                  onfocus={(event) => tooltip.focus(event, entry)}
+                  onblur={() => tooltip.clear()}
+                  onclick={() => remove(direction, id)}><CloseIcon /></button
+                >
+              </div>
             {:else}<p class="side-hint">
                 {side === 'inputs' ? 'What goes in?' : 'What comes out?'} Items and fluids both work.
               </p>{/each}
@@ -172,113 +174,127 @@
         ? 'Add starting ingredients and target outputs to trace the recipe steps between them.'
         : 'Matches include every selected input and output. Extra ingredients are allowed; amounts are ignored. Interchangeable ingredients are supported.'}
     </p>
-    {#if missing}<p class="finder-warning" role="alert">
-        A selected ingredient is unavailable in this version. Remove it or switch versions to
-        continue.
-      </p>{/if}
+    {#if missing}<div class="finder-warning" role="alert">
+        <b
+          >{missing === 1 ? 'One ingredient isn’t' : `${missing} ingredients aren’t`} in {repository.gtnhVersion}</b
+        >
+        <p>
+          Remove {missing === 1 ? 'it' : 'them'}, or switch to a version that has {missing === 1
+            ? 'it'
+            : 'them'}.
+        </p>
+      </div>{/if}
     {#if mode === 'chain'}
       {#if constraints.inputs.length && constraints.outputs.length}
         <RecipeChain {repository} {constraints} {navigate} />
-      {:else}<div class="finder-message">
-          <b>Choose a starting point and a destination</b>
-          <p>Add at least one input and one output above to search for a recipe chain.</p>
-        </div>{/if}
+      {:else}
+        <EmptyState
+          title="Add an input and an output"
+          text="Pick something you have and something you want to make."
+        />
+      {/if}
     {:else}
-      <div class="finder-results-bar">
-        <h2 aria-live="polite">
-          {#if hasConstraints}
-            <data value={filtered.length}>{filtered.length.toLocaleString()}</data> matching recipes{finderState.loading
-              ? ' so far'
-              : ''}
-          {:else}
-            Start with one ingredient
-          {/if}
-        </h2>
-      </div>
+      {#if hasConstraints && !missing}
+        <div class="finder-results-bar">
+          <h2 aria-live="polite">
+            {#if finderState.loading && !filtered.length}
+              Finding recipes…
+            {:else}
+              {filtered.length.toLocaleString()} matching {filtered.length === 1
+                ? 'recipe'
+                : 'recipes'}{finderState.loading ? ' so far' : ''}
+            {/if}
+          </h2>
+          <!-- Always takes its space, so recipes stay put when loading ends. -->
+          <div class="finder-bar">
+            {#if finderState.loading}<div class="finder-progress">
+                <ProgressBar
+                  thin
+                  label="Finding recipes"
+                  value={finderState.total
+                    ? (100 * finderState.loaded) / finderState.total
+                    : undefined}
+                />
+              </div>{/if}
+          </div>
+        </div>
+      {/if}
       {#if finderState.recipes.length}
-        <nav class="machine-ruler" aria-label="Filter by machine">
+        <nav class="type-row finder-machines" aria-label="Filter by machine">
           <button
-            class="machine-choice"
+            class="machine-tab"
             class:active={!finderState.machine}
             aria-pressed={!finderState.machine}
+            aria-label="All machines"
             onclick={() => {
               finderState.machine = '';
               finderState.page = 0;
             }}
-            title="All machines"
           >
-            <span class="all-machines-icon" aria-hidden="true"
-              ><svg viewBox="0 0 24 24"
-                ><rect x="3" y="3" width="7" height="7" rx="1" /><rect
-                  x="14"
-                  y="3"
-                  width="7"
-                  height="7"
-                  rx="1"
-                /><rect x="3" y="14" width="7" height="7" rx="1" /><rect
-                  x="14"
-                  y="14"
-                  width="7"
-                  height="7"
-                  rx="1"
-                /></svg
-              ></span
-            >
-            <span class="machine-name">All machines</span><small
-              >{finderState.recipes.length.toLocaleString()}</small
-            >
+            <span class="machine-tab-icon all-machines">
+              <SlotSurface width={18} height={18} />
+              <svg viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg
+              >
+              <span
+                class="machine-tab-count"
+                style:font-size={countFontSize(finderState.recipes.length)}
+                aria-hidden="true">{finderState.recipes.length.toLocaleString()}</span
+              >
+            </span>
+            <small>All machines</small>
           </button>
           {#each machines as machine (machine.name)}
             {@const icon = machine.iconId ? entries.get(machine.iconId) : undefined}
+            {@const active = finderState.machine === machine.name}
             <button
-              class="machine-choice"
-              class:active={finderState.machine === machine.name}
-              aria-pressed={finderState.machine === machine.name}
+              class="machine-tab"
+              class:active
+              aria-pressed={active}
               aria-label={machine.name}
-              title={`${machine.name} · ${machine.count.toLocaleString()} recipes`}
+              title={`${machine.name} (${machine.count.toLocaleString()})`}
               onclick={() => {
                 finderState.machine = machine.name;
                 finderState.page = 0;
               }}
             >
-              {#if icon}<ItemIcon
-                  entry={icon}
-                  size={64}
-                  spritePixels={64}
-                  selected={finderState.machine === machine.name}
-                />{:else}<span class="all-machines-icon" aria-hidden="true">⚙</span>{/if}
-              <span class="machine-name">{machine.name}</span><small
-                >{machine.count.toLocaleString()}</small
-              >
+              <span class="machine-tab-icon">
+                {#if icon}<ItemIcon
+                    entry={icon}
+                    size={64}
+                    spritePixels={64}
+                    selected={active}
+                  />{:else}<span class="special-fallback">⚙</span>{/if}
+                <span
+                  class="machine-tab-count"
+                  style:font-size={countFontSize(machine.count)}
+                  aria-hidden="true">{machine.count.toLocaleString()}</span
+                >
+              </span>
+              <small class:single-word={!/\s/.test(machine.name)}>{machine.name}</small>
             </button>
           {/each}
         </nav>
       {/if}
       {#if finderState.error}
-        <div class="finder-message" role="alert">
-          <b>Could not finish loading recipes</b>
-          <p>{finderState.error}</p>
-          <button class="mc-button finder-button" onclick={() => finderState.retry()}
-            >Try again</button
-          >
-        </div>
+        <EmptyState
+          error
+          title="Recipes didn’t load"
+          text="Check your connection and try again."
+          details={finderState.error}
+          retry={() => finderState.retry()}
+        />
       {:else if !hasConstraints}
-        <div class="finder-message">
-          <span class="finder-symbol" aria-hidden="true">⌕</span><b>A few clues are enough</b>
-          <p>Add any known input or output above. Combine both sides to narrow the results.</p>
-        </div>
-      {:else if !finderState.loading && !filtered.length}
-        <div class="finder-message">
-          <b>No matching recipes</b>
-          <p>Try removing an ingredient or checking which side it belongs on.</p>
-        </div>
+        <EmptyState
+          title="Add an ingredient to start"
+          text="Pick something you have or something you want to make."
+        />
+      {:else if !missing && !finderState.loading && !filtered.length}
+        <EmptyState
+          title="No recipes match"
+          text="Remove an ingredient, or check which side it belongs on."
+        />
       {/if}
-      {#if finderState.loading}<div class="finder-progress" role="status">
-          <span class="mini-spinner" aria-hidden="true"></span> Finding recipes… {#if finderState.total}<small
-              ><data value={finderState.loaded}>{finderState.loaded}</data> of
-              <data value={finderState.total}>{finderState.total}</data> chunks</small
-            >{/if}
-        </div>{/if}
       <div class="recipe-list finder-recipes">
         {#each visible as recipe (recipe.id)}<RecipeCard
             {recipe}
@@ -286,54 +302,35 @@
             resolve={(id) => entries.get(id)}
           />{/each}
       </div>
-      {#if filtered.length > 20}
-        <nav class="finder-pagination" aria-label="Finder result pages">
-          <button
-            class="mc-button finder-button"
-            disabled={finderState.page === 0}
-            onclick={() => (finderState.page -= 1)}>Previous</button
-          ><span
-            >Page <data value={finderState.page + 1}>{finderState.page + 1}</data> of
-            <data value={pageCount}>{pageCount}</data></span
-          ><button
-            class="mc-button finder-button"
-            disabled={finderState.page + 1 >= pageCount}
-            onclick={() => (finderState.page += 1)}>Next</button
-          >
-        </nav>
+      {#if pageCount > 1}
+        <div class="finder-pagination">
+          <Pager
+            page={finderState.page}
+            pages={pageCount}
+            label="Finder result pages"
+            text={pageRange(finderState.page, 20, filtered.length)}
+            change={(page) => (finderState.page = page)}
+          />
+        </div>
       {/if}
     {/if}
   </div>
 </main>
 
 {#if tooltip.entry}
-  <FloatingCatalogTooltip
-    entry={tooltip.entry}
-    x={tooltip.x}
-    y={tooltip.y}
-    action="Click: Remove ingredient"
-  />
+  <FloatingCatalogTooltip entry={tooltip.entry} x={tooltip.x} y={tooltip.y} />
 {/if}
 
 {#if picker}
-  <dialog
-    bind:this={dialog}
-    class="finder-picker"
-    aria-labelledby="picker-title"
-    onkeydown={(event) => {
-      // Let the nested variant picker handle Escape without closing both layers.
-      if (event.key === 'Escape' && dialog?.querySelector('.variant-picker'))
-        event.preventDefault();
-    }}
-    oncancel={(event) => {
-      event.preventDefault();
-      closePicker();
-    }}
+  <Window
+    name="finder-picker"
+    title={`Add ${picker === 'inputs' ? 'input' : 'output'}`}
+    width={760}
+    fill
+    padded={false}
+    close={closePicker}
+    {opener}
   >
-    <div class="picker-heading">
-      <h2 id="picker-title">Add {picker === 'inputs' ? 'input' : 'output'}</h2>
-      <button class="mc-button finder-button" onclick={closePicker}>Close</button>
-    </div>
     <div class="picker-catalog">
       <CatalogPane
         searchContext={picker === 'inputs' ? 'finder_input' : 'finder_output'}
@@ -350,7 +347,7 @@
         select={add}
       />
     </div>
-  </dialog>
+  </Window>
 {/if}
 
 <style>
@@ -366,278 +363,135 @@
     margin: auto;
   }
   .finder-heading,
-  .side-heading,
-  .finder-results-bar {
+  .side-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
   }
-  h1 {
-    font-size: 26px;
-    margin: 0 0 8px;
+  h1,
+  h2 {
+    margin: 0;
+    font: 400 24px/32px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   h2 {
-    font-size: var(--text-lg);
-    margin: 0;
+    font-size: 18px;
+    line-height: 24px;
   }
   p {
-    color: var(--neutral-69);
+    color: var(--color-text-subtle);
     line-height: 1.5;
   }
   .finder-heading p {
-    margin: 0;
+    margin: 6px 0 0;
   }
   .finder-modes {
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 20px;
-    width: max-content;
-    padding: 4px;
-    border: 1px solid var(--slate-42);
-    border-radius: var(--radius-md);
-    background: var(--slate-24);
-  }
-  .finder-modes button {
-    padding: 9px 14px;
-    min-height: 40px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--slate-75);
-    cursor: pointer;
-  }
-  .finder-modes button[aria-pressed='true'] {
-    background: var(--slate-39);
-    color: var(--slate-95);
   }
   .finder-constraints {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
-    margin-top: 24px;
+    margin-top: 20px;
   }
   .constraint-side {
     min-width: 0;
-    padding: 16px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    padding: 14px;
+    border: 2px solid var(--color-border);
     background: var(--color-surface-sunken);
   }
-  .finder-button {
-    min-height: 40px;
-    border: 1px solid var(--slate-45);
-    border-radius: var(--radius-md);
-    padding: 8px 12px;
-    background: var(--color-surface-raised);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .finder-button:hover {
-    background: var(--slate-35);
-  }
-  .finder-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
   .ingredient-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
+    margin-top: 10px;
   }
   .ingredient-chip {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 40px;
     align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    padding: 6px 8px;
-    border: 1px solid var(--slate-49);
-    border-radius: var(--radius-md);
-    background: var(--slate-32);
-    text-align: left;
-    cursor: pointer;
+    gap: 10px;
+    min-height: 52px;
   }
-  .ingredient-chip span {
-    min-width: 0;
+  .ingredient-chip > span {
+    grid-column: 2;
+    color: var(--color-text);
+    font: 400 16px/22px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
     overflow-wrap: anywhere;
-    font-size: var(--text-md);
   }
   .ingredient-chip small {
     display: block;
-    color: var(--slate-73-2);
-    margin-top: 3px;
+    color: var(--color-text-subtle);
+    font: 400 var(--text-sm) / 16px var(--font-sans);
+    text-shadow: none;
   }
-  .ingredient-chip b {
-    padding: 0 4px;
-    font-size: var(--text-2xl);
-    color: var(--slate-77);
-  }
-  .side-hint {
-    font-size: var(--text-md);
-    margin: 4px 0 8px;
-  }
-  .finder-hint {
-    font-size: var(--text-sm);
-    margin: 12px 0 26px;
-  }
-  .finder-results-bar {
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-  }
-  .machine-ruler {
-    display: flex;
-    gap: 6px;
-    max-width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-color: var(--slate-49) var(--neutral-23);
-    padding: 0 0 8px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--slate-40);
-  }
-  .machine-choice {
-    position: relative;
-    flex: 0 0 96px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 5px 8px;
-    border: 1px solid transparent;
-    border-bottom: 3px solid transparent;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    background: transparent;
-    cursor: pointer;
-    scroll-snap-align: start;
-  }
-  .machine-choice:hover {
-    background: var(--white-a04);
-  }
-  .machine-choice.active {
-    background: var(--blue-80-a07);
-    border-color: var(--blue-62-a27);
-    border-bottom-color: var(--slate-84);
-  }
-  .machine-choice:focus-visible {
-    outline: 2px solid var(--slate-87);
-    outline-offset: -3px;
-  }
-  .machine-name {
-    display: block;
-    max-width: 100%;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    min-height: 15px;
-    font-size: var(--text-xs);
-    line-height: 15px;
-    text-align: center;
-    color: var(--slate-80);
-  }
-  .active .machine-name {
-    color: var(--color-text);
-  }
-  .machine-choice small {
-    font-family: var(--font-mono);
-    position: absolute;
-    top: 5px;
-    right: 4px;
-    border: 1px solid var(--slate-43);
-    color: var(--slate-84);
-    font-size: var(--text-2xs);
-    background: var(--slate-24-a92);
-    padding: 2px 7px;
-    border-radius: var(--radius-lg);
-  }
-  .all-machines-icon {
-    width: 64px;
-    height: 64px;
+  .ingredient-chip button {
+    grid-column: 3;
     display: grid;
     place-items: center;
-    border: 1px solid var(--slate-49);
-    border-radius: var(--radius-sm);
-    background: var(--slate-29);
-    font-size: 30px;
-    color: var(--slate-84);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-subtle);
+    cursor: pointer;
   }
-  .all-machines-icon svg {
-    width: 28px;
-    height: 28px;
-    fill: currentColor;
+  .ingredient-chip button:hover {
+    color: var(--color-text);
   }
-  .finder-message {
-    padding: 50px 16px;
-    border: 1px dashed var(--slate-38);
-    border-radius: var(--radius-lg);
-    text-align: center;
-  }
-  .finder-message b {
-    display: block;
-  }
-  .finder-message p {
-    margin: 10px auto;
-    max-width: 450px;
-    font-size: var(--text-base);
-  }
-  .finder-symbol {
-    display: block;
-    font-size: 40px;
-    color: var(--slate-87-2);
-    margin-bottom: 12px;
-  }
-  .finder-progress {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    padding: 12px 0 18px;
-    color: var(--slate-80);
+  .side-hint {
+    margin: 0;
     font-size: var(--text-md);
   }
-  .finder-progress small {
-    color: var(--slate-69);
+  .finder-hint {
+    margin: 12px 0 24px;
+    font-size: var(--text-sm);
+  }
+  .finder-bar {
+    height: 6px;
+    margin-top: 8px;
+  }
+  .finder-machines {
+    position: static;
+    max-width: none;
+    margin: 8px 0 16px;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+  .all-machines svg {
+    position: relative;
+    z-index: 1;
+    width: 36px;
+    height: 36px;
+    fill: currentColor;
+  }
+  .all-machines .machine-tab-count {
+    z-index: 2;
   }
   .finder-warning {
-    color: var(--gold-85);
+    margin-bottom: 20px;
+  }
+  .finder-warning b {
+    color: var(--color-selected);
+    font: 400 16px/22px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
+  }
+  .finder-warning p {
+    margin: 4px 0 0;
+    font-size: var(--text-md);
   }
   .finder-recipes {
     max-width: none;
   }
   .finder-pagination {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    justify-content: center;
     margin-top: 24px;
-    font-size: var(--text-md);
-  }
-  .finder-picker {
-    padding: 0;
-    width: min(760px, calc(100% - 24px));
-    height: min(760px, 88dvh);
-    max-height: 88dvh;
-    border: 1px solid var(--slate-49);
-    border-radius: var(--radius-lg);
-    color: var(--neutral-92);
-    background: var(--color-surface-sunken);
-    overflow: hidden;
-  }
-  .finder-picker::backdrop {
-    background: var(--black-a73);
-  }
-  .picker-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--color-border);
-    height: 66px;
   }
   .picker-catalog {
-    height: calc(100% - 66px);
     display: grid;
+    flex: 1;
+    min-height: 0;
   }
   .picker-catalog :global(aside:where(.catalog-sidebar)) {
     height: 100%;
@@ -654,25 +508,12 @@
     .finder-constraints {
       grid-template-columns: 1fr;
       gap: 12px;
-      margin-top: 18px;
-    }
-    h1 {
-      font-size: 23px;
     }
     .finder-heading {
       align-items: flex-start;
     }
     .finder-heading p {
       font-size: var(--text-md);
-    }
-    .constraint-side {
-      padding: 12px;
-    }
-    .finder-hint {
-      margin-bottom: 20px;
-    }
-    .finder-message {
-      padding: 28px 14px;
     }
   }
 </style>

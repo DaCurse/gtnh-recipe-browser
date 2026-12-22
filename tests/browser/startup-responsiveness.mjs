@@ -25,7 +25,13 @@ try {
     // could miss a stalled main thread and click only after it recovers.
     const observer = new MutationObserver(() => {
       if (
-        !(Number(document.querySelector('.landing-load-bar')?.getAttribute('aria-valuenow')) >= 70)
+        !(
+          Number(
+            document
+              .querySelector('.landing-load [role="progressbar"]')
+              ?.getAttribute('aria-valuenow'),
+          ) >= 70
+        )
       )
         return;
       const link = document.querySelector('.actions a');

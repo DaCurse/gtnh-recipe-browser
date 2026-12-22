@@ -256,21 +256,21 @@
 >
   <div class="canvas-tools" role="group" aria-label="Quest map controls">
     <button
-      class="mc-button map-control"
+      class="mc-button icon-button map-control"
       title="Zoom out"
       aria-label="Zoom out"
       onclick={() => zoomTo(camera.zoom / 1.25)}
       ><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg></button
     >
     <button
-      class="mc-button map-control"
+      class="mc-button icon-button map-control"
       title="Zoom in"
       aria-label="Zoom in"
       onclick={() => zoomTo(camera.zoom * 1.25)}
       ><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg></button
     >
     <button
-      class="mc-button map-control"
+      class="mc-button icon-button map-control"
       title={`Fit chapter · ${Math.round(camera.zoom * 100)}%`}
       aria-label="Fit chapter"
       onclick={() => {
@@ -282,7 +282,7 @@
       ></button
     >
     <button
-      class="mc-button map-control"
+      class="mc-button icon-button map-control"
       title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
       aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
       aria-pressed={fullscreen}
@@ -418,13 +418,6 @@
     gap: 3px;
     align-items: center;
   }
-  .canvas-tools svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-  }
   .canvas-legend {
     position: absolute;
     left: 10px;
@@ -435,9 +428,8 @@
     gap: 5px;
     padding: 4px 6px;
     background: var(--neutral-19-a80);
-    border-radius: var(--radius-sm);
     color: var(--neutral-69);
-    font-size: var(--text-2xs);
+    font-size: var(--text-sm);
     pointer-events: none;
   }
   i {
@@ -543,13 +535,8 @@
     top: 50%;
     transform: translate(-50%, -50%);
   }
-  .quest-node:hover,
-  .quest-node:focus-visible {
+  .quest-node:hover {
     filter: brightness(1.25);
-  }
-  .quest-node:focus-visible {
-    outline: 1px solid var(--slate-89);
-    outline-offset: 2px;
   }
   .secret-mark {
     position: absolute;
@@ -569,7 +556,7 @@
     padding: 4px 6px;
     color: var(--neutral-63);
     background: var(--neutral-19-a80);
-    font-size: var(--text-2xs);
+    font-size: var(--text-sm);
     pointer-events: none;
   }
   @media (max-width: 600px), (max-height: 500px) {

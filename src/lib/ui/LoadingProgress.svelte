@@ -1,53 +1,41 @@
 <script lang="ts">
+  import ProgressBar from './ProgressBar.svelte';
   let {
     title,
     detail,
     progress,
-    label,
+    label = title,
   }: {
     title: string;
     detail?: string;
-    progress: number;
-    label: string;
+    progress?: number;
+    label?: string;
   } = $props();
 </script>
 
 <div class="loading-progress" role="status" aria-live="polite">
-  <h1>{title}</h1>
-  {#if detail}<p>{detail}</p>{/if}
-  <div
-    class="load-progress"
-    role="progressbar"
-    aria-label={label}
-    aria-valuemin="0"
-    aria-valuemax="100"
-    aria-valuenow={progress}
-  >
-    <span style:width={`${progress}%`}></span>
-  </div>
+  <p class="title">{title}</p>
+  {#if detail}<p class="stage">{detail}</p>{/if}
+  <ProgressBar {label} value={progress} />
 </div>
 
 <style>
   .loading-progress {
-    width: min(420px, 100%);
+    grid-column: 1 / -1;
+    width: min(352px, 100%);
     margin: auto;
-    padding: 30px;
+    padding: 40px 16px;
     text-align: center;
   }
-  h1 {
-    margin: 0 0 16px;
-    font:
-      400 20px/28px Minecraft,
-      monospace;
-    text-shadow: 2px 2px var(--neutral-25);
+  .title {
+    margin: 0 0 14px;
+    color: var(--color-text);
+    font: 400 18px/24px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
-  p {
-    margin: -5px 0 16px;
-    color: var(--slate-66);
-    font: 400 12px/18px var(--font-sans);
-  }
-  .load-progress {
-    margin-left: auto;
-    margin-right: auto;
+  .stage {
+    margin: -8px 0 14px;
+    color: var(--color-text-subtle);
+    font: 400 var(--text-sm) / 18px var(--font-sans);
   }
 </style>

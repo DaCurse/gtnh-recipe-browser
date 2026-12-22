@@ -39,11 +39,11 @@ try {
   await page
     .getByRole('textbox', { name: 'Search catalog', exact: true })
     .fill('zzzz_no_matching_catalog_entry_zzzz');
-  const empty = page.locator('.catalog-empty');
-  await empty.getByText('No matches', { exact: true }).waitFor({ timeout: 120000 });
+  const empty = page.locator('.item-grid .empty-state');
+  await empty.getByText('No items found', { exact: true }).waitFor({ timeout: 120000 });
   assert.equal(
     await empty.evaluate((element) => getComputedStyle(element).paddingTop),
-    '60px',
+    '40px',
     'Catalogue empty panel retains its own spacing',
   );
   assert.deepEqual(errors, []);

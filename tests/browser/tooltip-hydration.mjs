@@ -256,7 +256,7 @@ try {
     if (scenario === 'picker') {
       await trigger.click();
       await page.locator('.finder-picker').waitFor({ state: 'detached' });
-      await page.locator('.ingredient-chip').first().focus();
+      await page.locator('.ingredient-chip button').first().focus();
       await page.locator('.floating-tooltip').waitFor();
       assert(
         (await page.locator('.floating-tooltip span[class*="fmt-"]').count()) > 0,

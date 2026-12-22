@@ -23,7 +23,10 @@
   let questModule: Promise<typeof import('./lib/questbook/QuestBrowser.svelte')> | undefined;
   const loadQuests = () => (questModule ??= import('./lib/questbook/QuestBrowser.svelte'));
   import QuestPreviewLayer from './lib/questbook/QuestPreviewLayer.svelte';
-  import { keyboardModifiers, updateKeyboardModifiers } from './lib/ui/keyboardModifiers.svelte';
+  import {
+    releaseKeyboardModifiers,
+    updateKeyboardModifiers,
+  } from './lib/ui/keyboardModifiers.svelte';
   import { questbook } from './lib/questbook/state.svelte';
   import ItemTouchOverlay from './lib/items/ItemTouchOverlay.svelte';
   import { clearItemTouch, itemTouchState } from './lib/items/itemTouch.svelte';
@@ -31,6 +34,8 @@
   import { DatasetRepository } from './lib/dataset/dataset';
   import { provideCatalogEntrySource, useCatalogEntry } from './lib/items/catalogEntryLoad.svelte';
   import BackIcon from './lib/ui/BackIcon.svelte';
+  import EmptyState from './lib/ui/EmptyState.svelte';
+  import LoadingProgress from './lib/ui/LoadingProgress.svelte';
   import { clearIconSheetCache } from './lib/items/iconCache';
   import { createSpecialContextEntry } from './lib/special/specialContext';
   import {
@@ -595,7 +600,7 @@
   onkeyup={updateKeyboardModifiers}
   onpointermove={updateKeyboardModifiers}
   onpointerdown={updateKeyboardModifiers}
-  onblur={() => (keyboardModifiers.shift = false)}
+  onblur={releaseKeyboardModifiers}
 />
 <svelte:head
   ><title
@@ -664,8 +669,8 @@
         />
       {:else if questsOpen}
         {#await loadQuests()}
-          <main class="feature-loading" aria-label="Loading view" aria-busy="true">
-            <span class="spinner" aria-hidden="true"></span>
+          <main class="feature-loading" aria-busy="true">
+            <LoadingProgress title="Loading quests…" />
           </main>
         {:then view}
           <view.default
@@ -678,9 +683,12 @@
           />
         {:catch}
           <main class="feature-loading">
-            <p>
-              This view could not load. <button onclick={() => location.reload()}>Reload</button>
-            </p>
+            <EmptyState
+              error
+              title="Questbook didn’t load"
+              text="Check your connection and try again."
+              retry={() => location.reload()}
+            />
           </main>
         {/await}
       {:else if datasetStatus !== 'ready'}
@@ -694,8 +702,8 @@
         />
       {:else if finderOpen && repository}
         {#await loadFinder()}
-          <main class="feature-loading" aria-label="Loading view" aria-busy="true">
-            <span class="spinner" aria-hidden="true"></span>
+          <main class="feature-loading" aria-busy="true">
+            <LoadingProgress title="Loading Recipe Finder…" />
           </main>
         {:then view}
           <view.default
@@ -711,9 +719,12 @@
           />
         {:catch}
           <main class="feature-loading">
-            <p>
-              This view could not load. <button onclick={() => location.reload()}>Reload</button>
-            </p>
+            <EmptyState
+              error
+              title="Recipe Finder didn’t load"
+              text="Check your connection and try again."
+              retry={() => location.reload()}
+            />
           </main>
         {/await}
       {:else if selected && repository}
@@ -753,6 +764,7 @@
             />
             <RecipeBrowser
               {repository}
+              retryItem={() => selection.retry()}
               {selected}
               {mode}
               {recipeQuery}

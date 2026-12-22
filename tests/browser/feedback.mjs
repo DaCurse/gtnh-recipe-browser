@@ -190,7 +190,7 @@ try {
   await manualReceipt;
   assert.equal(submissions[2].properties.source, 'manual');
   assert.equal(submissions[2].properties.category, 'Bug');
-  await form.getByRole('button', { name: 'Close feedback' }).tap();
+  await form.getByRole('button', { name: 'Close', exact: true }).tap();
   assert.equal(await feedback.evaluate((button) => button.matches(':focus')), true);
   await page.mouse.click(15, 70);
   await page.clock.runFor(9_100);
@@ -269,7 +269,7 @@ try {
     await desktop.setViewportSize(viewport);
     await assertLayout(desktop, desktopForm, 'automatic dialog');
   }
-  await desktopForm.getByRole('button', { name: 'Close feedback' }).click();
+  await desktopForm.getByRole('button', { name: 'Close', exact: true }).click();
   await desktopFeedback.click();
   for (const viewport of [
     { width: 801, height: 600 },

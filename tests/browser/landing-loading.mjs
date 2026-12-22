@@ -52,7 +52,10 @@ try {
   await page.goto(base);
   const progress = page.getByRole('progressbar', { name: 'Item catalogue loading', exact: true });
   await page.waitForFunction(
-    () => Number(document.querySelector('.landing-load-bar')?.getAttribute('aria-valuenow')) > 12,
+    () =>
+      Number(
+        document.querySelector('.landing-load [role="progressbar"]')?.getAttribute('aria-valuenow'),
+      ) > 12,
     undefined,
     { timeout: 120000 },
   );
@@ -62,10 +65,10 @@ try {
   assert.equal(await page.locator('.showcase-loading').count(), 1);
   assert.equal(await page.locator('.showcase-loading .row').count(), 5);
   assert.equal(await page.locator('.showcase-loading .row *').count(), 0);
-  assert.equal(await progress.evaluate((node) => getComputedStyle(node).height), '3px');
+  assert.equal(await progress.evaluate((node) => getComputedStyle(node).height), '12px');
   assert.match(
     await page.locator('.landing-load').innerText(),
-    /You can open the catalogue while this finishes/,
+    /You can open them while this finishes/,
   );
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (screenshots) await page.screenshot({ path: `${screenshots}/landing-download-mobile.png` });

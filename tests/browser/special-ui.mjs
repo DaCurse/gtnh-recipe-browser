@@ -119,10 +119,12 @@ async function checkTotals() {
 async function checkCatalyst() {
   const page = await newPage(390);
   await page.goto(itemUrl('i:minecraft:crafting_table:0', 'usages'));
-  const summary = page.locator('.recipe-search-block small');
-  await summary.filter({ hasText: /This tab lists [\d,]+\s+of\s+[\d,]+ recipes/ }).waitFor(TIMEOUT);
+  const summary = page.locator('.pane-toolbar small');
+  await summary
+    .filter({ hasText: /This tab lists [\d,]+\s+of\s+[\d,]+\s+recipes/ })
+    .waitFor(TIMEOUT);
   await page.locator('.machine-tab[aria-label^="Shapeless Crafting"]').first().click();
-  await summary.filter({ hasText: /^[\d,]+ matching usages$/ }).waitFor(TIMEOUT);
+  await summary.filter({ hasText: /^[\d,]+ usages$/ }).waitFor(TIMEOUT);
   await page.locator('.recipe-list article.card').first().waitFor(TIMEOUT);
   await page.close();
 }

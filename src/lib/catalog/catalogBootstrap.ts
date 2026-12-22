@@ -158,15 +158,12 @@ async function loadCatalogBootstrap(
         decodePhysicalRecordPage(page, manifestUrl, ({ loaded: count, cached }) => {
           loaded[index] = Math.max(loaded[index]!, Math.min(page.bytes, count));
           const ratio = loaded.reduce((total, value) => total + value, 0) / Math.max(1, totalBytes);
-          report(
-            12 + Math.round(ratio * 58),
-            cached ? 'Reading bootstrap data' : 'Downloading bootstrap data',
-          );
+          report(12 + Math.round(ratio * 58), cached ? 'Opening items' : 'Downloading items');
         }),
       ({ completed, total }) =>
         report(
           12 + Math.round((completed / Math.max(1, total)) * 58),
-          `Loading bootstrap page ${completed.toLocaleString()} of ${total.toLocaleString()}`,
+          `Loading items, part ${completed.toLocaleString()} of ${total.toLocaleString()}`,
         ),
     );
   const decoded = await mapProgressively(
@@ -176,10 +173,7 @@ async function loadCatalogBootstrap(
       return readCatalogAsset(manifest, manifestUrl, asset, readAsset);
     },
     ({ completed, total }) =>
-      report(
-        71 + Math.round((completed / Math.max(1, total)) * 20),
-        'Preparing browse and search data',
-      ),
+      report(71 + Math.round((completed / Math.max(1, total)) * 20), 'Preparing search'),
   );
   const exactlyOne = (kind: DecodedBootstrapAsset['kind']): DecodedBootstrapAsset => {
     const values = decoded.filter((value) => value.kind === kind);

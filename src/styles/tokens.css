@@ -41,6 +41,15 @@
   --color-border: var(--neutral-40); /* Default control and panel borders */
   --color-border-strong: var(--neutral-48); /* Emphasized or hovered borders */
 
+  /* Shared chrome: the pop-up window frame, fields and loading bars */
+  --color-outline: var(--neutral-12); /* Dark outer edge of windows and their dividers */
+  --color-bevel-light: var(--neutral-45); /* Lit edge of a window; border of a field */
+  --color-bevel-dark: var(--neutral-35); /* Shaded edge of a window */
+  --color-backdrop: var(--black-a73); /* Dims the page behind a window */
+  --color-field: var(--neutral-15); /* Inside of fields, checkboxes and loading bars */
+  --color-progress: var(--gold-78); /* Filled part of a loading bar */
+  --color-selected: var(--gold-84); /* The current or chosen thing */
+
   /* Status and accents */
   --color-focus: var(--gold-84); /* Focus outlines (Minecraft button gold) */
   --color-warning: var(--gold-84); /* Warnings and attention marks */
@@ -50,13 +59,12 @@
 
   /* Minecraft */
   --mc-text-shadow: var(--mauve-30); /* Shadow under Minecraft-font text */
+  --font-pixel: Minecraft, monospace;
 
   /* Radius */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 999px;
 
   /* Type scale for the UI font; Minecraft-font sizes follow the pixel grid instead. */
   --text-2xs: 10px;

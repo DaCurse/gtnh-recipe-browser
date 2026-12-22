@@ -164,7 +164,7 @@ try {
   const firstRecord = await page.locator('.special-card').getAttribute('data-record-id');
   await page
     .locator('.recipe-pagination')
-    .getByRole('button', { name: 'Next', exact: true })
+    .getByRole('button', { name: 'Next page', exact: true })
     .click();
   assert.notEqual(await page.locator('.special-card').getAttribute('data-record-id'), firstRecord);
   assert.equal(await page.locator('.view-tabs').innerText(), itemTotals);
@@ -191,7 +191,8 @@ try {
   await page.locator('.special-mark').first().click();
   await page.locator('.native-ore-diagram').first().waitFor();
   const pendingDownload = page.waitForEvent('download');
-  await page.locator('.export-actions > button').first().click();
+  await page.locator('.category-export').click();
+  await page.locator('.export-choice').first().click();
   const download = await pendingDownload;
   const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
   assert(exported.records.some((record) => record.payload.nativeScene?.paths.length > 0));
@@ -205,7 +206,7 @@ try {
   specialOnly.searchParams.set('view', 'recipes');
   await page.goto(specialOnly.href);
   await page.locator('.special-card').first().waitFor({ timeout: 120000 });
-  assert.equal(await page.locator('.no-recipes').count(), 0);
+  assert.equal(await page.locator('.recipe-list .empty-state').count(), 0);
   const firstSpecial = page.locator('.special-tab').first();
   assert(
     await firstSpecial.evaluate((element) => element.classList.contains('active')),
@@ -245,9 +246,9 @@ try {
     'Clicking the current Recipes direction keeps its special default',
   );
   await page.locator('.pane-toolbar input').fill('no-such-recipe-348726');
-  await page.locator('.no-recipes').waitFor();
+  await page.locator('.recipe-list .empty-state').waitFor();
   assert.equal(
-    await page.locator('.no-recipes > span').count(),
+    await page.locator('.recipe-list .empty-state svg, .recipe-list .empty-state img').count(),
     0,
     'Empty state must not use a decorative glyph',
   );

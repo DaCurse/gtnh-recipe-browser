@@ -36,11 +36,37 @@ ESLint and Knip enforce source quality and dead-code boundaries. Match surroundi
 
 New UI must look like it was always part of the app. Before styling anything, find the closest existing screen and reuse its building blocks rather than restyling them.
 
+### The look
+
+1. **Three surfaces.** The page is dark stone. Bevelled stone panels (`nei-panel`) hold recipes and other game content only. Pop-ups use the one window frame, `Window.svelte`. Don't invent a fourth kind of card.
+2. **Square corners.** Everything has square corners.
+3. **Grey plus gold.** Controls are grey and gold marks what is selected, focused or in progress. Red is for errors, deleting and the Feedback button; green can mark a success. Blue, purple and the other bright colors belong to game text.
+4. **Two fonts, two jobs, nothing below 12px** outside game content. See the fonts rule below.
+5. **One of each part.** Use the shared part in the table below. If it doesn't fit, extend it.
+6. **Quiet states.** Loading and errors take the place of the content they stand for and never push other content around. Say what happened and offer "Try again" when that can help. File names, page counts, error codes and stack traces go under "Technical details".
+7. **Sentence case, in the player's words.** "Versions", not "Datasets". "Recipes", not "records". "Wiremill", not "WIREMILL". Names from the game's code, such as ore dictionary names and filters, use the `symbol` class.
+8. **Easy to tap, easy to see.** Controls are at least 40px high on phones and share one gold focus outline. Keyboard hints such as `[ctrl]` don't appear on touch screens. On phones, lists such as quest chapters take the whole screen instead of sitting in a sidebar.
+9. **Game screens stay exact.** Recipe layouts, slots, item tooltips and quest maps match the game. Show text there only where the game draws it.
+
+| Need                       | Use                                                  |
+| -------------------------- | ---------------------------------------------------- |
+| Pop-up                     | `ui/Window.svelte`                                   |
+| Search or filter           | `ui/SearchField.svelte`                              |
+| Dropdown, checkbox         | `ui/Select.svelte`, `ui/Checkbox.svelte`             |
+| Pages                      | `ui/Pager.svelte` with `pageRange`                   |
+| Loading                    | `ui/LoadingProgress.svelte`, `ui/ProgressBar.svelte` |
+| Nothing to show, or failed | `ui/EmptyState.svelte`                               |
+| Close or clear             | `ui/CloseIcon.svelte`                                |
+| Item with actions          | `items/ItemActionRow.svelte`                         |
+| Wide content               | `use:fadeOverflow`                                   |
+
+### Details
+
 - **Colors come from `src/styles/tokens.css` only.** Use semantic tokens: `--color-text`, `--color-text-muted`, `--color-text-subtle`, `--color-surface`, `--color-surface-raised`, `--color-surface-sunken`, `--color-border`, `--color-border-subtle`, `--color-focus`, `--color-warning`, `--color-danger`, `--color-success`, `--color-accent`. Use palette tokens (`--neutral-40`, `--slate-73`) only when no semantic token fits, and never write hex colors in components. If a genuinely new color is needed, add it to `tokens.css` with a semantic name. `npm run lint:tokens` (part of `npm run quality`) rejects hex, `rgb()` and `hsl()` literals outside that file, in stylesheets, inline styles, `style:` directives and SVG paint attributes, and undefined custom properties. It does not read `<script>` code, so don't build colors there either.
 - **Minecraft formatting colors** (`--mc-0` to `--mc-f`) match the game exactly. Use them only for game text and formatting codes.
 - **Two fonts, two jobs.** The Minecraft pixel font is for game-facing chrome: buttons, item names, recipe and machine titles, and quest text. Its sizes follow the pixel grid (18px is the button size). The system UI font is for dense or explanatory text, such as hints, metadata, inputs and long descriptions. Size it with `--text-*` tokens (`--text-sm` 12px is the default small label size).
-- **Shape and spacing.** Use `--radius-sm|md|lg|xl|pill` and `--space-1` to `--space-6`. Minecraft-textured controls stay square (radius 0).
-- **Controls.** Buttons and links that act like buttons use `class="mc-button"` inside the `.mc-theme` scope. Variants are `primary`, `delete` and `wrap`; add a variant in `src/mc-controls.css` instead of restyling a button locally. Item and fluid slots use `SlotSurface.svelte`. Machine UI art uses `UiTexture.svelte`. Formatted game text uses `MinecraftText.svelte`. Loading states use `LoadingProgress.svelte`. Back navigation uses `BackIcon.svelte`.
+- **Shape and spacing.** Use `--space-1` to `--space-6`. The `--radius-*` tokens are for game art that is rounded in the game, such as tooltips.
+- **Controls.** Buttons and links that act like buttons use `class="mc-button"` inside the `.mc-theme` scope. Variants are `primary`, `delete`, `wrap`, `small` and `icon-button`; add a variant in `src/mc-controls.css` instead of restyling a button locally. Item and fluid slots use `SlotSurface.svelte`. Machine UI art uses `UiTexture.svelte`. Formatted game text uses `MinecraftText.svelte`. Back navigation uses `BackIcon.svelte`.
 - **States.** Every interactive element needs a visible `:focus-visible` style, which defaults to `--color-focus`. Hover states must not be the only way to reach information, because touch has no hover. Touch targets should be at least 40px high.
 - **Status text.** Quiet notes (a corrected search, a fallback, an empty state) use `--color-text-subtle` at `--text-sm`, inline with the content. Don't use banners or toasts unless the user must act.
 - **Verify visually.** Visual changes need desktop and mobile (390px wide) screenshots compared against a neighboring existing screen before you commit.

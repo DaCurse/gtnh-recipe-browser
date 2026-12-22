@@ -9,6 +9,7 @@
     placeholder,
     label,
     correctedWords = new Set<string>(),
+    autofocus = false,
   }: {
     value: string;
     input?: HTMLInputElement;
@@ -16,6 +17,7 @@
     label: string;
     /** Normalized query words that a typo-tolerant search replaced. */
     correctedWords?: ReadonlySet<string>;
+    autofocus?: boolean;
   } = $props();
   let textLayer: HTMLSpanElement;
   const spans = $derived(parseSearchExpression(value).spans);
@@ -91,6 +93,7 @@
     autocomplete="off"
     autocapitalize="off"
     spellcheck="false"
+    data-autofocus={autofocus || undefined}
     use:followInputScroll
     oninput={updateValue}
   />
@@ -104,7 +107,7 @@
     align-self: stretch;
     overflow: hidden;
     font-size: var(--text-base);
-    line-height: 44px;
+    line-height: 40px;
     font-kerning: none;
     font-variant-ligatures: none;
   }

@@ -110,7 +110,7 @@ try {
       throw new Error('Automatic target load was never attempted');
     }),
   ]);
-  await failed.page.locator('.app-state').waitFor({ state: 'hidden', timeout: 60_000 });
+  await failed.page.locator('.state-main').waitFor({ state: 'hidden', timeout: 60_000 });
   await failed.page.locator('.item-head').waitFor({ timeout: 60_000 });
   assert.equal(new URL(failed.page.url()).searchParams.get('version'), previousId);
   assert.equal(await epoch(failed.page), index.rollout.epoch - 1);
@@ -124,7 +124,7 @@ try {
   const manual = await returningClient();
   await manual.page.locator('header .version').click();
   const row = manual.page
-    .getByRole('dialog', { name: 'Dataset manager' })
+    .getByRole('dialog', { name: 'Versions' })
     .locator('.dataset')
     .filter({ has: manual.page.getByText(manualVersion.gtnhVersion, { exact: true }) });
   await row.getByRole('button', { name: 'Use version', exact: true }).click();

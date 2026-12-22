@@ -42,11 +42,10 @@
   const category = $derived(specialCategory(record.category) ?? record.category);
   const inputGoods = $derived(record.inputs ?? []);
   const outputGoods = $derived(record.outputs ?? []);
-  // NEI heads a page with its handler's name. Quests and the world-gen tables of
-  // datasets exported before their native scenes also need their own title.
+  // NEI heads a page with its handler's name. The world-gen tables of datasets
+  // exported before their native scenes also need their own title.
   const title = $derived(
-    category === 'quest' ||
-      (category === 'worldgenLoot' && !('nativeScene' in (record.payload as object)))
+    category === 'worldgenLoot' && !('nativeScene' in (record.payload as object))
       ? record.title.replace(/^(?:Forge|Twilight) Loot:\s*/i, '')
       : undefined,
   );
@@ -151,12 +150,8 @@
     color: var(--recipe-text);
     cursor: pointer;
   }
-  .special-mark:hover,
-  .special-mark:focus-visible {
+  .special-mark:hover {
     filter: brightness(1.2);
-  }
-  .special-mark:focus-visible {
-    outline: 1px solid currentColor;
   }
   .special-fallback {
     font-size: 27px;
@@ -164,7 +159,7 @@
   .special-eyebrow {
     display: block;
     font:
-      9px/13px Minecraft,
+      12px/16px Minecraft,
       monospace;
   }
   .special-card h2 {
@@ -178,7 +173,7 @@
   }
   .special-card-head p {
     margin: 4px 0 0;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
   .special-id {
     display: none;

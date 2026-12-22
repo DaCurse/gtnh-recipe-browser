@@ -59,7 +59,7 @@ try {
     await page.waitForTimeout(50);
   }
   assert(
-    await page.locator('.recipe-loading.partial').isVisible(),
+    await page.locator('.pane-progress [role="progressbar"]').isVisible(),
     'Available recipes must remain visible while later chunks are held',
   );
   assert(
@@ -72,25 +72,30 @@ try {
     await page.screenshot({ path: `${screenshotDirectory}/partial-mobile.png` });
   }
   release();
-  await page.waitForFunction(() => !document.querySelector('.recipe-loading'), undefined, {
-    timeout: 120000,
-  });
+  await page.waitForFunction(
+    () => !document.querySelector('.recipe-loading, .pane-progress > *'),
+    undefined,
+    {
+      timeout: 120000,
+    },
+  );
   // The first tab can be an NEI page, which has its own filter and export.
   const recipeTabs = page.locator('.machine-tab:not(.special-tab)');
   await recipeTabs.first().click();
   const filter = page.getByRole('textbox', { name: 'Filter recipes', exact: true });
   await filter.fill('iron');
   await page.waitForFunction(() =>
-    /^[1-9][0-9,]* matching recipes$/.test(
-      document.querySelector('.recipe-search-block small')?.textContent?.trim() ?? '',
+    /^[1-9][0-9,]* matching recipes?$/.test(
+      document.querySelector('.pane-toolbar small')?.textContent?.trim() ?? '',
     ),
   );
   await filter.fill('no-such-recipe-performance-regression');
-  await page.locator('.no-recipes').waitFor();
-  await page.getByRole('button', { name: 'Clear recipe filter', exact: true }).click();
+  await page.locator('.recipe-list .empty-state').waitFor();
+  await page.getByRole('button', { name: 'Clear filter', exact: true }).click();
   await page.locator('.recipe-list article.card').first().waitFor();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export all recipes', exact: true }).click();
+  await page.locator('.category-export').click();
+  await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   const file = await download;
   const exported = JSON.parse(await readFile(await file.path(), 'utf8'));
   assert.equal(exported.kind, 'recipes');
@@ -105,26 +110,25 @@ try {
   await filter.fill(metadataRecipe.id);
   await page.waitForFunction(
     () =>
-      document.querySelector('.recipe-search-block small')?.textContent?.trim() ===
-      '1 matching recipes',
+      document.querySelector('.pane-toolbar small')?.textContent?.trim() === '1 matching recipe',
   );
   assert.equal(await page.locator('.recipe-list article.card').count(), 1);
   await filter.fill(metadataRecipe.voltageExact || metadataRecipe.metadata[0]);
   await page.waitForFunction(() =>
-    /^[1-9][0-9,]* matching recipes$/.test(
-      document.querySelector('.recipe-search-block small')?.textContent?.trim() ?? '',
+    /^[1-9][0-9,]* matching recipes?$/.test(
+      document.querySelector('.pane-toolbar small')?.textContent?.trim() ?? '',
     ),
   );
-  await page.getByRole('button', { name: 'Clear recipe filter', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear filter', exact: true }).click();
   await page.locator('.recipe-list article.card').first().waitFor();
   const next = page
     .getByRole('navigation', { name: 'Recipe pages' })
-    .getByRole('button', { name: 'Next', exact: true });
+    .getByRole('button', { name: 'Next page', exact: true });
   if ((await next.count()) && (await next.isEnabled())) {
     await next.click();
     await page
       .getByRole('navigation', { name: 'Recipe pages' })
-      .getByRole('button', { name: 'Previous', exact: true })
+      .getByRole('button', { name: 'Previous page', exact: true })
       .click();
   }
   assert.deepEqual(errors, []);

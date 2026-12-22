@@ -44,21 +44,25 @@ try {
     { molten, dust },
   );
   const finish = () =>
-    page.waitForFunction(() => !document.querySelector('.chain-status'), undefined, {
-      timeout: 120000,
-    });
+    page.waitForFunction(
+      () => !document.querySelector('.chain-status, .chain-expanding > *'),
+      undefined,
+      {
+        timeout: 120000,
+      },
+    );
   await page.locator('.chain-status').waitFor({ timeout: 120000 });
   await finish();
-  assert.equal(await page.locator('.chain-error').count(), 0);
+  assert.equal(await page.locator('.chain-view [role="alert"]').count(), 0);
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   assert.match(
     await page
-      .locator('.chain-step-heading')
+      .locator('.chain-steps .card-head strong')
       .allTextContents()
       .then((v) => v.join(' ')),
     /Fluid Solidifier.*Macerator/,
   );
-  assert.match(await page.locator('.chain-extras').innerText(), /Mold.*tool \/ catalyst/);
+  assert.match(await page.locator('.chain-extras').innerText(), /Mold.*isn’t used up/);
   assert.equal(graphReads.length, 1);
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
@@ -66,13 +70,8 @@ try {
     name: 'Alternative routes to Iron Dust',
     exact: true,
   });
-  assert.match(
-    await alternatives.innerText(),
-    /[2-9][0-9]* verified routes found|10 verified routes found/,
-  );
-  const firstRouteCount = Number(
-    (await alternatives.innerText()).match(/(\d+) verified routes/)?.[1],
-  );
+  assert.match(await alternatives.innerText(), /Route 1 of ([2-9]|\d\d)/);
+  const firstRouteCount = Number((await alternatives.innerText()).match(/of (\d+)/)?.[1]);
   await alternatives.getByRole('button', { name: 'Next route', exact: true }).click();
   await alternatives
     .getByText(`Route 2 of ${firstRouteCount}`, { exact: true })
@@ -82,29 +81,31 @@ try {
   await alternatives.getByText(`Route 1 of ${firstRouteCount}`, { exact: true }).waitFor();
   assert.equal(graphReads.length, 1);
   await page.setViewportSize({ width: 1100, height: 900 });
-  const scroller = page.locator('.chain-scroll');
-  assert.equal(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth), true);
+  // Steps read downward, with the whole route staying beside them.
   const boxes = await page.locator('.chain-steps > li').evaluateAll((items) =>
     items.map((el) => {
       const box = el.getBoundingClientRect();
       return { x: box.x, y: box.y };
     }),
   );
-  assert(boxes[1].x > boxes[0].x && Math.abs(boxes[1].y - boxes[0].y) < 1);
-  await scroller.evaluate((el) => {
-    el.scrollLeft = 400;
-  });
-  assert((await scroller.evaluate((el) => el.scrollLeft)) > 0);
+  assert(boxes[1].y > boxes[0].y && Math.abs(boxes[1].x - boxes[0].x) < 1);
+  const overview = page.locator('.chain-overview');
+  assert.equal(await overview.getByRole('button').count(), 2);
+  await overview.getByRole('button').last().click();
+  await page.waitForTimeout(800);
+  const overviewBox = await overview.boundingBox();
+  assert(overviewBox.y >= 0 && overviewBox.y < 900, 'The overview stays on screen');
+  assert.equal(await overview.getByRole('button').last().getAttribute('aria-current'), 'step');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   if (screenshotDirectory) {
     await mkdir(screenshotDirectory, { recursive: true });
     await page.screenshot({ path: `${screenshotDirectory}/chain-desktop.png` });
   }
-  await page.getByRole('checkbox', { name: 'Allow additional ingredients' }).uncheck();
+  await page.getByRole('checkbox', { name: 'Allow other ingredients' }).uncheck();
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 0);
   assert.match(await page.locator('.chain-empty').innerText(), /No route found/);
-  await page.getByRole('checkbox', { name: 'Allow additional ingredients' }).check();
+  await page.getByRole('checkbox', { name: 'Allow other ingredients' }).check();
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   assert.equal(graphReads.length, 1, 'Options must reuse the worker graph');
@@ -138,7 +139,7 @@ try {
   await picker.getByRole('button', { name: 'Mold (Ingot)', exact: true }).first().click();
   await picker.waitFor({ state: 'detached' });
   await finish();
-  await page.getByRole('checkbox', { name: 'Allow additional ingredients' }).uncheck();
+  await page.getByRole('checkbox', { name: 'Allow other ingredients' }).uncheck();
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   assert.equal(await page.locator('.chain-extras').count(), 0);
@@ -146,7 +147,7 @@ try {
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   // The reported Pu241 -> borrowed tungsten recovery -> Pu239 route must never reappear.
-  await page.getByRole('checkbox', { name: 'Allow additional ingredients' }).check();
+  await page.getByRole('checkbox', { name: 'Allow other ingredients' }).check();
   await page.evaluate(() => {
     const url = new URL(location.href);
     url.searchParams.delete('input');
@@ -158,7 +159,7 @@ try {
   });
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 0);
-  assert.match(await page.locator('.chain-empty').innerText(), /exploration limit|No route found/);
+  assert.match(await page.locator('.chain-empty').innerText(), /No route (yet|found)/);
   // Oil must follow a real refining procedure, not a recovered container filled with borrowed diesel.
   await page.getByRole('combobox', { name: 'Maximum chain depth' }).selectOption('12');
   await finish();
@@ -171,7 +172,10 @@ try {
   });
   await finish();
   assert((await page.locator('.chain-steps > li').count()) >= 3);
-  assert.match(await page.locator('.chain-step-heading').first().innerText(), /Distillation/);
+  assert.match(
+    await page.locator('.chain-steps .card-head strong').first().innerText(),
+    /Distillation/,
+  );
   assert.doesNotMatch(
     await page
       .locator('.chain-extras')
@@ -181,7 +185,7 @@ try {
   );
   assert.doesNotMatch(
     await page
-      .locator('.chain-step-heading')
+      .locator('.chain-steps .card-head strong')
       .allTextContents()
       .then((items) => items.join(' ')),
     /Canner/,
@@ -190,31 +194,29 @@ try {
     name: 'Alternative routes to Cetane-Boosted Diesel',
     exact: true,
   });
-  const routeCount = async () =>
-    Number((await oilChoices.innerText()).match(/(\d+) verified routes/)?.[1]);
+  const routeCount = async () => Number((await oilChoices.innerText()).match(/of (\d+)/)?.[1]);
   const beforeMore = await routeCount();
   const beforeSteps = await page.locator('.chain-steps > li').count();
-  await oilChoices.getByRole('button', { name: 'Search more routes', exact: true }).click();
-  await page.getByRole('button', { name: 'Stop searching', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Find more', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop looking', exact: true }).waitFor();
   assert.equal(
     await page.locator('.chain-steps > li').count(),
     beforeSteps,
     'More search must keep existing results visible',
   );
-  await page.getByRole('button', { name: 'Stop searching', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop looking', exact: true }).click();
   await finish();
   assert.equal(await routeCount(), beforeMore);
   await oilChoices.getByRole('button', { name: 'Next route', exact: true }).click();
   await oilChoices
     .getByText(`Route 2 of ${beforeMore}`, { exact: true })
     .waitFor({ timeout: 120000 });
-  await oilChoices.getByRole('button', { name: 'Search more routes', exact: true }).click();
+  await page.getByRole('button', { name: 'Find more', exact: true }).click();
   await finish();
   const afterMore = await routeCount();
   assert(afterMore > beforeMore, 'Broader oil search must reveal additional routes');
   await oilChoices.getByText(`Route 2 of ${afterMore}`, { exact: true }).waitFor();
   assert.equal(graphReads.length, 1, 'Expanded search must reuse the loaded graph');
-  assert.match(await page.locator('.search-coverage').innerText(), /not a total count/);
   if (screenshotDirectory)
     await page.screenshot({ path: `${screenshotDirectory}/expanded-oil-routes-mobile.png` });
   // Changing modes and clearing must suppress stale worker and detail responses.
@@ -236,7 +238,7 @@ try {
       cachedGraphRefresh: true,
       shareableMode: true,
       mobileLayout: true,
-      horizontalDesktopScroller: true,
+      stepOverviewStaysVisible: true,
       selectableAlternatives: true,
       borrowedTungstenRejected: true,
       realOilRefinery: true,

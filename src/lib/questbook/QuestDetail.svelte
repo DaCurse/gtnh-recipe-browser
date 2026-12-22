@@ -61,7 +61,7 @@
             {repository}
             {openQuest}
             {navigate}
-          />{:else}<p>No rewards</p>{/each}
+          />{:else}<p class="none">No rewards</p>{/each}
       </section>
     </div>
     <section class="quest-tasks" aria-label="Quest tasks">
@@ -77,7 +77,7 @@
           {navigate}
           framed
           number={index + 1}
-        />{:else}<p>No tasks</p>{/each}
+        />{:else}<p class="none">No tasks</p>{/each}
     </section>
   </div>
 </section>
@@ -124,6 +124,11 @@
   small {
     color: var(--neutral-66);
     font: 12px var(--font-sans);
+  }
+  .none {
+    margin: 0;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
   }
   .task-logic {
     color: var(--neutral-66);

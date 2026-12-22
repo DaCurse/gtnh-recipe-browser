@@ -163,13 +163,11 @@ try {
   const dialog = page.locator('.item-action-dialog');
   await dialog.waitFor();
   await dialog.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor();
-  assert.equal(await dialog.locator('h2').count(), 0, 'Only the tooltip supplies a visible title');
+  assert.equal(await dialog.locator('h2').count(), 1, 'The window is titled after the item');
   assert.equal(await dialog.locator('.tooltip-header').count(), 1);
-  assert.equal(await dialog.locator('.item-action-icon .slot').count(), 1);
+  assert.equal(await dialog.locator('header .icon .atlas-sprite').count(), 1);
   assert.equal(
-    await dialog
-      .locator('.item-action-icon button, .item-action-icon a, .item-action-icon [tabindex]')
-      .count(),
+    await dialog.locator('header .icon button, header .icon a, header .icon [tabindex]').count(),
     0,
   );
   assert.equal(
@@ -178,7 +176,7 @@ try {
   );
   assert.equal(await page.evaluate(() => document.getSelection()?.toString()), '');
   if (screenshots) await page.screenshot({ path: `${screenshots}/item-actions-mobile.png` });
-  await dialog.getByRole('button', { name: 'Close item actions' }).click();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await slot.tap();
   await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor();
   assert.equal(

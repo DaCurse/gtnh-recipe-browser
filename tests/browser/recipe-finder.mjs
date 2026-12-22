@@ -31,13 +31,18 @@ try {
     dispatchEvent(new PopStateEvent('popstate'));
   }, iron);
   await page.locator('.recipe-list article').first().waitFor({ timeout: 120000 });
-  await page.waitForFunction(() => !document.querySelector('.recipe-loading'), undefined, {
-    timeout: 120000,
-  });
+  await page.waitForFunction(
+    () => !document.querySelector('.recipe-loading, .pane-progress > *'),
+    undefined,
+    {
+      timeout: 120000,
+    },
+  );
   // The first tab can be an NEI page. Its export has no recipes.
   await page.locator('.machine-tab:not(.special-tab)').first().click();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export all recipes', exact: true }).click();
+  await page.locator('.category-export').click();
+  await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   const exported = JSON.parse(await readFile(await (await download).path(), 'utf8')).records;
   const contains = (ingredients, id) =>
     ingredients.some((ingredient) => ingredient.id === id || ingredient.alternatives?.includes(id));
@@ -64,8 +69,8 @@ try {
     await dialog.getByRole('textbox', { name: 'Search catalog', exact: true }).fill(id);
     await page.waitForFunction(
       () =>
-        /^1 ITEMS & FLUIDS$/.test(
-          document.querySelector('dialog .result-bar')?.textContent?.trim() ?? '',
+        /^1\s+item or fluid$/.test(
+          document.querySelector('dialog .result-bar > span')?.textContent?.trim() ?? '',
         ),
       undefined,
       { timeout: 120000 },
@@ -96,9 +101,9 @@ try {
   assert.equal(await page.locator('.finder-recipes article').count(), 20);
   await page
     .getByRole('navigation', { name: 'Finder result pages' })
-    .getByRole('button', { name: 'Next', exact: true })
+    .getByRole('button', { name: 'Next page', exact: true })
     .click();
-  assert.match(await page.locator('.finder-pagination').innerText(), /Page 2/);
+  assert.match(await page.locator('.finder-pagination').innerText(), /21–40 of/);
   const index = await fetch(new URL('versions-v7.json', appUrl)).then((response) =>
     response.json(),
   );
@@ -213,10 +218,12 @@ try {
   console.log(JSON.stringify({ phase: 'grouped-subset-ready' }));
   // Exact NBT variant selection works inside the native dialog.
   await page.getByRole('button', { name: '+ Add input', exact: true }).click();
-  await picker.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('Iron Ore');
+  await picker
+    .getByRole('textbox', { name: 'Search catalog', exact: true })
+    .fill('Agapanthus Pollen');
   const variantTile = picker
     .locator('.item-tile')
-    .filter({ has: page.locator('small', { hasText: 'exact variants' }) })
+    .filter({ has: page.locator('small', { hasText: 'variants' }) })
     .first();
   console.log(JSON.stringify({ phase: 'variant-search' }));
   await variantTile.waitFor({ timeout: 120000 });

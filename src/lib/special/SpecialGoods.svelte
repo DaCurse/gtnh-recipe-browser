@@ -3,7 +3,9 @@
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
   import CatalogVariantIcon from '../catalog/CatalogVariantIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
+  import IngredientChoice from '../items/IngredientChoice.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import Pager from '../ui/Pager.svelte';
   import SlotSurface from '../ui/SlotSurface.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { parseMinecraftCodes } from '../ui/minecraftText';
@@ -333,7 +335,6 @@
           >
             <button
               class:sized-region={Boolean(region)}
-              class:ore-dictionary={Boolean(item.oreDictionaryId)}
               class="special-good"
               use:touch.action={{
                 key: touchKey,
@@ -421,6 +422,9 @@
                         : displaySpecialAmount(amount, entry.kind === 'fluid')}</span
                   >
                 {/if}
+                {#if item.oreDictionaryId && (item.alternatives?.length ?? 0) > 1}
+                  <span class="special-choices">+{item.alternatives!.length}</span>
+                {/if}
                 {#if chance}
                   <span class="special-chance">{chance}</span>
                 {/if}
@@ -447,21 +451,15 @@
       {/each}
     </div>
     {#if pageCount > 1}
-      <nav class="special-goods-pages" aria-label={`${label ?? 'Goods'} pages`}>
-        <button
-          class="mc-button"
-          disabled={page === 0}
-          onclick={() => (page -= 1)}
-          aria-label="Previous goods">‹</button
-        >
-        <span>{page + 1} / {pageCount}</span>
-        <button
-          class="mc-button"
-          disabled={page >= pageCount - 1}
-          onclick={() => (page += 1)}
-          aria-label="Next goods">›</button
-        >
-      </nav>
+      <div class="special-goods-pages">
+        <Pager
+          {page}
+          pages={pageCount}
+          label={`${label ?? 'Goods'} pages`}
+          noun="goods"
+          change={(next) => (page = next)}
+        />
+      </div>
     {/if}
   </section>
 {/if}
@@ -478,53 +476,13 @@
   />
 {/if}
 
-<svelte:window
-  onkeydown={(event) => {
-    if (chooserOpen && event.key === 'Escape') chooserOpen = false;
-  }}
-/>
-
 {#if chooserOpen && chosenItem && chosenGroup}
-  <div
-    class="special-choice-scrim"
-    role="presentation"
-    onclick={(event) => {
-      if (event.currentTarget === event.target) chooserOpen = false;
-    }}
-  >
-    <div
-      class="special-choice"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Choose special-data destination"
-    >
-      <button class="special-choice-close" onclick={() => (chooserOpen = false)} aria-label="Close"
-        >×</button
-      >
-      <p>ORE DICTIONARY ENTRY</p>
-      <h2>What do you want to inspect?</h2>
-      <div class="special-choice-option">
-        <ItemIcon entry={chosenItem} size={52} />
-        <b>{chosenItem.name}</b>
-        <span
-          ><button class="mc-button" onclick={() => choose(chosenItem.id, 'recipes')}
-            >Recipes</button
-          ><button class="mc-button" onclick={() => choose(chosenItem.id, 'usages')}>Usages</button
-          ></span
-        >
-      </div>
-      <div class="special-choice-option">
-        <ItemIcon entry={chosenGroup} size={52} />
-        <b>{chosenGroup.name}</b>
-        <span
-          ><button class="mc-button" onclick={() => choose(chosenGroup.id, 'recipes')}
-            >Recipes</button
-          ><button class="mc-button" onclick={() => choose(chosenGroup.id, 'usages')}>Usages</button
-          ></span
-        >
-      </div>
-    </div>
-  </div>
+  <IngredientChoice
+    item={chosenItem}
+    group={chosenGroup}
+    {choose}
+    close={() => (chooserOpen = false)}
+  />
 {/if}
 
 <style>
@@ -534,10 +492,7 @@
   .special-goods-label {
     margin-bottom: 6px;
     color: var(--recipe-text);
-    font-size: var(--text-2xs);
-    font-weight: 700;
-    letter-spacing: 0.65px;
-    text-transform: uppercase;
+    font-size: var(--text-sm);
   }
   .special-goods-grid.positioned {
     position: relative;
@@ -608,13 +563,6 @@
     position: relative;
     z-index: 1;
   }
-  .special-good.ore-dictionary {
-    border-color: var(--purple-55);
-    box-shadow:
-      0 0 0 1px var(--purple-55-a33),
-      0 0 8px var(--purple-63-a40);
-    animation: ore-dictionary-pulse 1.8s ease-in-out infinite;
-  }
   .special-good:hover,
   .special-good:focus-visible {
     background: var(--neutral-32);
@@ -665,7 +613,7 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--recipe-text);
-    font-size: 9px;
+    font-size: var(--text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -674,7 +622,7 @@
     max-width: 100%;
     overflow: hidden;
     color: var(--gold-83);
-    font-size: 8px;
+    font-size: var(--text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -722,6 +670,18 @@
     font-weight: 400;
     text-shadow: 2px 2px var(--mc-text-shadow);
   }
+  .special-choices {
+    position: absolute;
+    right: 1px;
+    top: 1px;
+    z-index: 2;
+    color: var(--neutral-92);
+    font:
+      400 9px/9px Minecraft,
+      monospace;
+    text-shadow: 1px 1px var(--black);
+    pointer-events: none;
+  }
   .special-weight {
     left: 1px;
     bottom: 1px;
@@ -742,15 +702,7 @@
     font-size: 27px;
   }
   .special-goods-pages {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
     margin-top: 8px;
-  }
-  .special-goods-pages span {
-    color: var(--color-text-subtle);
-    font-size: var(--text-xs);
   }
   .special-goods.wrap-labels .special-goods-grid {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -832,118 +784,5 @@
       monospace;
     color: var(--neutral-80);
     text-shadow: 2px 2px var(--neutral-25);
-  }
-  .special-choice-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: grid;
-    place-items: center;
-    padding: 18px;
-    background: var(--neutral-12-a80);
-    backdrop-filter: blur(6px);
-  }
-  .special-choice {
-    position: relative;
-    width: min(560px, 100%);
-    padding: 26px;
-    border: 1px solid var(--neutral-43);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: 0 30px 90px var(--black);
-  }
-  .special-choice > p {
-    margin: 0 40px 7px 0;
-    color: var(--neutral-74);
-    font:
-      9px/13px Minecraft,
-      monospace;
-    letter-spacing: 0;
-  }
-  .special-choice h2 {
-    margin: 0 40px 18px 0;
-    color: var(--color-text);
-    font:
-      18px/24px Minecraft,
-      monospace;
-  }
-  .special-choice-close {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 40px;
-    height: 40px;
-    border: 0;
-    background: none;
-    color: var(--neutral-78);
-    font-size: 25px;
-    cursor: pointer;
-  }
-  .special-choice-option {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-  }
-  .special-choice-option + .special-choice-option {
-    margin-top: 9px;
-  }
-  .special-choice-option b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .special-choice-option span {
-    display: flex;
-    gap: 6px;
-  }
-  .special-choice-option button {
-    min-height: 40px;
-    padding: 0 9px;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-    background: var(--neutral-35);
-    color: var(--neutral-92);
-    cursor: pointer;
-  }
-  .special-choice-option button:first-child {
-    background: var(--neutral-87);
-    color: var(--neutral-21);
-  }
-  @keyframes ore-dictionary-pulse {
-    0%,
-    100% {
-      box-shadow:
-        0 0 0 1px var(--purple-55-a33),
-        0 0 5px var(--purple-63-a27);
-    }
-    50% {
-      box-shadow:
-        0 0 0 1px var(--purple-75-a67),
-        0 0 13px var(--purple-70-a60);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .special-good.ore-dictionary {
-      animation: none;
-    }
-  }
-  @media (max-width: 600px) {
-    .special-choice {
-      padding: 22px 14px;
-    }
-    .special-choice-option {
-      grid-template-columns: 52px minmax(0, 1fr);
-    }
-    .special-choice-option span {
-      grid-column: 1/-1;
-    }
-    .special-choice-option button {
-      flex: 1;
-    }
   }
 </style>

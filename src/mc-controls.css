@@ -103,17 +103,29 @@
   padding: 4px 10px;
   font-size: var(--text-lg);
 }
-:root .mc-theme .finder-modes {
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
+:root .mc-theme :is(.mc-button, .mc-button-surface).small {
+  min-height: 40px;
+  padding: 2px 10px;
+  font:
+    400 14px/20px Minecraft,
+    monospace;
 }
-:root
-  .mc-theme
-  :is(.dataset-actions, .choice-actions, .crafter-option > span, .special-choice-option > span) {
-  flex-wrap: wrap;
+:root .mc-theme .mc-button.icon-button {
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px;
+  gap: 0;
+  flex: none;
+}
+:root .mc-theme .mc-button.icon-button > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
 }
 @media (max-width: 800px) {
   :root .mc-theme .primary-nav .mc-button {
@@ -126,58 +138,16 @@
   :root .mc-theme :is(button, a).mc-button {
     min-height: 44px;
   }
-  :root .mc-theme .ore-production-note button.mc-button {
-    display: inline;
-    min-width: 0;
-    min-height: 0;
-    padding: 1px 5px;
-    border-width: 2px;
-    border-image-width: 2px;
-    font: inherit;
-    line-height: inherit;
-    text-shadow: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    vertical-align: baseline;
-  }
   :root .mc-theme .mc-button.version {
     min-width: 0;
   }
   :root .mc-theme .type-row {
-    top: 41px;
+    top: 40px;
   }
   :root .mc-theme :is(.view-tabs, .type-row) {
     background-color: var(--color-surface-deep);
     background-image: var(--page-background);
   }
-  :root .mc-theme .dataset-actions .active-label {
-    width: 100%;
-    min-height: 20px;
-    padding: 0;
-    justify-content: flex-start;
-  }
-}
-
-:root .mc-theme .mc-button.reshuffle {
-  min-width: 40px;
-  width: 40px;
-  padding: 4px;
-  flex: none;
-}
-
-:root .mc-theme .mc-button-surface.sort-select {
-  min-width: 0;
-  min-height: 32px;
-  padding: 0 5px;
-  font:
-    400 14px/20px Minecraft,
-    monospace;
-  text-align: left;
-}
-:root .mc-theme .mc-button.reshuffle {
-  min-height: 32px;
-  min-width: 32px;
-  width: 32px;
 }
 
 /* A paginated catalogue spans the grid; long counts must not widen its tracks. */
@@ -189,7 +159,7 @@
 
 :root .mc-theme .mc-button.catalog-action {
   min-width: 0;
-  min-height: 32px;
+  min-height: 40px;
   width: 100%;
   padding: 2px 4px;
   font:
@@ -200,13 +170,13 @@
 
 @media (max-width: 600px) {
   :root .mc-theme .primary-nav .mc-button {
-    width: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 40px;
+    min-width: 40px;
+    min-height: 40px;
     padding: 3px;
   }
   :root .mc-theme .mc-button.version {
-    min-height: 36px;
+    min-height: 40px;
     padding: 3px 16px 3px 5px;
   }
   :root .mc-theme .mc-button.version .version-title {
@@ -232,18 +202,11 @@
   }
   :root .mc-theme .view-tabs .mc-button > span {
     font:
-      400 9px/13px Minecraft,
+      400 12px/16px Minecraft,
       monospace;
   }
 }
 
-:root .mc-theme .manager .mc-button.compact {
-  min-height: 34px;
-  padding: 3px 8px;
-  font:
-    400 14px/20px Minecraft,
-    monospace;
-}
 @media (min-width: 360px) and (max-width: 600px) {
   :root .mc-theme .primary-nav .mc-button {
     width: auto;
@@ -266,30 +229,4 @@
     padding-inline: 2px;
     font-size: var(--text-xs);
   }
-}
-:root .mc-theme .mc-button.map-control {
-  width: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  height: 32px;
-  padding: 3px;
-  gap: 0;
-}
-
-:root .mc-theme .mc-button.quest-result-action {
-  min-width: 0;
-  min-height: 32px;
-  padding: 3px 7px;
-  font:
-    400 12px/18px Minecraft,
-    monospace;
-}
-
-:root .mc-theme .mc-button.category-export {
-  min-width: 32px;
-  width: 32px;
-  min-height: 32px;
-  height: 32px;
-  padding: 3px;
-  flex: none;
 }
