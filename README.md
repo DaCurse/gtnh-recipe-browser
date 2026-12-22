@@ -21,9 +21,9 @@ npm run dev      # Start the app
 npm run quality  # Run every check
 ```
 
-To add a GTNH version, run `npm run export -- <version>` ([guide](docs/exporting-current-data.md)).
+To add a GTNH version, run `npm run export -- <version>` ([guide](docs/exporting.md)).
 
-More: [Architecture](docs/architecture.md) · [Export runbook](docs/agent-data-export-runbook.md) · [GitHub Pages deployment](docs/github-pages.md)
+More: [Architecture](docs/architecture.md) · [GitHub Pages deployment](docs/github-pages.md)
 
 ## Credits
 

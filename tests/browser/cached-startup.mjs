@@ -1,21 +1,12 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global indexedDB, document, window, IDBObjectStore */
 
-const [appUrl, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error('Usage: node tests/browser/cached-startup.mjs <app-url> <playwright-module>');
-const indexUrl = new URL('versions-v7.json', appUrl);
-const index = await fetch(indexUrl).then((response) => response.json());
-const version =
-  index.versions.find((version) => version.datasetId === index.rollout?.targetDatasetId) ??
-  index.versions[0];
-const manifest = await fetch(new URL(version.packManifestUrl, indexUrl)).then((response) =>
-  response.json(),
-);
+const [appUrl] = process.argv.slice(2);
+const { manifest } = await publishedDataset(appUrl);
 const recordPageHashes = new Set(manifest.recordPages.map((page) => page.sha256));
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },

@@ -73,7 +73,7 @@ export async function assertNativeTabs(directory: string): Promise<void> {
   const problems = findTabProblems(neiRegistry.handlers, knownEmpty);
   if (problems.length)
     throw new Error(
-      `NEI tabs are missing from the export. Fix the capture in tools/machine-ui-export, or add ` +
+      `NEI tabs are missing from the export. Fix the capture in tools/data-export/overlay, or add ` +
         `a tab that is empty in the game too to tools/data-export/nei-empty-tabs.json.\n` +
         problems.join('\n'),
     );

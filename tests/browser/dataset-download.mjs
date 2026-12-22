@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
+import { launchBrowser } from './harness.mjs';
 
-const [appUrl, playwrightModule] = process.argv.slice(2);
-if (!appUrl || !playwrightModule)
-  throw new Error('Usage: node tests/browser/dataset-download.mjs <app-url> <playwright-module>');
+const [appUrl] = process.argv.slice(2);
 
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ serviceWorkers: 'block' });
   await page.route('https://**.posthog.com/**', (route) => route.abort());

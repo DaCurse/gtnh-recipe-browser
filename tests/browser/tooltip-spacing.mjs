@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
+import { launchBrowser } from './harness.mjs';
 /* global getComputedStyle */
-const [base, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error('Usage: node tests/browser/tooltip-spacing.mjs <app-url> <playwright-module>');
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch({ headless: true });
+const [base] = process.argv.slice(2);
+const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];

@@ -1,21 +1,18 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, innerWidth, getComputedStyle */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/ore-diagrams.mjs <app-url> <playwright-module> [screenshots]',
-  );
+const [base, screenshots] = process.argv.slice(2);
 const registry = JSON.parse(await readFile('src/lib/generated/ore-diagrams.json', 'utf8'));
-const versions = JSON.parse(await readFile('public/versions-v7.json', 'utf8'));
-const datasetId = versions.versions.find((version) => version.gtnhVersion === '2.9.0').datasetId;
+const {
+  version: { datasetId },
+} = await publishedDataset(base, '2.9.0');
 const index = JSON.parse(
   gunzipSync(await readFile(`public/assets/sha256/${registry.releases[datasetId].sha256}`)),
 );
 const data = JSON.parse(gunzipSync(await readFile(`public/assets/sha256/${index.scenes.sha256}`)));
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1800 } });

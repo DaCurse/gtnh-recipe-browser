@@ -1,20 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser, publishedVersions } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth, innerHeight, Image */
-const [appUrl, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/questbook.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const versions = await fetch(new URL('versions-v7.json', appUrl)).then((response) =>
-  response.json(),
-);
+const [appUrl, screenshots] = process.argv.slice(2);
+const versions = await publishedVersions(appUrl);
 const recipeDataset = (version) =>
   versions.versions.find((row) => row.gtnhVersion === version).datasetId;
 const base = new URL(appUrl);
 base.searchParams.set('version', recipeDataset('2.9.0'));
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
   const context = await browser.newContext({

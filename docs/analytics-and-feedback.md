@@ -102,9 +102,6 @@ with your Cloudflare account.
 
 ## Testing a configured build locally
 
-The browser checks `tests/browser/analytics.mjs` and `tests/browser/feedback.mjs`
-need a build that reports. `analytics.mjs` serves the app under the official URL,
-so build it with the official `VITE_SITE_URL`. `feedback.mjs` loads the app
-directly, so build with `VITE_SITE_URL` set to the local preview URL, for example
-`http://localhost:4173/` (plain HTTP is accepted only for local hosts), and any
-`phc_` token: the checks intercept every PostHog request.
+`npm run test:browser -- analytics feedback` builds the app with made-up settings
+and opens it at the official address from local files. It intercepts every request
+to PostHog and the feedback worker.

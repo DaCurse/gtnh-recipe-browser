@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth, Image */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/special-ui.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const [base, screenshots] = process.argv.slice(2);
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const TIMEOUT = { timeout: 45_000 };
 const SEED = 'i:cropsnh:genericSeed:0:4d096604a46bf1a05b02bcf08e9550d6d33e630e';

@@ -1,4 +1,4 @@
-import type { CatalogEntry, Recipe } from '../../src/lib/types';
+import type { CatalogEntry } from '../../src/lib/types';
 
 export const entries: CatalogEntry[] = [
   {
@@ -100,53 +100,5 @@ export const entries: CatalogEntry[] = [
     tooltip: ['A workbench for shaped and shapeless crafting'],
     color: '#8c633d',
     glyph: '▦',
-  },
-];
-
-export const recipes: Recipe[] = [
-  {
-    id: 'r1',
-    type: 'Vacuum Freezer',
-    layout: {
-      itemInputs: { columns: 1, rows: 1 },
-      fluidInputs: { columns: 0, rows: 0 },
-      itemOutputs: { columns: 1, rows: 1 },
-      fluidOutputs: { columns: 0, rows: 0 },
-    },
-    inputs: [{ id: 'gregtech:gt.metaitem.01:11303', amount: 1, slot: 0 }],
-    outputs: [{ id: 'gregtech:gt.metaitem.01:32606', amount: 1, slot: 0 }],
-  },
-  {
-    id: 'r2',
-    type: 'Fluid Solidifier',
-    layout: {
-      itemInputs: { columns: 1, rows: 1 },
-      fluidInputs: { columns: 1, rows: 1 },
-      itemOutputs: { columns: 1, rows: 1 },
-      fluidOutputs: { columns: 0, rows: 0 },
-    },
-    inputs: [
-      { id: 'gregtech:gt.metaitem.01:32605', amount: 1, slot: 0 },
-      { id: 'gregtech:gt.metaitem.01:28303', amount: 144, slot: 0, kind: 'fluid' },
-    ],
-    outputs: [{ id: 'gregtech:gt.metaitem.01:32606', amount: 1, slot: 0 }],
-  },
-  {
-    id: 'craft-1',
-    type: 'Crafting',
-    layout: {
-      itemInputs: { columns: 3, rows: 3 },
-      fluidInputs: { columns: 0, rows: 0 },
-      itemOutputs: { columns: 1, rows: 1 },
-      fluidOutputs: { columns: 0, rows: 0 },
-      shapeless: false,
-    },
-    inputs: [
-      { id: 'minecraft:planks:0', amount: 1, slot: 0 },
-      { id: 'minecraft:planks:0', amount: 1, slot: 1 },
-      { id: 'minecraft:planks:0', amount: 1, slot: 3 },
-      { id: 'minecraft:planks:0', amount: 1, slot: 4 },
-    ],
-    outputs: [{ id: 'minecraft:crafting_table', amount: 1, slot: 0 }],
   },
 ];

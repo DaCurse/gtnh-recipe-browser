@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { launchBrowser } from './launch.mjs';
+import { launchBrowser } from './harness.mjs';
 
 const [base, captureFile, screenshots, mode] = process.argv.slice(2);
 if (!captureFile)

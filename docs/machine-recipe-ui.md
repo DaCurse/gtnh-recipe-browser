@@ -142,7 +142,7 @@ formats. Browser checks exercise real machine data, amount/NC/voltage labels,
 fallback grids, navigation, responsive containment and the three-image budget:
 
 ```sh
-npm run test:machine-ui -- <base-url> <playwright-module> [screenshots]
+npm run test:browser -- machine-ui
 ```
 
 Existing catalogue-based browser checks should start at `?page=items`, since the
@@ -198,7 +198,7 @@ Two Multiblock Structure handlers require an open recipe window for drawing and 
 The art shows a handler's first page. Handlers that assemble their background from the recipe, such as Bee Produce or
 Villager Trades, are listed in `BACKGROUNDS` in `src/lib/special/nativePages.ts`, which places parts of the art per page.
 Tanks, power bars, branches and research icons that a handler draws itself are captured by
-`BrowserNeiRegistryCapture.drawnByHandler`. `tools/machine-ui-export/research-icons.py` packs the pictures of the research
+`BrowserNeiRegistryCapture.drawnByHandler`. `tools/ui-art/research-icons.py` packs the pictures of the research
 icons. How to compare a tab with the game is in [`nei-tab-checklist.md`](nei-tab-checklist.md#looking-at-each-page).
 
 The artwork index also

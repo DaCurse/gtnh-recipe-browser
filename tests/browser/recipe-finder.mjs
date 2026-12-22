@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
+import { launchBrowser } from './harness.mjs';
 /* global innerWidth, document, location, history, dispatchEvent, PopStateEvent */
-const [appUrl, playwrightModule, screenshotDirectory] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/recipe-finder.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch({ headless: true });
+const [appUrl, screenshotDirectory] = process.argv.slice(2);
+const browser = await launchBrowser();
 const iron = 'i:minecraft:iron_ingot:0';
 try {
   const context = await browser.newContext({

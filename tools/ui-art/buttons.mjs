@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const zip = process.argv[2];
-if (!zip) throw new Error('Usage: node tools/machine-ui-export/buttons.mjs <Shadow.UI.v5.47.zip>');
+if (!zip) throw new Error('Usage: node tools/ui-art/buttons.mjs <Shadow.UI.v5.47.zip>');
 const pinned = JSON.parse(
   await readFile('assets/source/machine-ui/shadow-ui-provenance.json', 'utf8'),
 );

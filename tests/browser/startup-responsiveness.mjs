@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
+import { launchBrowser } from './harness.mjs';
 /* global document, window, requestAnimationFrame, MutationObserver */
 
-const [base, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/startup-responsiveness.mjs <app-url> <playwright-module>',
-  );
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const [base] = process.argv.slice(2);
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },

@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document */
-const [base, playwrightModule] = process.argv.slice(2);
-const versions = JSON.parse(await readFile('public/versions-v7.json', 'utf8'));
-const datasetId = versions.versions.find((version) => version.gtnhVersion === '2.9.0').datasetId;
-if (!playwrightModule)
-  throw new Error('Usage: node tests/browser/machine-crafters.mjs <app-url> <playwright-module>');
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const [base] = process.argv.slice(2);
+const {
+  version: { datasetId },
+} = await publishedDataset(base, '2.9.0');
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();

@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict';
+import { launchBrowser, publishedVersions } from './harness.mjs';
 /* global indexedDB */
-const [appUrl, previousId, targetId, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/deferred-rollout.mjs <app-url> <previous-id> <target-id> <playwright-module>',
-  );
-const { chromium } = await import(playwrightModule);
-const index = await fetch(new URL('versions-v7.json', appUrl)).then((response) => response.json());
-assert.equal(index.rollout.targetDatasetId, targetId);
+const [appUrl] = process.argv.slice(2);
+const index = await publishedVersions(appUrl);
+const targetId = index.rollout.targetDatasetId;
+const previousId = index.versions.find((version) => version.datasetId !== targetId).datasetId;
 const manualVersion = index.versions.find(
   (version) => version.datasetId !== previousId && version.datasetId !== targetId,
 );
 assert(manualVersion);
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 const epoch = async (page) =>
   page.evaluate(
     () =>

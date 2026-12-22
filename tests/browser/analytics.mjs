@@ -1,36 +1,19 @@
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
+import { launchBrowser, serveSite, SITE_URL } from './harness.mjs';
 /* global document, location, history, dispatchEvent, PopStateEvent, window, getComputedStyle, Image */
 
-const [appUrl, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error('Usage: node tests/browser/analytics.mjs <app-url> <playwright-module>');
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch({ headless: true });
-const production = 'https://dacurse.github.io/gtnh-recipe-browser';
+const [appUrl] = process.argv.slice(2);
+const browser = await launchBrowser();
+const production = SITE_URL.slice(0, -1);
 const fallbackVisit =
   /^https:\/\/(?:feedback\.example|gtnh-feedback\.dacurse\.workers\.dev)\/visit$/;
 
-async function serve(context) {
-  await context.route(`${production}/**`, async (route) => {
-    const requested = new URL(route.request().url());
-    const response = await route.fetch({
-      url: new URL(
-        requested.href.slice(`${production}/`.length),
-        appUrl.endsWith('/') ? appUrl : `${appUrl}/`,
-      ).href,
-    });
-    if (requested.pathname.includes('/assets/index-') && requested.pathname.endsWith('.js')) {
-      // PostHog intentionally filters automated browsers. Enable test capture
-      // only in this intercepted local response; production bot filtering stays on.
-      const body = (await response.text()).replace(
-        'respect_dnt:!0',
-        'opt_out_useragent_filter:!0,respect_dnt:!0',
-      );
-      await route.fulfill({ response, body });
-    } else await route.fulfill({ response });
-  });
-}
+/** PostHog ignores automated browsers, except in this local copy of the app. */
+const serve = (context) =>
+  serveSite(context, appUrl, (body) =>
+    body.replace('respect_dnt:!0', 'opt_out_useragent_filter:!0,respect_dnt:!0'),
+  );
 
 try {
   const context = await browser.newContext({
@@ -239,6 +222,8 @@ try {
   const beforeSearch = chapterViews();
   await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
   await waitEvent('quest_map_fullscreen', (props) => props.enabled === true);
+  // The app reports it just before the browser has switched.
+  await page.waitForFunction(() => document.fullscreenElement);
   await page.evaluate(() => document.exitFullscreen());
   await waitEvent(
     'quest_map_fullscreen',

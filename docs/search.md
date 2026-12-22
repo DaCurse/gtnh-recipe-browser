@@ -80,19 +80,10 @@ box; `catalog_search` reports `typo_corrected`.
 
 The format-v5 export contains numeric IDs but immutable format-7 browse records
 omit them. `buildPack` now emits a private `catalog-order.json` companion input;
-`export:publish` writes its compressed, content-addressed object and registers it.
+staging writes its compressed, content-addressed object and registers it.
 The companion binds to the dataset ID and source data checksum. Its provenance
 participates in normal asset retention and retired-dataset cleanup. Bootstrap
 loads the verified index before grouping. It participates in offline download,
 cache size and dataset deletion through the repository's normal asset list.
 The prepared cache key includes the index digest, so a previously alphabetical
 projection cannot persist after an update.
-
-An existing unchanged pack can acquire this companion reproducibly:
-
-```sh
-npm run build:catalog-order -- <matching-processed-data.bin> <published-pack>
-```
-
-The command checks that the input checksum matches the immutable manifest.
-No recipe pack rewrite or game re-export is needed.

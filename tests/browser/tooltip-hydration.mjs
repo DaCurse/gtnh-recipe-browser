@@ -1,21 +1,12 @@
 import assert from 'node:assert/strict';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, innerWidth, innerHeight, window, MutationObserver */
-const [base, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error('Usage: node tests/browser/tooltip-hydration.mjs <app-url> <playwright-module>');
-const { chromium } = await import(playwrightModule);
-const versionsUrl = new URL('versions-v7.json', base);
-const versions = await fetch(versionsUrl).then((response) => response.json());
-const version =
-  versions.versions.find((value) => value.datasetId === versions.rollout?.targetDatasetId) ??
-  versions.versions[0];
-const manifest = await fetch(new URL(version.packManifestUrl, versionsUrl)).then((response) =>
-  response.json(),
-);
+const [base] = process.argv.slice(2);
+const { manifest } = await publishedDataset(base);
 const detailHashes = new Set(
   manifest.recordPages.filter((page) => page.family === 'goods-details').map((page) => page.sha256),
 );
-const browser = await chromium.launch({ headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] });
+const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
   const pinnedPage = await browser.newPage();
   await pinnedPage.route('**/*', (route) =>

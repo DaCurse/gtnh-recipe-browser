@@ -1,20 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global location, history, document, dispatchEvent, PopStateEvent */
-const [appUrl, playwrightModule, screenshotDirectory] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/recipe-streaming.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
-const index = await fetch(new URL('versions-v7.json', appUrl)).then((r) => r.json());
-const version =
-  index.versions.find((v) => v.datasetId === index.rollout?.targetDatasetId) ?? index.versions[0];
-const manifest = await fetch(new URL(version.packManifestUrl, appUrl)).then((r) => r.json());
+const [appUrl, screenshotDirectory] = process.argv.slice(2);
+const { manifest } = await publishedDataset(appUrl);
 const recipePages = new Set(
   manifest.recordPages.filter((p) => p.family === 'recipes').map((p) => p.sha256),
 );
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({
     serviceWorkers: 'block',

@@ -21,10 +21,9 @@ npm run deadcode     # Find unused files, exports, and dependencies
 npm run check        # Run Svelte and TypeScript diagnostics
 npm test             # Run all Vitest suites once
 npm run build        # Produce the PWA in dist/
+npm run test:browser # Check the built app in a real browser (--help)
 npm run quality      # Run every required validation gate
 ```
-
-Use `npm run pack -- --help` conventions documented in `README.md` to generate datasets. Run `npm run verify-pack -- --pack <dir> --atlas <file>` before publishing or committing generated assets.
 
 ## Coding Style & Naming Conventions
 
@@ -79,7 +78,7 @@ Vitest is the unit-test framework. Add focused tests for decoder validation, sea
 
 ## Dataset Export Work
 
-Use `npm run export -- <version>` to create or update a GTNH dataset, and read `docs/agent-data-export-runbook.md` first. The command runs unattended: don't manage the game client, edit its output or repair a pack by hand. Fix the tool and run it again. Keep both ShadowTheAge submodules read-only and never touch an existing player instance.
+Use `npm run export -- <version>` to create or update a GTNH dataset, and read `docs/exporting.md` first. The command runs unattended: don't manage the game client, edit its output or repair a pack by hand. Fix the tool and run it again. Keep both ShadowTheAge submodules read-only and never touch an existing player instance.
 
 ## Commit & Pull Request Guidelines
 

@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser } from './harness.mjs';
 /* global document, location, history, dispatchEvent, PopStateEvent, innerWidth */
-const [appUrl, playwrightModule, screenshotDirectory] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/recipe-chain.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch({ headless: true });
+const [appUrl, screenshotDirectory] = process.argv.slice(2);
+const browser = await launchBrowser();
 const molten = 'f:gregtech:molten.iron',
   dust = 'i:gregtech:gt.metaitem.01:2032';
 try {

@@ -1,25 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/landing-loading.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
-const versionsUrl = new URL('versions-v7.json', base);
-const versions = await fetch(versionsUrl).then((response) => response.json());
-const version =
-  versions.versions.find((value) => value.datasetId === versions.rollout?.targetDatasetId) ??
-  versions.versions[0];
-const manifest = await fetch(new URL(version.packManifestUrl, versionsUrl)).then((response) =>
-  response.json(),
-);
+const [base, screenshots] = process.argv.slice(2);
+const { manifest } = await publishedDataset(base);
 const bootstrapHashes = new Set(
   manifest.recordPages.filter((page) => page.family === 'bootstrap').map((page) => page.sha256),
 );
 assert(bootstrapHashes.size > 1, 'The release has multiple bootstrap pages to gate');
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 let release;
 const gate = new Promise((resolve) => (release = resolve));

@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser, serveSite, SITE_URL } from './harness.mjs';
 /* global document, getComputedStyle */
 
-const [appUrl, playwrightModule, screenshots] = process.argv.slice(2);
-if (!appUrl || !playwrightModule) {
-  throw new Error(
-    'Usage: node tests/browser/feedback.mjs <app-url> <playwright-module> [screenshots]',
-  );
-}
+const [appUrl, screenshots] = process.argv.slice(2);
+const delivery = 'https://feedback.example/feedback';
 const seedEngagement = () => {
   const key = 'gtnh-feedback-preferences';
   if (!localStorage.getItem(key)) {
@@ -97,8 +94,7 @@ async function assertMobileLayout(page, surface, kind) {
   });
 }
 
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
   const page = await browser.newPage({
@@ -107,15 +103,16 @@ try {
     hasTouch: true,
     serviceWorkers: 'block',
   });
+  await serveSite(page.context(), appUrl);
   await page.addInitScript(seedEngagement);
   const submissions = [];
-  await page.route('https://us.i.posthog.com/i/v1/analytics/events', async (route) => {
-    const [event] = route.request().postDataJSON().batch;
-    submissions.push(event);
-    const results = submissions.length === 1 ? {} : { [event.uuid]: { result: 'ok' } };
+  await page.route(delivery, async (route) => {
+    const { uuid, ...properties } = route.request().postDataJSON();
+    submissions.push({ uuid, properties });
+    const results = submissions.length === 1 ? {} : { [uuid]: { result: 'ok' } };
     await route.fulfill({ json: { results } });
   });
-  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  await page.goto(SITE_URL, { waitUntil: 'domcontentloaded' });
   const feedback = page.getByRole('button', { name: 'Feedback', exact: true });
   await feedback.waitFor();
   const mobileVersion = page.locator('header [data-feedback-button] + .version');
@@ -161,11 +158,10 @@ try {
   const receiptFor = (attempt) =>
     page.waitForResponse(
       (response) =>
-        response.url().endsWith('/i/v1/analytics/events') &&
-        response.request().headers()['posthog-attempt'] === attempt,
+        response.url() === delivery && response.request().postDataJSON().attempt === attempt,
     );
-  const firstReceipt = receiptFor('1');
-  const retryReceipt = receiptFor('2');
+  const firstReceipt = receiptFor(1);
+  const retryReceipt = receiptFor(2);
   await send.tap();
   await form.getByText('Thanks for your feedback!').waitFor();
   await page.clock.runFor(100);
@@ -183,7 +179,7 @@ try {
   assert.match(await form.locator('#feedback-privacy').innerText(), /^Anonymous\./);
   await form.getByRole('radio', { name: 'Bug' }).check();
   await message.fill('Manual bug report');
-  const manualReceipt = page.waitForResponse('**/i/v1/analytics/events');
+  const manualReceipt = page.waitForResponse(delivery);
   await send.tap();
   await form.getByText('Thanks for your feedback!').waitFor();
   await page.clock.runFor(100);
@@ -195,7 +191,7 @@ try {
   await page.mouse.click(15, 70);
   await page.clock.runFor(9_100);
   assert.equal(await invite.isVisible(), false);
-  const catalog = new URL(appUrl);
+  const catalog = new URL(SITE_URL);
   catalog.searchParams.set('page', 'items');
   await page.goto(catalog.href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-grid').waitFor();
@@ -226,8 +222,8 @@ try {
   assert.equal(submissions.length, 3);
   await page.goto('about:blank');
   await page.context().setOffline(false);
-  const recovered = page.waitForResponse('**/i/v1/analytics/events');
-  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  const recovered = page.waitForResponse(delivery);
+  await page.goto(SITE_URL, { waitUntil: 'domcontentloaded' });
   await recovered;
   assert.equal(submissions[3].properties.message, 'Queued offline feedback');
   for (const spam of [
@@ -247,8 +243,9 @@ try {
     viewport: { width: 1440, height: 900 },
     serviceWorkers: 'block',
   });
+  await serveSite(desktop.context(), appUrl);
   await desktop.addInitScript(seedEngagement);
-  await desktop.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  await desktop.goto(SITE_URL, { waitUntil: 'domcontentloaded' });
   const desktopFeedback = desktop.getByRole('button', { name: 'Feedback', exact: true });
   await desktopFeedback.waitFor();
   const desktopInvite = desktop.getByRole('complementary', { name: 'Feedback invitation' });

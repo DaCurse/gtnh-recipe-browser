@@ -13,12 +13,12 @@ const USAGE = `List the NEI tabs nobody has compared with the game yet.
 
 Compare each listed tab first (docs/nei-tab-checklist.md).
 
-  --save   Keep the game's pictures of the listed tabs in docs/nei-reference
+  --save   Keep the game's pictures of the listed tabs in tests/nei-reference
            and mark those tabs as compared
 `;
 
 /** The game's own pictures of every tab that was compared with the browser. */
-export const REFERENCE_DIRECTORY = 'docs/nei-reference';
+export const REFERENCE_DIRECTORY = 'tests/nei-reference';
 
 interface Handler {
   class: string;

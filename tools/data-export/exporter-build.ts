@@ -41,12 +41,12 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/ItemNbt.java', 'util'],
   ['tools/data-export/overlay/RuntimeQuestItems.java', 'special'],
   ['tools/data-export/overlay/RuntimeSpecialAdapter.java', 'special'],
-  ['tools/machine-ui-export/BrowserNeiHandlerExporter.java', 'main'],
-  ['tools/machine-ui-export/BrowserNeiHandlerArt.java', 'main'],
-  ['tools/machine-ui-export/BrowserNeiPageImages.java', 'main'],
-  ['tools/machine-ui-export/BrowserNeiRegistryCapture.java', 'main'],
-  ['tools/machine-ui-export/BrowserNeiTabReference.java', 'main'],
-  ['tools/machine-ui-export/BrowserOreDiagramExporter.java', 'main'],
+  ['tools/data-export/overlay/BrowserNeiHandlerExporter.java', 'main'],
+  ['tools/data-export/overlay/BrowserNeiHandlerArt.java', 'main'],
+  ['tools/data-export/overlay/BrowserNeiPageImages.java', 'main'],
+  ['tools/data-export/overlay/BrowserNeiRegistryCapture.java', 'main'],
+  ['tools/data-export/overlay/BrowserNeiTabReference.java', 'main'],
+  ['tools/data-export/overlay/BrowserOreDiagramExporter.java', 'main'],
 ];
 
 export interface ExporterBuild {

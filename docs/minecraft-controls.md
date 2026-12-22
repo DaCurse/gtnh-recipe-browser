@@ -40,7 +40,7 @@ tooltips. Inputs and explanatory text use the system font.
 Browser verification:
 
 ```sh
-npm run test:mc-controls -- <app-url> <playwright-module> [screenshots]
+npm run test:browser -- mc-controls
 ```
 
 This checks real normal/hover/focus/disabled states, unchanged button bounds on

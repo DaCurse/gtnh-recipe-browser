@@ -1,20 +1,17 @@
 import assert from 'node:assert/strict';
+import { launchBrowser, publishedVersions } from './harness.mjs';
 /* global indexedDB */
 
-const [appUrl, previousId, targetId, playwrightModule] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/startup-rollout.mjs <app-url> <previous-id> <target-id> <playwright-module>',
-  );
-const { chromium } = await import(playwrightModule);
-const index = await fetch(new URL('versions-v7.json', appUrl)).then((response) => response.json());
-assert.equal(index.rollout?.targetDatasetId, targetId);
-const previous = index.versions.find((version) => version.datasetId === previousId);
-assert(previous, 'Previous selectable dataset must still be published');
+const [appUrl] = process.argv.slice(2);
+const index = await publishedVersions(appUrl);
+const targetId = index.rollout.targetDatasetId;
+const previous = index.versions.find((version) => version.datasetId !== targetId);
+assert(previous, 'The check needs a second published dataset');
+const previousId = previous.datasetId;
 const previousBrowseUrl = new URL(appUrl);
 previousBrowseUrl.searchParams.set('page', 'items');
 previousBrowseUrl.searchParams.set('version', previousId);
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   // The old-index response below must be deterministic: service-worker requests
   // bypass context routes. Real service-worker/offline behavior is covered by

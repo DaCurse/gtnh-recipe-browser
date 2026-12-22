@@ -33,7 +33,7 @@ A tab is listed when it is new, or when its size, texture or drawing class chang
    text wraps. Overlapping text, a missing arrow or an empty slot is a bug even when all items are right. The game's
    pictures use NEI's light theme and the browser uses the pack's dark one, so colors differ.
 3. Fix the page in `src/lib/special/nativePages.ts`, or in the capture when the data is missing. Check again.
-4. Run `npm run nei:review -- <version> --save`. It keeps the game's pictures in `docs/nei-reference`, once per
+4. Run `npm run nei:review -- <version> --save`. It keeps the game's pictures in `tests/nei-reference`, once per
    distinct picture, and marks the tabs as compared. Commit them with the fix.
 
 `npm run export -- <version> --activate` refuses to publish a dataset while tabs are listed.
@@ -72,5 +72,5 @@ Inside pages:
   Usages.
 - When Forge links an input block to a registered fluid, the fluid opens the same Usages record. The slot keeps the
   block, and its tooltip says that it needs to be placed.
-- `python tools/machine-ui-export/native-overlays.py --mods <client-mods>` regenerates Botania's mana bar. All other
+- `python tools/ui-art/native-overlays.py --mods <client-mods>` regenerates Botania's mana bar. All other
   backgrounds are in the captured atlas, described in [`machine-recipe-ui.md`](machine-recipe-ui.md#captured-nei-pages).

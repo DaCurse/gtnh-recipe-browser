@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser } from './harness.mjs';
 /* global getComputedStyle, document, innerWidth */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/mc-controls.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
+const [base, screenshots] = process.argv.slice(2);
 if (screenshots) await mkdir(screenshots, { recursive: true });
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.route('**/*', (route) =>

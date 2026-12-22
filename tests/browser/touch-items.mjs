@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth, innerHeight */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/touch-items.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const [base, screenshots] = process.argv.slice(2);
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
   const context = await browser.newContext({
@@ -54,7 +50,11 @@ try {
       .evaluateAll((nodes) => nodes.map((node) => node.dataset.sheet)),
   );
   assert(!seenSheets.has(undefined), 'Every carousel slot exposes its actual base sheet');
-  assert(seenSheets.size <= 6, 'Initial carousel uses at most six base sprite sheets');
+  const { manifest } = await publishedDataset(base);
+  const sheetBytes = manifest.iconSheets
+    .filter(({ sha256 }) => [...seenSheets].some((url) => url.endsWith(sha256)))
+    .reduce((total, { bytes }) => total + bytes, 0);
+  assert(sheetBytes > 0 && sheetBytes < 2_300_000, `The carousel downloads ${sheetBytes} bytes`);
   const firstMix = [...families];
   const visibleLink = async () => {
     const index = await page.locator('.sequence a').evaluateAll((nodes) =>

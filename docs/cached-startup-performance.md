@@ -19,12 +19,10 @@ real service-worker checks in addition to synthetic routed tests. Keep item
 panes mounted during detail loading, and list the recipes of a tab the user
 picked while remaining chunks load. Exports still require complete results.
 
-Useful commands (supply the preview URL and absolute Playwright module):
+Useful commands (`profile:incremental` needs the preview URL and the path of `playwright-core`):
 
 - `npm run profile:incremental -- <url> <pack-dir> <playwright-module> 4`
-- `npm run test:cached-startup -- <url> <playwright-module>`
-- `npm run test:item-loading -- <url> <playwright-module>`
-- `npm run test:startup-responsiveness -- <url> <playwright-module>`
+- `npm run test:browser -- cached-startup item-loading startup-responsiveness`
 
 Use a production build and report viewport, CPU throttling, cache state and
 network conditions. Controlled browser timings are not physical-phone claims.

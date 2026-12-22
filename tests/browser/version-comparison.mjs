@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
+import { launchBrowser } from './harness.mjs';
 
-const [appUrl, playwrightModule] = process.argv.slice(2);
-if (!appUrl || !playwrightModule) {
-  throw new Error('Usage: node tests/browser/version-comparison.mjs <app-url> <playwright-module>');
-}
+const [appUrl] = process.argv.slice(2);
 
 const [recipeIndex, questIndex] = await Promise.all(
   ['versions-v7.json', 'quests/versions.json'].map(async (path) =>
@@ -14,8 +12,7 @@ const [current, target, alternate] = recipeIndex.versions;
 const currentQuest = questIndex.versions.find((row) => row.version === current.gtnhVersion);
 const targetQuest = questIndex.versions.find((row) => row.version === target.gtnhVersion);
 
-const { chromium } = await import(playwrightModule);
-const browser = await chromium.launch();
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();

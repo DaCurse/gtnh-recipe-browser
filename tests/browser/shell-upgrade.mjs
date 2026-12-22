@@ -2,14 +2,12 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, join, extname } from 'node:path';
 import assert from 'node:assert/strict';
+import { launchBrowser } from './harness.mjs';
 
 // Optional browser harness: actual previous production shell/worker, no synthetic legacy app.
-const [oldDirectory, newDirectory, playwrightModule, workerOnly] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/shell-upgrade.mjs <old-dist> <new-dist> <playwright-module>',
-  );
-const { chromium } = await import(playwrightModule);
+const [oldDirectory, newDirectory, workerOnly] = process.argv.slice(2);
+if (!newDirectory)
+  throw new Error('Usage: node tests/browser/shell-upgrade.mjs <old-dist> <new-dist>');
 const oldRoot = resolve(oldDirectory);
 const newRoot = resolve(newDirectory);
 const newIndex = JSON.parse(await readFile(join(newRoot, 'versions-v7.json'), 'utf8'));
@@ -75,7 +73,7 @@ server.on('connection', (socket) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}/`;
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const params = new URLSearchParams({

@@ -6,7 +6,7 @@ import sharp from 'sharp';
 // Shadow UI 5.47, CropsNH 2.0.140 drawBackground: source (5,11), 166px wide.
 const [resourcePack] = process.argv.slice(2);
 if (!resourcePack)
-  throw new Error('Usage: node tools/machine-ui-export/special-backgrounds.mjs <Shadow-UI.zip>');
+  throw new Error('Usage: node tools/ui-art/special-backgrounds.mjs <Shadow-UI.zip>');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const resourcePackSha256 = hash(await readFile(resourcePack));
 if (resourcePackSha256 !== 'dbff3a014e64703df3cd82c0ae46ca8762d7da851bafe2e18752dc46c6eff273')

@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { launchBrowser } from './harness.mjs';
 
 // The version button carries the navigation's "new" dot until its window was opened.
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/new-version.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
+const [base, screenshots] = process.argv.slice(2);
 if (screenshots) await mkdir(screenshots, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 
 async function check(name, viewport) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport });

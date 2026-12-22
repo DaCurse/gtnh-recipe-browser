@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth, Image */
-const [base, playwrightModule, screenshots] = process.argv.slice(2);
-if (!playwrightModule)
-  throw new Error(
-    'Usage: node tests/browser/machine-ui.mjs <app-url> <playwright-module> [screenshots]',
-  );
-const { chromium } = await import(playwrightModule);
+const [base, screenshots] = process.argv.slice(2);
 // Machine layouts were captured from GTNH 2.9.0. Other releases use plain grids.
-const index = await fetch(new URL('versions-v7.json', base)).then((response) => response.json());
-const { datasetId } = index.versions.find(({ gtnhVersion }) => gtnhVersion === '2.9.0');
+const {
+  version: { datasetId },
+} = await publishedDataset(base, '2.9.0');
 const machineUrl = new URL(base);
 machineUrl.searchParams.set('version', datasetId);
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

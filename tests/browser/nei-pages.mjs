@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { launchBrowser } from './launch.mjs';
+import { launchBrowser } from './harness.mjs';
 
 // Puts every page NEI drew during an export next to the browser's version of it and
 // fails on a page that lost something. nei-known-differences.json lists what is
