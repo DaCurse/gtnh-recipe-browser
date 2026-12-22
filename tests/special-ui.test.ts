@@ -105,7 +105,7 @@ describe('NEI special browser presentation', () => {
     expect(browser.match(/class="[^"]*\bcategory-export\b/g)).toHaveLength(1);
     expect(browser).toContain('aria-label="Download recipes"');
     // What to download is asked in one window, which shows the active filter.
-    expect(browser).toContain('<span class="symbol">{paneQuery.trim()}</span>');
+    expect(browser).toContain('filter={paneQuery.trim()}');
     expect(browser).toContain("name: 'Matching only'");
     expect(browser).toContain("name: 'Everything'");
     expect(browser).toContain('bind:value={() => browserState.recipeQuery, updateRecipeQuery}');

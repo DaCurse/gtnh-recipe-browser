@@ -139,6 +139,10 @@ try {
   const downloaded = page.waitForEvent('download');
   await page.locator('.category-export').click();
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
+  await page
+    .locator('.export-dialog')
+    .getByRole('button', { name: 'Download', exact: true })
+    .click();
   await downloaded;
   await waitEvent('data_export_clicked', (properties) => properties.target === 'category');
   const exported = await waitEvent(
@@ -156,6 +160,10 @@ try {
   });
   await page.locator('.category-export').click();
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
+  await page
+    .locator('.export-dialog')
+    .getByRole('button', { name: 'Download', exact: true })
+    .click();
   await waitEvent('data_export_failed', (properties) => properties.target === 'category');
   await page.evaluate(() => {
     URL.createObjectURL = window.originalExportUrl;

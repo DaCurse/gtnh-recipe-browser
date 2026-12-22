@@ -96,6 +96,10 @@ try {
   const download = page.waitForEvent('download');
   await page.locator('.category-export').click();
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
+  await page
+    .locator('.export-dialog')
+    .getByRole('button', { name: 'Download', exact: true })
+    .click();
   const file = await download;
   const exported = JSON.parse(await readFile(await file.path(), 'utf8'));
   assert.equal(exported.kind, 'recipes');

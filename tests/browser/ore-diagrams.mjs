@@ -193,6 +193,10 @@ try {
   const pendingDownload = page.waitForEvent('download');
   await page.locator('.category-export').click();
   await page.locator('.export-choice').first().click();
+  await page
+    .locator('.export-dialog')
+    .getByRole('button', { name: 'Download', exact: true })
+    .click();
   const download = await pendingDownload;
   const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
   assert(exported.records.some((record) => record.payload.nativeScene?.paths.length > 0));

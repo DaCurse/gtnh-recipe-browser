@@ -43,6 +43,10 @@ try {
   const download = page.waitForEvent('download');
   await page.locator('.category-export').click();
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
+  await page
+    .locator('.export-dialog')
+    .getByRole('button', { name: 'Download', exact: true })
+    .click();
   const exported = JSON.parse(await readFile(await (await download).path(), 'utf8')).records;
   const contains = (ingredients, id) =>
     ingredients.some((ingredient) => ingredient.id === id || ingredient.alternatives?.includes(id));

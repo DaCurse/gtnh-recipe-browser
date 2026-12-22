@@ -115,6 +115,9 @@ export class RecipeBrowserState {
   private recipeWorkerPending = $state(false);
   private recipeSearchIds = $state<string[]>([]);
   private recipeSearchTotalValue = $state(0);
+  private requestedQuery = '';
+  /** The filter the current list answers. Undefined until the first answer. */
+  answeredQuery = $state<string>();
   private recipeSearchGeneration = $state(0);
   private recipeIndexRevision = $state(0);
   private recipeSearchReady = $state(false);
@@ -219,6 +222,7 @@ export class RecipeBrowserState {
       }
       const request = ++this.recipeSearchRequest;
       this.recipeWorkerPending = true;
+      this.requestedQuery = query;
       this.recipeSearchWorker.postMessage({
         type: 'search',
         generation,
@@ -573,7 +577,7 @@ export class RecipeBrowserState {
   setPage(nextPage: number) {
     this.recipePage = Math.max(0, Math.min(nextPage, this.recipePageCount - 1));
     requestAnimationFrame(() => {
-      document.querySelector('.recipe-search-block, .recipe-list')?.scrollIntoView({
+      document.querySelector('.pane-toolbar, .recipe-list')?.scrollIntoView({
         block: 'start',
         behavior: 'smooth',
       });
@@ -583,7 +587,7 @@ export class RecipeBrowserState {
   setSpecialPage(nextPage: number) {
     this.specialPage = Math.max(0, Math.min(nextPage, this.specialPageCount - 1));
     requestAnimationFrame(() => {
-      document.querySelector('.recipe-search-block, .recipe-list')?.scrollIntoView({
+      document.querySelector('.pane-toolbar, .recipe-list')?.scrollIntoView({
         block: 'start',
         behavior: 'smooth',
       });
@@ -1008,6 +1012,7 @@ export class RecipeBrowserState {
     this.recipeIndexRevision += 1;
     this.recipeSearchIds = [];
     this.recipeSearchTotalValue = 0;
+    this.answeredQuery = undefined;
     this.recipeWorkerPending = false;
     this.recipeSearchReady = false;
     this.recipeCatalogDatasetId = this.context.repository().datasetId;
@@ -1023,6 +1028,7 @@ export class RecipeBrowserState {
     this.recipeIndexRevision += 1;
     this.recipeSearchIds = [];
     this.recipeSearchTotalValue = 0;
+    this.answeredQuery = undefined;
     this.recipeWorkerPending = false;
     this.recipeSearchWorker?.postMessage({
       type: 'reset',
@@ -1086,6 +1092,7 @@ export class RecipeBrowserState {
         return;
       this.recipeSearchIds = event.data.ids;
       this.recipeSearchTotalValue = event.data.total;
+      this.answeredQuery = this.requestedQuery;
       this.recipeWorkerPending = false;
     };
     worker.onerror = (event) => {

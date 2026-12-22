@@ -20,7 +20,8 @@
   import Pager from '../ui/Pager.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import SearchField from '../ui/SearchField.svelte';
-  import Window from '../ui/Window.svelte';
+  import DownloadWindow from './DownloadWindow.svelte';
+  import type { DownloadChoice } from './downloadChoice';
   import { handlerIconUrl } from './neiHandlerArt';
   import SpecialCard from '../special/SpecialCard.svelte';
   import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
@@ -136,7 +137,6 @@
   const modeTitle = $derived(modeLabel[0]!.toUpperCase() + modeLabel.slice(1));
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
-  const specialSearchPending = $derived(browserState.specialSearchPending);
   const recipeCount = (view: RecipeView) => browserState.recipeCount(view);
   let recipeListWidth = $state(0);
   const oreCardWidth = $derived(browserState.oreCardWidth);
@@ -147,6 +147,7 @@
 
   type ExportTarget = 'pane' | 'category';
   type ExportChoice = 'filtered' | 'all';
+  type ExportOption = DownloadChoice & { target: ExportTarget; choice: ExportChoice };
   let exportOpen = $state(false);
   let exportWorking = $state(false);
   let exportError = $state('');
@@ -167,14 +168,14 @@
   const exportChoices = $derived.by(() => {
     const special = browserState.showingSpecial;
     const tab = special ? browserState.specialTypeLabel : activeLabel;
-    const choices: { name: string; note: string; target: ExportTarget; choice: ExportChoice }[] =
-      [];
+    const choices: ExportOption[] = [];
     if (paneQuery.trim()) {
-      const total = special ? browserState.specialSearchTotal : recipeSearchTotal;
-      if (total)
+      const count = special ? browserState.specialSearchTotal : recipeSearchTotal;
+      if (count)
         choices.push({
           name: 'Matching only',
-          note: `${total.toLocaleString()} in ${tab ?? selected.name}`,
+          filtered: true,
+          count,
           target: 'pane',
           choice: 'filtered',
         });
@@ -184,22 +185,31 @@
         choices.push({
           name: tab!,
           note: `Only for ${selected.name}`,
+          count: browserState.specialRecords.length,
           target: 'pane',
           choice: 'all',
         });
-      choices.push({ name: `All ${tab}`, note: 'Every item', target: 'category', choice: 'all' });
+      choices.push({
+        name: `All ${tab}`,
+        note: 'For every item',
+        count: specialTypes.find((type) => type.id === browserState.specialType)?.recordCount,
+        target: 'category',
+        choice: 'all',
+      });
     } else {
       const recipeTabs = tabs.filter((candidate) => candidate.kind === 'recipes');
       if (tab && recipeTabs.length > 1)
         choices.push({
           name: `${tab} only`,
-          note: `${(recipeTabs.find((candidate) => candidate.key === browserState.type)?.count ?? 0).toLocaleString()} ${modeLabel}`,
+          note: 'The open tab',
+          count: recipeTabs.find((candidate) => candidate.key === browserState.type)?.count,
           target: 'pane',
           choice: 'all',
         });
       choices.push({
         name: 'Everything',
         note: `All ${modeLabel} for ${selected.name}`,
+        count: browserState.allRecipes.length,
         // With a single tab, the file says which one it holds.
         target: recipeTabs.length > 1 ? 'category' : 'pane',
         choice: 'all',
@@ -425,20 +435,20 @@
 
 {#snippet matchCount(
   total: number,
-  pending: boolean,
   loading: boolean,
   filtered: boolean,
   progress: number | undefined,
   noun: string,
 )}
+  <!-- With nothing listed yet, the list below says what is going on. Both lines always take
+    their space, so recipes stay put when loading ends. -->
   <small
-    >{pending
-      ? 'Filtering…'
-      : `${total.toLocaleString()} ${filtered ? 'matching ' : ''}${noun}${loading ? ' so far' : ''}`}</small
+    >{total
+      ? `${total.toLocaleString()} ${filtered ? 'matching ' : ''}${noun}${loading ? ' so far' : ''}`
+      : ''}</small
   >
-  <!-- Always takes its space, so recipes stay put when loading ends. -->
   <div class="pane-progress">
-    {#if loading}<ProgressBar thin label={`Loading ${noun}`} value={progress} />{/if}
+    {#if loading && total}<ProgressBar thin label={`Loading ${noun}`} value={progress} />{/if}
   </div>
 {/snippet}
 
@@ -453,7 +463,6 @@
       />
       {@render matchCount(
         specialSearchTotal,
-        specialSearchPending,
         browserState.specialLoading,
         Boolean(browserState.specialFilter),
         browserState.specialTotalShards
@@ -470,9 +479,8 @@
       />
       {@render matchCount(
         recipeSearchTotal,
-        recipeSearchPending,
         browserState.recipeLoading,
-        Boolean(browserState.recipeFilter),
+        Boolean(browserState.answeredQuery),
         browserState.recipeTotalShards
           ? (100 * browserState.recipeLoadedShards) / browserState.recipeTotalShards
           : undefined,
@@ -520,8 +528,6 @@
       details={browserState.specialError}
       retry={() => browserState.refresh()}
     />
-  {:else if browserState.showingSpecial && specialSearchPending && visibleSpecialRecords.length === 0}
-    <div class="recipe-loading"><LoadingProgress title="Filtering…" /></div>
   {:else if browserState.showingSpecial && visibleSpecialRecords.length === 0}
     {#if browserState.specialFilter}
       <EmptyState title="Nothing matches" text="Try fewer words or clear the filter." />
@@ -586,8 +592,8 @@
       details={browserState.recipeError}
       retry={() => browserState.refresh()}
     />
-  {:else if recipeSearchPending && visibleRecipes.length === 0}
-    <div class="recipe-loading"><LoadingProgress title="Filtering…" /></div>
+  {:else if recipeSearchPending && browserState.answeredQuery === undefined}
+    <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
   {:else if visibleRecipes.length === 0}
     {#if browserState.recipeFilter}
       <EmptyState title={`No ${modeLabel} match`} text="Try fewer words or clear the filter." />
@@ -620,24 +626,15 @@
 </div>
 
 {#if exportOpen}
-  <Window
-    name="export-dialog"
+  <DownloadWindow
     title="Download recipes"
-    width={460}
+    entry={selected}
+    version={repository.gtnhVersion}
+    filter={paneQuery.trim()}
+    choices={exportChoices}
     close={() => (exportOpen = false)}
-  >
-    {#if paneQuery.trim()}<p class="export-filter">
-        You’re filtering by <span class="symbol">{paneQuery.trim()}</span>
-      </p>{/if}
-    {#each exportChoices as option (option.name)}
-      <button class="export-choice" onclick={() => save(option.target, option.choice)}>
-        <span><b>{option.name}</b><small>{option.note}</small></span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"></path>
-        </svg>
-      </button>
-    {/each}
-  </Window>
+    download={(option) => save(option.target, option.choice)}
+  />
 {/if}
 
 <style>
@@ -645,55 +642,5 @@
     image-rendering: pixelated;
     max-width: 100%;
     height: auto;
-  }
-  .export-filter {
-    margin: 0 0 10px;
-    color: var(--color-text-muted);
-    font-size: var(--text-md);
-  }
-  .export-choice {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    min-height: 60px;
-    margin: 0 -16px;
-    padding: 10px 20px 10px 16px;
-    border: 0;
-    border-top: 1px solid var(--color-border-subtle);
-    background: none;
-    text-align: left;
-    cursor: pointer;
-  }
-  .export-choice:hover {
-    background: var(--color-surface-raised);
-  }
-  .export-choice:focus-visible {
-    outline-offset: -2px;
-  }
-  .export-choice:last-child {
-    margin-bottom: -16px;
-  }
-  .export-choice:first-child {
-    margin-top: -14px;
-    border-top: 0;
-  }
-  .export-choice b {
-    display: block;
-    font: 400 16px/22px var(--font-pixel);
-    text-shadow: 2px 2px var(--mc-text-shadow);
-  }
-  .export-choice small {
-    color: var(--color-text-subtle);
-    font-size: var(--text-sm);
-  }
-  .export-choice svg {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    fill: none;
-    stroke: var(--color-text-subtle);
-    stroke-width: 2;
-    stroke-linecap: square;
   }
 </style>
