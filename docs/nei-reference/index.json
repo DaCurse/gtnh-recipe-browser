@@ -1,0 +1,4513 @@
+{
+ "schemaVersion": 1,
+ "tabs": {
+  "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler|alchemicalwizardry.alchemy|Alchemic Chemistry Set": {
+   "layouts": [
+    "20a7f67360ae892e"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4b9723528c250afa.webp"
+    },
+    {
+     "page": 5,
+     "picture": "4cb520254d1da591.webp"
+    },
+    {
+     "page": 59,
+     "picture": "894d2b2a4e55c577.webp"
+    }
+   ]
+  },
+  "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler|altarrecipes|Altar of GregoriusT's Blood": {
+   "layouts": [
+    "87a0efe7ea932b2a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e466bab835381ffc.webp"
+    },
+    {
+     "page": 55,
+     "picture": "a30e21f6c6d2cb4b.webp"
+    }
+   ]
+  },
+  "WayofTime.alchemicalWizardry.client.nei.NEIBindingRitualHandler|alchemicalwizardry.bindingritual|Binding Ritual": {
+   "layouts": [
+    "fd53ac952a4ed0fc"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e93eb82f155963a0.webp"
+    },
+    {
+     "page": 18,
+     "picture": "ef73722482084b29.webp"
+    }
+   ]
+  },
+  "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler|crafting|Shaped Orb Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "96cc44d60c937fff.webp"
+    },
+    {
+     "page": 60,
+     "picture": "907bc5e0da940625.webp"
+    }
+   ]
+  },
+  "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapelessHandler|crafting|Shapeless Orb Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "27762c262b92c585.webp"
+    },
+    {
+     "page": 4,
+     "picture": "bb00dd00e9185ada.webp"
+    }
+   ]
+  },
+  "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler|alchemicalwizardry.calcinator|Alchemic Calcinator": {
+   "layouts": [
+    "c46599bbe4faaf27"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ad84cecff9b04537.webp"
+    },
+    {
+     "page": 14,
+     "picture": "226ae710dac3e531.webp"
+    }
+   ]
+  },
+  "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler|alchemicalwizardry.meteor|Meteor Ritual": {
+   "layouts": [
+    "012505b87ca2e19d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "87cf722ca4533c7b.webp"
+    },
+    {
+     "page": 31,
+     "picture": "7272ee73ac527017.webp"
+    },
+    {
+     "page": 56,
+     "picture": "a0bafc29ab8f0024.webp"
+    }
+   ]
+  },
+  "advsolar.client.nei.MTRecipeHandler|advsolar.client.nei.MTRecipeHandler|Molecular Transformer": {
+   "layouts": [
+    "60fa248894cdf5ad"
+   ],
+   "pages": []
+  },
+  "alkalus.main.nei.NEI_Handler_Cauldron|witchery_brewing_plus|Witch's Cauldron": {
+   "layouts": [
+    "b977b949828b21dc"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5588218003f1e39d.webp"
+    },
+    {
+     "page": 1,
+     "picture": "b27d92f20ee6fcbb.webp"
+    },
+    {
+     "page": 25,
+     "picture": "63f47dc60a50bc6e.webp"
+    }
+   ]
+  },
+  "alkalus.main.nei.NEI_Handler_Distillery|witchery_distilling|Distillery": {
+   "layouts": [
+    "0370ad7c5f703c7d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "cf4e3538a89799df.webp"
+    },
+    {
+     "page": 1,
+     "picture": "ab9fb219281936a4.webp"
+    },
+    {
+     "page": 8,
+     "picture": "ae891717054093f1.webp"
+    }
+   ]
+  },
+  "alkalus.main.nei.NEI_Handler_Kettle|witchery_brewing|Kettle": {
+   "layouts": [
+    "a04c120f381ceb24"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3b4d3b0d1062b9f5.webp"
+    },
+    {
+     "page": 37,
+     "picture": "684974d6c671813e.webp"
+    }
+   ]
+  },
+  "alkalus.main.nei.NEI_Handler_Oven|witchery_cooking|Witches Oven": {
+   "layouts": [
+    "536be54eb2e9c916"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1e5269935d2a5cc1.webp"
+    },
+    {
+     "page": 8,
+     "picture": "e3c2d8f1a0b3819c.webp"
+    }
+   ]
+  },
+  "alkalus.main.nei.NEI_Handler_SpinningWheel|witchery_spinning|Spinning Wheel": {
+   "layouts": [
+    "e52d60682f0b6b03"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "dff6d62ae2941a2c.webp"
+    },
+    {
+     "page": 3,
+     "picture": "bcf7baf1938687eb.webp"
+    }
+   ]
+  },
+  "appeng.integration.modules.NEIHelpers.NEIAEShapedRecipeHandler|crafting|Shaped Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "cc351a97fa7ba5a4.webp"
+    },
+    {
+     "page": 10,
+     "picture": "4da0be2eb391489a.webp"
+    },
+    {
+     "page": 140,
+     "picture": "7135e6aa40c0464a.webp"
+    }
+   ]
+  },
+  "appeng.integration.modules.NEIHelpers.NEIAEShapelessRecipeHandler|crafting|Shapeless Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a4b070f73cb65496.webp"
+    },
+    {
+     "page": 12,
+     "picture": "b53c3895a6f3a1c6.webp"
+    }
+   ]
+  },
+  "appeng.integration.modules.NEIHelpers.NEICellViewHandler|appeng.integration.modules.NEIHelpers.NEICellViewHandler|Cell View": {
+   "layouts": [
+    "532bb141d888a2c0"
+   ],
+   "pages": []
+  },
+  "appeng.integration.modules.NEIHelpers.NEIFacadeRecipeHandler|AEFacadeCrafting|Facade Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "70465b9971125afe.webp"
+    },
+    {
+     "page": 7464,
+     "picture": "4b991c3b62d4710d.webp"
+    }
+   ]
+  },
+  "appeng.integration.modules.NEIHelpers.NEIInscriberRecipeHandler|inscriber|Inscriber": {
+   "layouts": [
+    "fa919ff3851ef13c"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1b67d51f4780bf1d.webp"
+    },
+    {
+     "page": 4,
+     "picture": "6ad48f0e9a995cff.webp"
+    },
+    {
+     "page": 11,
+     "picture": "d8fdc67f43eb724d.webp"
+    }
+   ]
+  },
+  "appeng.integration.modules.NEIHelpers.NEIPatternViewHandler|appeng.integration.modules.NEIHelpers.NEIPatternViewHandler|Encoded Pattern": {
+   "layouts": [
+    "ce1de2a80b991d92"
+   ],
+   "pages": []
+  },
+  "appeng.integration.modules.NEIHelpers.NEIWorldCraftingHandler|appeng.integration.modules.NEIHelpers.NEIWorldCraftingHandler|AE2 In-World Crafting": {
+   "layouts": [
+    "7ead4e739f14bc43"
+   ],
+   "pages": []
+  },
+  "bartworks.neiHandler.BioLabNEIHandler|bw.recipe.biolab|Bio Lab": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5ecc9c981c21344f.webp"
+    }
+   ]
+  },
+  "bartworks.neiHandler.BioVatNEIHandler|bw.recipe.BacteriaVat|Bacterial Vat": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8f5b2f72d4665505.webp"
+    }
+   ]
+  },
+  "binnie.extratrees.nei.NEIHandlerLumbermill|extratrees.lumbermill|Lumbermill": {
+   "layouts": [
+    "907d1ab8635c1a82"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "dc6c05e69753843f.webp"
+    },
+    {
+     "page": 103,
+     "picture": "f7de58d5e2bcd865.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.AcclimatiserRecipeHandler|genetics.acclimatiser|Acclimatiser": {
+   "layouts": [
+    "8063e6fe66b523a0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4d39f2f04dfe2daa.webp"
+    },
+    {
+     "page": 11,
+     "picture": "7bc8e028f36de0d4.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.AnalyserRecipeHandler|genetics.analyser|Analyzer": {
+   "layouts": [
+    "23ebf5fd18946761"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "304b60301a338b74.webp"
+    },
+    {
+     "page": 12,
+     "picture": "42fb17ae38ba29b3.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.DatabaseRecipeHandler|genetics.database|Gene Database": {
+   "layouts": [
+    "58b734ff02b5726b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ab375082f5ea1894.webp"
+    },
+    {
+     "page": 1,
+     "picture": "eced963a360e60f7.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.GenepoolRecipeHandler|genetics.genepool|Genepool": {
+   "layouts": [
+    "f1539a5cd8706b59"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "384706f82e07e211.webp"
+    },
+    {
+     "page": 11,
+     "picture": "92d8736b38e52abb.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.IncubatorRecipeHandler|genetics.incubator|Incubator": {
+   "layouts": [
+    "4c512377d92233cb"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c94017fde1c22342.webp"
+    },
+    {
+     "page": 159,
+     "picture": "7a2e4d3eea6722a2.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.InoculatorRecipeHandler|genetics.inoculator|Inoculator": {
+   "layouts": [
+    "3cec94675e94af50"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "77c3a5519c723f70.webp"
+    },
+    {
+     "page": 7,
+     "picture": "314f0558a1e0e59e.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.IsolatorRecipeHandler|genetics.isolator|Isolator": {
+   "layouts": [
+    "523cfd6a69b41dec"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "18549637afa75ea8.webp"
+    },
+    {
+     "page": 11,
+     "picture": "2eae390442fa422e.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.PolymeriserRecipeHandler|genetics.polymeriser|Polymeriser": {
+   "layouts": [
+    "18284567768f20d7"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "15575327c2e1cba8.webp"
+    },
+    {
+     "page": 2,
+     "picture": "3e29ba53257cc180.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.SequencerRecipeHandler|genetics.sequencer|Sequencer": {
+   "layouts": [
+    "eda57962eb0a82f6"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "55805ac960c7a475.webp"
+    }
+   ]
+  },
+  "binnie.genetics.nei.SplicerRecipeHandler|genetics.splicer|Splicer": {
+   "layouts": [
+    "ad29cf5cb95e9dc3"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "fa340e98c4d7dc7c.webp"
+    },
+    {
+     "page": 7,
+     "picture": "87409db9e838c6f5.webp"
+    }
+   ]
+  },
+  "blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler|blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler|Multiblock Structure": {
+   "layouts": [
+    "ba4b96c9761dc651"
+   ],
+   "pages": []
+  },
+  "blockrenderer6343.integration.structurelib.StructureCompatNEIHandler|blockrenderer6343.integration.structurelib.StructureCompatNEIHandler|Multiblock Structure": {
+   "layouts": [
+    "ba4b96c9761dc651"
+   ],
+   "pages": []
+  },
+  "bq_standard.integration.nei.QuestRecipeHandler|bq_quest|BetterQuesting": {
+   "layouts": [
+    "f226d7dd31fb181a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "44874ef94b789e73.webp"
+    },
+    {
+     "page": 1,
+     "picture": "8a1f3900ff0e6177.webp"
+    },
+    {
+     "page": 5,
+     "picture": "4b016e646eedb6c6.webp"
+    }
+   ]
+  },
+  "buildcraft.compat.nei.RecipeHandlerAssemblyTable|buildcraft.compat.nei.RecipeHandlerAssemblyTable|Assembly Table": {
+   "layouts": [
+    "263792451c8ee771"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6b44be23c98ff03e.webp"
+    },
+    {
+     "page": 17,
+     "picture": "f1bee8444232b94a.webp"
+    },
+    {
+     "page": 44,
+     "picture": "eb82a4c71e73e50c.webp"
+    }
+   ]
+  },
+  "buildcraft.compat.nei.RecipeHandlerIntegrationTable|buildcraft.compat.nei.RecipeHandlerIntegrationTable|Integration Table": {
+   "layouts": [
+    "9698c70bcc57bc56"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ec674179019596da.webp"
+    },
+    {
+     "page": 1,
+     "picture": "0c5ec7aceb1a3c37.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.BrewingRecipeHandler|brewing|Brewing": {
+   "layouts": [
+    "50b4756233508d0b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "915d36662b061d93.webp"
+    },
+    {
+     "page": 193,
+     "picture": "d70bdf477a8a0615.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.FireworkRecipeHandler|crafting|Fireworks": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9868e37110dac1b3.webp"
+    },
+    {
+     "page": 343,
+     "picture": "13875423e73cd00b.webp"
+    },
+    {
+     "page": 356,
+     "picture": "44c18b35481e1e05.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.FuelRecipeHandler|fuel|Fuel": {
+   "layouts": [
+    "5f3466a08432022c"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "435b5e94d1befcb5.webp"
+    },
+    {
+     "page": 3909,
+     "picture": "4e25feddbee675c4.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.FurnaceRecipeHandler|smelting|Smelting": {
+   "layouts": [
+    "8ef77a69e6622575"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "55b0bd4e83649546.webp"
+    },
+    {
+     "page": 2,
+     "picture": "f2218878532bbcfd.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.InformationHandler|information|Information": {
+   "layouts": [
+    "e76ea0a1cd7025ac"
+   ],
+   "pages": []
+  },
+  "codechicken.nei.recipe.ProfilerRecipeHandler|codechicken.nei.recipe.ProfilerRecipeHandler|Crafting Profiling": {
+   "layouts": [
+    "036713755d542dd1"
+   ],
+   "pages": []
+  },
+  "codechicken.nei.recipe.ProfilerRecipeHandler|codechicken.nei.recipe.ProfilerRecipeHandler|Usage Profiling": {
+   "layouts": [
+    "036713755d542dd1"
+   ],
+   "pages": []
+  },
+  "codechicken.nei.recipe.RepairRecipeHandler|repair|Repair": {
+   "layouts": [
+    "dd9c0ab09527ed1c"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5a2601ca0ad9a82b.webp"
+    },
+    {
+     "page": 498,
+     "picture": "2a0a4afa25950644.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.ShapedRecipeHandler|crafting|Shaped Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "890106c639eea13a.webp"
+    },
+    {
+     "page": 2,
+     "picture": "9ed24656c74a752c.webp"
+    }
+   ]
+  },
+  "codechicken.nei.recipe.ShapelessRecipeHandler|crafting|Shapeless Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ebb2b41676786522.webp"
+    },
+    {
+     "page": 2,
+     "picture": "8ad8517f43caf63f.webp"
+    }
+   ]
+  },
+  "com.brandon3055.draconicevolution.integration.nei.ReactorNEIHandler|draconicevolution.reactor|Reactor": {
+   "layouts": [
+    "94b4786500b9ab58"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9b124ad0d9392086.webp"
+    }
+   ]
+  },
+  "com.bymarcin.openglasses.integration.nei.recipe.RecipeHandlerOpenGlassesChatBoxUpgrade|crafting|Shapeless Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "com.creativemd.creativecore.api.nei.NEIRecipeInfoHandler|crafting|IRecipeInfo": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler|vendingmachine|Vending Machine": {
+   "layouts": [
+    "06a64ee9a1188099"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c2b544d5ea418752.webp"
+    },
+    {
+     "page": 50,
+     "picture": "14f310ec3df48b65.webp"
+    },
+    {
+     "page": 244,
+     "picture": "bcaabdc5ac87db18.webp"
+    }
+   ]
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.AdaptiveWidthDiagramGroup|neicustomdiagram.diagramgroup.gregtech.circuits|GregTech Circuits": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "29fcd943357dea0f.webp"
+    },
+    {
+     "page": 2,
+     "picture": "9b9bb25f5cd16841.webp"
+    }
+   ]
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.CustomDiagramGroup|neicustomdiagram.diagramgroup.enderstorage.chestoverview|Ender Storage Chest Overview": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": []
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.CustomDiagramGroup|neicustomdiagram.diagramgroup.enderstorage.tankoverview|Ender Storage Tank Overview": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": []
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|neicustomdiagram.diagramgroup.forge.worldgenloot|World-Gen Loot": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8cce3d718c624702.webp"
+    },
+    {
+     "page": 2,
+     "picture": "a1d942ffe21270b0.webp"
+    }
+   ]
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|neicustomdiagram.diagramgroup.gregtech.lenses|GregTech Lenses": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ad637a381ecf28f3.webp"
+    },
+    {
+     "page": 2,
+     "picture": "79266909d5e98990.webp"
+    }
+   ]
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|neicustomdiagram.diagramgroup.gregtech.materialparts|GregTech Material Parts": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3f7a2b5b38edd079.webp"
+    },
+    {
+     "page": 2,
+     "picture": "2570361bdf863218.webp"
+    }
+   ]
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|neicustomdiagram.diagramgroup.gregtech.materialtools|GregTech Material Tools": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c8b5cbd2cf2f01b8.webp"
+    },
+    {
+     "page": 2,
+     "picture": "d2ad6817372ea31e.webp"
+    }
+   ]
+  },
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|neicustomdiagram.diagramgroup.gregtech.oreprocessing|GregTech Ore Processing": {
+   "layouts": [
+    "a9e4deefe7d39fa8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "74e88292204b5425.webp"
+    },
+    {
+     "page": 2,
+     "picture": "6b90cc78cc5c76ee.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropBreederHandler|cropsnh.recipes.cropBreeder|Crop Breeder": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "24ad957afaa81797.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropGeneExtractorHandler|cropsnh.recipes.cropGeneExtractor|Crop Gene Extractor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "da4ce67fb74e7f10.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropSynthesizerHandler|cropsnh.recipes.cropSynthesizer|Crop Synthesizer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3a078e0cae461673.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEISeedGeneratorHandler|cropsnh.recipes.seedGenerator|Seed Generator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9a328177e7b280fc.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHAlternateSeedHandler|cropsnhAlternateSeeds|Alternate Seeds": {
+   "layouts": [
+    "34eebe76f19846b7"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b6bade464169910b.webp"
+    },
+    {
+     "page": 126,
+     "picture": "2ec735e9f013339d.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler|cropsnhCrops|Crops": {
+   "layouts": [
+    "6f19d74aad5d8f8a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "cca9acae94a68af4.webp"
+    },
+    {
+     "page": 62,
+     "picture": "62957d725cfcd518.webp"
+    },
+    {
+     "page": 178,
+     "picture": "da28ef7651986641.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropstickBreedingHandler|cropsnhBreeding|Crop Breeding": {
+   "layouts": [
+    "baccb0b66f5c250d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7d755902b7b550a6.webp"
+    },
+    {
+     "page": 13,
+     "picture": "d691efb2d7ec39bd.webp"
+    },
+    {
+     "page": 152,
+     "picture": "202ccc5588e6a736.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHMutationPoolHandler|mutationPool|Crop Mutation Pools": {
+   "layouts": [
+    "791daf42a02fcdfd"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e8da442f46dc466f.webp"
+    },
+    {
+     "page": 46,
+     "picture": "5599903c4e7d6298.webp"
+    },
+    {
+     "page": 65,
+     "picture": "3d0d1b7b3fb4fef7.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.AlchemyRecipeHandler|thaumcraft.alchemy|Alchemy": {
+   "layouts": [
+    "d4997570aba52ebf"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0d5fe063a6b720fe.webp"
+    },
+    {
+     "page": 2,
+     "picture": "8d6fa53d5eaebe50.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.AspectCombinationHandler|thaumcraft.aspects|Aspect Combination": {
+   "layouts": [
+    "71a74776e15fb258"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3b5773685ebe6d82.webp"
+    },
+    {
+     "page": 68,
+     "picture": "33883e292f6a766b.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.InfusionRecipeHandler|thaumcraft.infusion|Arcane Infusion": {
+   "layouts": [
+    "c684e63e21764b2d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "370291abcfe8baee.webp"
+    },
+    {
+     "page": 1,
+     "picture": "66b84735795a1501.webp"
+    },
+    {
+     "page": 2,
+     "picture": "2ff8f2fa766bc49a.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler|thaumcraft.items_containing_aspect|Items Containing Aspect": {
+   "layouts": [
+    "48ef31e8e561ca20"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ec30e290bc0ceeee.webp"
+    },
+    {
+     "page": 2,
+     "picture": "4f7f9240a5735b5b.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapedArcaneRecipeHandler|thaumcraft.arcane.shaped|Shaped Arcane Crafting": {
+   "layouts": [
+    "b1d4dfbdbab9d595"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "570c1b5906d927cc.webp"
+    },
+    {
+     "page": 2,
+     "picture": "4b125c45f62f7b83.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapelessArcaneRecipeHandler|thaumcraft.arcane.shapeless|Shapeless Arcane Crafting": {
+   "layouts": [
+    "b1d4dfbdbab9d595"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "10d69ed9c434940c.webp"
+    },
+    {
+     "page": 2,
+     "picture": "7d8e58a5ee10ac88.webp"
+    }
+   ]
+  },
+  "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.WandRecipeHandler|thaumcraft.wands|Wand Crafting": {
+   "layouts": [
+    "b1d4dfbdbab9d595"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "187baa4a8fdf38f0.webp"
+    },
+    {
+     "page": 1599,
+     "picture": "d9b6700f1699c260.webp"
+    }
+   ]
+  },
+  "com.kuba6000.mobsinfo.nei.MobHandlerFishing|mobsinfo.mobhandlerfishing|Fishing Loot Table": {
+   "layouts": [
+    "807701dbe33f4e23"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ee927358f00372c2.webp"
+    }
+   ]
+  },
+  "com.kuba6000.mobsinfo.nei.MobHandlerInfernal|mobsinfo.mobhandlerinfernal|Infernal Drops": {
+   "layouts": [
+    "062636aa3f96213f"
+   ],
+   "pages": []
+  },
+  "com.kuba6000.mobsinfo.nei.MobHandler|mobsinfo.mobhandler|Mob Info": {
+   "layouts": [
+    "f38fdcc60d07c81b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3623772300650ac1.webp"
+    },
+    {
+     "page": 267,
+     "picture": "4b965db8f329e33d.webp"
+    },
+    {
+     "page": 401,
+     "picture": "ab25804858f22f62.webp"
+    }
+   ]
+  },
+  "com.kuba6000.mobsinfo.nei.VillagerTradesHandler|mobsinfo.villagertradeshandler|Villager Trades": {
+   "layouts": [
+    "70ef6f239b611c37"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b7c90bc8eeb98f41.webp"
+    },
+    {
+     "page": 8,
+     "picture": "6a6ae031d3682f39.webp"
+    },
+    {
+     "page": 15,
+     "picture": "f3fe7417b8932f20.webp"
+    }
+   ]
+  },
+  "com.pam.harvestcraft.AnimalTrapRecipeHandler|harvestcraftAnimalTrapDrops|Animal Trap Drops": {
+   "layouts": [
+    "d4d800a3484905d2"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e12109dea2f828f7.webp"
+    },
+    {
+     "page": 2,
+     "picture": "2d7a122a643455f5.webp"
+    }
+   ]
+  },
+  "com.pam.harvestcraft.FishTrapRecipeHandler|harvestcraftFishTrapDrops|Fish Trap Drops": {
+   "layouts": [
+    "a2e8d4fc7fa10d04"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ef2463995a53631a.webp"
+    }
+   ]
+  },
+  "com.pam.harvestcraft.GardenRecipeHandler|harvestcraftGardenDrops|Garden Drops": {
+   "layouts": [
+    "7746c97b0d063789"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6503866234d87e54.webp"
+    },
+    {
+     "page": 7,
+     "picture": "48768a153abcc784.webp"
+    },
+    {
+     "page": 11,
+     "picture": "75a986f7deab7758.webp"
+    }
+   ]
+  },
+  "com.recursive_pineapple.matter_manipulator.client.nei.UpdateRecipeNEIHandler|mm.recipe.upgrades|Manipulator Upgrades": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7031bf8e13f95cfb.webp"
+    },
+    {
+     "page": 8,
+     "picture": "c82ae0a631630f3c.webp"
+    }
+   ]
+  },
+  "com.rwtema.extrautils.nei.EnderConstructorHandler|qedcrafting|QED Recipes": {
+   "layouts": [
+    "e4dc522f7685bff9"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c90a5269367ff606.webp"
+    },
+    {
+     "page": 6,
+     "picture": "13fb83f7436f6555.webp"
+    }
+   ]
+  },
+  "com.rwtema.extrautils.nei.FMPMicroBlocksHandler|crafting|Microblock Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "02a18ea81e7bb946.webp"
+    },
+    {
+     "page": 18,
+     "picture": "a8c94be3e9007aa3.webp"
+    },
+    {
+     "page": 56,
+     "picture": "7b212932c9e52c6f.webp"
+    }
+   ]
+  },
+  "com.rwtema.extrautils.nei.InfoHandler|com.rwtema.extrautils.nei.InfoHandler|Documentation": {
+   "layouts": [
+    "2e1fe52991e5a53f"
+   ],
+   "pages": []
+  },
+  "com.rwtema.extrautils.nei.MicroBlocksHandler|crafting|Extra Utilities: Microblocks": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5efc3d823e0e6861.webp"
+    },
+    {
+     "page": 1,
+     "picture": "83137991424976a2.webp"
+    },
+    {
+     "page": 3,
+     "picture": "ce8c9c989f82d1fa.webp"
+    }
+   ]
+  },
+  "com.rwtema.extrautils.nei.SoulHandler|com.rwtema.extrautils.nei.SoulHandler|Soul Crafting": {
+   "layouts": [
+    "98bc98f51888a0e1"
+   ],
+   "pages": []
+  },
+  "crazypants.enderio.nei.AlloySmelterRecipeHandler|EnderIOAlloySmelter|Alloy Smelter": {
+   "layouts": [
+    "9bc5fe65a97f0d16"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "294c51ac6d550e0a.webp"
+    },
+    {
+     "page": 10,
+     "picture": "5eae3a7fb6ae4305.webp"
+    }
+   ]
+  },
+  "crazypants.enderio.nei.EnchanterRecipeHandler|EIOEnchanter|Enchanter": {
+   "layouts": [
+    "2860dd8adccbc462"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "948f87b66068102a.webp"
+    },
+    {
+     "page": 27,
+     "picture": "071b7665065b86f7.webp"
+    }
+   ]
+  },
+  "crazypants.enderio.nei.SagMillRecipeHandler|EnderIOSagMill|SAG Mill": {
+   "layouts": [
+    "5fad280feb1c6ecb"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ca934a8841e10f9c.webp"
+    },
+    {
+     "page": 238,
+     "picture": "53884f3908671a06.webp"
+    },
+    {
+     "page": 1662,
+     "picture": "922afc8dc5b95eb1.webp"
+    }
+   ]
+  },
+  "crazypants.enderio.nei.SliceAndSpliceRecipeHandler|EnderIOSliceAndSplice|Slice'N'Splice": {
+   "layouts": [
+    "7413be25da968dba"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f6279f5a363f3896.webp"
+    },
+    {
+     "page": 6,
+     "picture": "b80332da0635bfc3.webp"
+    }
+   ]
+  },
+  "crazypants.enderio.nei.SoulBinderRecipeHandler|EnderIOSoulBinder|Soul Binder": {
+   "layouts": [
+    "3ab278a2c92cbec4"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8420de322e4b597a.webp"
+    },
+    {
+     "page": 7,
+     "picture": "cba7f838d2699e89.webp"
+    }
+   ]
+  },
+  "crazypants.enderio.nei.VatRecipeHandler|EnderIOVat|Vat": {
+   "layouts": [
+    "e0db6c11cfc79441"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "377b5b127d923b6f.webp"
+    },
+    {
+     "page": 7,
+     "picture": "edef00a0568595e2.webp"
+    }
+   ]
+  },
+  "de.katzenpapst.amunra.nei.recipehandler.ARCircuitFab|de.katzenpapst.amunra.nei.recipehandler.ARCircuitFab|Circuit Fabricator": {
+   "layouts": [
+    "95a5ff220a2254e4"
+   ],
+   "pages": []
+  },
+  "de.katzenpapst.amunra.nei.recipehandler.ARNasaWorkbenchShuttle|de.katzenpapst.amunra.nei.recipehandler.ARNasaWorkbenchShuttle|NASA Workbench": {
+   "layouts": [
+    "920097585479b2b7"
+   ],
+   "pages": []
+  },
+  "dev.rndmorris.salisarcana.common.compat.nei.WandCapSubstitutionHandler|salisarcana.substitution.caps|Wand Cap Substitution": {
+   "layouts": [
+    "b1d4dfbdbab9d595"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c72bda59fd3bb07d.webp"
+    },
+    {
+     "page": 20,
+     "picture": "20838ebd0fd5b2e9.webp"
+    },
+    {
+     "page": 79,
+     "picture": "a0655d833d875726.webp"
+    }
+   ]
+  },
+  "dev.rndmorris.salisarcana.common.compat.nei.WandCoreSubstitutionHandler|salisarcana.substitution.core|Wand Core Substitution": {
+   "layouts": [
+    "b1d4dfbdbab9d595"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "604b7b9ac5c47a42.webp"
+    },
+    {
+     "page": 79,
+     "picture": "f6d579f95dcb1957.webp"
+    }
+   ]
+  },
+  "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler|enhancedlootbags|LootBag": {
+   "layouts": [
+    "10bbe76da81a1879"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6191ecd9296df438.webp"
+    },
+    {
+     "page": 30,
+     "picture": "47d28d6be53b4f83.webp"
+    },
+    {
+     "page": 51,
+     "picture": "b96b085ab7652684.webp"
+    }
+   ]
+  },
+  "flaxbeard.thaumicexploration.integration.nei.ReplicatorHandler|ThaumicExploration.replicator|Thaumic Replication": {
+   "layouts": [
+    "3e967413aaccb65f"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b80064ad637d5779.webp"
+    },
+    {
+     "page": 101,
+     "picture": "635ecbce2c2bcf21.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerBottler|forestry.bottler|Bottler": {
+   "layouts": [
+    "e69c51495bbc6416"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9e2f85fed455a3a1.webp"
+    },
+    {
+     "page": 1556,
+     "picture": "2f8f4b21c096bfaf.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerCarpenter|forestry.carpenter|Carpenter": {
+   "layouts": [
+    "e1b0fcda73073c9b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a809590bdeb7a6ce.webp"
+    },
+    {
+     "page": 426,
+     "picture": "4a58c806dda858f7.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerCentrifuge|forestry.centrifuge|Centrifuge": {
+   "layouts": [
+    "62b107cc45256b86"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d6dee69dbcd776c9.webp"
+    },
+    {
+     "page": 153,
+     "picture": "1700abf81926b65b.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerFabricator|forestry.fabricator|Thermionic Fabricator": {
+   "layouts": [
+    "81a0e6dce3eb06d7"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9b43fd536e06703d.webp"
+    },
+    {
+     "page": 16,
+     "picture": "56ef789a438894c5.webp"
+    },
+    {
+     "page": 92,
+     "picture": "c237c8f9d3ea29b1.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerFermenter|forestry.fermenter|Fermenter": {
+   "layouts": [
+    "6b91e408b8f62eaf"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0ebeaca20817d3e1.webp"
+    },
+    {
+     "page": 706,
+     "picture": "680fba1c1488a6e7.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerMoistener|forestry.moistener|Moistener": {
+   "layouts": [
+    "7b0ef0ed521f3e79"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "aaa977660d06e535.webp"
+    },
+    {
+     "page": 48,
+     "picture": "2d310bc48e5795fe.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerSqueezer|forestry.squeezer|Squeezer": {
+   "layouts": [
+    "a7c37c3ba766029a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1689137ce51652ee.webp"
+    },
+    {
+     "page": 1,
+     "picture": "d5ba2a616652e599.webp"
+    },
+    {
+     "page": 281,
+     "picture": "bcd2dd4b41001d60.webp"
+    }
+   ]
+  },
+  "forestry.factory.recipes.nei.NEIHandlerStill|forestry.still|Still": {
+   "layouts": [
+    "7552e6da959adc04"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "85847ff694830531.webp"
+    },
+    {
+     "page": 2,
+     "picture": "83c2e060a39fedae.webp"
+    }
+   ]
+  },
+  "fox.spiteful.avaritia.compat.nei.CompressionHandler|extreme_compression|Neutronium Compressor": {
+   "layouts": [
+    "ed36905edc5f8ac7"
+   ],
+   "pages": []
+  },
+  "fox.spiteful.avaritia.compat.nei.ExtremeShapedRecipeHandler|extreme|Xtreme Crafting": {
+   "layouts": [
+    "a5c2aa5d06255a78"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ec0b3363553eba54.webp"
+    },
+    {
+     "page": 2,
+     "picture": "2fe903a7f2d09570.webp"
+    }
+   ]
+  },
+  "fox.spiteful.avaritia.compat.nei.ExtremeShapelessRecipeHandler|extreme|Xtreme Shapeless": {
+   "layouts": [
+    "aefcb82883dd6050"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5a24ab74e5a3c9b5.webp"
+    },
+    {
+     "page": 1,
+     "picture": "e4c2703b40754208.webp"
+    },
+    {
+     "page": 2,
+     "picture": "19ffca96920bd707.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.AssemblyMachineRecipeHandler|galaxyspace.core.nei.AssemblyMachineRecipeHandler|Assembly Machine": {
+   "layouts": [
+    "7c0f372b7932ee33"
+   ],
+   "pages": []
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT1|NASA Workbench": {
+   "layouts": [
+    "b43c98de93c5515f"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e01439aa827c42da.webp"
+    },
+    {
+     "page": 3,
+     "picture": "1089019123b835f2.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT2|NASA Workbench": {
+   "layouts": [
+    "caa48c645cf34d73"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "80496b9a30c181eb.webp"
+    },
+    {
+     "page": 3,
+     "picture": "49e469a604e9e87b.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT3|NASA Workbench": {
+   "layouts": [
+    "949405dbf662a544"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "93b36115f568dc87.webp"
+    },
+    {
+     "page": 1,
+     "picture": "198ba6c413b485a9.webp"
+    },
+    {
+     "page": 3,
+     "picture": "59b9589a3fcd2913.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT4|NASA Workbench": {
+   "layouts": [
+    "2b8d6144b2948e35"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "eaf31da559456472.webp"
+    },
+    {
+     "page": 1,
+     "picture": "0bbdb3fc610522ed.webp"
+    },
+    {
+     "page": 3,
+     "picture": "7a687c416a1d0e19.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT5|NASA Workbench": {
+   "layouts": [
+    "b5720fe10fe86573"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "dc808e68f8e2b61f.webp"
+    },
+    {
+     "page": 3,
+     "picture": "e6cf98e4df3cbcfe.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT6|NASA Workbench": {
+   "layouts": [
+    "cba903388aac3607"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "543c035f637b3c0d.webp"
+    },
+    {
+     "page": 3,
+     "picture": "81e29e29667caf2a.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT7|NASA Workbench": {
+   "layouts": [
+    "1208368367a4ae52"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3a92703638312f20.webp"
+    },
+    {
+     "page": 3,
+     "picture": "3f3f782165a3abcf.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT8|NASA Workbench": {
+   "layouts": [
+    "2dc35ef320f21fea"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "61fe7ad82f38c198.webp"
+    },
+    {
+     "page": 3,
+     "picture": "03fb02f2d8e1c9a7.webp"
+    }
+   ]
+  },
+  "ganymedes01.etfuturum.compat.nei.BannerPatternHandler|crafting|Banners": {
+   "layouts": [
+    "3f2035c2bf531986"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "122968beb69e90ce.webp"
+    },
+    {
+     "page": 29,
+     "picture": "fb7332c22f9073d7.webp"
+    },
+    {
+     "page": 43,
+     "picture": "2221d9725dc30e1d.webp"
+    }
+   ]
+  },
+  "ganymedes01.etfuturum.compat.nei.BlastFurnaceRecipeHandler|etfuturum.blastfurnace|Blasting": {
+   "layouts": [
+    "c7b1edb1543dd0e3"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "13fe7d8c26edd6a6.webp"
+    },
+    {
+     "page": 9334,
+     "picture": "a7cce89ba718118f.webp"
+    }
+   ]
+  },
+  "ganymedes01.etfuturum.compat.nei.SmokerRecipeHandler|etfuturum.smoker|Smoking": {
+   "layouts": [
+    "c7b1edb1543dd0e3"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f1a46e62716be392.webp"
+    },
+    {
+     "page": 72,
+     "picture": "905d3cf0e7eda7d2.webp"
+    }
+   ]
+  },
+  "gcewing.projectblue.nei.NEIRecipeHandler|crafting|Shaped Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "gregtech.nei.GTNEIDefaultHandler|bw.fuels.acidgens|Acid Generator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8aa38380de71b2e5.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|bw.recipe.cal|Circuit Assembly Line": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6b1485e4dd95435f.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|bw.recipe.radhatch|Radio Hatch Material List": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "84632942440e33c7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gg.recipe.componentassemblyline|Component Assembly Line": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "04cbda3301cca55c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gg.recipe.extreme_heat_exchanger|Extreme Heat Exchanger": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "158de1f7a5b56451.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gg.recipe.naquadah_fuel_refine_factory|Naquadah Fuel Refinery": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "18bdc3b0b5f1193d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gg.recipe.naquadah_reactor|Large Naquadah Reactor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "04d6cabf5cf63064.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gg.recipe.neutron_activator|Neutron Activator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1bdd72c66995ae65.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gg.recipe.precise_assembler|Precise Assembler": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4cbf062050c9d5f3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.RTGgenerators|RTG": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f14e596f81f5ceab.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.algae_pond|Algae Pond": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2c89402c3156b2a6.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.alloyblastsmelter|Alloy Blast Smelter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "164dfd384e0790f8.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.alloysmelter|Alloy Smelter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "469c06c5e8a50935.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.arcfurnace|Arc Furnace": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "07f7ad4386fcde24.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.assemble-condensate|Condensate Assembling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a7e4171a9977f3f8.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.assembler|Assembler": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9e12cec96c9fe857.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.autoclave|Autoclave": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9ef7d4619ed57917.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.beamcrafter|Beam Crafter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "cb7c1312cef27ce2.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.blastfurnace|Blast Furnace": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a368f3d1b3d2d0d4.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.brewer|Brewery": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1d4451ca3af4da76.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.cable|Cable Coating": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "964e96dfa0ccb83a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.canner|Canner": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6775ccf8bb101ea1.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.abs_non_alloy_recipes|ABS Non-Alloy Recipes": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "db146127c29f40be.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.alloy_smelter_molding|Alloy Smelter Molding": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4aaf3a656cfe92dd.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.alloy_smelter_recycling|Alloy Smelter Recycling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c50a4bb156743d0d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.arc_furnace_recycling|Arc Furnace Recycling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "743502481b685e54.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.fluid_extractor_recycling|Fluid Extractor Recycling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b240e6db24cbedda.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.forge_hammer_recycling|Forge Hammer Recycling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2ab50572ac87da92.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.macerator_recycling|Macerator Recycling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "82cd868499e2cf09.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.tic_bolt_molding|TiC Bolt Molding": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "34f4044ca1ff925a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.category.tic_part_extruding|TiC Part Extruding": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "72216c2692c7aaaf.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.cauldron|Cauldron": {
+   "layouts": [
+    "aa633aa62d79e51a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8a6395fdaff325c3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.centrifuge|Centrifuge": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7e9c7a93bbbb3d36.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.chemicalbath|Chemical Bath": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2e9ee9b61dff6c90.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.chemicaldehydrator|Dehydrator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "13e9bebb78728eef.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.chemicalreactor|Chemical Reactor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8298bfaa362d3103.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.circuitassembler|Circuit Assembler": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ce2f30380cb89daf.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.cokeoven|Coke Oven": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4124f3efd53c86f7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.coldtrap|Cold Trap": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3f5c8ebde69668be.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.compressor|Compressor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "80368c1af5bf2913.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.craker|Oil Cracker": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "95000750870b9849.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.create-condensate|Condensate Entanglement": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0b6e614be5e17cfe.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.cyclotron|COMET - Compact Cyclotron": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "dbc254e720513b64.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.dieselgeneratorfuel|Combustion Generator Fuels": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ceda99429e6b1a92.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.distillationtower|Distillation Tower": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e0d32f191dad2457.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.distillery|Distillery": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0b6b52053c88a0a4.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.electricimplosioncompressor|Electric Implosion Compressor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7008451448d61e29.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.electrolyzer|Electrolyzer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "50041dcd6088f54e.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.electromagneticseparator|Electromagnetic Separator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7c65668d4e650936.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.entropic-processing|Entropic Processing": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": []
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.extractor|Extractor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "046bc7fb59a20017.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.extrahugenaquadahreactor|Naquadah Reactor Mk-V": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0a9a3cc85a91ba45.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.extremedieselgeneratorfuel|Extreme Diesel Engine Fuel": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "06bae4e146eba6ed.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.extruder|Extruder": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "60b0e998720c78b7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.eyeofharmony|Eye of Harmony": {
+   "layouts": [
+    "d9497683d6e4171d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7f9204079614bf3d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fakeAssemblylineProcess|Assemblyline Process": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "56c842a2b6ebe8f7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fakecuttingsaw|Cutting Machine": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ff482ca881f3ec39.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fakespaceprojects|Space Projects": {
+   "layouts": [
+    "5d109b853a12e5e7"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "bf7935275b110bc7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fermenter|Fermenter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "bb761743254dfb71.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fishpond|Zhuhai Fishing Port": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b5465ffb57130ba1.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fissionfuel|Nuclear Fuel Processing": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0dcea16c1205c838.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.flotationcell|Flotation Cell": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "60e8d513cba7ddda.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fluidchemicaleactor|Chemical Plant": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "192e89f48f2a9de6.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fluidextractor|Fluid Extractor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "fc7bb1ac254b75c3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fluidheater|Fluid Heater": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3a9ee69d1a181b78.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fluidnaquadahreactor|Naquadah Reactor Mk-III": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0a9a3cc85a91ba45.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fluidsolidifier|Fluid Solidifier": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "57e940647c9b2691.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fog_exotic|Heliofusion Exoticizer": {
+   "layouts": [
+    "ed448d0107834fd9"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "355887f0ae4dd3a7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fog_molten|Helioflux Melting Core": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1695094e8c91a3ef.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fog_plasma|Heliothermal Plasma Fabricator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "74902dddf801d2f8.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.foundry_modules|Foundry Module Components": {
+   "layouts": [
+    "3346188919cabf75"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6b8dd852be9e400e.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fusionreactor|Fusion Reactor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a95b216016009a8a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.gasturbinefuel|Gas Turbine Fuel": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "21af4d4ec62d4d31.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.hammer|Forge Hammer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ce7b84d1dddbd345.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.hugenaquadahreactor|Naquadah Reactor Mk-IV": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5c880f7a4ce29dd3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.ic2nuke|Nuclear Fission": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "add2e22c5b4a3913.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.icecreammachine|Ice Cream Machine": {
+   "layouts": [
+    "4a3821fe86f04ed8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "01e1dee8be1ec43f.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.implosioncompressor|Implosion Compressor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3c81ec7d23bbc5ac.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.industrialchisel|Industrial Chisel": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "32425d667d012664.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.industrialcokeoven|Industrial Coke Oven": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "226beb7b5fbe3c10.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.isotope-decay|Isotope Decay": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d8d3f63c02574bb3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.large_hadron_collider|Large Hadron Collider": {
+   "layouts": [
+    "1378ff62ce20403a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "833321b266f073f5.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.largeboilerfakefuels|Large Boiler": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "72f9c2b93a6b7d9f.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.largechemicalreactor|Large Chemical Reactor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f23ced2b68186b0a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.largenaquadahreactor|Naquadah Reactor Mk-II": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c68d79f79fbfdb68.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.laserengraver|Laser Engraver": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7de74e0a7be79248.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.lathe|Lathe": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "678a570dfad67d2c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.lftr.sparging|LFTR Gas Sparging": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2e749b5efee6588c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.lftr|Liquid Fluoride Thorium Reactor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ea3de94cc8b769e9.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.macerator|Macerator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "aa7ceab9b4600977.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.magicfuels|Magic Energy Converter Fuels": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "fb42a1198d9666f2.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.massfab|Mass Fabrication": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a7468f647b5af98c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.matterfab2|Matter Fabricator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ab1fc15068ac8ece.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.metalbender|Bending Machine": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "47f1eceeff50ed24.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.mixer|Mixer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "64fe5d2e73a15bd8.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.moleculartransformer|Molecular Transformer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a510e23fd7aec92b.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.multiblockrockbreaker|Boldarnator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5529c1aa116720a6.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.multicentrifuge|Multiblock Centrifuge": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "fd264b240e2c2dd4.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.multidehydrator|Multiblock Dehydrator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "aab8aab5e6b244cf.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.multielectro|Multiblock Electrolyzer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c572973cd0d40351.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.multimixer|Multiblock Mixer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "098ea244edb4545d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.assemblymatrix|Nanochip Assembly Matrix": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "581f2541c109c0fc.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.biologicalcoordinator|Accelerated Biological Coordinator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "903cb8d33a66b4d9.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.boardprocessor|Full-Board Immersion Device": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8bc8ad87a6f02eb7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.conversion|Nanochip Conversion Complex": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1a57c478cba5794d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.cuttingchamber|Nanoprecision Cutting Chamber": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d83580389d72e242.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.encasementwrapper|Nanometer Encasement Wrapper": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d46d97b5709a7013.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.etchingarray|Ultra-high Energy Etching Array": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7d8b0d726256ad6e.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.opticalorganizer|Optically Optimized Organizer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c137bf5d2422f57d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.partprocessor|Part Processing Apparatus": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7b316373974f899c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.superconductorsplitter|Superconductive Strand Splitter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "dc6505061bab1190.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanochip.wiretracer|Nanoprecision Wire Tracer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "141826e8b8fbc613.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nanoforge|Nano Forge": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "aa1d0573ee793791.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.neutroniumcompressor|Neutronium Compressor": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c8c376d6e0cb5710.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.nuclearsaltprocessingplant|Nuclear Salt Processing Plant": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4059b3af31ec7732.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.oremill|Milling": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "265d2bd262dec2e0.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.orewasher|Ore Washer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b27c172fb4ac92fc.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.packager|Packager": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2deac943ff3c033d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.pcbfactory|PCB Factory": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "90f7f049ac6cc701.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.plasmaforge|DTPF": {
+   "layouts": [
+    "1404bacbbb150a79"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2c4d30ff27f5fe9c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.plasmageneratorfuels|Plasma Generator Fuels": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "18146bf4d2eb1074.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.polarizer|Electromagnetic Polarizer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "40a4b1f17b55a3fb.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.press|Forming Press": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "829210c6c0543837.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.primitiveblastfurnace|Bricked Blast Furnace": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "875b3155a7242361.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.printer|Printer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "39055659c0f00b3f.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantclarifier|Clarifier": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1929089d6ac5abab.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantdegasifier|Degassing": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "04462c5a3ded0ea6.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantflocculation|Flocculation": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "305c0b8faf0a678f.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantozonation|Ozonation": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7a525fef11d67e5e.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantphadjustment|pH Neutralization": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4f318c5fc6b99eb5.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantplasmaheating|Temperature Fluctuation": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "da70f488dd7a9911.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantquarkextractor|Baryonic Perfection": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "185727bd49d0c68d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.purificationplantuvtreatment|High Energy Laser Treatment": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4123e4321fc78f0c.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.pyro|Pyrolyse Oven": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "27844afc3d6cf17a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.quantumcomputer|QC Components": {
+   "layouts": [
+    "91e75c1e6812fe53"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "da4621aa910d405d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.quantumforcesmelter|Quantum Force Transformer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6462dc0f6fdff479.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.reactorprocessingunit|Reactor Processing Unit": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "de96743aba1e57f6.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.replicator|Replicator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "07b45b404b3e8066.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.researchStation|Research Station": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f80a0a992119937b.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.rockbreaker|Rock Breaker": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "dafefc8f40436423.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.rocketenginefuel|Rocket Engine Fuel": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "da35a479972f0906.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.scanner|Scanner": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "bd642d6f46a0ee5a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.semifluidgeneratorfuels|Semifluid Generator Fuels": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "56bd7482b0654479.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.sifter|Sifter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4924345332cb6dfd.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.simplewasher|Simple Dust Washer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "30b27c78325ab898.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.smallnaquadahreactor|Naquadah Reactor Mk-I": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e57d0e207d24a739.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.solarfactory|Solar Factory": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f32583b158d57bb5.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.solartower|Solar Tower": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c8fb8eb0a85bb5d3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.spaceAssembler|Space Assembler": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6178ac5ade7617f0.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.spaceMining|Space Mining": {
+   "layouts": [
+    "9bd1a9b80d23123d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2e62b2b46549082d.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.spaceResearch|Space Research": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": []
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.thermalboiler|Thermal Boiler": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c86e62d69b5d6b44.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.thermalcentrifuge|Thermal Centrifuge": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0c09232752024e3f.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.thermalgeneratorfuel|Thermal Generator Fuels": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0684368fe115bd4b.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.transcendentplasmamixerrecipes|Transcendent Plasma Mixer": {
+   "layouts": [
+    "51774bf75839131e"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "567bbfe12f24e6f7.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.treefarm|Tree Growth Simulator": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ea2e117c856242fd.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.unpackager|Unpackager": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b8450cfe31646c99.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.upgrade_costs|Godforge Upgrades": {
+   "layouts": [
+    "3346188919cabf75"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "42e7e59235e3943a.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.uuamplifier|Matter Amplifier": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7a7b80a0209451a1.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.vacfurnace|Vacuum Furnace": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5245d240a337dd00.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.vacuumfreezer|Vacuum Freezer": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d515a73caf8833a1.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.voidminer|Void Miner": {
+   "layouts": [
+    "236e6aa4a727ac09"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6e891f8be51cda44.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.wiremill|Wiremill": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e7b301a53ec219e8.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gtnhlanth.recipe.digester|Digester": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "12eb4fe5324f7be2.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gtnhlanth.recipe.disstank|Dissolution Tank": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8d56644410850aab.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gtnhlanth.recipe.sc|Source Chamber": {
+   "layouts": [
+    "a62e6bde682c5e06"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b022c7ed516272e0.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gtnhlanth.recipe.tc|Target Chamber": {
+   "layouts": [
+    "5d109b853a12e5e7"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "7bedab50b79f00d2.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|kubatech.defusioncrafter|Draconic Evolution Fusion Crafter": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "42825305e820eee0.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|kubatech.htgrrecipes|High Temperature Gas Reactor": {
+   "layouts": [
+    "f94a40dc6ecde1ea"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "a3a75ae3249fb0e3.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIImprintHandler|gt.recipe.cal-imprinting|Circuit Assembly Line Imprinting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "50fd2b0f985c1ac2.webp"
+    },
+    {
+     "page": 36,
+     "picture": "50fd2b0f985c1ac2.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIMacerationStackConversion|gt.recipe.macerator.conversion|Macerator Conversion": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "905e47c4cdc58509.webp"
+    },
+    {
+     "page": 1,
+     "picture": "905e47c4cdc58509.webp"
+    }
+   ]
+  },
+  "gtPlusPlus.nei.DecayableRecipeHandler|GTPP_Decayables|Decayables": {
+   "layouts": [
+    "8694e84405b44db5"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "43c8ef26822de512.webp"
+    },
+    {
+     "page": 3,
+     "picture": "ffd4401a83c264a5.webp"
+    }
+   ]
+  },
+  "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat|gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat|Small Ore Stats": {
+   "layouts": [
+    "bdfe858b1e256d89"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0105c48449407738.webp"
+    },
+    {
+     "page": 31,
+     "picture": "14304da2b44a9e99.webp"
+    },
+    {
+     "page": 53,
+     "picture": "47c2d9c073f2e9e5.webp"
+    }
+   ]
+  },
+  "gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid|gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid|Underground Fluid Stats": {
+   "layouts": [
+    "20445474f1846658"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "027eabc7d84d9b6d.webp"
+    },
+    {
+     "page": 12,
+     "picture": "b2f800a7de7c739e.webp"
+    },
+    {
+     "page": 29,
+     "picture": "c5e4cdf61f0feacb.webp"
+    }
+   ]
+  },
+  "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat|gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat|Vein Stats": {
+   "layouts": [
+    "6d4ecadc920dc1ec"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "44ea1e8bcdae699e.webp"
+    },
+    {
+     "page": 104,
+     "picture": "9485b358b6bff76f.webp"
+    },
+    {
+     "page": 121,
+     "picture": "ee37c98cbf8c6258.webp"
+    }
+   ]
+  },
+  "gtnhintergalactic.nei.GasSiphonRecipeHandler|gtnhintergalactic.nei.GasSiphonRecipeHandler|Planetary Gas Siphon": {
+   "layouts": [
+    "61f06605f05a7408"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1d67bff86f60ad75.webp"
+    },
+    {
+     "page": 15,
+     "picture": "a7e7f0f8f56dbeee.webp"
+    }
+   ]
+  },
+  "gtnhintergalactic.nei.SpacePumpModuleRecipeHandler|gtnhintergalactic.nei.SpacePumpModuleRecipeHandler|Space Pumping Module": {
+   "layouts": [
+    "b4e009efb8d03d4e"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "1325d46341a03f33.webp"
+    },
+    {
+     "page": 39,
+     "picture": "c08ebc92e0cbec13.webp"
+    }
+   ]
+  },
+  "hellfirepvp.beebetteratbees.client.gui.BBABGuiRecipeTreeHandler|hellfirepvp.beebetteratbees.client.gui.BBABGuiRecipeTreeHandler|Bee Breeding Tree": {
+   "layouts": [
+    "b23d5cd07d80c6e8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e80afbcaee80081e.webp"
+    },
+    {
+     "page": 271,
+     "picture": "ff42ff4e1b5d39d8.webp"
+    },
+    {
+     "page": 427,
+     "picture": "212d450cfbaa7b17.webp"
+    }
+   ]
+  },
+  "ic2.neiIntegration.core.recipehandler.AdvShapelessRecipeHandler|crafting|Shapeless IC2 Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.BlastFurnaceRecipeHandler|blastfurnace|Blast Furnace": {
+   "layouts": [
+    "686bdda542e4cf32"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.BlockCutterRecipeHandler|BlockCutter|Block Cutting Machine": {
+   "layouts": [
+    "e4fe66eb24c532eb"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.CentrifugeRecipeHandler|centrifuge|Thermal Centrifuge": {
+   "layouts": [
+    "b93de715fb3ff9eb"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.CompressorRecipeHandler|compressor|Compressor": {
+   "layouts": [
+    "07d6c534db5bfffe"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.ExtractorRecipeHandler|extractor|Extractor": {
+   "layouts": [
+    "4709a698b45080ba"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.LatheRecipeHandler|ic2.neiIntegration.core.recipehandler.LatheRecipeHandler|Turning Table": {
+   "layouts": [
+    "572679d2e9bec2d2"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.MaceratorRecipeHandler|macerator|Macerator": {
+   "layouts": [
+    "6b1a5e41e2a60c78"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.MetalFormerRecipeHandlerExtruding|metalformer|Metal Former": {
+   "layouts": [
+    "34f554bd1b3d7c9f"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.MetalFormerRecipeHandlerRolling|metalformer|Metal Former": {
+   "layouts": [
+    "aa6b7726b1e20b50"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.OreWashingRecipeHandler|oreWashing|Ore Washing Plant": {
+   "layouts": [
+    "e4ffb4b582f20a11"
+   ],
+   "pages": []
+  },
+  "ic2.neiIntegration.core.recipehandler.ScrapboxRecipeHandler|ic2.neiIntegration.core.recipehandler.ScrapboxRecipeHandler|Scrapbox": {
+   "layouts": [
+    "a35aa0356ad96150"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c9f936d0992e2081.webp"
+    },
+    {
+     "page": 79,
+     "picture": "d849ad4620d714f7.webp"
+    }
+   ]
+  },
+  "li.cil.oc.integration.nei.CallbackDocHandler|li.cil.oc.integration.nei.CallbackDocHandler|OpenComputers API": {
+   "layouts": [
+    "18cdf8807ab497e4"
+   ],
+   "pages": []
+  },
+  "li.cil.oc.integration.nei.ManualUsageHandler|li.cil.oc.integration.nei.ManualUsageHandler|Manual": {
+   "layouts": [
+    "2ecdaf678f19f702"
+   ],
+   "pages": []
+  },
+  "logisticspipes.nei.NEISolderingStationRecipeManager|crafting|Soldering Station": {
+   "layouts": [
+    "dfe6865874784c05"
+   ],
+   "pages": []
+  },
+  "lumien.randomthings.Handler.ModCompability.NEI.ImbuingStationRecipeHandler|imbuing|Imbuing Station": {
+   "layouts": [
+    "85e13ab582e0b4bd"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "69c436cdca4909cb.webp"
+    },
+    {
+     "page": 6,
+     "picture": "b912f5aebe626a53.webp"
+    }
+   ]
+  },
+  "micdoodle8.mods.galacticraft.core.nei.BuggyRecipeHandler|galacticraft.buggy|§9NASA Workbench": {
+   "layouts": [
+    "90acfd0caa859f93"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f5b666ead9439f20.webp"
+    },
+    {
+     "page": 1,
+     "picture": "5cd66d065d884fb9.webp"
+    },
+    {
+     "page": 3,
+     "picture": "d5c1525e6565a03e.webp"
+    }
+   ]
+  },
+  "micdoodle8.mods.galacticraft.planets.asteroids.nei.AstroMinerRecipeHandler|galacticraft.astroMiner|§9NASA Workbench": {
+   "layouts": [
+    "ed97fdf1bc1fa4ce"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "634850d1173741b4.webp"
+    }
+   ]
+  },
+  "micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|galacticraft.cargoRocket|§9NASA Workbench": {
+   "layouts": [
+    "bc02868939276300"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "640adb9bfdc3e47b.webp"
+    },
+    {
+     "page": 2,
+     "picture": "abef73744188ecd4.webp"
+    }
+   ]
+  },
+  "mrtjp.projectred.core.libmc.recipe.PRShapedRecipeHandler|crafting|Shaped Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "mrtjp.projectred.core.libmc.recipe.PRShapelessRecipeHandler|crafting|Shapeless Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "net.bdew.gendustry.nei.ExtractorHandler|net.bdew.gendustry.nei.ExtractorHandler|DNA Extractor": {
+   "layouts": [
+    "b1c5acce0b0bb51e"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4c2da8900c62a5ff.webp"
+    },
+    {
+     "page": 1592,
+     "picture": "f47fcdec1e0fbfb4.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.ImprinterHandler|net.bdew.gendustry.nei.ImprinterHandler|Genetic Imprinter": {
+   "layouts": [
+    "7a74ccde476d7596"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "20f3b6b77f13c6cc.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.LiquifierHandler|net.bdew.gendustry.nei.LiquifierHandler|Protein Liquifier": {
+   "layouts": [
+    "f4011fa420572797"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "66536b66205bc3b1.webp"
+    },
+    {
+     "page": 39,
+     "picture": "68dcbae1b77edfab.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.MutagenProducerHandler|net.bdew.gendustry.nei.MutagenProducerHandler|Mutagen Producer": {
+   "layouts": [
+    "0eaf95044ab5d04b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d31dfdfcf439de09.webp"
+    },
+    {
+     "page": 16,
+     "picture": "61565219110a3788.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.MutatronHandler|net.bdew.gendustry.nei.MutatronHandler|Mutatron": {
+   "layouts": [
+    "563595dbee61de1b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "81ecbad8537a1056.webp"
+    },
+    {
+     "page": 712,
+     "picture": "aad4bfb4cc0d1c8e.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.ReplicatorHandler|net.bdew.gendustry.nei.ReplicatorHandler|Genetic Replicator": {
+   "layouts": [
+    "b83a5ed5b35c8708"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "56c272ce9276bb8c.webp"
+    },
+    {
+     "page": 2,
+     "picture": "77ed0b16ebb34b33.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.SamplerHandler|net.bdew.gendustry.nei.SamplerHandler|Genetic Sampler": {
+   "layouts": [
+    "e34513513d6fe97d"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e6d65f917e7a4710.webp"
+    },
+    {
+     "page": 9280,
+     "picture": "14430e83aa43499d.webp"
+    }
+   ]
+  },
+  "net.bdew.gendustry.nei.TemplateCraftingHandler|crafting|Genetic Template": {
+   "layouts": [
+    "dfddae62476a770b"
+   ],
+   "pages": []
+  },
+  "net.bdew.gendustry.nei.TransposerHandler|net.bdew.gendustry.nei.TransposerHandler|Genetic Transposer": {
+   "layouts": [
+    "c712ff8bef136d66"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "78f5cbeaed080b18.webp"
+    },
+    {
+     "page": 7,
+     "picture": "22da370b900ec8f3.webp"
+    }
+   ]
+  },
+  "net.bdew.neiaddons.botany.flowers.FlowerBreedingHandler|net.bdew.neiaddons.botany.flowers.FlowerBreedingHandler|Flower Breeding": {
+   "layouts": [
+    "bb6e2b454e29aa69"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6ddc325601f794af.webp"
+    },
+    {
+     "page": 36,
+     "picture": "a342cfc5dd65959c.webp"
+    }
+   ]
+  },
+  "net.bdew.neiaddons.forestry.bees.BeeBreedingHandler|net.bdew.neiaddons.forestry.bees.BeeBreedingHandler|Bee Breeding": {
+   "layouts": [
+    "bb6e2b454e29aa69"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "895ef8c755302cbe.webp"
+    },
+    {
+     "page": 306,
+     "picture": "a8afb929bfd6bf19.webp"
+    },
+    {
+     "page": 542,
+     "picture": "8ef04224bf13a3a0.webp"
+    }
+   ]
+  },
+  "net.bdew.neiaddons.forestry.bees.BeeProduceHandler|net.bdew.neiaddons.forestry.bees.BeeProduceHandler|Bee Produce": {
+   "layouts": [
+    "751c28375d83218a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "384f88a5bbea7831.webp"
+    },
+    {
+     "page": 88,
+     "picture": "87ceb4484c77f17e.webp"
+    },
+    {
+     "page": 452,
+     "picture": "f0e9f6d71a33935f.webp"
+    }
+   ]
+  },
+  "net.bdew.neiaddons.forestry.butterflies.ButterflyBreedingHandler|net.bdew.neiaddons.forestry.butterflies.ButterflyBreedingHandler|Butterfly Breeding": {
+   "layouts": [
+    "bb6e2b454e29aa69"
+   ],
+   "pages": []
+  },
+  "net.bdew.neiaddons.forestry.trees.TreeBreedingHandler|net.bdew.neiaddons.forestry.trees.TreeBreedingHandler|Tree Breeding": {
+   "layouts": [
+    "bb6e2b454e29aa69"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "51630c1ce55f8a58.webp"
+    },
+    {
+     "page": 132,
+     "picture": "7628d7347be1853b.webp"
+    }
+   ]
+  },
+  "net.bdew.neiaddons.forestry.trees.TreeProduceHandler|net.bdew.neiaddons.forestry.trees.TreeProduceHandler|Tree Produce": {
+   "layouts": [
+    "751c28375d83218a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9a9cf2e80fc92857.webp"
+    },
+    {
+     "page": 102,
+     "picture": "f129eca0bf03ab78.webp"
+    }
+   ]
+  },
+  "net.p455w0rd.wirelesscraftingterminal.integration.modules.NEIHelpers.NEIAEShapedRecipeHandler|crafting|Shaped Crafting": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "tconstruct.plugins.nei.RecipeHandlerAlloying|tconstruct.plugins.nei.RecipeHandlerAlloying|Smeltery Alloying": {
+   "layouts": [
+    "95fe2a81c3630096"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "70082a9be3747a8d.webp"
+    },
+    {
+     "page": 3,
+     "picture": "6105a59d03580acc.webp"
+    },
+    {
+     "page": 7,
+     "picture": "b05a2a05c2cfa4c1.webp"
+    }
+   ]
+  },
+  "tconstruct.plugins.nei.RecipeHandlerCastingBasin|tconstruct.plugins.nei.RecipeHandlerCastingBasin|Casting Basin": {
+   "layouts": [
+    "9d0817e17e573c18"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "246b848398541113.webp"
+    },
+    {
+     "page": 3,
+     "picture": "ac54ffae109962ba.webp"
+    },
+    {
+     "page": 15,
+     "picture": "07e4b406fe776843.webp"
+    }
+   ]
+  },
+  "tconstruct.plugins.nei.RecipeHandlerCastingTable|tconstruct.plugins.nei.RecipeHandlerCastingTable|Casting Table": {
+   "layouts": [
+    "7f5473566411f137"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "908b4358719a0b2f.webp"
+    },
+    {
+     "page": 1,
+     "picture": "0fa84a23d9a42a62.webp"
+    },
+    {
+     "page": 1086,
+     "picture": "7bb53e1ec2fefa26.webp"
+    }
+   ]
+  },
+  "tconstruct.plugins.nei.RecipeHandlerDryingRack|tconstruct.plugins.nei.RecipeHandlerDryingRack|Drying Rack": {
+   "layouts": [
+    "ec948e1a95775673"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "29dfde2a78772f2e.webp"
+    },
+    {
+     "page": 9,
+     "picture": "afbcb31ed8e635ee.webp"
+    }
+   ]
+  },
+  "tconstruct.plugins.nei.RecipeHandlerMelting|tconstruct.plugins.nei.RecipeHandlerMelting|Smeltery Melting": {
+   "layouts": [
+    "5ba65052cedbdb3b"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "3b37be0e103e3c07.webp"
+    },
+    {
+     "page": 717,
+     "picture": "eccebc0523b37ff6.webp"
+    }
+   ]
+  },
+  "tconstruct.plugins.nei.RecipeHandlerToolMaterials|tconstruct.plugins.nei.RecipeHandlerToolMaterials|Tool Materials": {
+   "layouts": [
+    "8f1699934a2c7ea5"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "9f04c1031531cc07.webp"
+    },
+    {
+     "page": 60,
+     "picture": "342e0e0b15cd9901.webp"
+    },
+    {
+     "page": 363,
+     "picture": "bbd20816de725a66.webp"
+    }
+   ]
+  },
+  "team.chisel.compat.nei.RecipeHandlerChisel|team.chisel.compat.nei.RecipeHandlerChisel|Chisel": {
+   "layouts": [
+    "5bb94f77e28cbcba"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "365ed0c6f24b94c1.webp"
+    },
+    {
+     "page": 13,
+     "picture": "d8826d556abd4eef.webp"
+    },
+    {
+     "page": 342,
+     "picture": "79e205c57d7adf0c.webp"
+    }
+   ]
+  },
+  "thaumic.tinkerer.client.nei.NEIInfusedSeedRecipeHandler|thaumictinkerer.infusedseeds|Infused Seed Drops": {
+   "layouts": [
+    "4510d8fde056af21"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "89b938ff9d5e5263.webp"
+    },
+    {
+     "page": 40,
+     "picture": "3bb8b79b94c03336.webp"
+    },
+    {
+     "page": 46,
+     "picture": "58bcf793562b0f53.webp"
+    }
+   ]
+  },
+  "thaumic.tinkerer.client.nei.NEINecromancyHandler|thaumictinkerer.necromancy|Tablet of Necromancy": {
+   "layouts": [
+    "89938698eaf1e3c2"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2849911db6e07ab4.webp"
+    },
+    {
+     "page": 29,
+     "picture": "cc64262b7118572e.webp"
+    }
+   ]
+  },
+  "tonius.neiintegration.mods.mcforge.RecipeHandlerFluidRegistry|tonius.neiintegration.mods.mcforge.RecipeHandlerFluidRegistry|Fluid Registry": {
+   "layouts": [
+    "5aa6d058dfa35deb"
+   ],
+   "pages": []
+  },
+  "tonius.neiintegration.mods.mcforge.RecipeHandlerOreDictionary|tonius.neiintegration.mods.mcforge.RecipeHandlerOreDictionary|Ore Dictionary": {
+   "layouts": [
+    "805100d57db39cf1"
+   ],
+   "pages": []
+  },
+  "tonius.neiintegration.mods.railcraft.RecipeHandlerBlastFurnace|tonius.neiintegration.mods.railcraft.RecipeHandlerBlastFurnace|Advanced Coke Oven": {
+   "layouts": [
+    "2f853f8c9a90a928"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "f7c5b1ae8fa02868.webp"
+    },
+    {
+     "page": 162,
+     "picture": "e2747be9c1bdd397.webp"
+    }
+   ]
+  },
+  "tonius.neiintegration.mods.railcraft.RecipeHandlerCokeOven|tonius.neiintegration.mods.railcraft.RecipeHandlerCokeOven|Coke Oven": {
+   "layouts": [
+    "b5b7c34b2274fc6f"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "df5841fa92c4a643.webp"
+    },
+    {
+     "page": 163,
+     "picture": "dbf12fe3c99a4ea5.webp"
+    }
+   ]
+  },
+  "tonius.neiintegration.mods.railcraft.RecipeHandlerRockCrusher|tonius.neiintegration.mods.railcraft.RecipeHandlerRockCrusher|Rock Crusher": {
+   "layouts": [
+    "1016172d989adf23"
+   ],
+   "pages": []
+  },
+  "tonius.neiintegration.mods.railcraft.RecipeHandlerRollingMachineShaped|tonius.neiintegration.mods.railcraft.RecipeHandlerRollingMachineShaped|Rolling Machine": {
+   "layouts": [
+    "3db43966093681b8"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "4283758b831c94b8.webp"
+    },
+    {
+     "page": 18,
+     "picture": "3b30ce749454c4db.webp"
+    }
+   ]
+  },
+  "tonius.neiintegration.mods.railcraft.RecipeHandlerRollingMachineShapeless|tonius.neiintegration.mods.railcraft.RecipeHandlerRollingMachineShapeless|Rolling Machine": {
+   "layouts": [
+    "3db43966093681b8"
+   ],
+   "pages": []
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery|botania.brewery|Botanical Brewery": {
+   "layouts": [
+    "c719e2cf4a4934b5"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "96772e8367cc2b52.webp"
+    },
+    {
+     "page": 13,
+     "picture": "4e4089cb04c00c82.webp"
+    },
+    {
+     "page": 20,
+     "picture": "8f90d26b8100c94a.webp"
+    }
+   ]
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade|botania.elvenTrade|Elven Trade": {
+   "layouts": [
+    "038335bfa1b86c78",
+    "9523beb92ef02a83"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "51fefd8d7439c23f.webp"
+    },
+    {
+     "page": 10,
+     "picture": "22e7d8af0d4ec4b9.webp"
+    }
+   ]
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerFloatingFlowers|crafting2x2|Floating Flowers": {
+   "layouts": [
+    "0e35748cd19ccbf0"
+   ],
+   "pages": []
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania|botania.lexica|Lexica Botania": {
+   "layouts": [
+    "76aa90318f489b26"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6c676d007b5c62d2.webp"
+    },
+    {
+     "page": 448,
+     "picture": "3ab071480b6e3562.webp"
+    }
+   ]
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool|botania.manaPool|Mana Infusion": {
+   "layouts": [
+    "b7ee185b33619934",
+    "f483206c56056c64"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ca3f8973bff6e389.webp"
+    },
+    {
+     "page": 164,
+     "picture": "a8c650f77d90bf45.webp"
+    }
+   ]
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary|botania.petalApothecary|Petal Apothecary": {
+   "layouts": [
+    "784336e1d52b3ef3",
+    "b34bb50cdd26d92f"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "148f2972268f590a.webp"
+    },
+    {
+     "page": 43,
+     "picture": "81bcfddede88cc87.webp"
+    }
+   ]
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy|botania.pureDaisy|Pure Daisy": {
+   "layouts": [
+    "bd815d7cbbc39297"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "05603629105908fb.webp"
+    },
+    {
+     "page": 5,
+     "picture": "3f5993a37c2e5d07.webp"
+    }
+   ]
+  },
+  "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar|botania.runicAltar|Runic Altar": {
+   "layouts": [
+    "0c518adbd675efe7",
+    "e38e170242678bf7"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e5f268e24090f1af.webp"
+    },
+    {
+     "page": 47,
+     "picture": "955ee3978f1544f9.webp"
+    }
+   ]
+  },
+  "witchinggadgets.client.nei.NEIInfernalBlastfurnaceHandler|wgInfernalBlastfurnace|Infernal Blast Furnace": {
+   "layouts": [
+    "d11a7b83926b6355"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "8968b4b35cbd3ca0.webp"
+    },
+    {
+     "page": 50,
+     "picture": "f7b94d96f221b16b.webp"
+    }
+   ]
+  },
+  "witchinggadgets.client.nei.NEISpinningWheelHandler|wgSpinningWheel|Spinning Wheel": {
+   "layouts": [
+    "22e0e4f23aec7665"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "add112b72dc0de28.webp"
+    },
+    {
+     "page": 4,
+     "picture": "93f407d8e95c2cb2.webp"
+    }
+   ]
+  }
+ }
+}
