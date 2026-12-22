@@ -11,7 +11,10 @@ try {
   await page.route('https://**.posthog.com/**', (route) => route.abort());
   await page.goto(appUrl);
   await page.getByRole('button', { name: /Open dataset manager/ }).click();
-  const selected = page.locator('article.dataset').filter({ hasText: '2.9.2' }).first();
+  const selected = page
+    .getByRole('region', { name: 'Items & recipes' })
+    .locator('article.dataset')
+    .filter({ has: page.getByText('Selected', { exact: true }) });
   await selected.getByText('Selected', { exact: true }).waitFor();
   const older = page.locator('article.dataset').filter({
     has: page.getByRole('heading', { name: '2.9.1', exact: true }),

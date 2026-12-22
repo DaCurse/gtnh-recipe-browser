@@ -175,7 +175,12 @@ try {
   await page.locator('.mini-spinner').waitFor({ state: 'hidden', timeout: 60_000 });
   await search.fill('');
   await page.locator('.mini-spinner').waitFor({ state: 'hidden' });
-  await page.locator('.item-tile').first().click();
+  // A tile with variants opens the picker instead of an item page.
+  await page
+    .locator('.item-tile')
+    .filter({ hasNot: page.locator('.item-summary.has-variants') })
+    .first()
+    .click();
   await page.locator('.detail.mobile-visible').waitFor();
   await page.waitForFunction(
     () =>

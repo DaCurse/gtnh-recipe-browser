@@ -2,14 +2,25 @@
   "schemaVersion": 1,
   "versions": [
     {
-      "id": "quests-2.9.2-72ad2c7d9e07",
+      "id": "quests-2.9.3-84210defbcf4",
+      "version": "2.9.3",
+      "questCount": 3798,
+      "chapterCount": 46,
+      "sourceCommit": "3d40134d616edcde87d4d42d434e2b7d0617fdeb",
+      "sha256": "84210defbcf4799033544cd8e4b0032a809966fb27ea512a9797ff6608fb3bc1",
+      "bytes": 1709839,
+      "url": "./84210defbcf4799033544cd8e4b0032a809966fb27ea512a9797ff6608fb3bc1.mpk",
+      "encoding": "gzip"
+    },
+    {
+      "id": "quests-2.9.2-fd141a54b0db",
       "version": "2.9.2",
       "questCount": 3809,
       "chapterCount": 46,
       "sourceCommit": "9372f3afde6c7140ee27715c3e388587e8f7d6a4",
-      "sha256": "72ad2c7d9e07fb4042408acb66f24ab7ede6a968a75fa8d6b47c680bb44935b9",
-      "bytes": 1670371,
-      "url": "./72ad2c7d9e07fb4042408acb66f24ab7ede6a968a75fa8d6b47c680bb44935b9.mpk",
+      "sha256": "fd141a54b0dbdcbfc3f9d56c8174c7c46b0f4b612662b735127bf47eb91c9401",
+      "bytes": 1669807,
+      "url": "./fd141a54b0dbdcbfc3f9d56c8174c7c46b0f4b612662b735127bf47eb91c9401.mpk",
       "encoding": "gzip"
     },
     {

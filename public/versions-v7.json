@@ -1,19 +1,28 @@
 {
   "schemaVersion": 1,
   "rollout": {
-    "epoch": 8,
-    "targetDatasetId": "2.9.2-v7-r07a69d535c26"
+    "epoch": 10,
+    "targetDatasetId": "2.9.3-v7-r5c293f89a335"
   },
-  "generatedAt": "2026-11-30T00:16:46.688Z",
+  "generatedAt": "2026-12-22T14:33:44.061Z",
   "versions": [
     {
-      "datasetId": "2.9.2-v7-r07a69d535c26",
+      "datasetId": "2.9.3-v7-r5c293f89a335",
+      "gtnhVersion": "2.9.3",
+      "revision": "5c293f89a335",
+      "publishedAt": "2026-12-22T14:33:44.061Z",
+      "packManifestUrl": "./data/2.9.3-v7-r5c293f89a335/pack-manifest.json",
+      "catalogBytes": 10890617,
+      "offlineBytes": 114473421
+    },
+    {
+      "datasetId": "2.9.2-v7-rdc9406fdcb2e",
       "gtnhVersion": "2.9.2",
-      "revision": "07a69d535c26",
-      "publishedAt": "2026-11-30T00:16:46.688Z",
-      "packManifestUrl": "./data/2.9.2-v7-r07a69d535c26/pack-manifest.json",
-      "catalogBytes": 9931190,
-      "offlineBytes": 92345008
+      "revision": "dc9406fdcb2e",
+      "publishedAt": "2026-12-22T14:32:27.729Z",
+      "packManifestUrl": "./data/2.9.2-v7-rdc9406fdcb2e/pack-manifest.json",
+      "catalogBytes": 11037465,
+      "offlineBytes": 106364677
     },
     {
       "datasetId": "2.9.1-v7-r93a8937a283c",

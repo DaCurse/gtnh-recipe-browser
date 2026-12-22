@@ -6,6 +6,7 @@ import { decode } from '@msgpack/msgpack';
 import { parseQuestJson, questSnbt, readQuest } from '../tools/questbook/source';
 import { formatNbt, nbtIdentity } from '../src/lib/items/nbt';
 import { questLinkId, questUuid, questUrlId } from '../src/lib/questbook/types';
+import type { VersionsIndex } from '../src/lib/dataset/datasetSchema';
 import type { QuestPack, QuestChapter, QuestVersion } from '../src/lib/questbook/types';
 import {
   focusedQuestCamera,
@@ -243,13 +244,13 @@ describe('published local 2.9.0 quest dataset', () => {
     const index = JSON.parse(readFileSync(new URL('versions.json', root), 'utf8')) as {
       versions: QuestVersion[];
     };
-    expect(index.versions.map((version) => version.version)).toEqual([
-      '2.9.2',
-      '2.9.1',
-      '2.9.0',
-      '2.9.0-RC-2',
-      '2.8.0',
-    ]);
+    // One questbook for every public release.
+    const releases = JSON.parse(
+      readFileSync(new URL('../versions-v7.json', root), 'utf8'),
+    ) as VersionsIndex;
+    expect(index.versions.map((version) => version.version).sort()).toEqual(
+      releases.versions.map((release) => release.gtnhVersion).sort(),
+    );
     const version = index.versions.find((version) => version.version === '2.9.0')!;
     const bytes = readFileSync(new URL(version.url, root));
     expect(bytes.byteLength).toBe(version.bytes);

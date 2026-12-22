@@ -51,7 +51,12 @@ async function returningClient() {
   );
   await page.goto(`${appUrl}?page=items&version=${previousId}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
-  await page.locator('.item-tile').first().click();
+  // A tile with variants opens the picker instead of an item page.
+  await page
+    .locator('.item-tile')
+    .filter({ hasNot: page.locator('.item-summary.has-variants') })
+    .first()
+    .click();
   await page.locator('.item-head').waitFor({ timeout: 60_000 });
   await page.evaluate(
     (value) =>

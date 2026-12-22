@@ -52,7 +52,12 @@ try {
     await page.locator('.item-tile').first().waitFor({ timeout: 60_000 });
     const session = await context.newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await page.locator('.item-tile').first().click();
+    // A tile with variants opens the picker instead of an item page.
+    await page
+      .locator('.item-tile')
+      .filter({ hasNot: page.locator('.item-summary.has-variants') })
+      .first()
+      .click();
     await Promise.race([
       detailRequested,
       new Promise((_, reject) => setTimeout(() => reject(new Error('No detail request')), 15_000)),

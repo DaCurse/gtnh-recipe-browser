@@ -46,13 +46,24 @@
       }
     },
     {
-      "recipeDatasetId": "2.9.2-v7-r07a69d535c26",
+      "recipeDatasetId": "2.9.2-v7-rdc9406fdcb2e",
       "version": "2.9.2",
       "root": {
-        "id": "quest-links-26a8e4147f1f",
-        "url": "./26a8e4147f1f8824d1cde3ce41178f2a4f4d0276e09922ef755586a3eedf0257.links.mpk",
-        "sha256": "26a8e4147f1f8824d1cde3ce41178f2a4f4d0276e09922ef755586a3eedf0257",
-        "bytes": 333528,
+        "id": "quest-links-2f98b889d4f3",
+        "url": "./2f98b889d4f3fd63083a5c13b7992393bcaaf9c588582e0d4298fa3d271f25de.links.mpk",
+        "sha256": "2f98b889d4f3fd63083a5c13b7992393bcaaf9c588582e0d4298fa3d271f25de",
+        "bytes": 333343,
+        "encoding": "gzip"
+      }
+    },
+    {
+      "recipeDatasetId": "2.9.3-v7-r5c293f89a335",
+      "version": "2.9.3",
+      "root": {
+        "id": "quest-links-7450c9271f03",
+        "url": "./7450c9271f03fff85c9c0cf83312723e340cecd58fa0f0037563b54677c92df1.links.mpk",
+        "sha256": "7450c9271f03fff85c9c0cf83312723e340cecd58fa0f0037563b54677c92df1",
+        "bytes": 350434,
         "encoding": "gzip"
       }
     }
