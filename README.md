@@ -2,28 +2,28 @@
 
 [Open the browser](https://dacurse.github.io/gtnh-recipe-browser/)
 
-An out-of-game recipe and quest browser for GregTech: New Horizons.
+A recipe and quest browser for GregTech: New Horizons that runs outside the game.
 
-- **Item catalogue.** Searchable items and fluids with tooltips, machine-specific recipe layouts, and Recipes, Usages, and Machine Usages tabs.
-- **Recipe Finder.** Add any known inputs or outputs to find matching recipes across machines. Switch to **Recipe Chain** to explore a sequence of recipes from a starting ingredient to a target.
-- **Quest Book.** Browse the GTNH quest book.
-- **Offline browsing.** Choose a GTNH version from the version menu and download its dataset for use without a connection.
+- **Items.** Search items and fluids, and see their recipes and usages laid out as in NEI.
+- **Recipe Finder.** Find recipes in any machine by their inputs and outputs. **Recipe Chain** finds the steps from what you have to what you want.
+- **Questbook Browser.** Read the GTNH questbook.
+- **Versions.** Switch between GTNH versions, or download one to use offline.
 
-The site uses anonymous analytics to understand which features people use, and accepts anonymous feedback. Both are opt-in per deployment: forks and local builds send nothing unless configured. See [Analytics and feedback](docs/analytics-and-feedback.md).
+The site collects anonymous usage statistics and feedback. Forks and local builds send nothing unless [configured](docs/analytics-and-feedback.md).
 
 ## Development
 
-This project uses AI assistance to accelerate development and iterate quickly.
-
-With Node.js 22:
+Developed with AI assistance. Requires Node.js 22:
 
 ```sh
 npm ci
-npm run dev
-npm run quality
+npm run dev      # Start the app
+npm run quality  # Run every check
 ```
 
-Use `npm run pack -- --help` for pack builder options. [Data export guide](docs/exporting-current-data.md) · [Export runbook](docs/agent-data-export-runbook.md) · [Architecture](docs/architecture.md) · [GitHub Pages deployment](docs/github-pages.md) · [Analytics and feedback](docs/analytics-and-feedback.md)
+To add a GTNH version, run `npm run export -- <version>` ([guide](docs/exporting-current-data.md)).
+
+More: [Architecture](docs/architecture.md) · [Export runbook](docs/agent-data-export-runbook.md) · [GitHub Pages deployment](docs/github-pages.md)
 
 ## Credits
 
