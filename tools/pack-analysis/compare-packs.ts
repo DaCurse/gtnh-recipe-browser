@@ -9,7 +9,9 @@ import sharp from 'sharp';
 import { readLogicalAsset } from '../pack-builder/recordPages';
 import type { GeneratedPackManifest, ImmutableAsset } from '../pack-builder/manifest';
 import { sharedIconPixelHash } from '../pack-builder/sharedIcons';
+import type { PackedSpecialShard } from '../../src/lib/dataset/datasetSchema';
 import { expandRelations, type PackedRelationList } from '../../src/lib/dataset/packedRelations';
+import { specialShardRecords } from '../../src/lib/dataset/packedSpecial';
 
 type JsonObject = Record<string, unknown>;
 type PackAsset = {
@@ -337,7 +339,7 @@ async function loadPack(
     })),
   );
   const specialRecords = specialShards.flatMap(({ asset, value }) =>
-    (Array.isArray(value.records) ? value.records : []).map((record) => ({
+    (specialShardRecords(value as unknown as PackedSpecialShard) ?? []).map((record) => ({
       id: String((record as JsonObject).id),
       namespace: String(asset.specialViewTypeId ?? (record as JsonObject).category ?? ''),
       value: record,

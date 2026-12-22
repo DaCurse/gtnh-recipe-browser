@@ -70,7 +70,10 @@ Bootstrap-only compaction may replace pages containing superseded records to mee
 the predecessor pages remain immutable and unrelated fully referenced pages are retained.
 It never needs another dataset's manifest, a patch chain, or a base dataset.
 Deleted records are omitted by the selectors; unused bytes in a retained page
-are the bounded tradeoff for keeping object counts and requests practical.
+are the bounded tradeoff for keeping object counts and requests practical. The bound for
+recipe pages, special pages and icon sheets is half: an object less used than that is left behind
+and its needed content is written again. NEI page records are stored compactly (`packedSpecial.ts`): long goods
+lists are separate records shared by reference, and fields that follow from others are left out.
 Both physical page hashes and reconstructed logical-shard hashes are verified.
 `part` and ordering fields are presentation metadata, not semantic identity.
 

@@ -157,6 +157,8 @@ describe('dataset lineage', () => {
     expect(reuseCandidates(manifests, active, '2.9.2')).toEqual(['2.9.2-v7-r1', '2.9.0-v7-r1']);
     expect(reuseCandidates(manifests, active, '2.9.3')).toEqual(['2.9.2-v7-r1']);
     expect(reuseCandidates(manifests, ['2.9.0-RC-2-v7-r1'], '2.9.0')).toEqual(['2.9.0-RC-2-v7-r1']);
+    const staged = { ...manifest('2.9.2', ['']), datasetId: '2.9.2-v7-staged' };
+    expect(reuseCandidates([...manifests, staged], active, '2.9.3')).toEqual(['2.9.2-v7-staged']);
   });
 });
 

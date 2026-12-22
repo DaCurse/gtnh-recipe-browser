@@ -76,6 +76,40 @@ describe('immutable record pages', () => {
         );
     }
   });
+  it('leaves behind a lazy page that only shares a header or a few records', async () => {
+    const first = await directory();
+    const records = Array.from({ length: 100 }, (_, id) => ({
+      id: `recipe-${id}`,
+      value: createHash('sha512').update(String(id)).digest('hex'),
+    }));
+    const original = { ...(await asset(first, records)), family: 'recipes' as const };
+    const pages = await buildRecordPages([original], first, '../..', []);
+    const prior = {
+      manifest: {
+        recordPages: pages,
+        recipeShards: [original],
+      } as unknown as GeneratedPackManifest,
+      assetsDirectory: first,
+    };
+    for (const [kept, reused] of [
+      [10, false],
+      [90, true],
+    ] as const) {
+      const next = await directory();
+      const changed = records.map((record, index) =>
+        index < kept ? record : { ...record, id: `changed-${index}` },
+      );
+      const logical = { ...(await asset(next, changed)), family: 'recipes' as const };
+      const nextPages = await buildRecordPages([logical], next, '../..', [prior]);
+      expect(nextPages.some((page) => page.sha256 === pages[0]!.sha256)).toBe(reused);
+      const result = await readLogicalAsset(
+        logical,
+        { recordPages: nextPages } as GeneratedPackManifest,
+        next,
+      );
+      expect((decode(result) as { recipes: unknown[] }).recipes).toEqual(changed);
+    }
+  });
   it('consolidates fragmented bootstrap reuse without rewriting predecessor or lazy pages', async () => {
     const first = await directory();
     const records = Array.from({ length: 17 }, (_, id) => ({ id: `item-${id}` }));

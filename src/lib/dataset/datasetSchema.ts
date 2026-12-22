@@ -397,10 +397,12 @@ export interface PackedSpecialRecord {
 }
 
 export interface PackedSpecialShard {
-  schemaVersion: 5;
+  /** Version 6 stores compact records; see packedSpecial.ts. */
+  schemaVersion: 5 | 6;
   kind: 'special';
   specialViewTypeId: string;
   logicalId: string;
   prefix: string;
   records: PackedSpecialRecord[];
+  lists?: PackedRelationList[];
 }

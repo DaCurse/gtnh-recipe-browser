@@ -105,10 +105,6 @@ export async function sha256File(path: string): Promise<string> {
   return hash.digest('hex');
 }
 
-export function combinedRevision(data: Uint8Array, atlas: Uint8Array): string {
-  return createHash('sha256').update(data).update(atlas).digest('hex').slice(0, 12);
-}
-
 export async function assertPathMissing(path: string, label: string): Promise<void> {
   try {
     await stat(path);

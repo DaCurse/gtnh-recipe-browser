@@ -52,6 +52,7 @@ import {
   descriptorForStableId,
 } from './entryShards';
 import { recordPageSelections } from './recordPages';
+import { specialShardRecords } from './packedSpecial';
 import { installOfflineAssets } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
@@ -1097,7 +1098,7 @@ export class DatasetRepository {
     return this.readDecodedShard(descriptor, (raw) => {
       const shard = raw as PackedSpecialShard;
       if (
-        shard.schemaVersion !== 5 ||
+        (shard.schemaVersion !== 5 && shard.schemaVersion !== 6) ||
         shard.kind !== 'special' ||
         shard.logicalId !== descriptor.id ||
         shard.logicalId !== descriptor.logicalId ||
@@ -1106,7 +1107,7 @@ export class DatasetRepository {
       ) {
         throw new Error(`${descriptor.id}: special-data identity mismatch`);
       }
-      return this.validateSpecialRecords(descriptor, shard.records);
+      return this.validateSpecialRecords(descriptor, specialShardRecords(shard));
     });
   }
 

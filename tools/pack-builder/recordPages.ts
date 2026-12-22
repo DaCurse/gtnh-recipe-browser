@@ -13,7 +13,12 @@ import {
   RECORD_PAGE_TARGET_BYTES,
   type RecordPageSelection,
 } from '../../src/lib/dataset/recordPages';
-import type { GeneratedPackManifest, ImmutableAsset, RecordPageFamily } from './manifest';
+import {
+  MIN_REUSED_SHARE,
+  type GeneratedPackManifest,
+  type ImmutableAsset,
+  type RecordPageFamily,
+} from './manifest';
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const partitioned = (family: RecordPageFamily) =>
@@ -107,6 +112,41 @@ export async function readReusePacks(paths: readonly string[]): Promise<ReusePac
   );
 }
 
+/**
+ * Forget reused recipe and special pages the new dataset barely needs, so their
+ * records are written again. Every shard shares small headers with older pages;
+ * without this, a few such bytes add a whole old page to each install.
+ */
+async function skipSparsePages(
+  assets: readonly ImmutableAsset[],
+  directory: string,
+  pages: ReadonlyMap<string, readonly number[]>,
+  locations: Map<string, [string, number]>,
+): Promise<void> {
+  if (!pages.size) return;
+  const needed = new Map<string, Set<number>>();
+  for (const asset of assets) {
+    const family = asset.family ?? 'bootstrap';
+    if (family === 'bootstrap' || partitioned(family)) continue;
+    const input = await readFile(join(directory, basename(asset.url)));
+    const raw = asset.encoding === 'gzip' ? gunzipSync(input) : input;
+    for (const record of recordsOf(decode(raw) as Record<string, unknown>)) {
+      const location = locations.get(`${family}:${digest(record)}`);
+      if (!location) continue;
+      const indexes = needed.get(location[0]) ?? new Set<number>();
+      indexes.add(location[1]);
+      needed.set(location[0], indexes);
+    }
+  }
+  const sparse = new Set<string>();
+  for (const [hash, sizes] of pages) {
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    const used = [...(needed.get(hash) ?? [])].reduce((sum, index) => sum + sizes[index]!, 0);
+    if (used < total * MIN_REUSED_SHARE) sparse.add(hash);
+  }
+  for (const [key, [hash]] of locations) if (sparse.has(hash)) locations.delete(key);
+}
+
 /** Freeze existing physical pages; later datasets select records without rewriting them. */
 export async function buildRecordPages(
   assets: readonly ImmutableAsset[],
@@ -158,6 +198,16 @@ export async function buildRecordPages(
         }
       }
     }
+  }
+  // Recipe and special pages, which nothing else compacts, by their record sizes.
+  const existingLazy = new Map<string, number[]>();
+  for (const [hash, { asset }] of existing) {
+    const family = asset.family ?? 'bootstrap';
+    if (family !== 'bootstrap' && !partitioned(family))
+      existingLazy.set(
+        hash,
+        existingRecords.get(hash)!.map((record) => record.length),
+      );
   }
   // Only bootstrap pages can be repacked. Lazy reuse now needs just the record locations.
   for (const [hash, { asset }] of existing) {
@@ -225,6 +275,7 @@ export async function buildRecordPages(
     await flush(replacement);
     return true;
   };
+  await skipSparsePages(assets, directory, existingLazy, locations);
   for (const asset of assets) {
     const family = asset.family ?? 'bootstrap';
     if (pending.length > 0 && pendingFamily !== family) await flush();

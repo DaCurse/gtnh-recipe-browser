@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expandRelations, type PackedRelationList } from '../../src/lib/dataset/packedRelations';
+import { specialShardRecords } from '../../src/lib/dataset/packedSpecial';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
@@ -14,7 +15,7 @@ import sharp from 'sharp';
 import { sharedIconPixelsEquivalent } from './sharedIcons';
 import { parseMachineCrafters } from '../../src/lib/recipes/machineCrafters';
 import { recipeTypeMachineCapabilities } from '../../src/lib/recipes/recipePresentation';
-import type { PackedRecipeType } from '../../src/lib/dataset/datasetSchema';
+import type { PackedRecipeType, PackedSpecialShard } from '../../src/lib/dataset/datasetSchema';
 import { decodeFormat5 } from './decoder';
 import type { GeneratedPackManifest, ImmutableAsset } from './manifest';
 import { canonicalSpecialDataJson, parseBrowserNeiSpecial, type SpecialRecord } from './special';
@@ -142,15 +143,6 @@ interface DecodedGroups {
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
-}
-
-interface DecodedSpecialShard {
-  schemaVersion: number;
-  kind: 'special';
-  specialViewTypeId: string;
-  logicalId: string;
-  prefix: string;
-  records: SpecialRecord[];
 }
 
 function verifyShardSize(
@@ -379,9 +371,9 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
       sharedTargets.special,
       'special shard',
     );
-    const shard = decode(raw) as DecodedSpecialShard;
+    const shard = decode(raw) as PackedSpecialShard;
     const identityMismatch =
-      shard.schemaVersion !== 5 ||
+      (shard.schemaVersion !== 5 && shard.schemaVersion !== 6) ||
       shard.kind !== 'special' ||
       shard.logicalId !== descriptor.id ||
       shard.specialViewTypeId !== descriptor.specialViewTypeId ||
@@ -395,13 +387,14 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
       descriptor.prefix,
       descriptor.id,
     );
-    if (!Array.isArray(shard.records) || shard.records.length !== descriptor.recordCount) {
+    const records = specialShardRecords(shard) as SpecialRecord[];
+    if (!Array.isArray(records) || records.length !== descriptor.recordCount) {
       throw new Error(
-        `${descriptor.id}: expected ${descriptor.recordCount} special records, decoded ${shard.records?.length ?? 0}`,
+        `${descriptor.id}: expected ${descriptor.recordCount} special records, decoded ${records?.length ?? 0}`,
       );
     }
     let previousId: string | undefined;
-    for (const record of shard.records) {
+    for (const record of records) {
       if (
         !record ||
         typeof record.id !== 'string' ||

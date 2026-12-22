@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import sharp from 'sharp';
+import { MIN_REUSED_SHARE } from './manifest';
 
 const SHARED_ICON_SPRITE_SIZE = 32;
 const SHARED_ICON_SHEET_COLUMNS = 32;
@@ -557,6 +558,7 @@ function buildSheetAsset(
  * sheets are never edited or filled. Missing hashes are packed in their first
  * occurrence order in the numeric source atlas, preserving WebP locality while
  * a later dataset appends pages without changing any prior catalog reference.
+ * A previous sheet that is mostly unused now is left behind instead of reused.
  * Only sheets needed by the current owner set are returned, although previous
  * sheets must be decoded once to derive their unpublished cell hashes.
  */
@@ -624,10 +626,9 @@ export async function buildSharedIcons(
   const newLocationByHash = new Map<string, { sheetId: string; index: number }>();
   const selectedPrevious = new Map<string, PreparedPreviousSheet>();
   let reusedSpriteCount = 0;
-  const sourceHashes = [...pixelsByHash.keys()].sort(
-    (left, right) =>
-      firstIconIdByHash.get(left)! - firstIconIdByHash.get(right)! || left.localeCompare(right),
-  );
+  const bySourceOrder = (left: string, right: string) =>
+    firstIconIdByHash.get(left)! - firstIconIdByHash.get(right)! || left.localeCompare(right);
+  const sourceHashes = [...pixelsByHash.keys()].sort(bySourceOrder);
   const ownersByHash = new Map<string, string[]>();
   for (const [ownerId, hash] of hashByOwner) {
     const ids = ownersByHash.get(hash) ?? [];
@@ -664,6 +665,22 @@ export async function buildSharedIcons(
       newHashes.push(spriteHash);
     }
   }
+
+  // A few matches must not add a whole old sheet to every install: draw those icons again.
+  const usedCells = new Map<string, Set<number>>();
+  for (const { sheet, index } of locationByHash.values()) {
+    const cells = usedCells.get(sheet.descriptor.sha256) ?? new Set<number>();
+    usedCells.set(sheet.descriptor.sha256, cells.add(index));
+  }
+  for (const [spriteHash, { sheet }] of locationByHash) {
+    const { sha256: sheetId, iconCount } = sheet.descriptor;
+    if (usedCells.get(sheetId)!.size >= iconCount * MIN_REUSED_SHARE) continue;
+    locationByHash.delete(spriteHash);
+    selectedPrevious.delete(sheetId);
+    newHashes.push(spriteHash);
+    reusedSpriteCount--;
+  }
+  newHashes.sort(bySourceOrder);
 
   const planned: PlannedSheet[] = [];
   for (const sheet of [...selectedPrevious.values()].sort((left, right) =>

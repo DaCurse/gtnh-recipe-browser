@@ -106,7 +106,8 @@ derive complete machine capabilities from those representatives alone; see
 
 The command builds the layout from the datasets in `public/data`, extends it with the new records and checks it against
 each of them. Never-activated previews of the same version don't take part, because the new dataset replaces them. Pages
-are reused from this version's active dataset and the release before it.
+are reused from this version's active dataset and the release before it. If that earlier release has a staged dataset,
+it is used instead of the active one, so when both releases change, export the older one first.
 
 The analysis command compares packs at record level:
 

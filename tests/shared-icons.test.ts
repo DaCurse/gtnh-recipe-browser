@@ -186,6 +186,36 @@ describe('content-addressed shared icon pages', () => {
     expect(second.slots.get('owner-c')?.sheetId).toBe(appended?.id);
   });
 
+  it('draws icons again rather than keep a mostly unused old sheet', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'gtnh-shared-icons-test-'));
+    temporaryDirectories.push(directory);
+    const atlasPath = await writeAtlas(
+      directory,
+      'first',
+      new Map([10, 60, 110, 160].map((red, iconId) => [iconId, sprite(red)] as const)),
+    );
+    const all = owners(['a', 0], ['b', 1], ['c', 2], ['d', 3]);
+    const first = await buildSharedIcons({
+      atlasPath,
+      owners: all,
+      outputDirectory: join(directory, 'first-pack'),
+    });
+    for (const [kept, reused] of [
+      [1, false],
+      [3, true],
+    ] as const) {
+      const next = await buildSharedIcons({
+        atlasPath,
+        owners: all.slice(0, kept),
+        previous: [{ manifest: first.assets, assetDirectory: join(directory, 'first-pack') }],
+        outputDirectory: join(directory, `next-${kept}`),
+      });
+      expect(next.assets).toHaveLength(1);
+      expect(next.assets[0]!.sha256 === first.assets[0]!.sha256).toBe(reused);
+      expect(next.stats.reusedSpriteCount).toBe(reused ? kept : 0);
+    }
+  });
+
   it('reuses the owner slot for sub-visible renderer noise', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'gtnh-shared-icons-test-'));
     temporaryDirectories.push(directory);

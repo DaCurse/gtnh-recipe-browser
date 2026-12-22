@@ -4,7 +4,7 @@ import { buildPack, type BuildPackOptions } from './builder';
 function usage(): never {
   console.error(`Usage:
   npm run pack -- --data <data.bin> --atlas <atlas.webp> --gtnh-version <version> \\
-    --revision <immutable-revision> --output <directory> [--dataset-id <id>] \\
+    --output <directory> [--dataset-id <id>] \\
     [--display-name <name>] [--base-url <url>] \\
     [--special-data <browser-nei-special.json>] [--machine-crafters <machine-crafters.json>] \\
     --layout <shared-layout.json> [--reuse-packs <pack-directory,...>]
@@ -26,7 +26,6 @@ function parseArguments(args: string[]): BuildPackOptions {
     'data',
     'atlas',
     'gtnh-version',
-    'revision',
     'output',
     'dataset-id',
     'display-name',
@@ -47,7 +46,6 @@ function parseArguments(args: string[]): BuildPackOptions {
     dataPath: required('data'),
     atlasPath: required('atlas'),
     gtnhVersion: required('gtnh-version'),
-    revision: required('revision'),
     outputDirectory: required('output'),
     datasetId: values.get('dataset-id'),
     displayName: values.get('display-name'),

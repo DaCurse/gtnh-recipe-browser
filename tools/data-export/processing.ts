@@ -34,7 +34,6 @@ import { verifyPack, type VerifyPackResult } from '../pack-builder/verifier';
 import type { QuestItemReference } from '../questbook/references';
 import {
   auditRenderedItemPaths,
-  combinedRevision,
   directoryDigest,
   validateCombinedTooltipSchema,
   type VersionsIndex,
@@ -423,17 +422,25 @@ function compareVersions(left: string, right: string): number {
   return Number(!left.includes('-')) - Number(!right.includes('-'));
 }
 
-/** Datasets a browser most likely has already: this version, then the one before it. */
+/**
+ * Datasets a browser most likely has already: this version, then the one before it.
+ * A staged dataset of the earlier version stands in for its active one, because it
+ * replaces that one before or together with the new release.
+ */
 export function reuseCandidates(
   manifests: readonly GeneratedPackManifest[],
   activeIds: readonly string[],
   version: string,
 ): string[] {
-  const active = manifests.filter((manifest) => activeIds.includes(manifest.datasetId));
-  const same = active.find((manifest) => manifest.gtnhVersion === version);
-  const earlier = active
+  const isActive = (manifest: GeneratedPackManifest) => activeIds.includes(manifest.datasetId);
+  const same = manifests.find((manifest) => manifest.gtnhVersion === version && isActive(manifest));
+  const earlier = manifests
     .filter((manifest) => compareVersions(manifest.gtnhVersion, version) < 0)
-    .sort((left, right) => compareVersions(right.gtnhVersion, left.gtnhVersion))[0];
+    .sort(
+      (left, right) =>
+        compareVersions(right.gtnhVersion, left.gtnhVersion) ||
+        Number(isActive(left)) - Number(isActive(right)),
+    )[0];
   return [same, earlier].flatMap((manifest) => (manifest ? [manifest.datasetId] : []));
 }
 
@@ -513,7 +520,6 @@ export async function buildDataset(options: {
     )}\n`,
   );
   options.log('pack: layout ready, building');
-  const revision = combinedRevision(data, await readFile(atlasPath));
   const inputs = {
     dataPath,
     atlasPath,
@@ -540,7 +546,7 @@ export async function buildDataset(options: {
           join(root, 'node_modules/tsx/dist/cli.mjs'),
           join(root, 'tools/pack-builder/cli.ts'),
           ...['--data', dataPath, '--atlas', atlasPath, '--gtnh-version', version],
-          ...['--revision', revision, '--output', second, '--layout', layoutPath],
+          ...['--output', second, '--layout', layoutPath],
           ...['--special-data', specialDataPath, '--machine-crafters', machineCraftersPath],
           ...(reusePacks.length ? ['--reuse-packs', reusePacks.join(',')] : []),
         ],
@@ -554,7 +560,6 @@ export async function buildDataset(options: {
   const { manifest } = await buildPack({
     ...inputs,
     gtnhVersion: version,
-    revision,
     outputDirectory: first,
     reusePacks,
     onNeiLinkReport: (report) => {

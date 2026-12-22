@@ -1,4 +1,8 @@
+import { createHash } from 'node:crypto';
 import type { RecordPageSelection } from '../../src/lib/dataset/recordPages';
+
+/** An object of an older dataset is reused only if the new one needs this share of it. */
+export const MIN_REUSED_SHARE = 0.5;
 
 type AssetEncoding = 'gzip' | 'identity';
 export type RecordPageFamily =
@@ -130,4 +134,14 @@ export interface GeneratedPackManifest {
     assets: number;
     offlineBytes: number;
   };
+}
+
+/**
+ * Name a dataset after everything in it. Its URL is immutable, so another build
+ * of the same game data needs another name unless every byte is the same.
+ */
+export function contentRevision(
+  content: Omit<GeneratedPackManifest, 'datasetId' | 'revision' | 'displayName'>,
+): string {
+  return createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12);
 }

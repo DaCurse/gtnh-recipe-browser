@@ -1,3 +1,4 @@
+import { contentRevision } from '../tools/pack-builder/manifest';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,7 +7,6 @@ import {
   argumentsMap,
   assertImmutableManifestBytes,
   auditRenderedItemPaths,
-  combinedRevision,
   referencedSharedObjectHashes,
   unreferencedSharedObjectNames,
   validateCombinedTooltipSchema,
@@ -70,13 +70,15 @@ describe('data export tooling', () => {
     );
   });
 
-  it('derives a stable revision from both processed source assets', () => {
-    const data = new TextEncoder().encode('data');
-    const atlas = new TextEncoder().encode('atlas');
+  it('names a dataset after all of its content', () => {
+    const content = { formatVersion: 7, recordPages: [{ sha256: 'a' }] } as unknown as Parameters<
+      typeof contentRevision
+    >[0];
+    const rebuilt = { ...content, recordPages: [{ sha256: 'b' }] } as unknown as typeof content;
 
-    expect(combinedRevision(data, atlas)).toBe(combinedRevision(data, atlas));
-    expect(combinedRevision(data, atlas)).not.toBe(combinedRevision(atlas, data));
-    expect(combinedRevision(data, atlas)).toMatch(/^[a-f0-9]{12}$/);
+    expect(contentRevision(content)).toMatch(/^[a-f0-9]{12}$/);
+    expect(contentRevision({ ...content })).toBe(contentRevision(content));
+    expect(contentRevision(rebuilt)).not.toBe(contentRevision(content));
   });
 
   it('accepts the combined tooltip schema and rejects the ordered-list shape', async () => {

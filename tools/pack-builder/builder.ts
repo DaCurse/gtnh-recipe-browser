@@ -16,14 +16,15 @@ import type {
   DecodedRecipe,
   DecodedRepository,
 } from './model';
-import type {
-  CatalogAsset,
-  GeneratedPackManifest,
-  GoodsDetailShardAsset,
-  IngredientGroupShardAsset,
-  ImmutableAsset,
-  RecipeShardAsset,
-  SpecialDataShardAsset,
+import {
+  contentRevision,
+  type CatalogAsset,
+  type GeneratedPackManifest,
+  type GoodsDetailShardAsset,
+  type IngredientGroupShardAsset,
+  type ImmutableAsset,
+  type RecipeShardAsset,
+  type SpecialDataShardAsset,
 } from './manifest';
 import {
   buildSpecialViewTypes,
@@ -43,6 +44,7 @@ import { fluidRecipeScope } from '../../src/lib/items/fluidContainers';
 import { canonicalVariantNbt } from '../../src/lib/catalog/catalogVariants';
 import { goodsIdentityFromId } from '../../src/lib/items/goodsIdentity';
 import { compactRelations } from '../../src/lib/dataset/packedRelations';
+import { compactSpecialRecords } from '../../src/lib/dataset/packedSpecial';
 import { specialLookupMatchesView } from '../../src/lib/special/specialData';
 import { minecraftFormattingSpans, minecraftHtmlPlainText } from '../../src/lib/ui/minecraftText';
 import { productionFallbackDictionary } from '../../src/lib/items/oreDictionary';
@@ -73,7 +75,6 @@ export interface BuildPackOptions {
   dataPath: string;
   atlasPath: string;
   gtnhVersion: string;
-  revision: string;
   outputDirectory: string;
   datasetId?: string;
   displayName?: string;
@@ -594,12 +595,12 @@ function sharedSpecialPayload(
   records: readonly SpecialRecord[],
 ): Buffer {
   return gzipMessagePack({
-    schemaVersion: 5,
+    schemaVersion: 6,
     kind: 'special',
     logicalId,
     specialViewTypeId: viewTypeId,
     prefix,
-    records,
+    ...compactSpecialRecords(viewTypeId, records),
   });
 }
 
@@ -1310,29 +1311,6 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   const machineCrafters = machineCraftersBytes
     ? parseMachineCrafters(JSON.parse(machineCraftersBytes.toString()))
     : undefined;
-  const baseRevision = specialDataBytes
-    ? createHash('sha256')
-        .update(options.revision)
-        .update('\0')
-        .update(specialDataBytes)
-        .digest('hex')
-        .slice(0, 12)
-    : options.revision;
-  const effectiveRevision = machineCraftersBytes
-    ? createHash('sha256')
-        .update(baseRevision)
-        .update('\0')
-        .update(machineCraftersBytes)
-        .digest('hex')
-        .slice(0, 12)
-    : baseRevision;
-  // Dataset URLs are immutable. Keep the browser-pack format in the generated
-  // identity so a format migration cannot reuse an older manifest URL that a
-  // browser or CDN has cached as immutable.
-  const datasetId =
-    options.datasetId ?? `${sanitize(options.gtnhVersion)}-v7-r${sanitize(effectiveRevision)}`;
-  const displayName =
-    options.displayName ?? `GTNH ${options.gtnhVersion} (revision ${effectiveRevision})`;
   // The published manifest lives at public/data/<dataset>/pack-manifest.json,
   // so ../../assets/sha256 is the immutable global object store.  The local
   // verifier resolves the same object by filename without interpreting URLs.
@@ -1438,12 +1416,9 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     if (!retained.has(filename)) await unlink(join(assetsDirectory, filename));
   }
   const prefixLayout = sharedPrefixLayout(layout);
-  const manifest: GeneratedPackManifest = {
+  const content: Parameters<typeof contentRevision>[0] = {
     formatVersion: 7,
-    datasetId,
     gtnhVersion: options.gtnhVersion,
-    revision: effectiveRevision,
-    displayName,
     assetStore: 'global-sha256',
     sharedLayout: {
       schemaVersion: layout.schemaVersion,
@@ -1478,6 +1453,15 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
       assets: allAssets.length,
       offlineBytes: uniqueAssetBytes(allAssets),
     },
+  };
+  const revision = contentRevision(content);
+  const manifest: GeneratedPackManifest = {
+    ...content,
+    // Keep the browser-pack format in the generated identity so a format migration
+    // cannot reuse an older manifest URL that a browser or CDN has cached as immutable.
+    datasetId: options.datasetId ?? `${sanitize(options.gtnhVersion)}-v7-r${revision}`,
+    revision,
+    displayName: options.displayName ?? `GTNH ${options.gtnhVersion} (revision ${revision})`,
   };
   // The raw sidecar is an input/provenance artifact, not a browser asset. Its
   // records are already materialized into the content-addressed special

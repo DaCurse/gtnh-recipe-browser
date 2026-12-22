@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { compressRecords } from './compressionCache';
 import { encode } from '@msgpack/msgpack';
 import type { DecodedRecipe, DecodedRecipeType, DecodedRepository } from './model';
+import { compactSpecialRecords } from '../../src/lib/dataset/packedSpecial';
 import type { SpecialData, SpecialRecord } from './special';
 import { buildSpecialViewTypes, specialGoodsForDirection } from './special';
 
@@ -760,12 +761,15 @@ function specialBucket(
   records: readonly SharedRecord[],
 ): unknown {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     kind: 'special',
     logicalId,
     specialViewTypeId: records[0]?.namespace,
     prefix,
-    records: records.map((record) => record.value as SpecialRecord),
+    ...compactSpecialRecords(
+      records[0]?.namespace ?? '',
+      records.map((record) => record.value as SpecialRecord),
+    ),
   };
 }
 
