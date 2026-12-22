@@ -106,6 +106,14 @@ describe('NEI handler registry', () => {
     ]);
   });
 
+  it('opens a handler without a usage lookup only for its catalysts', () => {
+    const local = new NeiHandlerRegistry([handler('aspects', 0, 0, { recipesOnly: true })]);
+    const source = { key: 'aspects', count: 3 };
+    expect(local.tabs('recipes', [source])).toHaveLength(1);
+    expect(local.tabs('usages', [source])).toEqual([]);
+    expect(local.tabs('usages', [{ ...source, catalyst: true }])).toHaveLength(1);
+  });
+
   it('resolves recipes through their GT category handler before their type', () => {
     expect(registry.handlerForRecipe({ typeId: 'arc' })?.id).toBe('gt.recipe.arcfurnace');
     expect(

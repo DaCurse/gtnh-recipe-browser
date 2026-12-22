@@ -1,7 +1,6 @@
 <script lang="ts">
+  import type { RenderSlots } from './neiPage';
   import LootPagination from './LootPagination.svelte';
-  import SpecialGoods from './SpecialGoods.svelte';
-  import type { RecipeView } from '../types';
   import {
     boundedSpecialPage,
     toSpecialDrops,
@@ -13,12 +12,12 @@
 
   let {
     record,
-    resolve,
-    navigate,
+
+    renderSlots,
   }: {
     record: SpecialRecord;
     resolve: SpecialResolver;
-    navigate: (id: string, view: RecipeView) => void;
+    renderSlots: RenderSlots;
   } = $props();
 
   type RawValue = Record<string, unknown>;
@@ -156,14 +155,12 @@
             >Total weight {group.totalWeight}</span
           >{/if}
       </header>
-      <SpecialGoods
-        goods={group.drops}
-        {resolve}
-        {navigate}
-        joined
-        pageSize={12}
-        label="Possible loot"
-      />
+      {@render renderSlots({
+        goods: group.drops,
+        joined: true,
+        pageSize: 12,
+        label: 'Possible loot',
+      })}
     </section>
   {/each}
 

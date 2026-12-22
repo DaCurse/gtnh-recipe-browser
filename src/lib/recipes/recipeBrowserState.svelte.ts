@@ -13,7 +13,7 @@ import { RECIPE_UI_SCALE } from './machineUi';
 import { toRecipeSearchCatalogEntry, toRecipeSearchRecord } from './recipeSearch';
 import {
   specialLabel,
-  compareSpecialViewTypes,
+  compareLegacySpecialViewTypes,
   isSpecialViewEnabled,
   specialLookupMatchesView,
   specialRepository,
@@ -349,10 +349,17 @@ export class RecipeBrowserState {
               ...(tab.catalyst ? { catalyst: true } : {}),
             };
       }),
-      // Recipes whose type has no NEI handler stay reachable, labelled app-only.
+      // Recipes that no NEI handler shows in this direction stay reachable, labelled app-only.
       ...[...recipeCounts.keys()]
-        .filter((key) => !shown.has(key) && !registry.handler(key))
-        .map((key) => ({ ...legacyRecipeTab(key), appOnly: true })),
+        .filter((key) => {
+          const handler = registry.handler(key);
+          return !shown.has(key) && (!handler || (direction === 'usages' && handler.recipesOnly));
+        })
+        .map((key) => ({
+          ...legacyRecipeTab(key),
+          label: recipeSample.get(key)!.type,
+          appOnly: true,
+        })),
       ...appOnly,
     ];
   }
@@ -363,7 +370,7 @@ export class RecipeBrowserState {
       (repository.specialServiceIcons ?? []).map((icon) => [icon.id, icon]),
     );
     const mode = this.context.mode();
-    return [
+    const views = [
       ...(repository.specialViewTypes ?? []),
       ...(this.context.extraSpecial?.()?.specialViewTypes ?? []),
     ]
@@ -387,8 +394,11 @@ export class RecipeBrowserState {
       .filter((viewType) => {
         const count = this.specialCount(mode, viewType.id);
         return typeof count === 'number' && Number.isFinite(count) && count > 0;
-      })
-      .sort(compareSpecialViewTypes);
+      });
+    // The unified registry orders all modern tabs together in tabs().
+    return this.context.repository().neiRegistry.available
+      ? views
+      : views.sort(compareLegacySpecialViewTypes);
   }
 
   get specialTypeLabel(): string {

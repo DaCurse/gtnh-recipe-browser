@@ -85,20 +85,6 @@ describe('NEI special browser presentation', () => {
     );
   });
 
-  it('keeps the GT stat card aligned with the embedded NEI page structure', async () => {
-    const source = await readFile('src/lib/special/VeinSpecialCard.svelte', 'utf8');
-    for (const label of ['Primary', 'Secondary', 'Between', 'Sporadic', 'Generated World']) {
-      expect(source).toContain(label);
-    }
-    expect(source).toContain('dimensionGoodsIds');
-    expect(source).toMatch(/overflow-x:\s*auto/);
-    expect(source).toContain('goods: goodsId ? [{ goodsId, chance }] : []');
-    expect(source).toContain('Chances per ore chunk');
-    expect(source).not.toContain('dimension-copy');
-    expect(source).toContain('smallOreDrops');
-    expect(source).toContain('per chunk');
-  });
-
   it('labels machine tabs and keeps variant metadata separators stable', async () => {
     const browser = await readFile('src/lib/recipes/RecipeBrowser.svelte', 'utf8');
     const variants = await readFile('src/lib/catalog/VariantPicker.svelte', 'utf8');
@@ -186,46 +172,27 @@ describe('NEI special browser presentation', () => {
     expect(boundedSpecialPage(records, 11, 12)).toHaveLength(5);
   });
 
-  it('wraps loot-table names and Fortune summaries instead of ellipsizing them', async () => {
+  it('wraps loot-table names instead of ellipsizing them', async () => {
     const source = await readFile('src/lib/special/SpecialGoods.svelte', 'utf8');
     expect(source).toContain('wrapLabels = false');
     expect(source).toContain('class:wrap-labels={wrapLabels}');
     expect(source).toContain('.special-goods.wrap-labels .special-goods-grid');
     expect(source).toMatch(/text-overflow:\s*clip;/);
     expect(source).toMatch(/font-weight:\s*400;/);
-    const lootSource = await readFile('src/lib/special/LootBagSpecialCard.svelte', 'utf8');
-    expect(lootSource).toContain('joined label="Drops"');
   });
 
-  it('renders world-generation tables as chance grids and vending trades as NEI slots', async () => {
-    const worldgenSource = await readFile('src/lib/special/WorldgenLootSpecialCard.svelte', 'utf8');
+  it('renders world-generation tables of older datasets as chance grids', async () => {
+    const worldgenSource = await readFile('src/lib/special/WorldgenLootLayout.svelte', 'utf8');
     expect(worldgenSource).toContain('entry.weight ?? entry.rarity');
     expect(worldgenSource).toContain('Math.max(0, weight) / totalWeight');
     expect(worldgenSource).toContain('table.entries ?? table.items ?? table.drops');
     expect(worldgenSource).toContain('Possible loot');
     expect(worldgenSource).toContain('noun="tables"');
-
-    const vendingSource = await readFile('src/lib/special/VendingSpecialCard.svelte', 'utf8');
-    expect(vendingSource).toContain('rawPayload.fromCurrency');
-    expect(vendingSource).toContain('rawPayload.fromItems');
-    expect(vendingSource).toContain('rawPayload.toItems');
-    expect(vendingSource).toContain('trade-layout');
-    expect(vendingSource).toContain('Requirements');
-    expect(vendingSource).toContain('Better Questing quest');
   });
 
   it('removes legacy world-generation title prefixes at the card boundary', async () => {
     const source = await readFile('src/lib/special/SpecialCard.svelte', 'utf8');
     expect(source).toContain('^(?:Forge|Twilight) Loot:');
-  });
-
-  it('flows meteor focus into outputs and keeps hidden details out of the card', async () => {
-    const source = await readFile('src/lib/special/MeteorSpecialCard.svelte', 'utf8');
-    expect(source).toContain('meteor-flow-arrow');
-    expect(source).toContain('Weighted outputs');
-    expect(source).toContain('tooltipNotes');
-    expect(source).not.toContain('class="estimated"');
-    expect(source).not.toContain('Reagent effects');
   });
 
   it('supports reusable tooltip notes for special goods', async () => {

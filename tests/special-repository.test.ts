@@ -78,7 +78,12 @@ describe('canonical DatasetRepository special shards', () => {
           name: 'Fixture machine',
           order: 0,
           shapeless: true,
-          dimensions: {},
+          dimensions: {
+            itemInputs: { columns: 1, rows: 1 },
+            fluidInputs: { columns: 0, rows: 0 },
+            itemOutputs: { columns: 1, rows: 1 },
+            fluidOutputs: { columns: 0, rows: 0 },
+          },
           defaultCrafter: null,
           singleblocks: [],
           multiblocks: [],

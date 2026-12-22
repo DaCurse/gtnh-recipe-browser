@@ -96,9 +96,12 @@
         <span
           class="diagram-text"
           class:shadow={text.shadow}
+          class:panel-ink={text.colour === 0}
           style:left={`${text.pos[0] * scale}px`}
           style:top={`${text.pos[1] * scale}px`}
-          style:color={`#${text.colour.toString(16).padStart(6, '0')}`}
+          style:color={text.colour === 0
+            ? undefined
+            : `#${text.colour.toString(16).padStart(6, '0')}`}
           style:font-size={`${(text.small ? 5 : 9) * scale}px`}>{text.text}</span
         >
       {/each}
@@ -210,10 +213,17 @@
     position: absolute;
     font-family: Minecraft, monospace;
     line-height: 1;
+    /* NEICustomDiagram's Text.position is the middle of the text. */
+    transform: translate(-50%, -50%);
     white-space: nowrap;
   }
   .diagram-text.shadow {
     text-shadow: 1px 1px var(--neutral-19);
+  }
+  /* NEI's dark theme draws the light GUI's black ink in the panel's own color. */
+  .diagram-text.panel-ink {
+    color: var(--recipe-text);
+    text-shadow: var(--recipe-shadow);
   }
   .diagram-scroll {
     max-width: 100%;

@@ -133,7 +133,7 @@ export class NeiHandlerRegistry {
 
   /**
    * NEI's tab list for one item and direction. Sources with a zero count,
-   * hidden handlers and handlers absent from that direction's registry are
+   * hidden handlers and handlers that don't answer in that direction are
    * dropped, then the rest are ordered like `getRecipeHandlersParallel`.
    */
   tabs(direction: NeiDirection, sources: readonly NeiTabSource[]): NeiTab[] {
@@ -159,6 +159,7 @@ export class NeiHandlerRegistry {
         const handler = this.byId.get(source.key);
         const position = handler ? rank(handler) : undefined;
         if (!handler || handler.hidden || position === undefined) return [];
+        if (handler.recipesOnly && direction === 'usages' && !source.catalyst) return [];
         return [
           {
             ...source,

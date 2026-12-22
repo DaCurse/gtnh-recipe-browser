@@ -331,6 +331,7 @@ export interface PackedNeiHandler {
   maxRecipesPerPage: number;
   allRecipes: number;
   catalystGoodsIds: string[];
+  seedRecipeInputs?: string[];
   /** Position in NEI's Recipes / Usages query (serial handlers first). */
   craftingRank?: number;
   usageRank?: number;
@@ -341,6 +342,8 @@ export interface PackedNeiHandler {
   recipeTypeIds: string[];
   specialViewTypeId?: string;
   lookup?: 'native' | 'roles';
+  /** The handler answers Usages only for its catalysts, never for an ingredient. */
+  recipesOnly?: boolean;
 }
 
 interface PackedIo {

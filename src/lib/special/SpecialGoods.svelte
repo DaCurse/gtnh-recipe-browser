@@ -26,7 +26,6 @@
     showChance = true,
     nativeChance = false,
     showAmounts = true,
-    compact = false,
     wrapLabels = false,
     horizontal = false,
     rows = false,
@@ -37,6 +36,7 @@
     grid,
     joined = false,
     nativeBackground = false,
+    detailNotes = joined,
   }: {
     goods: readonly SpecialGoods[];
     resolve: SpecialResolver;
@@ -46,8 +46,6 @@
     showChance?: boolean;
     nativeChance?: boolean;
     showAmounts?: boolean;
-    /** Use the denser presentation used by the CropsNH cards. */
-    compact?: boolean;
     /** Keep long loot-table names and Fortune summaries readable instead of ellipsizing them. */
     wrapLabels?: boolean;
     /** Render a single goods slot and its caption on one line for stat rows. */
@@ -63,6 +61,8 @@
     /** Responsive adjacent slots, without item captions. */
     joined?: boolean;
     nativeBackground?: boolean;
+    /** Put amounts, chances and weights into the tooltip. */
+    detailNotes?: boolean;
   } = $props();
 
   let availableWidth = $state(432);
@@ -205,7 +205,10 @@
       }
     }
     if (item.chance === undefined) return '';
-    return `${percentValue(item.chance)}%`;
+    // NEI pages print two decimals.
+    return nativeChance
+      ? `${(Math.min(1, item.chance <= 1 ? item.chance : item.chance / 100) * 100).toFixed(2)}%`
+      : `${percentValue(item.chance)}%`;
   }
 
   function percentValue(value: number): string {
@@ -226,7 +229,7 @@
     if (positions?.[goods.indexOf(item)]?.fluidRegion && item.amount !== undefined) {
       return [...(item.tooltipNotes ?? []), `Amount: ${item.amount.toLocaleString()} mB`];
     }
-    if (!joined) return item.tooltipNotes;
+    if (!detailNotes) return item.tooltipNotes;
     const amount =
       item.minAmount !== undefined || item.maxAmount !== undefined
         ? `${item.minAmount ?? item.maxAmount}–${item.maxAmount ?? item.minAmount}`
@@ -248,7 +251,6 @@
 
 {#if goods.length > 0 || grid}
   <section
-    class:compact
     class:wrap-labels={wrapLabels}
     class:horizontal
     class:rows
@@ -293,9 +295,13 @@
         {#if entry && displayed}
           {@const stackAmount =
             item.alternativeAmounts?.[item.alternatives?.indexOf(displayed.id) ?? 0] ?? item.amount}
-          {@const amount = item.alternativeAmounts && stackAmount === 1 ? undefined : stackAmount}
+          {@const amount =
+            (nativeBackground || item.alternativeAmounts) && stackAmount === 1
+              ? undefined
+              : stackAmount}
           <div
             class="special-good-cell"
+            data-goods-id={item.goodsId}
             class:fluid-cell={Boolean(fluidRegion)}
             style:left={position ? `${position.pos[0] * RECIPE_UI_SCALE}px` : undefined}
             style:top={position ? `${position.pos[1] * RECIPE_UI_SCALE}px` : undefined}
@@ -377,7 +383,7 @@
                 {#if chance}
                   <span class="special-chance">{chance}</span>
                 {/if}
-                {#if item.weight !== undefined}
+                {#if item.weight !== undefined && !nativeBackground}
                   <span class="special-weight">w {item.weight}</span>
                 {/if}
               </div>
@@ -392,7 +398,7 @@
               >{/if}
           </div>
         {:else}
-          <div class:compact class="special-good unresolved" title={item.goodsId}>
+          <div class="special-good unresolved" title={item.goodsId}>
             <span>?</span>
             <small>{item.label ?? item.goodsId}</small>
           </div>
@@ -690,16 +696,6 @@
   .special-goods-pages span {
     color: var(--color-text-subtle);
     font-size: var(--text-xs);
-  }
-  .special-goods.compact .special-goods-label {
-    margin-bottom: 3px;
-  }
-  .special-goods.compact .special-goods-grid {
-    gap: 2px;
-  }
-  .special-goods.compact .special-good-cell {
-    width: max-content;
-    min-width: 72px;
   }
   .special-goods.wrap-labels .special-goods-grid {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));

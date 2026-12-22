@@ -1538,6 +1538,7 @@ export class DatasetRepository {
         );
     const gtMembers = new Set(selectedMembers);
     const breederOutputs = new Set<string>();
+    const seedInputTypes = new Set<string>();
     const shards = new Set(baseShards);
     if (matchMode === 'nei' && this.neiRegistry.available && view !== 'machineUsages') {
       // GTNEIDefaultHandler expands fluid containers. Ordinary crafting
@@ -1593,6 +1594,18 @@ export class DatasetRepository {
         const extra = view === 'recipes' ? alias.productionShards : alias.usageShards;
         for (const id of extra ?? []) shards.add(id);
       }
+      // Some scanning handlers expose the same seed pages from both
+      // directions. Use the native query result, scoped to its recipe map.
+      if (view === 'recipes' && entryId.startsWith('i:cropsnh:genericSeed:')) {
+        for (const handler of this.neiRegistry.handlers) {
+          if (!handler.seedRecipeInputs?.some((id) => gtMembers.has(id))) continue;
+          for (const type of handler.recipeTypeIds) seedInputTypes.add(type);
+        }
+        if (seedInputTypes.size) {
+          for (const candidate of [catalogEntry, ...entries])
+            for (const id of candidate?.usageShards ?? []) shards.add(id);
+        }
+      }
     }
     const shardIds = [...shards];
     const breederMatch = (recipe: PackedRecipe) =>
@@ -1603,6 +1616,13 @@ export class DatasetRepository {
         typeId: recipe.recipeTypeId,
       })?.gtRecipeMap === 'cropsnh.recipes.cropBreeder';
     const matches = (recipe: PackedRecipe) => {
+      if (
+        seedInputTypes.has(recipe.recipeTypeId) &&
+        recipe.inputs.some((io) =>
+          ingredientMatchesEntry(io, entryId, gtMembers, this.ingredientGroups),
+        )
+      )
+        return true;
       if (breederMatch(recipe)) return true;
       if (view === 'machineUsages') {
         const capability = machineCapabilities.find(
@@ -1637,7 +1657,9 @@ export class DatasetRepository {
       async (shardId, shardIndex) => {
         const recipes = await this.loadShard(shardId);
         const matchingIngredients = (recipe: PackedRecipe) =>
-          view === 'recipes' ? recipe.outputs : recipe.inputs;
+          view === 'recipes' && !seedInputTypes.has(recipe.recipeTypeId)
+            ? recipe.outputs
+            : recipe.inputs;
         const directMatch = (recipe: PackedRecipe) =>
           matchingIngredients(recipe).some(
             (io) =>

@@ -10,7 +10,7 @@ import type { CatalogEntry, RecipeView } from '../types';
  * special tabs.
  */
 
-const SPECIAL_CATEGORY_ORDER = [
+const SPECIAL_CATEGORIES = [
   'crop',
   'cropPool',
   'cropBreeding',
@@ -45,7 +45,7 @@ const SPECIAL_CATEGORY_ORDER = [
 // native replacement only after loading an index bound to the exact dataset.
 const DISABLED_SPECIAL_VIEW_TYPES = new Set(['gt-ore-processing']);
 
-export type SpecialCategory = (typeof SPECIAL_CATEGORY_ORDER)[number];
+export type SpecialCategory = (typeof SPECIAL_CATEGORIES)[number];
 
 export interface SpecialViewType {
   id: string;
@@ -102,7 +102,7 @@ export interface SpecialDrop extends SpecialGoods {
   randomAmount?: boolean;
 }
 
-export interface CropSpecialPayload {
+interface CropSpecialPayload {
   cropName?: string;
   tier?: number;
   duration?: number;
@@ -123,7 +123,7 @@ export interface CropSpecialPayload {
   machineOnly?: boolean;
 }
 
-export interface VeinSpecialPayload {
+interface VeinSpecialPayload {
   veinName?: string;
   /** Small-ore material and amount fields use the same renderer contract. */
   material?: string;
@@ -158,7 +158,7 @@ export interface VeinSpecialPayload {
   potentialDrops?: SpecialDrop[];
 }
 
-export interface MeteorSpecialPayload {
+interface MeteorSpecialPayload {
   focus?: SpecialGoods;
   lpCost?: number;
   radius?: number;
@@ -171,7 +171,7 @@ export interface MeteorSpecialPayload {
   requirements?: string[];
 }
 
-export interface LootBagSpecialPayload {
+interface LootBagSpecialPayload {
   bag?: SpecialGoods;
   groupId?: string;
   groups?: Array<{
@@ -189,7 +189,7 @@ export interface LootBagSpecialPayload {
   trashGroup?: string;
 }
 
-export interface VendingSpecialPayload {
+interface VendingSpecialPayload {
   machine?: SpecialGoods;
   currencies?: SpecialGoods[];
   inputs?: SpecialGoods[];
@@ -320,7 +320,7 @@ export function specialRepository(value: unknown): SpecialRepository {
 }
 
 export function specialCategory(value: string): SpecialCategory | undefined {
-  if ((SPECIAL_CATEGORY_ORDER as readonly string[]).includes(value)) {
+  if ((SPECIAL_CATEGORIES as readonly string[]).includes(value)) {
     return value as SpecialCategory;
   }
   const aliases: Record<string, SpecialCategory> = {
@@ -416,16 +416,19 @@ export function specialLabel(viewType: SpecialViewType): string {
 
 // GTNH 2.9.0 config/NEI/handlerordering.csv. NEI sorts priorities ascending;
 // handlers absent from that file use zero. Keep exported order for ties.
-const NEI_SPECIAL_PRIORITIES: Partial<Record<SpecialCategory, number>> = {
+const LEGACY_SPECIAL_PRIORITIES: Partial<Record<SpecialCategory, number>> = {
   oreProcessing: -1000,
   lootBag: 99,
   worldgenLoot: 100,
   vending: 101,
 };
-export function compareSpecialViewTypes(left: SpecialViewType, right: SpecialViewType): number {
+export function compareLegacySpecialViewTypes(
+  left: SpecialViewType,
+  right: SpecialViewType,
+): number {
   const priority = (view: SpecialViewType) => {
     const category = specialCategory(view.id) ?? specialCategory(view.category ?? '');
-    return category ? (NEI_SPECIAL_PRIORITIES[category] ?? 0) : 0;
+    return category ? (LEGACY_SPECIAL_PRIORITIES[category] ?? 0) : 0;
   };
   return (
     priority(left) - priority(right) ||

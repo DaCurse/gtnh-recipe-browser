@@ -18,7 +18,8 @@
     quest: Quest;
     repository: QuestPreviewRepository;
     openQuest: (id: string) => void;
-    text?: boolean;
+    /** The quest's name in place of its icon, optionally without its colors. */
+    text?: boolean | 'plain';
     source?: string;
   } = $props();
   let element: HTMLButtonElement;
@@ -34,7 +35,7 @@
 <button
   bind:this={element}
   class:quest-linked-icon={!text}
-  class:quest-name-link={text}
+  class:quest-name-link={Boolean(text)}
   class:main={!text && quest.main}
   aria-label={plainQuestText(quest.name)}
   onpointerdown={questPreview.pointerKind}
@@ -47,7 +48,9 @@
   onblur={questPreview.clear}
   onclick={(event) => questPreview.activate(quest.id, repository, event, open)}
 >
-  {#if text}<QuestText text={quest.name} />{:else}<QuestIcon
+  {#if text}<QuestText
+      text={text === 'plain' ? plainQuestText(quest.name) : quest.name}
+    />{:else}<QuestIcon
       entry={repository.items.get(quest.icon.goodsId)}
       entries={repository.items}
       size={36}

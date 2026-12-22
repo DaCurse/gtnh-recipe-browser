@@ -1,17 +1,16 @@
 <script lang="ts">
-  import SpecialGoods from './SpecialGoods.svelte';
+  import type { RenderSlots } from './neiPage';
   import { machineUiAsset } from '../recipes/machineUi';
   import type { SpecialRecord, SpecialResolver } from './specialData';
-  import type { RecipeView } from '../types';
 
   let {
     record,
-    resolve,
-    navigate,
+
+    renderSlots,
   }: {
     record: SpecialRecord;
     resolve: SpecialResolver;
-    navigate: (id: string, view: RecipeView) => void;
+    renderSlots: RenderSlots;
   } = $props();
   const tiers = $derived(
     (
@@ -41,17 +40,15 @@
     </header>
     {#each tiers as tier, index (tier.name)}
       {@const drops = (record.outputs ?? []).filter((drop) => drop.groupId === tier.name)}
-      <SpecialGoods
-        goods={drops}
-        {resolve}
-        {navigate}
-        label={`${tier.name} drops - ${percent(tier.chance, index === 0 ? 2 : 3)} (${percent(tier.alwaysChance, index === 2 ? 3 : 2)})`}
-        joined
-        showChance={false}
-        showAmounts={false}
-        pageSize={drops.length}
-        grid={{ columns: 8, rows: Math.ceil(drops.length / 8) }}
-      />
+      {@render renderSlots({
+        goods: drops,
+        label: `${tier.name} drops - ${percent(tier.chance, index === 0 ? 2 : 3)} (${percent(tier.alwaysChance, index === 2 ? 3 : 2)})`,
+        joined: true,
+        showChance: false,
+        showAmounts: false,
+        pageSize: drops.length,
+        grid: { columns: 8, rows: Math.ceil(drops.length / 8) },
+      })}
     {/each}
   </div>
 </div>

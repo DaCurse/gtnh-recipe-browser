@@ -1,0 +1,6496 @@
+{
+ "blood-magic-alchemy": {
+  "class": "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler",
+  "record": {
+   "id": "blood-magic-alchemy:ca213fee8bfb86080b01",
+   "category": "blood-magic-alchemy",
+   "title": "Alchemic Chemistry Set",
+   "searchText": "Alchemic Chemistry Set i:minecraft:flint:0 i:AWWayofTime:apprenticeBloodOrb:0 i:AWWayofTime:archmageBloodOrb:0 i:AWWayofTime:blockWritingTable:0 i:AWWayofTime:magicianBloodOrb:0 i:AWWayofTime:masterBloodOrb:0 i:AWWayofTime:transcendentBloodOrb:0 i:AWWayofTime:weakBloodOrb:0 i:Avaritia:Orb_Armok:0 i:BloodArsenal:transparent_orb:0 i:ForbiddenMagic:EldritchOrb:0 i:minecraft:flint:0 i:minecraft:gravel:0",
+   "serviceIconId": "service:blood-magic-alchemy",
+   "goodsIds": [
+    "i:AWWayofTime:apprenticeBloodOrb:0",
+    "i:AWWayofTime:archmageBloodOrb:0",
+    "i:AWWayofTime:blockWritingTable:0",
+    "i:AWWayofTime:magicianBloodOrb:0",
+    "i:AWWayofTime:masterBloodOrb:0",
+    "i:AWWayofTime:transcendentBloodOrb:0",
+    "i:AWWayofTime:weakBloodOrb:0",
+    "i:Avaritia:Orb_Armok:0",
+    "i:BloodArsenal:transparent_orb:0",
+    "i:ForbiddenMagic:EldritchOrb:0",
+    "i:minecraft:flint:0",
+    "i:minecraft:gravel:0"
+   ],
+   "productionGoodsIds": [
+    "i:minecraft:flint:0"
+   ],
+   "usageGoodsIds": [
+    "i:AWWayofTime:apprenticeBloodOrb:0",
+    "i:AWWayofTime:archmageBloodOrb:0",
+    "i:AWWayofTime:blockWritingTable:0",
+    "i:AWWayofTime:magicianBloodOrb:0",
+    "i:AWWayofTime:masterBloodOrb:0",
+    "i:AWWayofTime:transcendentBloodOrb:0",
+    "i:AWWayofTime:weakBloodOrb:0",
+    "i:Avaritia:Orb_Armok:0",
+    "i:BloodArsenal:transparent_orb:0",
+    "i:ForbiddenMagic:EldritchOrb:0",
+    "i:minecraft:flint:0",
+    "i:minecraft:gravel:0"
+   ],
+   "recipesLookupId": "special:blood-magic-alchemy:ca213fee8bfb86080b01:recipes",
+   "usagesLookupId": "special:blood-magic-alchemy:ca213fee8bfb86080b01:usages",
+   "inputs": [
+    {
+     "x": 76,
+     "y": 3,
+     "alternatives": [
+      "i:minecraft:gravel:0"
+     ],
+     "goodsId": "i:minecraft:gravel:0",
+     "amount": 1
+    },
+    {
+     "x": 51,
+     "y": 19,
+     "alternatives": [
+      "i:minecraft:flint:0"
+     ],
+     "goodsId": "i:minecraft:flint:0",
+     "amount": 1
+    },
+    {
+     "x": 136,
+     "y": 47,
+     "alternatives": [
+      "i:AWWayofTime:weakBloodOrb:0",
+      "i:AWWayofTime:apprenticeBloodOrb:0",
+      "i:AWWayofTime:magicianBloodOrb:0",
+      "i:AWWayofTime:masterBloodOrb:0",
+      "i:AWWayofTime:archmageBloodOrb:0",
+      "i:AWWayofTime:transcendentBloodOrb:0",
+      "i:Avaritia:Orb_Armok:0",
+      "i:BloodArsenal:transparent_orb:0",
+      "i:ForbiddenMagic:EldritchOrb:0"
+     ],
+     "goodsId": "i:AWWayofTime:weakBloodOrb:0",
+     "amount": 1,
+     "tooltipNotes": [
+      "Requires a blood orb"
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "x": 76,
+     "y": 25,
+     "alternatives": [
+      "i:minecraft:flint:0"
+     ],
+     "goodsId": "i:minecraft:flint:0",
+     "amount": 2
+    }
+   ],
+   "payload": {
+    "lifePoints": 100,
+    "orbTier": 1,
+    "width": 166,
+    "height": 68,
+    "positions": [
+     [
+      76,
+      3
+     ],
+     [
+      51,
+      19
+     ],
+     [
+      136,
+      47
+     ],
+     [
+      76,
+      25
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 76,
+     "y": 3,
+     "goodsIds": [
+      "i:minecraft:gravel:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 51,
+     "y": 19,
+     "goodsIds": [
+      "i:minecraft:flint:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 76,
+     "y": 25,
+     "goodsIds": [
+      "i:minecraft:flint:0"
+     ]
+    },
+    {
+     "role": "auxiliary",
+     "x": 136,
+     "y": 47,
+     "goodsIds": [
+      "i:AWWayofTime:apprenticeBloodOrb:0",
+      "i:AWWayofTime:archmageBloodOrb:0",
+      "i:AWWayofTime:magicianBloodOrb:0",
+      "i:AWWayofTime:masterBloodOrb:0",
+      "i:AWWayofTime:transcendentBloodOrb:0",
+      "i:AWWayofTime:weakBloodOrb:0",
+      "i:Avaritia:Orb_Armok:0",
+      "i:BloodArsenal:transparent_orb:0",
+      "i:ForbiddenMagic:EldritchOrb:0"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "§7100LP",
+     "x": 129,
+     "y": 28
+    }
+   ]
+  }
+ },
+ "blood-magic-altar": {
+  "class": "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler",
+  "record": {
+   "id": "blood-magic-altar:14bf2d7391924a6d258d",
+   "category": "blood-magic-altar",
+   "title": "Altar of GregoriusT's Blood",
+   "searchText": "Altar of GregoriusT's Blood i:AWWayofTime:bucketLife:0 i:AWWayofTime:Altar:0 i:minecraft:bucket:0",
+   "serviceIconId": "service:blood-magic-altar",
+   "goodsIds": [
+    "i:AWWayofTime:Altar:0",
+    "i:AWWayofTime:bucketLife:0",
+    "i:minecraft:bucket:0"
+   ],
+   "productionGoodsIds": [
+    "i:AWWayofTime:bucketLife:0"
+   ],
+   "usageGoodsIds": [
+    "i:AWWayofTime:Altar:0",
+    "i:minecraft:bucket:0"
+   ],
+   "recipesLookupId": "special:blood-magic-altar:14bf2d7391924a6d258d:recipes",
+   "usagesLookupId": "special:blood-magic-altar:14bf2d7391924a6d258d:usages",
+   "inputs": [
+    {
+     "x": 38,
+     "y": 2,
+     "alternatives": [
+      "i:minecraft:bucket:0"
+     ],
+     "goodsId": "i:minecraft:bucket:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 132,
+     "y": 32,
+     "alternatives": [
+      "i:AWWayofTime:bucketLife:0"
+     ],
+     "goodsId": "i:AWWayofTime:bucketLife:0",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "lifePoints": 1000,
+    "altarTier": 1,
+    "consumption": 5,
+    "drain": 0,
+    "width": 166,
+    "height": 65,
+    "positions": [
+     [
+      38,
+      2
+     ],
+     [
+      132,
+      32
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 38,
+     "y": 2,
+     "goodsIds": [
+      "i:minecraft:bucket:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 132,
+     "y": 32,
+     "goodsIds": [
+      "i:AWWayofTime:bucketLife:0"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "§7Tier: 1",
+     "x": 78,
+     "y": 5
+    },
+    {
+     "text": "§7LP: 1000",
+     "x": 78,
+     "y": 15
+    }
+   ]
+  }
+ },
+ "blood-magic-orb-shaped": {
+  "class": "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler",
+  "record": {
+   "id": "blood-magic-orb-shaped:27470d469de05383efad",
+   "category": "blood-magic-orb-shaped",
+   "title": "Shaped Orb Crafting",
+   "searchText": "Shaped Orb Crafting i:BloodArsenal:blood_infused_diamond_unactive:0 i:AWWayofTime:archmageBloodOrb:0 i:AWWayofTime:masterBloodOrb:0 i:AWWayofTime:transcendentBloodOrb:0 i:Avaritia:Orb_Armok:0 i:BiblioCraft:BiblioWorkbench:0 i:BiblioCraft:BiblioWorkbench:1 i:BiblioCraft:BiblioWorkbench:2 i:BiblioCraft:BiblioWorkbench:3 i:BiblioCraft:BiblioWorkbench:4 i:BiblioCraft:BiblioWorkbench:5 i:BiblioCraft:BiblioWorkbench:6 i:BloodArsenal:amorphic_catalyst:0 i:BloodArsenal:blood_diamond:0 i:BloodArsenal:blood_infused_iron_block:0 i:BloodArsenal:transparent_orb:0 i:Botania:autocraftingHalo:0 i:Botania:craftingHalo:0 i:Botania:openCrate:1 i:BuildCraft|Factory:autoWorkbenchBlock:0 i:DraconicEvolution:draconiumChest:0 i:EnderIO:blockCrafter:0 i:EnderIO:blockInventoryPanel:0 i:ForbiddenMagic:EldritchOrb:0 i:Forestry:factory2:2 i:LogisticsPipes:item.PipeBlockRequestTable:0 i:LogisticsPipes:logisticsSolidBlock:3 i:LogisticsPipes:logisticsSolidBlock:4 i:ProjRed|Expansion:projectred.expansion.machine2:10 i:ProjRed|Expansion:projectred.expansion.machine2:11 i:StevesCarts:CartModule:87 i:StevesCarts:CartModule:92 i:TConstruct:CraftingSlab:0 i:TConstruct:CraftingStation:0 i:TwilightForest:tile.TFUncraftingTable:0 i:appliedenergistics2:item.ItemMultiPart:360 i:gregtech:gt.blockmachines:31091 i:gregtech:gt.blockmachines:31092 i:gregtech:gt.blockmachines:31093 i:gregtech:gt.blockmachines:31094 i:gregtech:gt.blockmachines:31095 i:gregtech:gt.blockmachines:31096 i:gregtech:gt.blockmachines:31097 i:gregtech:gt.blockmachines:31098 i:gregtech:gt.metaitem.01:32744 i:minecraft:crafting_table:0",
+   "serviceIconId": "service:blood-magic-orb-shaped",
+   "goodsIds": [
+    "i:AWWayofTime:archmageBloodOrb:0",
+    "i:AWWayofTime:masterBloodOrb:0",
+    "i:AWWayofTime:transcendentBloodOrb:0",
+    "i:Avaritia:Orb_Armok:0",
+    "i:BiblioCraft:BiblioWorkbench:0",
+    "i:BiblioCraft:BiblioWorkbench:1",
+    "i:BiblioCraft:BiblioWorkbench:2",
+    "i:BiblioCraft:BiblioWorkbench:3",
+    "i:BiblioCraft:BiblioWorkbench:4",
+    "i:BiblioCraft:BiblioWorkbench:5",
+    "i:BiblioCraft:BiblioWorkbench:6",
+    "i:BloodArsenal:amorphic_catalyst:0",
+    "i:BloodArsenal:blood_diamond:0",
+    "i:BloodArsenal:blood_infused_diamond_unactive:0",
+    "i:BloodArsenal:blood_infused_iron_block:0",
+    "i:BloodArsenal:transparent_orb:0",
+    "i:Botania:autocraftingHalo:0",
+    "i:Botania:craftingHalo:0",
+    "i:Botania:openCrate:1",
+    "i:BuildCraft|Factory:autoWorkbenchBlock:0",
+    "i:DraconicEvolution:draconiumChest:0",
+    "i:EnderIO:blockCrafter:0",
+    "i:EnderIO:blockInventoryPanel:0",
+    "i:ForbiddenMagic:EldritchOrb:0",
+    "i:Forestry:factory2:2",
+    "i:LogisticsPipes:item.PipeBlockRequestTable:0",
+    "i:LogisticsPipes:logisticsSolidBlock:3",
+    "i:LogisticsPipes:logisticsSolidBlock:4",
+    "i:ProjRed|Expansion:projectred.expansion.machine2:10",
+    "i:ProjRed|Expansion:projectred.expansion.machine2:11",
+    "i:StevesCarts:CartModule:87",
+    "i:StevesCarts:CartModule:92",
+    "i:TConstruct:CraftingSlab:0",
+    "i:TConstruct:CraftingStation:0",
+    "i:TwilightForest:tile.TFUncraftingTable:0",
+    "i:appliedenergistics2:item.ItemMultiPart:360",
+    "i:gregtech:gt.blockmachines:31091",
+    "i:gregtech:gt.blockmachines:31092",
+    "i:gregtech:gt.blockmachines:31093",
+    "i:gregtech:gt.blockmachines:31094",
+    "i:gregtech:gt.blockmachines:31095",
+    "i:gregtech:gt.blockmachines:31096",
+    "i:gregtech:gt.blockmachines:31097",
+    "i:gregtech:gt.blockmachines:31098",
+    "i:gregtech:gt.metaitem.01:32744",
+    "i:minecraft:crafting_table:0"
+   ],
+   "productionGoodsIds": [
+    "i:BloodArsenal:blood_infused_diamond_unactive:0"
+   ],
+   "usageGoodsIds": [
+    "i:AWWayofTime:archmageBloodOrb:0",
+    "i:AWWayofTime:masterBloodOrb:0",
+    "i:AWWayofTime:transcendentBloodOrb:0",
+    "i:Avaritia:Orb_Armok:0",
+    "i:BiblioCraft:BiblioWorkbench:0",
+    "i:BiblioCraft:BiblioWorkbench:1",
+    "i:BiblioCraft:BiblioWorkbench:2",
+    "i:BiblioCraft:BiblioWorkbench:3",
+    "i:BiblioCraft:BiblioWorkbench:4",
+    "i:BiblioCraft:BiblioWorkbench:5",
+    "i:BiblioCraft:BiblioWorkbench:6",
+    "i:BloodArsenal:amorphic_catalyst:0",
+    "i:BloodArsenal:blood_diamond:0",
+    "i:BloodArsenal:blood_infused_iron_block:0",
+    "i:BloodArsenal:transparent_orb:0",
+    "i:Botania:autocraftingHalo:0",
+    "i:Botania:craftingHalo:0",
+    "i:Botania:openCrate:1",
+    "i:BuildCraft|Factory:autoWorkbenchBlock:0",
+    "i:DraconicEvolution:draconiumChest:0",
+    "i:EnderIO:blockCrafter:0",
+    "i:EnderIO:blockInventoryPanel:0",
+    "i:ForbiddenMagic:EldritchOrb:0",
+    "i:Forestry:factory2:2",
+    "i:LogisticsPipes:item.PipeBlockRequestTable:0",
+    "i:LogisticsPipes:logisticsSolidBlock:3",
+    "i:LogisticsPipes:logisticsSolidBlock:4",
+    "i:ProjRed|Expansion:projectred.expansion.machine2:10",
+    "i:ProjRed|Expansion:projectred.expansion.machine2:11",
+    "i:StevesCarts:CartModule:87",
+    "i:StevesCarts:CartModule:92",
+    "i:TConstruct:CraftingSlab:0",
+    "i:TConstruct:CraftingStation:0",
+    "i:TwilightForest:tile.TFUncraftingTable:0",
+    "i:appliedenergistics2:item.ItemMultiPart:360",
+    "i:gregtech:gt.blockmachines:31091",
+    "i:gregtech:gt.blockmachines:31092",
+    "i:gregtech:gt.blockmachines:31093",
+    "i:gregtech:gt.blockmachines:31094",
+    "i:gregtech:gt.blockmachines:31095",
+    "i:gregtech:gt.blockmachines:31096",
+    "i:gregtech:gt.blockmachines:31097",
+    "i:gregtech:gt.blockmachines:31098",
+    "i:gregtech:gt.metaitem.01:32744",
+    "i:minecraft:crafting_table:0"
+   ],
+   "recipesLookupId": "special:blood-magic-orb-shaped:27470d469de05383efad:recipes",
+   "usagesLookupId": "special:blood-magic-orb-shaped:27470d469de05383efad:usages",
+   "inputs": [
+    {
+     "x": 25,
+     "y": 6,
+     "alternatives": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ],
+     "goodsId": "i:BloodArsenal:amorphic_catalyst:0",
+     "amount": 1
+    },
+    {
+     "x": 25,
+     "y": 24,
+     "alternatives": [
+      "i:BloodArsenal:blood_infused_iron_block:0"
+     ],
+     "goodsId": "i:BloodArsenal:blood_infused_iron_block:0",
+     "amount": 1
+    },
+    {
+     "x": 25,
+     "y": 42,
+     "alternatives": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ],
+     "goodsId": "i:BloodArsenal:amorphic_catalyst:0",
+     "amount": 1
+    },
+    {
+     "x": 43,
+     "y": 6,
+     "alternatives": [
+      "i:BloodArsenal:blood_infused_iron_block:0"
+     ],
+     "goodsId": "i:BloodArsenal:blood_infused_iron_block:0",
+     "amount": 1
+    },
+    {
+     "x": 43,
+     "y": 24,
+     "alternatives": [
+      "i:BloodArsenal:blood_diamond:0"
+     ],
+     "goodsId": "i:BloodArsenal:blood_diamond:0",
+     "amount": 1
+    },
+    {
+     "x": 43,
+     "y": 42,
+     "alternatives": [
+      "i:AWWayofTime:masterBloodOrb:0",
+      "i:AWWayofTime:archmageBloodOrb:0",
+      "i:AWWayofTime:transcendentBloodOrb:0",
+      "i:Avaritia:Orb_Armok:0",
+      "i:BloodArsenal:transparent_orb:0",
+      "i:ForbiddenMagic:EldritchOrb:0"
+     ],
+     "goodsId": "i:AWWayofTime:masterBloodOrb:0",
+     "amount": 0
+    },
+    {
+     "x": 61,
+     "y": 6,
+     "alternatives": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ],
+     "goodsId": "i:BloodArsenal:amorphic_catalyst:0",
+     "amount": 1
+    },
+    {
+     "x": 61,
+     "y": 24,
+     "alternatives": [
+      "i:BloodArsenal:blood_infused_iron_block:0"
+     ],
+     "goodsId": "i:BloodArsenal:blood_infused_iron_block:0",
+     "amount": 1
+    },
+    {
+     "x": 61,
+     "y": 42,
+     "alternatives": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ],
+     "goodsId": "i:BloodArsenal:amorphic_catalyst:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 119,
+     "y": 24,
+     "alternatives": [
+      "i:BloodArsenal:blood_infused_diamond_unactive:0"
+     ],
+     "goodsId": "i:BloodArsenal:blood_infused_diamond_unactive:0",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "width": 166,
+    "height": 65,
+    "positions": [
+     [
+      25,
+      6
+     ],
+     [
+      25,
+      24
+     ],
+     [
+      25,
+      42
+     ],
+     [
+      43,
+      6
+     ],
+     [
+      43,
+      24
+     ],
+     [
+      43,
+      42
+     ],
+     [
+      61,
+      6
+     ],
+     [
+      61,
+      24
+     ],
+     [
+      61,
+      42
+     ],
+     [
+      119,
+      24
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 25,
+     "y": 6,
+     "goodsIds": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 25,
+     "y": 24,
+     "goodsIds": [
+      "i:BloodArsenal:blood_infused_iron_block:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 25,
+     "y": 42,
+     "goodsIds": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 43,
+     "y": 6,
+     "goodsIds": [
+      "i:BloodArsenal:blood_infused_iron_block:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 43,
+     "y": 24,
+     "goodsIds": [
+      "i:BloodArsenal:blood_diamond:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 43,
+     "y": 42,
+     "goodsIds": [
+      "i:AWWayofTime:archmageBloodOrb:0",
+      "i:AWWayofTime:masterBloodOrb:0",
+      "i:AWWayofTime:transcendentBloodOrb:0",
+      "i:Avaritia:Orb_Armok:0",
+      "i:BloodArsenal:transparent_orb:0",
+      "i:ForbiddenMagic:EldritchOrb:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 61,
+     "y": 6,
+     "goodsIds": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 61,
+     "y": 24,
+     "goodsIds": [
+      "i:BloodArsenal:blood_infused_iron_block:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 61,
+     "y": 42,
+     "goodsIds": [
+      "i:BloodArsenal:amorphic_catalyst:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 119,
+     "y": 24,
+     "goodsIds": [
+      "i:BloodArsenal:blood_infused_diamond_unactive:0"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "loot-bag": {
+  "class": "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler",
+  "record": {
+   "category": "loot-bag",
+   "goodsIds": [
+    "i:IronChest:BlockIronChest:3",
+    "i:IronChest:woodCopperUpgrade:0",
+    "i:Natura:natura.armor.impboots:0:b0092fbd2a2c8f9d23f9c8ddbec351da4c52118a",
+    "i:Natura:natura.armor.imphelmet:0:c6ecebd84359c0b5433ac19193568bfb9ec9dfdd",
+    "i:Natura:natura.armor.impjerkin:0:c228121f47bd5cedbd952b534a7473826c2b645e",
+    "i:Natura:natura.armor.impleggings:0:12fd07e1bd35e2f1425b73a92ccda33fe89aa572",
+    "i:enhancedlootbags:lootbag:1",
+    "i:gregtech:gt.metaitem.02:32414",
+    "i:gregtech:gt.metaitem.02:32415",
+    "i:gregtech:gt.metaitem.02:32416",
+    "i:gregtech:gt.metaitem.02:32417",
+    "i:gregtech:gt.metaitem.02:32418",
+    "i:gregtech:gt.metaitem.02:32419",
+    "i:gregtech:gt.metaitem.02:32420",
+    "i:gregtech:gt.metaitem.02:32421",
+    "i:gregtech:gt.metaitem.02:32422",
+    "i:gregtech:gt.metaitem.02:32423",
+    "i:gregtech:gt.metaitem.02:32424",
+    "i:gregtech:gt.metaitem.02:32425",
+    "i:gregtech:gt.metaitem.02:32426",
+    "i:gregtech:gt.metaitem.02:32427",
+    "i:gregtech:gt.metaitem.02:32428",
+    "i:gregtech:gt.metaitem.02:32429",
+    "i:harvestcraft:asparagussoupItem:0",
+    "i:harvestcraft:bananamilkshakeItem:0",
+    "i:harvestcraft:batteredsausageItem:0",
+    "i:harvestcraft:beefjerkyItem:0",
+    "i:harvestcraft:beetsaladItem:0",
+    "i:harvestcraft:cashewbutterItem:0",
+    "i:harvestcraft:celeryandpeanutbutterItem:0",
+    "i:harvestcraft:chocolatemilkshakeItem:0",
+    "i:harvestcraft:cinnamonsugardonutItem:0",
+    "i:harvestcraft:cucumbersoupItem:0",
+    "i:harvestcraft:damperItem:0",
+    "i:harvestcraft:fairybreadItem:0",
+    "i:harvestcraft:gingeredrhubarbtartItem:0",
+    "i:harvestcraft:gooseberryyogurtItem:0",
+    "i:harvestcraft:hotwingsItem:0",
+    "i:harvestcraft:jamrollItem:0",
+    "i:harvestcraft:kimchiItem:0",
+    "i:harvestcraft:onionsoupItem:0",
+    "i:harvestcraft:pumpkinoatsconesItem:0",
+    "i:harvestcraft:splitpeasoupItem:0",
+    "i:harvestcraft:stuffedpepperItem:0",
+    "i:harvestcraft:summerradishsaladItem:0",
+    "i:harvestcraft:sunflowerbroccolisaladItem:0",
+    "i:harvestcraft:sweetpotatosouffleItem:0",
+    "i:harvestcraft:vegetarianlettucewrapItem:0",
+    "i:harvestcraft:veggiestripsItem:0",
+    "i:harvestcraft:vindalooItem:0",
+    "i:harvestcraft:wafflesItem:0",
+    "i:harvestcraft:walnutraisinbreadItem:0",
+    "i:harvestcraft:zeppoleItem:0",
+    "i:minecraft:carrot:0",
+    "i:minecraft:chest:0",
+    "i:minecraft:clay_ball:0",
+    "i:minecraft:flint:0",
+    "i:minecraft:golden_carrot:0",
+    "i:minecraft:log:0",
+    "i:minecraft:poisonous_potato:0",
+    "i:minecraft:potato:0",
+    "i:minecraft:potion:8198",
+    "i:minecraft:potion:8205",
+    "i:minecraft:reeds:0"
+   ],
+   "id": "lootbag:1",
+   "lookup": {
+    "recipes": [
+     "i:IronChest:BlockIronChest:3",
+     "i:IronChest:woodCopperUpgrade:0",
+     "i:Natura:natura.armor.impboots:0:b0092fbd2a2c8f9d23f9c8ddbec351da4c52118a",
+     "i:Natura:natura.armor.imphelmet:0:c6ecebd84359c0b5433ac19193568bfb9ec9dfdd",
+     "i:Natura:natura.armor.impjerkin:0:c228121f47bd5cedbd952b534a7473826c2b645e",
+     "i:Natura:natura.armor.impleggings:0:12fd07e1bd35e2f1425b73a92ccda33fe89aa572",
+     "i:enhancedlootbags:lootbag:1",
+     "i:gregtech:gt.metaitem.02:32414",
+     "i:gregtech:gt.metaitem.02:32415",
+     "i:gregtech:gt.metaitem.02:32416",
+     "i:gregtech:gt.metaitem.02:32417",
+     "i:gregtech:gt.metaitem.02:32418",
+     "i:gregtech:gt.metaitem.02:32419",
+     "i:gregtech:gt.metaitem.02:32420",
+     "i:gregtech:gt.metaitem.02:32421",
+     "i:gregtech:gt.metaitem.02:32422",
+     "i:gregtech:gt.metaitem.02:32423",
+     "i:gregtech:gt.metaitem.02:32424",
+     "i:gregtech:gt.metaitem.02:32425",
+     "i:gregtech:gt.metaitem.02:32426",
+     "i:gregtech:gt.metaitem.02:32427",
+     "i:gregtech:gt.metaitem.02:32428",
+     "i:gregtech:gt.metaitem.02:32429",
+     "i:harvestcraft:asparagussoupItem:0",
+     "i:harvestcraft:bananamilkshakeItem:0",
+     "i:harvestcraft:batteredsausageItem:0",
+     "i:harvestcraft:beefjerkyItem:0",
+     "i:harvestcraft:beetsaladItem:0",
+     "i:harvestcraft:cashewbutterItem:0",
+     "i:harvestcraft:celeryandpeanutbutterItem:0",
+     "i:harvestcraft:chocolatemilkshakeItem:0",
+     "i:harvestcraft:cinnamonsugardonutItem:0",
+     "i:harvestcraft:cucumbersoupItem:0",
+     "i:harvestcraft:damperItem:0",
+     "i:harvestcraft:fairybreadItem:0",
+     "i:harvestcraft:gingeredrhubarbtartItem:0",
+     "i:harvestcraft:gooseberryyogurtItem:0",
+     "i:harvestcraft:hotwingsItem:0",
+     "i:harvestcraft:jamrollItem:0",
+     "i:harvestcraft:kimchiItem:0",
+     "i:harvestcraft:onionsoupItem:0",
+     "i:harvestcraft:pumpkinoatsconesItem:0",
+     "i:harvestcraft:splitpeasoupItem:0",
+     "i:harvestcraft:stuffedpepperItem:0",
+     "i:harvestcraft:summerradishsaladItem:0",
+     "i:harvestcraft:sunflowerbroccolisaladItem:0",
+     "i:harvestcraft:sweetpotatosouffleItem:0",
+     "i:harvestcraft:vegetarianlettucewrapItem:0",
+     "i:harvestcraft:veggiestripsItem:0",
+     "i:harvestcraft:vindalooItem:0",
+     "i:harvestcraft:wafflesItem:0",
+     "i:harvestcraft:walnutraisinbreadItem:0",
+     "i:harvestcraft:zeppoleItem:0",
+     "i:minecraft:carrot:0",
+     "i:minecraft:chest:0",
+     "i:minecraft:clay_ball:0",
+     "i:minecraft:flint:0",
+     "i:minecraft:golden_carrot:0",
+     "i:minecraft:log:0",
+     "i:minecraft:poisonous_potato:0",
+     "i:minecraft:potato:0",
+     "i:minecraft:potion:8198",
+     "i:minecraft:potion:8205",
+     "i:minecraft:reeds:0"
+    ],
+    "usages": [
+     "i:IronChest:BlockIronChest:3",
+     "i:IronChest:woodCopperUpgrade:0",
+     "i:Natura:natura.armor.impboots:0:b0092fbd2a2c8f9d23f9c8ddbec351da4c52118a",
+     "i:Natura:natura.armor.imphelmet:0:c6ecebd84359c0b5433ac19193568bfb9ec9dfdd",
+     "i:Natura:natura.armor.impjerkin:0:c228121f47bd5cedbd952b534a7473826c2b645e",
+     "i:Natura:natura.armor.impleggings:0:12fd07e1bd35e2f1425b73a92ccda33fe89aa572",
+     "i:enhancedlootbags:lootbag:1",
+     "i:gregtech:gt.metaitem.02:32414",
+     "i:gregtech:gt.metaitem.02:32415",
+     "i:gregtech:gt.metaitem.02:32416",
+     "i:gregtech:gt.metaitem.02:32417",
+     "i:gregtech:gt.metaitem.02:32418",
+     "i:gregtech:gt.metaitem.02:32419",
+     "i:gregtech:gt.metaitem.02:32420",
+     "i:gregtech:gt.metaitem.02:32421",
+     "i:gregtech:gt.metaitem.02:32422",
+     "i:gregtech:gt.metaitem.02:32423",
+     "i:gregtech:gt.metaitem.02:32424",
+     "i:gregtech:gt.metaitem.02:32425",
+     "i:gregtech:gt.metaitem.02:32426",
+     "i:gregtech:gt.metaitem.02:32427",
+     "i:gregtech:gt.metaitem.02:32428",
+     "i:gregtech:gt.metaitem.02:32429",
+     "i:harvestcraft:asparagussoupItem:0",
+     "i:harvestcraft:bananamilkshakeItem:0",
+     "i:harvestcraft:batteredsausageItem:0",
+     "i:harvestcraft:beefjerkyItem:0",
+     "i:harvestcraft:beetsaladItem:0",
+     "i:harvestcraft:cashewbutterItem:0",
+     "i:harvestcraft:celeryandpeanutbutterItem:0",
+     "i:harvestcraft:chocolatemilkshakeItem:0",
+     "i:harvestcraft:cinnamonsugardonutItem:0",
+     "i:harvestcraft:cucumbersoupItem:0",
+     "i:harvestcraft:damperItem:0",
+     "i:harvestcraft:fairybreadItem:0",
+     "i:harvestcraft:gingeredrhubarbtartItem:0",
+     "i:harvestcraft:gooseberryyogurtItem:0",
+     "i:harvestcraft:hotwingsItem:0",
+     "i:harvestcraft:jamrollItem:0",
+     "i:harvestcraft:kimchiItem:0",
+     "i:harvestcraft:onionsoupItem:0",
+     "i:harvestcraft:pumpkinoatsconesItem:0",
+     "i:harvestcraft:splitpeasoupItem:0",
+     "i:harvestcraft:stuffedpepperItem:0",
+     "i:harvestcraft:summerradishsaladItem:0",
+     "i:harvestcraft:sunflowerbroccolisaladItem:0",
+     "i:harvestcraft:sweetpotatosouffleItem:0",
+     "i:harvestcraft:vegetarianlettucewrapItem:0",
+     "i:harvestcraft:veggiestripsItem:0",
+     "i:harvestcraft:vindalooItem:0",
+     "i:harvestcraft:wafflesItem:0",
+     "i:harvestcraft:walnutraisinbreadItem:0",
+     "i:harvestcraft:zeppoleItem:0",
+     "i:minecraft:carrot:0",
+     "i:minecraft:chest:0",
+     "i:minecraft:clay_ball:0",
+     "i:minecraft:flint:0",
+     "i:minecraft:golden_carrot:0",
+     "i:minecraft:log:0",
+     "i:minecraft:poisonous_potato:0",
+     "i:minecraft:potato:0",
+     "i:minecraft:potion:8198",
+     "i:minecraft:potion:8205",
+     "i:minecraft:reeds:0"
+    ]
+   },
+   "name": "LootBag Group 1",
+   "payload": {
+    "bagGoodsId": "i:enhancedlootbags:lootbag:1",
+    "combineWithTrash": true,
+    "drops": [
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:kimchiItem:0",
+      "group": "",
+      "identifier": "0dbad045-57c5-4d32-8e1f-08b5e7e8d70d",
+      "itemName": "harvestcraft:kimchiItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 1,
+      "chance": 0.0051,
+      "fortune": [
+       0.0051,
+       0.006,
+       0.0073,
+       0.0095
+      ],
+      "goodsId": "i:minecraft:golden_carrot:0",
+      "group": "",
+      "identifier": "0f0877da-8f97-4518-8a03-40f55bc875ab",
+      "itemName": "minecraft:golden_carrot",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 30
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:wafflesItem:0",
+      "group": "",
+      "identifier": "0f5be3d7-d21b-4483-b311-94a4d12b2d07",
+      "itemName": "harvestcraft:wafflesItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:hotwingsItem:0",
+      "group": "",
+      "identifier": "13d81cd7-fa62-481c-b7b4-e6f1b8961322",
+      "itemName": "harvestcraft:hotwingsItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32417",
+      "group": "gregdyes",
+      "identifier": "1a8589d1-1646-42e1-a403-c956480206a2",
+      "itemName": "gregtech:gt.metaitem.02:32417",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:cashewbutterItem:0",
+      "group": "",
+      "identifier": "2201f628-a36e-466c-85e5-fe14c7ca6f7f",
+      "itemName": "harvestcraft:cashewbutterItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 8,
+      "chance": 0.013500000000000002,
+      "fortune": [
+       0.013500000000000002,
+       0.0159,
+       0.0195,
+       0.0253
+      ],
+      "goodsId": "i:minecraft:potato:0",
+      "group": "",
+      "identifier": "27dd855c-7e1f-499e-84a4-93e1845baf83",
+      "itemName": "minecraft:potato",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 80
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32425",
+      "group": "gregdyes",
+      "identifier": "36c2a3bc-c24f-42b6-b2df-39af431f8721",
+      "itemName": "gregtech:gt.metaitem.02:32425",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:bananamilkshakeItem:0",
+      "group": "",
+      "identifier": "3a51d292-1154-4e5b-8ee8-b1e5d6fcc4d1",
+      "itemName": "harvestcraft:bananamilkshakeItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32415",
+      "group": "gregdyes",
+      "identifier": "3d881f0f-fb6f-4bef-bd40-e1f4d0443793",
+      "itemName": "gregtech:gt.metaitem.02:32415",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 16,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:minecraft:clay_ball:0",
+      "group": "",
+      "identifier": "3d903112-0ade-4717-aa67-90a62b0f7978",
+      "itemName": "minecraft:clay_ball",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32418",
+      "group": "gregdyes",
+      "identifier": "3e427b3d-7ce8-42de-9869-1bf767ea3eb9",
+      "itemName": "gregtech:gt.metaitem.02:32418",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:beetsaladItem:0",
+      "group": "",
+      "identifier": "3e5df382-2639-4382-9ec3-3233803409ed",
+      "itemName": "harvestcraft:beetsaladItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:pumpkinoatsconesItem:0",
+      "group": "",
+      "identifier": "3e6ceda3-2686-4182-9b8e-e42589be0419",
+      "itemName": "harvestcraft:pumpkinoatsconesItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 1,
+      "chance": 0.0042,
+      "fortune": [
+       0.0042,
+       0.005,
+       0.0060999999999999995,
+       0.0079
+      ],
+      "goodsId": "i:Natura:natura.armor.impleggings:0:12fd07e1bd35e2f1425b73a92ccda33fe89aa572",
+      "group": "",
+      "identifier": "3e9c46f1-95a3-40ca-92fd-a793b3cf545d",
+      "itemName": "Natura:natura.armor.impleggings",
+      "limitedDropCount": 2,
+      "nbt": "{ench:[0:{lvl:1s,id:4s},1:{lvl:1s,id:1s}]}",
+      "randomAmount": false,
+      "weight": 25
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:vindalooItem:0",
+      "group": "",
+      "identifier": "413216af-530a-43e1-b15a-45e4c76b38a1",
+      "itemName": "harvestcraft:vindalooItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32419",
+      "group": "gregdyes",
+      "identifier": "42d4f8cb-6b6a-4e65-bf59-29643989f97e",
+      "itemName": "gregtech:gt.metaitem.02:32419",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 1,
+      "chance": 0.0017000000000000001,
+      "fortune": [
+       0.0017000000000000001,
+       0.002,
+       0.0024,
+       0.0032
+      ],
+      "goodsId": "i:IronChest:BlockIronChest:3",
+      "group": "",
+      "identifier": "45d3e909-7b38-4f97-9e61-d9cee36eecc8",
+      "itemName": "IronChest:BlockIronChest:3",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 10
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:jamrollItem:0",
+      "group": "",
+      "identifier": "4d46c25d-07b7-4e67-b78d-0663e4574893",
+      "itemName": "harvestcraft:jamrollItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32423",
+      "group": "gregdyes",
+      "identifier": "4e9bed39-28fa-4e21-b3c2-0d05b846c3be",
+      "itemName": "gregtech:gt.metaitem.02:32423",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32420",
+      "group": "gregdyes",
+      "identifier": "53b88def-7fb6-423a-892d-de15502a6a84",
+      "itemName": "gregtech:gt.metaitem.02:32420",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:gingeredrhubarbtartItem:0",
+      "group": "",
+      "identifier": "5493e744-e386-42ae-9a46-acb2560ae3ae",
+      "itemName": "harvestcraft:gingeredrhubarbtartItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 32,
+      "chance": 0.009300000000000001,
+      "fortune": [
+       0.009300000000000001,
+       0.011000000000000001,
+       0.0134,
+       0.0174
+      ],
+      "goodsId": "i:minecraft:flint:0",
+      "group": "",
+      "identifier": "5593c3b7-5cfb-4ffe-88b6-6576e4da7144",
+      "itemName": "minecraft:flint",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 55
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:onionsoupItem:0",
+      "group": "",
+      "identifier": "5ca285aa-fc16-49f8-9756-d12744fffc16",
+      "itemName": "harvestcraft:onionsoupItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32429",
+      "group": "gregdyes",
+      "identifier": "5f060afc-9860-4489-baeb-3fc6f149fc54",
+      "itemName": "gregtech:gt.metaitem.02:32429",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 1,
+      "chance": 0.0042,
+      "fortune": [
+       0.0042,
+       0.005,
+       0.0060999999999999995,
+       0.0079
+      ],
+      "goodsId": "i:Natura:natura.armor.impjerkin:0:c228121f47bd5cedbd952b534a7473826c2b645e",
+      "group": "",
+      "identifier": "60d22be4-55a9-4456-b718-32170ab0d5db",
+      "itemName": "Natura:natura.armor.impjerkin",
+      "limitedDropCount": 2,
+      "nbt": "{ench:[0:{lvl:1s,id:3s},1:{lvl:1s,id:1s}]}",
+      "randomAmount": false,
+      "weight": 25
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:cinnamonsugardonutItem:0",
+      "group": "",
+      "identifier": "6224ffd1-f6ee-4513-99b8-31023bf8d348",
+      "itemName": "harvestcraft:cinnamonsugardonutItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:summerradishsaladItem:0",
+      "group": "",
+      "identifier": "66f0e88f-ec1f-4d0f-a28b-2ddd49abbab9",
+      "itemName": "harvestcraft:summerradishsaladItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:cucumbersoupItem:0",
+      "group": "",
+      "identifier": "6b25894b-d5a9-4fc2-8c3f-03df27146497",
+      "itemName": "harvestcraft:cucumbersoupItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:vegetarianlettucewrapItem:0",
+      "group": "",
+      "identifier": "6e7a42f3-086c-4102-8ba7-af9815d88bb5",
+      "itemName": "harvestcraft:vegetarianlettucewrapItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 1,
+      "chance": 0.0042,
+      "fortune": [
+       0.0042,
+       0.005,
+       0.0060999999999999995,
+       0.0079
+      ],
+      "goodsId": "i:Natura:natura.armor.imphelmet:0:c6ecebd84359c0b5433ac19193568bfb9ec9dfdd",
+      "group": "",
+      "identifier": "75065747-7c90-4390-8ab5-cc76a43477a6",
+      "itemName": "Natura:natura.armor.imphelmet",
+      "limitedDropCount": 2,
+      "nbt": "{ench:[0:{lvl:1s,id:0s},1:{lvl:1s,id:1s}]}",
+      "randomAmount": false,
+      "weight": 25
+     },
+     {
+      "amount": 8,
+      "chance": 0.0067,
+      "fortune": [
+       0.0067,
+       0.008,
+       0.0097,
+       0.0127
+      ],
+      "goodsId": "i:minecraft:poisonous_potato:0",
+      "group": "",
+      "identifier": "8876b739-6360-4228-8944-8af0c749dac8",
+      "itemName": "minecraft:poisonous_potato",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 40
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:stuffedpepperItem:0",
+      "group": "",
+      "identifier": "8ef2408a-ea1f-40bb-bad5-5b77be7d894f",
+      "itemName": "harvestcraft:stuffedpepperItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:beefjerkyItem:0",
+      "group": "",
+      "identifier": "9777b12e-1705-4a93-a96f-156a61462807",
+      "itemName": "harvestcraft:beefjerkyItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32427",
+      "group": "gregdyes",
+      "identifier": "9895ec47-f5eb-4db3-8ebf-219bcfcee065",
+      "itemName": "gregtech:gt.metaitem.02:32427",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:gooseberryyogurtItem:0",
+      "group": "",
+      "identifier": "9c8cd1c8-0c9a-4026-8987-60b586e69f83",
+      "itemName": "harvestcraft:gooseberryyogurtItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32426",
+      "group": "gregdyes",
+      "identifier": "a3b698c1-528c-4765-be3d-48713b94b25d",
+      "itemName": "gregtech:gt.metaitem.02:32426",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 1,
+      "chance": 0.0042,
+      "fortune": [
+       0.0042,
+       0.005,
+       0.0060999999999999995,
+       0.0079
+      ],
+      "goodsId": "i:Natura:natura.armor.impboots:0:b0092fbd2a2c8f9d23f9c8ddbec351da4c52118a",
+      "group": "",
+      "identifier": "a8f8f47a-09e3-4d00-883b-ede829e18adc",
+      "itemName": "Natura:natura.armor.impboots",
+      "limitedDropCount": 2,
+      "nbt": "{ench:[0:{lvl:1s,id:2s},1:{lvl:1s,id:1s}]}",
+      "randomAmount": false,
+      "weight": 25
+     },
+     {
+      "amount": 1,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:IronChest:woodCopperUpgrade:0",
+      "group": "",
+      "identifier": "ab3c250d-be99-4f13-9507-426ee8f90366",
+      "itemName": "IronChest:woodCopperUpgrade",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32422",
+      "group": "gregdyes",
+      "identifier": "acd5a5e6-c427-43e3-80cd-af33d48ecd57",
+      "itemName": "gregtech:gt.metaitem.02:32422",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 4,
+      "chance": 0.0084,
+      "fortune": [
+       0.0084,
+       0.01,
+       0.012199999999999999,
+       0.0158
+      ],
+      "goodsId": "i:minecraft:potion:8205",
+      "group": "",
+      "identifier": "b1ef5161-c79a-4141-9b7b-836603ca0395",
+      "itemName": "minecraft:potion:8205",
+      "limitedDropCount": 4,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 50
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:walnutraisinbreadItem:0",
+      "group": "",
+      "identifier": "b2588956-72ff-4705-b96d-916668d534a5",
+      "itemName": "harvestcraft:walnutraisinbreadItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32421",
+      "group": "gregdyes",
+      "identifier": "b3883d21-d126-48db-9a6f-1c804ac5ffc8",
+      "itemName": "gregtech:gt.metaitem.02:32421",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 16,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:minecraft:carrot:0",
+      "group": "",
+      "identifier": "b88b93ea-74d8-42e0-b851-608251a39508",
+      "itemName": "minecraft:carrot",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:zeppoleItem:0",
+      "group": "",
+      "identifier": "bd60df6d-c98e-4e43-8d82-cfc37fb376af",
+      "itemName": "harvestcraft:zeppoleItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:damperItem:0",
+      "group": "",
+      "identifier": "bea22ad5-5210-4c97-b1d4-44c80867e0ea",
+      "itemName": "harvestcraft:damperItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:batteredsausageItem:0",
+      "group": "",
+      "identifier": "c0307b2b-0b12-411e-b9a3-99a4d835892f",
+      "itemName": "harvestcraft:batteredsausageItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:veggiestripsItem:0",
+      "group": "",
+      "identifier": "c5286a26-231a-4e82-8ce6-34e9f6a17f10",
+      "itemName": "harvestcraft:veggiestripsItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:sunflowerbroccolisaladItem:0",
+      "group": "",
+      "identifier": "c5404520-c9fe-4cb2-a250-382bcc851071",
+      "itemName": "harvestcraft:sunflowerbroccolisaladItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:fairybreadItem:0",
+      "group": "",
+      "identifier": "c6280580-75bb-4eba-85e7-742882b1e5af",
+      "itemName": "harvestcraft:fairybreadItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:celeryandpeanutbutterItem:0",
+      "group": "",
+      "identifier": "c82803c9-1312-47bb-a513-0260014d1d90",
+      "itemName": "harvestcraft:celeryandpeanutbutterItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32428",
+      "group": "gregdyes",
+      "identifier": "cff0f3a1-c856-4ab2-8402-798817118bf9",
+      "itemName": "gregtech:gt.metaitem.02:32428",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 4,
+      "chance": 0.0084,
+      "fortune": [
+       0.0084,
+       0.01,
+       0.012199999999999999,
+       0.0158
+      ],
+      "goodsId": "i:minecraft:potion:8198",
+      "group": "",
+      "identifier": "d781d803-c756-40c3-b139-478a5a2e8a2c",
+      "itemName": "minecraft:potion:8198",
+      "limitedDropCount": 4,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 50
+     },
+     {
+      "amount": 64,
+      "chance": 0.009300000000000001,
+      "fortune": [
+       0.009300000000000001,
+       0.011000000000000001,
+       0.0134,
+       0.0174
+      ],
+      "goodsId": "i:minecraft:log:0",
+      "group": "",
+      "identifier": "d80193d1-749b-49ea-bd5c-b5dcf204712f",
+      "itemName": "minecraft:log",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 55
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:chocolatemilkshakeItem:0",
+      "group": "",
+      "identifier": "d8d138c8-2951-4bdb-a7cb-d90925a72ac2",
+      "itemName": "harvestcraft:chocolatemilkshakeItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32416",
+      "group": "gregdyes",
+      "identifier": "dfb52e0c-57e8-48f5-b36d-d9ebe1430376",
+      "itemName": "gregtech:gt.metaitem.02:32416",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 8,
+      "chance": 0.0067,
+      "fortune": [
+       0.0067,
+       0.008,
+       0.0097,
+       0.0127
+      ],
+      "goodsId": "i:minecraft:chest:0",
+      "group": "",
+      "identifier": "e12cd73a-2a34-40cf-a5eb-e7e9a3b281bd",
+      "itemName": "minecraft:chest",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 40
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:asparagussoupItem:0",
+      "group": "",
+      "identifier": "e540a491-b961-48f5-acde-8b853c487232",
+      "itemName": "harvestcraft:asparagussoupItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:splitpeasoupItem:0",
+      "group": "",
+      "identifier": "e8658b84-92c6-4b4a-ae39-e712e179b71c",
+      "itemName": "harvestcraft:splitpeasoupItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32424",
+      "group": "gregdyes",
+      "identifier": "e977155a-5552-4889-b98c-c70ac29ae347",
+      "itemName": "gregtech:gt.metaitem.02:32424",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 6,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:harvestcraft:sweetpotatosouffleItem:0",
+      "group": "",
+      "identifier": "ecc0f162-9568-4dc7-9d9c-fff1a85923f0",
+      "itemName": "harvestcraft:sweetpotatosouffleItem",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     },
+     {
+      "amount": 16,
+      "chance": 0.0034000000000000002,
+      "fortune": [
+       0.0034000000000000002,
+       0.004,
+       0.0049,
+       0.0063
+      ],
+      "goodsId": "i:gregtech:gt.metaitem.02:32414",
+      "group": "gregdyes",
+      "identifier": "ef24008c-efb4-45bf-b6e2-cbacad02c777",
+      "itemName": "gregtech:gt.metaitem.02:32414",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": false,
+      "weight": 20
+     },
+     {
+      "amount": 16,
+      "chance": 0.0118,
+      "fortune": [
+       0.0118,
+       0.0139,
+       0.0171,
+       0.0222
+      ],
+      "goodsId": "i:minecraft:reeds:0",
+      "group": "",
+      "identifier": "f4e6bf89-7b61-4eaf-a968-273dcc39355d",
+      "itemName": "minecraft:reeds",
+      "limitedDropCount": 0,
+      "nbt": "",
+      "randomAmount": true,
+      "weight": 70
+     }
+    ],
+    "fortuneChances": [
+     0.013500000000000002,
+     0.0159,
+     0.0195,
+     0.0253
+    ],
+    "groupId": 1,
+    "groupName": "dreamcraft.lootbag.group.basic_stone_age",
+    "maxItems": 2,
+    "maxWeight": 3160,
+    "minItems": 1,
+    "rarity": "common",
+    "trashGroup": 0
+   },
+   "recipesLookupId": "special:lootbag:1:recipes",
+   "searchText": "enhancedlootbags loot-bag 1 dreamcraft.lootbag.group.basic_stone_age",
+   "serviceIconId": "service:lootbag",
+   "serviceIconIds": [
+    "service:lootbag"
+   ],
+   "title": "LootBag Group 1",
+   "type": "loot-bag",
+   "usagesLookupId": "special:lootbag:1:usages",
+   "usageGoodsIds": [
+    "i:enhancedlootbags:lootbag:1"
+   ],
+   "productionGoodsIds": [
+    "i:IronChest:BlockIronChest:3",
+    "i:IronChest:woodCopperUpgrade:0",
+    "i:Natura:natura.armor.impboots:0:b0092fbd2a2c8f9d23f9c8ddbec351da4c52118a",
+    "i:Natura:natura.armor.imphelmet:0:c6ecebd84359c0b5433ac19193568bfb9ec9dfdd",
+    "i:Natura:natura.armor.impjerkin:0:c228121f47bd5cedbd952b534a7473826c2b645e",
+    "i:Natura:natura.armor.impleggings:0:12fd07e1bd35e2f1425b73a92ccda33fe89aa572",
+    "i:gregtech:gt.metaitem.02:32414",
+    "i:gregtech:gt.metaitem.02:32415",
+    "i:gregtech:gt.metaitem.02:32416",
+    "i:gregtech:gt.metaitem.02:32417",
+    "i:gregtech:gt.metaitem.02:32418",
+    "i:gregtech:gt.metaitem.02:32419",
+    "i:gregtech:gt.metaitem.02:32420",
+    "i:gregtech:gt.metaitem.02:32421",
+    "i:gregtech:gt.metaitem.02:32422",
+    "i:gregtech:gt.metaitem.02:32423",
+    "i:gregtech:gt.metaitem.02:32424",
+    "i:gregtech:gt.metaitem.02:32425",
+    "i:gregtech:gt.metaitem.02:32426",
+    "i:gregtech:gt.metaitem.02:32427",
+    "i:gregtech:gt.metaitem.02:32428",
+    "i:gregtech:gt.metaitem.02:32429",
+    "i:harvestcraft:asparagussoupItem:0",
+    "i:harvestcraft:bananamilkshakeItem:0",
+    "i:harvestcraft:batteredsausageItem:0",
+    "i:harvestcraft:beefjerkyItem:0",
+    "i:harvestcraft:beetsaladItem:0",
+    "i:harvestcraft:cashewbutterItem:0",
+    "i:harvestcraft:celeryandpeanutbutterItem:0",
+    "i:harvestcraft:chocolatemilkshakeItem:0",
+    "i:harvestcraft:cinnamonsugardonutItem:0",
+    "i:harvestcraft:cucumbersoupItem:0",
+    "i:harvestcraft:damperItem:0",
+    "i:harvestcraft:fairybreadItem:0",
+    "i:harvestcraft:gingeredrhubarbtartItem:0",
+    "i:harvestcraft:gooseberryyogurtItem:0",
+    "i:harvestcraft:hotwingsItem:0",
+    "i:harvestcraft:jamrollItem:0",
+    "i:harvestcraft:kimchiItem:0",
+    "i:harvestcraft:onionsoupItem:0",
+    "i:harvestcraft:pumpkinoatsconesItem:0",
+    "i:harvestcraft:splitpeasoupItem:0",
+    "i:harvestcraft:stuffedpepperItem:0",
+    "i:harvestcraft:summerradishsaladItem:0",
+    "i:harvestcraft:sunflowerbroccolisaladItem:0",
+    "i:harvestcraft:sweetpotatosouffleItem:0",
+    "i:harvestcraft:vegetarianlettucewrapItem:0",
+    "i:harvestcraft:veggiestripsItem:0",
+    "i:harvestcraft:vindalooItem:0",
+    "i:harvestcraft:wafflesItem:0",
+    "i:harvestcraft:walnutraisinbreadItem:0",
+    "i:harvestcraft:zeppoleItem:0",
+    "i:minecraft:carrot:0",
+    "i:minecraft:chest:0",
+    "i:minecraft:clay_ball:0",
+    "i:minecraft:flint:0",
+    "i:minecraft:golden_carrot:0",
+    "i:minecraft:log:0",
+    "i:minecraft:poisonous_potato:0",
+    "i:minecraft:potato:0",
+    "i:minecraft:potion:8198",
+    "i:minecraft:potion:8205",
+    "i:minecraft:reeds:0"
+   ]
+  },
+  "native": {
+   "height": 146,
+   "slots": [
+    {
+     "role": "input",
+     "x": 3,
+     "y": 4,
+     "goodsIds": [
+      "i:enhancedlootbags:lootbag:1"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 33,
+     "goodsIds": [
+      "i:gregtech:gt.metaitem.02:32414",
+      "i:gregtech:gt.metaitem.02:32415",
+      "i:gregtech:gt.metaitem.02:32416",
+      "i:gregtech:gt.metaitem.02:32417",
+      "i:gregtech:gt.metaitem.02:32418",
+      "i:gregtech:gt.metaitem.02:32419",
+      "i:gregtech:gt.metaitem.02:32420",
+      "i:gregtech:gt.metaitem.02:32421",
+      "i:gregtech:gt.metaitem.02:32422",
+      "i:gregtech:gt.metaitem.02:32423",
+      "i:gregtech:gt.metaitem.02:32424",
+      "i:gregtech:gt.metaitem.02:32425"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 33,
+     "goodsIds": [
+      "i:minecraft:potato:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:bananamilkshakeItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 57,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:beefjerkyItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:beetsaladItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 93,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:batteredsausageItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:cashewbutterItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 129,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:celeryandpeanutbutterItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 147,
+     "y": 33,
+     "goodsIds": [
+      "i:harvestcraft:chocolatemilkshakeItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 51,
+     "goodsIds": [
+      "i:harvestcraft:cinnamonsugardonutItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 51,
+     "goodsIds": [
+      "i:harvestcraft:damperItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 51,
+     "goodsIds": [
+      "i:harvestcraft:fairybreadItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 57,
+     "y": 51,
+     "goodsIds": [
+      "i:harvestcraft:gingeredrhubarbtartItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 51,
+     "goodsIds": [
+      "i:harvestcraft:gooseberryyogurtItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 93,
+     "y": 51,
+     "goodsIds": [
+      "i:harvestcraft:cucumbersoupItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 51,
+     "goodsIds": [
+      "i:minecraft:clay_ball:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 129,
+     "y": 51,
+     "goodsIds": [
+      "i:minecraft:reeds:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 147,
+     "y": 51,
+     "goodsIds": [
+      "i:minecraft:carrot:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:vindalooItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:asparagussoupItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:hotwingsItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 57,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:jamrollItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:kimchiItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 93,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:onionsoupItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:splitpeasoupItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 129,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:stuffedpepperItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 147,
+     "y": 69,
+     "goodsIds": [
+      "i:harvestcraft:summerradishsaladItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:sunflowerbroccolisaladItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:sweetpotatosouffleItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:vegetarianlettucewrapItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 57,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:veggiestripsItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:wafflesItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 93,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:walnutraisinbreadItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:zeppoleItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 129,
+     "y": 87,
+     "goodsIds": [
+      "i:harvestcraft:pumpkinoatsconesItem:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 147,
+     "y": 87,
+     "goodsIds": [
+      "i:minecraft:flint:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 105,
+     "goodsIds": [
+      "i:minecraft:log:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 105,
+     "goodsIds": [
+      "i:minecraft:potion:8205"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 105,
+     "goodsIds": [
+      "i:minecraft:potion:8198"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 57,
+     "y": 105,
+     "goodsIds": [
+      "i:minecraft:poisonous_potato:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 105,
+     "goodsIds": [
+      "i:minecraft:chest:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 93,
+     "y": 105,
+     "goodsIds": [
+      "i:minecraft:golden_carrot:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 105,
+     "goodsIds": [
+      "i:Natura:natura.armor.imphelmet:0:c6ecebd84359c0b5433ac19193568bfb9ec9dfdd"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 129,
+     "y": 105,
+     "goodsIds": [
+      "i:Natura:natura.armor.impjerkin:0:c228121f47bd5cedbd952b534a7473826c2b645e"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 147,
+     "y": 105,
+     "goodsIds": [
+      "i:Natura:natura.armor.impleggings:0:12fd07e1bd35e2f1425b73a92ccda33fe89aa572"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 123,
+     "goodsIds": [
+      "i:Natura:natura.armor.impboots:0:b0092fbd2a2c8f9d23f9c8ddbec351da4c52118a"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 123,
+     "goodsIds": [
+      "i:IronChest:woodCopperUpgrade:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 123,
+     "goodsIds": [
+      "i:IronChest:BlockIronChest:3"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "Also has loot from:",
+     "x": 24,
+     "y": 4
+    },
+    {
+     "text": "Trash",
+     "x": 24,
+     "y": 13
+    }
+   ]
+  }
+ },
+ "mob-info": {
+  "class": "com.kuba6000.mobsinfo.nei.MobHandler",
+  "record": {
+   "id": "mob-info:mi~m~minecraft~Blaze",
+   "title": "Blaze",
+   "category": "mob-info",
+   "searchText": "Blaze Blaze minecraft i:AWWayofTime:weakBloodShard:0 i:DraconicEvolution:mobSoul:0:7da105dca4b3b331e79bcb98d9302b8d8daf632f i:ExtraUtilities:mini-soul:3 i:ForbiddenMagic:FMResource:0 i:ForbiddenMagic:NetherShard:0 i:ForbiddenMagic:NetherShard:5 i:ForbiddenMagic:NetherShard:6 i:OpenBlocks:trophy:0:e9269faa11a6a6dac9038c038ad6a5574309861a i:TConstruct:heartCanister:1 i:Thaumcraft:ItemCrystalEssence:0:985523f4d59bf982dfb258317ef959e0488a3ae3 i:Thaumcraft:ItemCrystalEssence:0:9d8987672d901fefbb3ec609432551fac7b898d1 i:etfuturum:wither_rose:0 i:gregtech:gt.metaitem.01:2843 i:minecraft:blaze_rod:0 i:miscutils:item.BasicMetaFood:8",
+   "serviceIconId": "service:mob-info",
+   "goodsIds": [
+    "i:AWWayofTime:weakBloodShard:0",
+    "i:DraconicEvolution:mobSoul:0:7da105dca4b3b331e79bcb98d9302b8d8daf632f",
+    "i:ExtraUtilities:mini-soul:3",
+    "i:ForbiddenMagic:FMResource:0",
+    "i:ForbiddenMagic:NetherShard:0",
+    "i:ForbiddenMagic:NetherShard:5",
+    "i:ForbiddenMagic:NetherShard:6",
+    "i:OpenBlocks:trophy:0:e9269faa11a6a6dac9038c038ad6a5574309861a",
+    "i:TConstruct:heartCanister:1",
+    "i:Thaumcraft:ItemCrystalEssence:0:985523f4d59bf982dfb258317ef959e0488a3ae3",
+    "i:Thaumcraft:ItemCrystalEssence:0:9d8987672d901fefbb3ec609432551fac7b898d1",
+    "i:etfuturum:wither_rose:0",
+    "i:gregtech:gt.metaitem.01:2843",
+    "i:minecraft:blaze_rod:0",
+    "i:minecraft:diamond_sword:0",
+    "i:miscutils:item.BasicMetaFood:8"
+   ],
+   "productionGoodsIds": [
+    "i:AWWayofTime:weakBloodShard:0",
+    "i:DraconicEvolution:mobSoul:0:7da105dca4b3b331e79bcb98d9302b8d8daf632f",
+    "i:ExtraUtilities:mini-soul:3",
+    "i:ForbiddenMagic:FMResource:0",
+    "i:ForbiddenMagic:NetherShard:0",
+    "i:ForbiddenMagic:NetherShard:5",
+    "i:ForbiddenMagic:NetherShard:6",
+    "i:OpenBlocks:trophy:0:e9269faa11a6a6dac9038c038ad6a5574309861a",
+    "i:TConstruct:heartCanister:1",
+    "i:Thaumcraft:ItemCrystalEssence:0:985523f4d59bf982dfb258317ef959e0488a3ae3",
+    "i:Thaumcraft:ItemCrystalEssence:0:9d8987672d901fefbb3ec609432551fac7b898d1",
+    "i:etfuturum:wither_rose:0",
+    "i:gregtech:gt.metaitem.01:2843",
+    "i:minecraft:blaze_rod:0",
+    "i:miscutils:item.BasicMetaFood:8"
+   ],
+   "usageGoodsIds": [
+    "i:minecraft:diamond_sword:0"
+   ],
+   "recipesLookupId": "special:mob-info:mi~m~minecraft~Blaze:recipes",
+   "usagesLookupId": "special:mob-info:mi~m~minecraft~Blaze:usages",
+   "outputs": [
+    {
+     "goodsId": "i:minecraft:blaze_rod:0",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "§rChance: 50.00%",
+      "§rLooting is applied",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:DraconicEvolution:mobSoul:0:7da105dca4b3b331e79bcb98d9302b8d8daf632f",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Variable chance:",
+      "BASED ON REAPER ENCHANT LEVEL - AND WEAPON |",
+      "LEVEL | NONE | I | II | III | IV | V",
+      "Any/None | 0.00% | 0.10% | 0.20% | 0.30% | 0.40% | 0.50%",
+      "Wyvern Sword/Bow | 0.10% | 0.20% | 0.30% | 0.40% | 0.50% | 0.60%",
+      "Draconic Sword/Bow | 0.20% | 0.30% | 0.40% | 0.50% | 0.60% | 0.70%",
+      "Draconic Staff of Power | 0.30% | 0.40% | 0.50% | 0.60% | 0.70% | 0.80%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:Thaumcraft:ItemCrystalEssence:0:985523f4d59bf982dfb258317ef959e0488a3ae3",
+     "groupId": "NORMAL",
+     "amount": 2,
+     "tooltipNotes": [
+      "Chance: 75.00%",
+      "Drops only when Vaporising enchantment is applied",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:Thaumcraft:ItemCrystalEssence:0:9d8987672d901fefbb3ec609432551fac7b898d1",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 37.50%",
+      "Drops only when Vaporising enchantment is applied",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:OpenBlocks:trophy:0:e9269faa11a6a6dac9038c038ad6a5574309861a",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: Small",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:AWWayofTime:weakBloodShard:0",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 50.00%",
+      "Drops only when the mob has weakness potion effect applied (III or higher)",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:ForbiddenMagic:FMResource:0",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 8.57%",
+      "Drops only when Capitalist enchantment is applied",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:ForbiddenMagic:NetherShard:5",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 26.66%",
+      "Drops only in Nether dimension",
+      "Drops only when killed by non player entity",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:ForbiddenMagic:NetherShard:0",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "§rChance: 3.28%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:ForbiddenMagic:NetherShard:6",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 0.00%",
+      "Each level of Looting gives 5.0%",
+      "Each level of treasure focus on wand gives 5.0%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:ExtraUtilities:mini-soul:3",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 0.00000232%",
+      "or 0.00002323% when killed using Kikoku",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:TConstruct:heartCanister:1",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "§rChance: 0.50%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:miscutils:item.BasicMetaFood:8",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "§rChance: 5.00%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:gregtech:gt.metaitem.01:2843",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "§rChance: 0.10%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:gregtech:gt.metaitem.01:2843",
+     "groupId": "NORMAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "§rChance: 0.10%",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    },
+    {
+     "goodsId": "i:etfuturum:wither_rose:0",
+     "groupId": "ADDITIONAL",
+     "amount": 1,
+     "tooltipNotes": [
+      "Chance: 100.00%",
+      "Dropped or placed* only when killed by the Wither",
+      "*Placed on the ground (in place of the mob) only if it is possible",
+      "§r§7§oPlease remember that these are average drops."
+     ]
+    }
+   ],
+   "payload": {
+    "health": 20.0,
+    "mod": "minecraft",
+    "portraitPng": "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAJq0lEQVR4Xu3dsYtkadUG8J41UMFwMVoDFxFWxAUxkgWDNdfczExBFBb/AXONDWVgNJYN3EVMRDZqVoz6zxmny31x5jn39NTbXXX71tzfD55o69S5VdRz+L5e/b6rKwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYiM//+v7zzM2zq5rPPyj57I9fL7n5+7s1Hy/k5qc1//6gJJ8XOKEsvwMAO5LldwBgR7L8DgDsSJbfAYAd+ezp+88zN5/8qCYPwm2y6E3ySPzvUPy45k/fK8nnBU4oy+8AwI5k+R0A2JEsvwMAO5LlHwfgn7+4Krn5zy9rFgqfyfI7ALARf/nV288zN8++WcrfHoCPv/VqXsxm/vWHd45KPsdt8nmBE8rCOQCwMVnErow5d4wsnAMAG5NF7MqYc8fIwjkAsDFZxK6MOXeMLNw4ADdPr2quv11z5gNwis8IFy3Lf8oD8Mnv33meubn5dS1/dwDiL/5Z6tu897Wvlhx2RLL85z4A+Z2e8nuFk8kf6Sl/qFl+B+A03yucTCliU8acO0aW3wFwANiYUsSmjDl3jCy/A+AAsDGliE0Zc+4YWf5xALIYh3Is7Dz7ATjBZ+zk53MA2KRS/hMegJ9858nzzCe/e1KK0R2AZz9/+5X84zdXJfma2/z5oyclf/vorZLcl8//EOU7PeH3CieTRezKmHPHyPI7APUz5hysKovYlTHnjpHldwDqZ8w5WFUWsStjzh0jy+8A1M+Yc7CqLGJXxpw7RpZ/HICbT6+OShY7y+8AwANl+WcPQM52eeWv3wtlX8o3rl7N9996UvLb79b87MN3a967Kjn2M95Hfv7Z7xVWkaXrknND/si7XNoByOcvn+E1/xovZw/zDgBbk6XrknND/si7bPkA5LN2yfI7AFy8LF2XnBvyR97FAfj/PgeAzcjSdcm5IX/kXbI4JQvlOPsB+OKz5bN2Kc/sAHDpsuhdcm4of+nu8vIPf6FIWYzbZNnzINzmwyc1WfTb5NxtznkA8vvrknOwqvxBd2XMuaEUvcuFHYDy/PkZXve9LJR9KTkHqypFbMqYc0MpSZeX3y/3NTvXOgDlWbssPGN+H0MWvUvOwapKEZsy5txQStLl5ffLfc1OBwDOrBSxKWPODaUkXRbe85Xk65/WP/plgR98AO7YvZh85ru+l4WyLyXnYFWl/JMHIP935y75fiVZthfJ/57/D1+UNvODr3y5JIt+yJdq7tq9mHzmO76X8p1Ofq+wivxBdoXIuSGL3qXsyCzsfMwDkM/ffYb8PoZSfgeALcofZFeInBuyJF3KjszCzrUOQD5rl/LM132BS/kdALYof5CHLJQx54YsSZeyI7Ow8+wH4Is9+axdyjNf9wUu5XcA2KL8QXZlzLkhS9Kl7Ijk62/jAMCZ5Q/ykIkDkH/VPiq573r5AOSu+8pd+Rlzb5fyHtd9gfN1ufN13yusovxIr+fKWMp9TB64c1buyjLm3kPZ85mb5K6h7IudDgCbUH6kk2XMQhyVB+6clbtKGfP5JpK7hrIvdzoAbEH5kU6WMQtxVB64c1buyn3l+SaSu4bcd4gDwNaUH+lkGbMQRyX/ONYkd91Xfr78jOX5JpK7htznALBJ5Uc6ewAWiruYl3fkP2uSu+4rP19+xiz1THLXkPty5+u+V1hFlq5Lzg35ujaXdgAWniff4za5a8jX5U4HgE0oP/ImOTfk69q8XIb8Z01y131lEbOMubfNwvvkriFflzsdADah/Mib5NyQr2vzchnynzXJXfeV73vvLJQ6dw35OgeATSo/8iY5N+Tr2iwUIt/rXMqz3DcTnyFf5wCwSeVH3iTnhvyRt3nEv4DnZ7l38jNd33EAcrZJzsFFyUK0ubQDkM8/+RnK+zXJObgopSRdJspzalm6knzWLhOfoexoknNwUUpJukyUZ23lWbtMfIYsepecg4tSStJlojxrK8/aZeIzZNG75BxclFKSJvnX7y39BTyftc3EAYBdKCVpkuW/xAOQz7+lzwCPIkvSJYuzpfLks3bJ59/SZ4BHkSXpksXZUnnyWbvk82/pM8CjyJJ0yeJsqTz5rF3y+bf0GeBR5F+1Z5Lv9Viy6F2y/A4Au5elnkm+12PJoh+y8LxLyfeCXclCzCTf67Hkc80k3wt2JQsxk3yvx5LPNZN8L9iVLMRM8r0eSz7XTPK9gAuTpZ5JvhdwYbLUXXIOAAAAAFhZ/sd0b5N/yPPHPHhDZfkdANiRLL8DACvK8q1dwNy99n7YtSzf2gXM3Wvvh13L8q1dwPw/2HlI/td8r/v/bz7AA2T5Zw9Azs7Ol/I7ALCeLO9sgXN2dr6U3wGA9ZTyTRYwy+8AwAUp5ZssYJZ/7QOQu2f3w66V8q1cwJw9zK+4H3atlH/yAJTZyfksrwMAKyrlnSxwmZ2cz/I6ALCiLM9sAUv5HQC4HFme2QKW8q98AMruyf2wa1m+tQt48+mL1x+RnBvK7sn9sGtZ/tkDkLOz81n0Ljk3lPI7AHC8LO9sgXN2dj6L3iXnhlJ+BwCOl0XrknNDln/tA5C7Z/fDrmXRuuTckOWbLWDu6ZJzQ+6e3Q+7lkXrknNDlm+2gPmv6w6ZmM/ds/th17LoXXJuyNd1ybmhlN8BgPVkUbvk3JCv65JzQym/AwDrKeWbLGAWvUvODWX3yvth10r5Vi5g2b3yfti1Ur6VC5h7Dsl/r//0jvmFXUvJOeDqBAcgZ2fnF16b5XcA4ExKeWcLnLOz8wuvzfI7AHAmpXyzBczyr30Acvfkfti1LMraBczXrb0fdi2LsnYB83W3yX+vf5ucG8ruyf2wa1mUQ2YOQM6eYD7L7wDAmWRRTlHgnJ2dz/I7AHAmWZTpAi7MZ/nPegAW5nP3Xfth10p5Vi5gmV15P+xaKc/KBSz/43uTnBvK7sn9sGulPCc4ADl75/xC2ZeSc0PudgBgQinPbIEfOr9Q9qXk3JC7HQCYkEXrknNDKd8GDkDuvms/7FoWrUvODVm+2QLmni45N+Tu2f2wa1m0Ljk3ZPnWLmDuXns/XLQsepecG/J1XXLuVLL8DgBMyKJ2ybkhX9cl504ly+8AwIqy6F1y7lRyT5ecA04gi9Yl504l93TJOeAEsmhdcu5Uck+XnAPeAFn0LjkHvAGy6F1yDgAAAAAAAAAAAAAAAAAAAAAAAAAA4I30XwN93BISnpefAAAAAElFTkSuQmCC",
+    "peaceful": false,
+    "infernal": true,
+    "alwaysInfernal": true,
+    "soulVial": true,
+    "lines": [
+     {
+      "text": "Mod: Minecraft"
+     },
+     {
+      "text": "Max health: 20.0"
+     },
+     {
+      "text": "Always infernal",
+      "color": 16711680
+     },
+     {
+      "text": "Usage: 1,920 EU/t"
+     },
+     {
+      "text": "Time: 2.75 secs"
+     }
+    ],
+    "soulGoodsIds": ["i:EnderIO:blockPoweredSpawner:0:baae4cb1b0aa4f36e515f2cb16ddcc9fbb19703a"]
+   }
+  },
+  "native": {
+   "height": 178,
+   "slots": [
+    {
+     "role": "input",
+     "x": 38,
+     "y": 44,
+     "goodsIds": [
+      "i:EnderIO:blockPoweredSpawner:0:baae4cb1b0aa4f36e515f2cb16ddcc9fbb19703a",
+      "i:EnderIO:itemBrokenSpawner:0:2038c13ee288b57a3d3739db76c35b1058e14b1c",
+      "i:EnderIO:itemSoulVessel:0:f97b1d7c31693b70d17f61a62ecdd1e42cd40ecd",
+      "i:minecraft:mob_spawner:61",
+      "i:minecraft:spawn_egg:61"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 7,
+     "y": 95,
+     "goodsIds": [
+      "i:minecraft:blaze_rod:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 25,
+     "y": 95,
+     "goodsIds": [
+      "i:DraconicEvolution:mobSoul:0:7da105dca4b3b331e79bcb98d9302b8d8daf632f"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 43,
+     "y": 95,
+     "goodsIds": [
+      "i:Thaumcraft:ItemCrystalEssence:0:985523f4d59bf982dfb258317ef959e0488a3ae3"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 61,
+     "y": 95,
+     "goodsIds": [
+      "i:Thaumcraft:ItemCrystalEssence:0:9d8987672d901fefbb3ec609432551fac7b898d1"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 79,
+     "y": 95,
+     "goodsIds": [
+      "i:OpenBlocks:trophy:0:e9269faa11a6a6dac9038c038ad6a5574309861a"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 97,
+     "y": 95,
+     "goodsIds": [
+      "i:AWWayofTime:weakBloodShard:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 115,
+     "y": 95,
+     "goodsIds": [
+      "i:ForbiddenMagic:FMResource:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 133,
+     "y": 95,
+     "goodsIds": [
+      "i:ForbiddenMagic:NetherShard:5"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 7,
+     "y": 113,
+     "goodsIds": [
+      "i:ForbiddenMagic:NetherShard:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 25,
+     "y": 113,
+     "goodsIds": [
+      "i:ForbiddenMagic:NetherShard:6"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 43,
+     "y": 113,
+     "goodsIds": [
+      "i:ExtraUtilities:mini-soul:3"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 61,
+     "y": 113,
+     "goodsIds": [
+      "i:TConstruct:heartCanister:1"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 79,
+     "y": 113,
+     "goodsIds": [
+      "i:miscutils:item.BasicMetaFood:8"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 97,
+     "y": 113,
+     "goodsIds": [
+      "i:gregtech:gt.metaitem.01:2843"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 115,
+     "y": 113,
+     "goodsIds": [
+      "i:gregtech:gt.metaitem.01:2843"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 7,
+     "y": 148,
+     "goodsIds": [
+      "i:etfuturum:wither_rose:0"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "Blaze",
+     "x": 57,
+     "y": 7
+    },
+    {
+     "text": "Mod: Minecraft",
+     "x": 57,
+     "y": 17
+    },
+    {
+     "text": "Max health: 20.0",
+     "x": 57,
+     "y": 27
+    },
+    {
+     "text": "Always infernal",
+     "x": 57,
+     "y": 37
+    },
+    {
+     "text": "Usage: 1,920 EU/t",
+     "x": 57,
+     "y": 47
+    },
+    {
+     "text": "Time: 2.75 secs",
+     "x": 57,
+     "y": 57
+    },
+    {
+     "text": "Normal drops",
+     "x": 6,
+     "y": 83
+    },
+    {
+     "text": "Additional drops",
+     "x": 6,
+     "y": 136
+    }
+   ]
+  }
+ },
+ "meteor-ritual": {
+  "class": "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler",
+  "record": {
+   "category": "meteor-ritual",
+   "goodsIds": [
+    "i:AWWayofTime:activationCrystal:1",
+    "i:BiomesOPlenty:hardIce:0",
+    "i:etfuturum:blue_ice:0",
+    "i:etfuturum:magma:0",
+    "i:minecraft:ice:0",
+    "i:minecraft:packed_ice:0",
+    "i:minecraft:snow:0"
+   ],
+   "id": "meteor:i-etfuturum-blue-ice-0",
+   "lookup": {
+    "recipes": [
+     "i:AWWayofTime:activationCrystal:1",
+     "i:BiomesOPlenty:hardIce:0",
+     "i:etfuturum:blue_ice:0",
+     "i:etfuturum:magma:0",
+     "i:minecraft:ice:0",
+     "i:minecraft:packed_ice:0",
+     "i:minecraft:snow:0"
+    ],
+    "usages": [
+     "i:AWWayofTime:activationCrystal:1",
+     "i:BiomesOPlenty:hardIce:0",
+     "i:etfuturum:blue_ice:0",
+     "i:etfuturum:magma:0",
+     "i:minecraft:ice:0",
+     "i:minecraft:packed_ice:0",
+     "i:minecraft:snow:0"
+    ]
+   },
+   "name": "Meteor Ritual: i:etfuturum:blue_ice:0",
+   "payload": {
+    "cost": 275000,
+    "crystal": "activation-crystal-level-2",
+    "crystalGoodsId": "i:AWWayofTime:activationCrystal:1",
+    "crystalLevel": 2,
+    "estimatedAmounts": {
+     "i:BiomesOPlenty:hardIce:0": 6078,
+     "i:etfuturum:blue_ice:0": 5698,
+     "i:etfuturum:magma:0": 7218,
+     "i:minecraft:ice:0": 6838,
+     "i:minecraft:packed_ice:0": 6458,
+     "i:minecraft:snow:0": 3799
+    },
+    "filler": [
+     {
+      "chance": 0.2,
+      "estimatedAmount": 7218,
+      "goodsId": "i:etfuturum:magma:0",
+      "probability": 0.2,
+      "requiredReagents": [],
+      "role": "filler",
+      "weight": 100
+     }
+    ],
+    "fillerChance": 20.0,
+    "fillerRatio": 0.2,
+    "fillerTotalWeight": 100,
+    "focusGoodsId": "i:etfuturum:blue_ice:0",
+    "lpCost": 100000,
+    "oreTotalWeight": 380,
+    "ores": [
+     {
+      "chance": 0.16842105263157894,
+      "estimatedAmount": 6078,
+      "goodsId": "i:BiomesOPlenty:hardIce:0",
+      "probability": 0.16842105263157894,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 80
+     },
+     {
+      "chance": 0.15789473684210528,
+      "estimatedAmount": 5698,
+      "goodsId": "i:etfuturum:blue_ice:0",
+      "probability": 0.15789473684210528,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 75
+     },
+     {
+      "chance": 0.18947368421052632,
+      "estimatedAmount": 6838,
+      "goodsId": "i:minecraft:ice:0",
+      "probability": 0.18947368421052632,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 90
+     },
+     {
+      "chance": 0.17894736842105263,
+      "estimatedAmount": 6458,
+      "goodsId": "i:minecraft:packed_ice:0",
+      "probability": 0.17894736842105263,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 85
+     },
+     {
+      "chance": 0.10526315789473684,
+      "estimatedAmount": 3799,
+      "goodsId": "i:minecraft:snow:0",
+      "probability": 0.10526315789473684,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 50
+     }
+    ],
+    "outputs": [
+     {
+      "chance": 0.16842105263157894,
+      "estimatedAmount": 6078,
+      "goodsId": "i:BiomesOPlenty:hardIce:0",
+      "probability": 0.16842105263157894,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 80
+     },
+     {
+      "chance": 0.15789473684210528,
+      "estimatedAmount": 5698,
+      "goodsId": "i:etfuturum:blue_ice:0",
+      "probability": 0.15789473684210528,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 75
+     },
+     {
+      "chance": 0.2,
+      "estimatedAmount": 7218,
+      "goodsId": "i:etfuturum:magma:0",
+      "probability": 0.2,
+      "requiredReagents": [],
+      "role": "filler",
+      "weight": 100
+     },
+     {
+      "chance": 0.18947368421052632,
+      "estimatedAmount": 6838,
+      "goodsId": "i:minecraft:ice:0",
+      "probability": 0.18947368421052632,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 90
+     },
+     {
+      "chance": 0.17894736842105263,
+      "estimatedAmount": 6458,
+      "goodsId": "i:minecraft:packed_ice:0",
+      "probability": 0.17894736842105263,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 85
+     },
+     {
+      "chance": 0.10526315789473684,
+      "estimatedAmount": 3799,
+      "goodsId": "i:minecraft:snow:0",
+      "probability": 0.10526315789473684,
+      "requiredReagents": [],
+      "role": "ore",
+      "weight": 50
+     }
+    ],
+    "radius": 20,
+    "reagents": [
+     {
+      "destroysBlocks": false,
+      "disableExplosions": false,
+      "effect": "radius 0, filler chance 0, raw filler chance 0.0",
+      "filler": [
+       {
+        "requiredReagents": [],
+        "stack": "minecraft:ice:0",
+        "weight": 180
+       }
+      ],
+      "fillerChanceChange": 0,
+      "intensity": 255,
+      "invertExplosionBlockDamage": false,
+      "name": "crystallos",
+      "radiusChange": 0,
+      "rawFillerChanceChange": 0.0
+     },
+     {
+      "destroysBlocks": false,
+      "disableExplosions": false,
+      "effect": "radius 0, filler chance 0, raw filler chance 0.0",
+      "filler": [
+       {
+        "requiredReagents": [],
+        "stack": "minecraft:glowstone:0",
+        "weight": 60
+       },
+       {
+        "requiredReagents": [],
+        "stack": "minecraft:netherrack:0",
+        "weight": 60
+       },
+       {
+        "requiredReagents": [],
+        "stack": "minecraft:soul_sand:0",
+        "weight": 60
+       }
+      ],
+      "fillerChanceChange": 0,
+      "intensity": 255,
+      "invertExplosionBlockDamage": false,
+      "name": "incendium",
+      "radiusChange": 0,
+      "rawFillerChanceChange": 0.0
+     },
+     {
+      "destroysBlocks": false,
+      "disableExplosions": false,
+      "effect": "radius 2, filler chance 20, raw filler chance 0.0",
+      "filler": [],
+      "fillerChanceChange": 20,
+      "intensity": 255,
+      "invertExplosionBlockDamage": false,
+      "name": "orbisTerrae",
+      "radiusChange": 2,
+      "rawFillerChanceChange": 0.0
+     },
+     {
+      "destroysBlocks": false,
+      "disableExplosions": false,
+      "effect": "radius 0, filler chance 0, raw filler chance 0.0",
+      "filler": [
+       {
+        "requiredReagents": [],
+        "stack": "minecraft:obsidian:0",
+        "weight": 180
+       }
+      ],
+      "fillerChanceChange": 0,
+      "intensity": 255,
+      "invertExplosionBlockDamage": false,
+      "name": "tenebrae",
+      "radiusChange": 0,
+      "rawFillerChanceChange": 0.0
+     },
+     {
+      "destroysBlocks": false,
+      "disableExplosions": false,
+      "effect": "radius 1, filler chance 10, raw filler chance 0.0",
+      "filler": [],
+      "fillerChanceChange": 10,
+      "intensity": 255,
+      "invertExplosionBlockDamage": false,
+      "name": "terrae",
+      "radiusChange": 1,
+      "rawFillerChanceChange": 0.0
+     }
+    ],
+    "requirements": [],
+    "ritual": "AW019FallingTower",
+    "ritualName": "Mark of the Falling Tower"
+   },
+   "recipesLookupId": "special:meteor:i-etfuturum-blue-ice-0:recipes",
+   "searchText": "bloodmagic meteor-ritual i:etfuturum:blue_ice:0 aw019fallingtower 2",
+   "serviceIconId": "service:meteor",
+   "serviceIconIds": [
+    "service:meteor"
+   ],
+   "title": "Meteor Ritual: i:etfuturum:blue_ice:0",
+   "type": "meteor-ritual",
+   "usagesLookupId": "special:meteor:i-etfuturum-blue-ice-0:usages"
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 75,
+     "y": 4,
+     "goodsIds": [
+      "i:etfuturum:blue_ice:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 37,
+     "goodsIds": [
+      "i:minecraft:ice:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 37,
+     "goodsIds": [
+      "i:minecraft:packed_ice:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 39,
+     "y": 37,
+     "goodsIds": [
+      "i:BiomesOPlenty:hardIce:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 57,
+     "y": 37,
+     "goodsIds": [
+      "i:etfuturum:blue_ice:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 37,
+     "goodsIds": [
+      "i:minecraft:snow:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 55,
+     "goodsIds": [
+      "i:etfuturum:magma:0"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "275,000",
+     "x": 20,
+     "y": 22
+    },
+    {
+     "text": "Radius: 20",
+     "x": 104,
+     "y": 22
+    }
+   ]
+  }
+ },
+ "blood-magic-calcinator": {
+  "class": "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler",
+  "record": {
+   "id": "blood-magic-calcinator:0e5cfd51fc8cc0a076f9",
+   "category": "blood-magic-calcinator",
+   "title": "Alchemic Calcinator",
+   "searchText": "Alchemic Calcinator i:AWWayofTime:blockCrystalBelljar:0:8a6f811d241b8b5b072002f263114819d6b0e37b i:AWWayofTime:bloodMagicBaseAlchemyItems:0 i:AWWayofTime:apprenticeBloodOrb:0 i:AWWayofTime:archmageBloodOrb:0 i:AWWayofTime:blockAlchemicCalcinator:0 i:AWWayofTime:blockCrystalBelljar:0:8a6f811d241b8b5b072002f263114819d6b0e37b i:AWWayofTime:bloodMagicBaseAlchemyItems:0 i:AWWayofTime:magicianBloodOrb:0 i:AWWayofTime:masterBloodOrb:0 i:AWWayofTime:transcendentBloodOrb:0 i:AWWayofTime:weakBloodOrb:0 i:Avaritia:Orb_Armok:0 i:BloodArsenal:transparent_orb:0 i:ForbiddenMagic:EldritchOrb:0",
+   "serviceIconId": "service:blood-magic-calcinator",
+   "goodsIds": [
+    "i:AWWayofTime:apprenticeBloodOrb:0",
+    "i:AWWayofTime:archmageBloodOrb:0",
+    "i:AWWayofTime:blockAlchemicCalcinator:0",
+    "i:AWWayofTime:blockCrystalBelljar:0:8a6f811d241b8b5b072002f263114819d6b0e37b",
+    "i:AWWayofTime:bloodMagicBaseAlchemyItems:0",
+    "i:AWWayofTime:magicianBloodOrb:0",
+    "i:AWWayofTime:masterBloodOrb:0",
+    "i:AWWayofTime:transcendentBloodOrb:0",
+    "i:AWWayofTime:weakBloodOrb:0",
+    "i:Avaritia:Orb_Armok:0",
+    "i:BloodArsenal:transparent_orb:0",
+    "i:ForbiddenMagic:EldritchOrb:0"
+   ],
+   "productionGoodsIds": [
+    "i:AWWayofTime:blockCrystalBelljar:0:8a6f811d241b8b5b072002f263114819d6b0e37b",
+    "i:AWWayofTime:bloodMagicBaseAlchemyItems:0"
+   ],
+   "usageGoodsIds": [
+    "i:AWWayofTime:apprenticeBloodOrb:0",
+    "i:AWWayofTime:archmageBloodOrb:0",
+    "i:AWWayofTime:blockAlchemicCalcinator:0",
+    "i:AWWayofTime:blockCrystalBelljar:0:8a6f811d241b8b5b072002f263114819d6b0e37b",
+    "i:AWWayofTime:bloodMagicBaseAlchemyItems:0",
+    "i:AWWayofTime:magicianBloodOrb:0",
+    "i:AWWayofTime:masterBloodOrb:0",
+    "i:AWWayofTime:transcendentBloodOrb:0",
+    "i:AWWayofTime:weakBloodOrb:0",
+    "i:Avaritia:Orb_Armok:0",
+    "i:BloodArsenal:transparent_orb:0",
+    "i:ForbiddenMagic:EldritchOrb:0"
+   ],
+   "recipesLookupId": "special:blood-magic-calcinator:0e5cfd51fc8cc0a076f9:recipes",
+   "usagesLookupId": "special:blood-magic-calcinator:0e5cfd51fc8cc0a076f9:usages",
+   "inputs": [
+    {
+     "x": 32,
+     "y": 33,
+     "alternatives": [
+      "i:AWWayofTime:weakBloodOrb:0",
+      "i:AWWayofTime:apprenticeBloodOrb:0",
+      "i:AWWayofTime:magicianBloodOrb:0",
+      "i:AWWayofTime:masterBloodOrb:0",
+      "i:AWWayofTime:archmageBloodOrb:0",
+      "i:AWWayofTime:transcendentBloodOrb:0",
+      "i:Avaritia:Orb_Armok:0",
+      "i:BloodArsenal:transparent_orb:0",
+      "i:ForbiddenMagic:EldritchOrb:0"
+     ],
+     "goodsId": "i:AWWayofTime:weakBloodOrb:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 32,
+     "y": 6,
+     "alternatives": [
+      "i:AWWayofTime:bloodMagicBaseAlchemyItems:0"
+     ],
+     "goodsId": "i:AWWayofTime:bloodMagicBaseAlchemyItems:0",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "reagentAmount": 1000,
+    "reagentName": "offensa",
+    "reagentColour": 8257536,
+    "width": 166,
+    "height": 55,
+    "positions": [
+     [
+      32,
+      33
+     ],
+     [
+      32,
+      6
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 32,
+     "y": 33,
+     "goodsIds": [
+      "i:AWWayofTime:apprenticeBloodOrb:0",
+      "i:AWWayofTime:archmageBloodOrb:0",
+      "i:AWWayofTime:magicianBloodOrb:0",
+      "i:AWWayofTime:masterBloodOrb:0",
+      "i:AWWayofTime:transcendentBloodOrb:0",
+      "i:AWWayofTime:weakBloodOrb:0",
+      "i:Avaritia:Orb_Armok:0",
+      "i:BloodArsenal:transparent_orb:0",
+      "i:ForbiddenMagic:EldritchOrb:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 32,
+     "y": 6,
+     "goodsIds": [
+      "i:AWWayofTime:bloodMagicBaseAlchemyItems:0"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "1,000 AR",
+     "x": 112,
+     "y": 19
+    },
+    {
+     "text": "offensa",
+     "x": 114,
+     "y": 29
+    }
+   ]
+  }
+ },
+ "vending-trade": {
+  "class": "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
+  "record": {
+   "category": "vending-trade",
+   "goodsIds": [
+    "i:enhancedlootbags:lootbag:23",
+    "i:enhancedlootbags:lootbag:24"
+   ],
+   "id": "vending:b42d2bd1-b1de-49df-9c82-22579c6cdf46-0",
+   "lookup": {
+    "recipes": [
+     "i:enhancedlootbags:lootbag:23",
+     "i:enhancedlootbags:lootbag:24"
+    ],
+    "usages": [
+     "i:enhancedlootbags:lootbag:23",
+     "i:enhancedlootbags:lootbag:24"
+    ]
+   },
+   "name": "Vending Trade 1",
+   "payload": {
+    "category": "vendingmachine.category.misc",
+    "cooldown": -1,
+    "displayItem": {
+     "amount": 1,
+     "goodsIds": [
+      "i:enhancedlootbags:lootbag:24"
+     ]
+    },
+    "fromCurrency": [],
+    "fromItems": [
+     {
+      "amount": 3,
+      "goodsIds": [
+       "i:enhancedlootbags:lootbag:23"
+      ]
+     }
+    ],
+    "groupId": "b42d2bd1-b1de-49df-9c82-22579c6cdf46",
+    "maxTrades": -1,
+    "nonConsumedItems": [],
+    "requirements": [
+     {
+      "nbt": "{name:\"betterquesting\",quest:{questIDLow:1454L,questIDHigh:0L}}",
+      "type": "com.cubefury.vendingmachine.integration.betterquesting.BqCondition"
+     }
+    ],
+    "toItems": [
+     {
+      "amount": 1,
+      "goodsIds": [
+       "i:enhancedlootbags:lootbag:24"
+      ]
+     }
+    ],
+    "tradeIndex": 0
+   },
+   "recipesLookupId": "special:vending:b42d2bd1-b1de-49df-9c82-22579c6cdf46-0:recipes",
+   "searchText": "vendingmachine vending-trade b42d2bd1-b1de-49df-9c82-22579c6cdf46 vendingmachine.category.misc",
+   "serviceIconId": "service:vending",
+   "serviceIconIds": [
+    "service:vending"
+   ],
+   "title": "Vending Trade 1",
+   "type": "vending-trade",
+   "usagesLookupId": "special:vending:b42d2bd1-b1de-49df-9c82-22579c6cdf46-0:usages",
+   "productionGoodsIds": [
+    "i:enhancedlootbags:lootbag:24"
+   ],
+   "usageGoodsIds": [
+    "i:enhancedlootbags:lootbag:23"
+   ]
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 3,
+     "y": 7,
+     "goodsIds": [
+      "i:enhancedlootbags:lootbag:23"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 93,
+     "y": 7,
+     "goodsIds": [
+      "i:enhancedlootbags:lootbag:24"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "Requirements:",
+     "x": 2,
+     "y": 63
+    },
+    {
+     "text": "Quest: Rocket Tier 3",
+     "x": 2,
+     "y": 73
+    }
+   ]
+  }
+ },
+ "tinkers-smeltery-melting": {
+  "class": "tconstruct.plugins.nei.RecipeHandlerMelting",
+  "record": {
+   "id": "tinkers-smeltery-melting:9372c4bd7c1af2df9b0c",
+   "category": "tinkers-smeltery-melting",
+   "title": "Smeltery Melting",
+   "searchText": "Smeltery Melting f:minecraft:water i:TConstruct:Smeltery:0 i:minecraft:snow_layer:0",
+   "serviceIconId": "service:tinkers-smeltery-melting",
+   "goodsIds": [
+    "f:minecraft:water",
+    "i:TConstruct:Smeltery:0",
+    "i:minecraft:snow_layer:0"
+   ],
+   "productionGoodsIds": [
+    "f:minecraft:water"
+   ],
+   "usageGoodsIds": [
+    "i:TConstruct:Smeltery:0",
+    "i:minecraft:snow_layer:0"
+   ],
+   "recipesLookupId": "special:tinkers-smeltery-melting:9372c4bd7c1af2df9b0c:recipes",
+   "usagesLookupId": "special:tinkers-smeltery-melting:9372c4bd7c1af2df9b0c:usages",
+   "inputs": [
+    {
+     "x": 28,
+     "y": 21,
+     "alternatives": [
+      "i:minecraft:snow_layer:0"
+     ],
+     "goodsId": "i:minecraft:snow_layer:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 115,
+     "y": 20,
+     "alternatives": [
+      "f:minecraft:water"
+     ],
+     "goodsId": "f:minecraft:water",
+     "amount": 250
+    }
+   ],
+   "payload": {
+    "temperature": 75,
+    "width": 166,
+    "height": 60,
+    "positions": [
+     [
+      28,
+      21
+     ],
+     [
+      115,
+      20
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      18,
+      18
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 28,
+     "y": 21,
+     "goodsIds": [
+      "i:minecraft:snow_layer:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 115,
+     "y": 20,
+     "tank": true,
+     "width": 18,
+     "height": 18,
+     "goodsIds": [
+      "f:minecraft:water"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "75 C",
+     "x": 70,
+     "y": 9
+    }
+   ]
+  }
+ },
+ "gt-ore-vein": {
+  "class": "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat",
+  "record": {
+   "category": "gt-ore-vein",
+   "goodsIds": [
+    "i:gregtech:gt.blockores2:48",
+    "i:gregtech:gt.blockores2:882",
+    "i:gregtech:gt.blockores2:883",
+    "i:gregtech:gt.blockores2:942",
+    "i:gregtech:gt.metaitem.01:2048",
+    "i:gregtech:gt.metaitem.01:2882",
+    "i:gregtech:gt.metaitem.01:2883",
+    "i:gregtech:gt.metaitem.01:2942",
+    "i:gregtech:gt.metaitem.01:3048",
+    "i:gregtech:gt.metaitem.01:3882",
+    "i:gregtech:gt.metaitem.01:3883",
+    "i:gregtech:gt.metaitem.01:3942",
+    "i:gregtech:gt.metaitem.01:4048",
+    "i:gregtech:gt.metaitem.01:4882",
+    "i:gregtech:gt.metaitem.01:4883",
+    "i:gregtech:gt.metaitem.01:4942",
+    "i:gregtech:gt.metaitem.01:5048",
+    "i:gregtech:gt.metaitem.01:5882",
+    "i:gregtech:gt.metaitem.01:5883",
+    "i:gregtech:gt.metaitem.01:5942",
+    "i:gregtech:gt.metaitem.01:6048",
+    "i:gregtech:gt.metaitem.01:6882",
+    "i:gregtech:gt.metaitem.01:6883",
+    "i:gregtech:gt.metaitem.01:6942",
+    "i:gregtech:gt.metaitem.01:7048",
+    "i:gregtech:gt.metaitem.01:7882",
+    "i:gregtech:gt.metaitem.01:7883",
+    "i:gregtech:gt.metaitem.01:7942",
+    "i:gregtech:gt.metaitem.03:5048",
+    "i:gregtech:gt.metaitem.03:5882",
+    "i:gregtech:gt.metaitem.03:5883",
+    "i:gregtech:gt.metaitem.03:5942",
+    "i:gtneioreplugin:blockDimensionDisplay_BE:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ce:0",
+    "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+    "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Me:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Mo:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ph:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Pl:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+    "i:gtneioreplugin:blockDimensionDisplay_TF:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ti:0",
+    "o:crushedCentrifugedMolybdenite",
+    "o:crushedCentrifugedMolybdenum",
+    "o:crushedCentrifugedPowellite",
+    "o:crushedCentrifugedWulfenite",
+    "o:crushedMolybdenite",
+    "o:crushedMolybdenum",
+    "o:crushedPowellite",
+    "o:crushedPurifiedMolybdenite",
+    "o:crushedPurifiedMolybdenum",
+    "o:crushedPurifiedPowellite",
+    "o:crushedPurifiedWulfenite",
+    "o:crushedWulfenite",
+    "o:dustImpureMolybdenite",
+    "o:dustImpureMolybdenum",
+    "o:dustImpurePowellite",
+    "o:dustImpureWulfenite",
+    "o:dustMolybdenite",
+    "o:dustMolybdenum",
+    "o:dustPowellite",
+    "o:dustPureMolybdenite",
+    "o:dustPureMolybdenum",
+    "o:dustPurePowellite",
+    "o:dustPureWulfenite",
+    "o:dustWulfenite",
+    "o:rawOreMolybdenite",
+    "o:rawOreMolybdenum",
+    "o:rawOrePowellite",
+    "o:rawOreWulfenite"
+   ],
+   "id": "vein:ore-mix-molybdenum",
+   "lookup": {
+    "recipes": [
+     "i:gregtech:gt.blockores2:48",
+     "i:gregtech:gt.blockores2:882",
+     "i:gregtech:gt.blockores2:883",
+     "i:gregtech:gt.blockores2:942",
+     "i:gregtech:gt.metaitem.01:2048",
+     "i:gregtech:gt.metaitem.01:2882",
+     "i:gregtech:gt.metaitem.01:2883",
+     "i:gregtech:gt.metaitem.01:2942",
+     "i:gregtech:gt.metaitem.01:3048",
+     "i:gregtech:gt.metaitem.01:3882",
+     "i:gregtech:gt.metaitem.01:3883",
+     "i:gregtech:gt.metaitem.01:3942",
+     "i:gregtech:gt.metaitem.01:4048",
+     "i:gregtech:gt.metaitem.01:4882",
+     "i:gregtech:gt.metaitem.01:4883",
+     "i:gregtech:gt.metaitem.01:4942",
+     "i:gregtech:gt.metaitem.01:5048",
+     "i:gregtech:gt.metaitem.01:5882",
+     "i:gregtech:gt.metaitem.01:5883",
+     "i:gregtech:gt.metaitem.01:5942",
+     "i:gregtech:gt.metaitem.01:6048",
+     "i:gregtech:gt.metaitem.01:6882",
+     "i:gregtech:gt.metaitem.01:6883",
+     "i:gregtech:gt.metaitem.01:6942",
+     "i:gregtech:gt.metaitem.01:7048",
+     "i:gregtech:gt.metaitem.01:7882",
+     "i:gregtech:gt.metaitem.01:7883",
+     "i:gregtech:gt.metaitem.01:7942",
+     "i:gregtech:gt.metaitem.03:5048",
+     "i:gregtech:gt.metaitem.03:5882",
+     "i:gregtech:gt.metaitem.03:5883",
+     "i:gregtech:gt.metaitem.03:5942",
+     "i:gtneioreplugin:blockDimensionDisplay_BE:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ce:0",
+     "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Me:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Mo:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ph:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pl:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "i:gtneioreplugin:blockDimensionDisplay_TF:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ti:0",
+     "o:crushedCentrifugedMolybdenite",
+     "o:crushedCentrifugedMolybdenum",
+     "o:crushedCentrifugedPowellite",
+     "o:crushedCentrifugedWulfenite",
+     "o:crushedMolybdenite",
+     "o:crushedMolybdenum",
+     "o:crushedPowellite",
+     "o:crushedPurifiedMolybdenite",
+     "o:crushedPurifiedMolybdenum",
+     "o:crushedPurifiedPowellite",
+     "o:crushedPurifiedWulfenite",
+     "o:crushedWulfenite",
+     "o:dustImpureMolybdenite",
+     "o:dustImpureMolybdenum",
+     "o:dustImpurePowellite",
+     "o:dustImpureWulfenite",
+     "o:dustMolybdenite",
+     "o:dustMolybdenum",
+     "o:dustPowellite",
+     "o:dustPureMolybdenite",
+     "o:dustPureMolybdenum",
+     "o:dustPurePowellite",
+     "o:dustPureWulfenite",
+     "o:dustWulfenite",
+     "o:rawOreMolybdenite",
+     "o:rawOreMolybdenum",
+     "o:rawOrePowellite",
+     "o:rawOreWulfenite"
+    ],
+    "usages": [
+     "i:gregtech:gt.blockores2:48",
+     "i:gregtech:gt.blockores2:882",
+     "i:gregtech:gt.blockores2:883",
+     "i:gregtech:gt.blockores2:942",
+     "i:gregtech:gt.metaitem.01:2048",
+     "i:gregtech:gt.metaitem.01:2882",
+     "i:gregtech:gt.metaitem.01:2883",
+     "i:gregtech:gt.metaitem.01:2942",
+     "i:gregtech:gt.metaitem.01:3048",
+     "i:gregtech:gt.metaitem.01:3882",
+     "i:gregtech:gt.metaitem.01:3883",
+     "i:gregtech:gt.metaitem.01:3942",
+     "i:gregtech:gt.metaitem.01:4048",
+     "i:gregtech:gt.metaitem.01:4882",
+     "i:gregtech:gt.metaitem.01:4883",
+     "i:gregtech:gt.metaitem.01:4942",
+     "i:gregtech:gt.metaitem.01:5048",
+     "i:gregtech:gt.metaitem.01:5882",
+     "i:gregtech:gt.metaitem.01:5883",
+     "i:gregtech:gt.metaitem.01:5942",
+     "i:gregtech:gt.metaitem.01:6048",
+     "i:gregtech:gt.metaitem.01:6882",
+     "i:gregtech:gt.metaitem.01:6883",
+     "i:gregtech:gt.metaitem.01:6942",
+     "i:gregtech:gt.metaitem.01:7048",
+     "i:gregtech:gt.metaitem.01:7882",
+     "i:gregtech:gt.metaitem.01:7883",
+     "i:gregtech:gt.metaitem.01:7942",
+     "i:gregtech:gt.metaitem.03:5048",
+     "i:gregtech:gt.metaitem.03:5882",
+     "i:gregtech:gt.metaitem.03:5883",
+     "i:gregtech:gt.metaitem.03:5942",
+     "i:gtneioreplugin:blockDimensionDisplay_BE:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ce:0",
+     "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Me:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Mo:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ph:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pl:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "i:gtneioreplugin:blockDimensionDisplay_TF:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ti:0",
+     "o:crushedCentrifugedMolybdenite",
+     "o:crushedCentrifugedMolybdenum",
+     "o:crushedCentrifugedPowellite",
+     "o:crushedCentrifugedWulfenite",
+     "o:crushedMolybdenite",
+     "o:crushedMolybdenum",
+     "o:crushedPowellite",
+     "o:crushedPurifiedMolybdenite",
+     "o:crushedPurifiedMolybdenum",
+     "o:crushedPurifiedPowellite",
+     "o:crushedPurifiedWulfenite",
+     "o:crushedWulfenite",
+     "o:dustImpureMolybdenite",
+     "o:dustImpureMolybdenum",
+     "o:dustImpurePowellite",
+     "o:dustImpureWulfenite",
+     "o:dustMolybdenite",
+     "o:dustMolybdenum",
+     "o:dustPowellite",
+     "o:dustPureMolybdenite",
+     "o:dustPureMolybdenum",
+     "o:dustPurePowellite",
+     "o:dustPureWulfenite",
+     "o:dustWulfenite",
+     "o:rawOreMolybdenite",
+     "o:rawOreMolybdenum",
+     "o:rawOrePowellite",
+     "o:rawOreWulfenite"
+    ]
+   },
+   "name": "GT Ore Vein: ore.mix.molybdenum",
+   "payload": {
+    "density": 0.5,
+    "dimensionChance": {
+     "EndAsteroid": 0.008333333333333333,
+     "Nether": 0.008,
+     "The End": 0.011494252873563218,
+     "Twilight Forest": 0.004748338081671415,
+     "barnarda4": 0.008460236886632826,
+     "ceres": 0.007936507936507936,
+     "mercury": 0.010615711252653927,
+     "moon": 0.01557632398753894,
+     "phobos": 0.007751937984496124,
+     "pluto": 0.007849293563579277,
+     "proteus": 0.012919896640826873,
+     "titan": 0.012224938875305624
+    },
+    "dimensionGoodsIds": {
+     "EndAsteroid": "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "Nether": "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "The End": "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "Twilight Forest": "i:gtneioreplugin:blockDimensionDisplay_TF:0",
+     "barnarda4": "i:gtneioreplugin:blockDimensionDisplay_BE:0",
+     "ceres": "i:gtneioreplugin:blockDimensionDisplay_Ce:0",
+     "mercury": "i:gtneioreplugin:blockDimensionDisplay_Me:0",
+     "moon": "i:gtneioreplugin:blockDimensionDisplay_Mo:0",
+     "phobos": "i:gtneioreplugin:blockDimensionDisplay_Ph:0",
+     "pluto": "i:gtneioreplugin:blockDimensionDisplay_Pl:0",
+     "proteus": "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "titan": "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+    },
+    "dimensionHeights": {
+     "EndAsteroid": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "Nether": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "The End": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "Twilight Forest": {
+      "maxY": 25,
+      "minY": 10
+     },
+     "barnarda4": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "ceres": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "mercury": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "moon": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "phobos": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "pluto": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "proteus": {
+      "maxY": 50,
+      "minY": 20
+     },
+     "titan": {
+      "maxY": 50,
+      "minY": 20
+     }
+    },
+    "dimensions": [
+     "EndAsteroid",
+     "Nether",
+     "The End",
+     "Twilight Forest",
+     "barnarda4",
+     "ceres",
+     "mercury",
+     "moon",
+     "phobos",
+     "pluto",
+     "proteus",
+     "titan"
+    ],
+    "layers": [
+     {
+      "chance": 0.2857142857142857,
+      "goodsIds": [
+       "i:gregtech:gt.blockores2:882",
+       "i:gregtech:gt.metaitem.01:2882",
+       "i:gregtech:gt.metaitem.01:3882",
+       "i:gregtech:gt.metaitem.01:4882",
+       "i:gregtech:gt.metaitem.01:5882",
+       "i:gregtech:gt.metaitem.01:6882",
+       "i:gregtech:gt.metaitem.01:7882",
+       "i:gregtech:gt.metaitem.03:5882",
+       "o:crushedCentrifugedWulfenite",
+       "o:crushedPurifiedWulfenite",
+       "o:crushedWulfenite",
+       "o:dustImpureWulfenite",
+       "o:dustPureWulfenite",
+       "o:dustWulfenite",
+       "o:rawOreWulfenite"
+      ],
+      "material": "Wulfenite",
+      "oreGoodsId": "i:gregtech:gt.blockores2:882",
+      "role": "primary",
+      "weight": 2
+     },
+     {
+      "chance": 0.2857142857142857,
+      "goodsIds": [
+       "i:gregtech:gt.blockores2:942",
+       "i:gregtech:gt.metaitem.01:2942",
+       "i:gregtech:gt.metaitem.01:3942",
+       "i:gregtech:gt.metaitem.01:4942",
+       "i:gregtech:gt.metaitem.01:5942",
+       "i:gregtech:gt.metaitem.01:6942",
+       "i:gregtech:gt.metaitem.01:7942",
+       "i:gregtech:gt.metaitem.03:5942",
+       "o:crushedCentrifugedMolybdenite",
+       "o:crushedMolybdenite",
+       "o:crushedPurifiedMolybdenite",
+       "o:dustImpureMolybdenite",
+       "o:dustMolybdenite",
+       "o:dustPureMolybdenite",
+       "o:rawOreMolybdenite"
+      ],
+      "material": "Molybdenite",
+      "oreGoodsId": "i:gregtech:gt.blockores2:942",
+      "role": "secondary",
+      "weight": 2
+     },
+     {
+      "chance": 0.2857142857142857,
+      "goodsIds": [
+       "i:gregtech:gt.blockores2:48",
+       "i:gregtech:gt.metaitem.01:2048",
+       "i:gregtech:gt.metaitem.01:3048",
+       "i:gregtech:gt.metaitem.01:4048",
+       "i:gregtech:gt.metaitem.01:5048",
+       "i:gregtech:gt.metaitem.01:6048",
+       "i:gregtech:gt.metaitem.01:7048",
+       "i:gregtech:gt.metaitem.03:5048",
+       "o:crushedCentrifugedMolybdenum",
+       "o:crushedMolybdenum",
+       "o:crushedPurifiedMolybdenum",
+       "o:dustImpureMolybdenum",
+       "o:dustMolybdenum",
+       "o:dustPureMolybdenum",
+       "o:rawOreMolybdenum"
+      ],
+      "material": "Molybdenum",
+      "oreGoodsId": "i:gregtech:gt.blockores2:48",
+      "role": "between",
+      "weight": 2
+     },
+     {
+      "chance": 0.14285714285714285,
+      "goodsIds": [
+       "i:gregtech:gt.blockores2:883",
+       "i:gregtech:gt.metaitem.01:2883",
+       "i:gregtech:gt.metaitem.01:3883",
+       "i:gregtech:gt.metaitem.01:4883",
+       "i:gregtech:gt.metaitem.01:5883",
+       "i:gregtech:gt.metaitem.01:6883",
+       "i:gregtech:gt.metaitem.01:7883",
+       "i:gregtech:gt.metaitem.03:5883",
+       "o:crushedCentrifugedPowellite",
+       "o:crushedPowellite",
+       "o:crushedPurifiedPowellite",
+       "o:dustImpurePowellite",
+       "o:dustPowellite",
+       "o:dustPurePowellite",
+       "o:rawOrePowellite"
+      ],
+      "material": "Powellite",
+      "oreGoodsId": "i:gregtech:gt.blockores2:883",
+      "role": "sporadic",
+      "weight": 1
+     }
+    ],
+    "maxY": 50,
+    "minY": 20,
+    "overrides": [
+     {
+      "dimension": "Twilight Forest",
+      "maxY": 25,
+      "minY": 10
+     }
+    ],
+    "restrictBiome": "None",
+    "size": 16,
+    "weight": 5,
+    "veinName": "Wulfenite & Molybdenum Vein"
+   },
+   "recipesLookupId": "special:vein:ore-mix-molybdenum:recipes",
+   "searchText": "gregtech gt-ore-vein ore.mix.molybdenum endasteroid nether the end twilight forest barnarda4 ceres mercury moon phobos pluto proteus titan",
+   "serviceIconId": "service:gt-ore",
+   "serviceIconIds": [
+    "service:gt-ore"
+   ],
+   "title": "GT Ore Vein: ore.mix.molybdenum",
+   "type": "gt-ore-vein",
+   "usagesLookupId": "special:vein:ore-mix-molybdenum:usages",
+   "productionGoodsIds": [
+    "i:gregtech:gt.blockores2:48",
+    "i:gregtech:gt.blockores2:882",
+    "i:gregtech:gt.blockores2:883",
+    "i:gregtech:gt.blockores2:942",
+    "i:gregtech:gt.metaitem.01:2048",
+    "i:gregtech:gt.metaitem.01:2882",
+    "i:gregtech:gt.metaitem.01:2883",
+    "i:gregtech:gt.metaitem.01:2942",
+    "i:gregtech:gt.metaitem.01:3048",
+    "i:gregtech:gt.metaitem.01:3882",
+    "i:gregtech:gt.metaitem.01:3883",
+    "i:gregtech:gt.metaitem.01:3942",
+    "i:gregtech:gt.metaitem.01:4048",
+    "i:gregtech:gt.metaitem.01:4882",
+    "i:gregtech:gt.metaitem.01:4883",
+    "i:gregtech:gt.metaitem.01:4942",
+    "i:gregtech:gt.metaitem.01:5048",
+    "i:gregtech:gt.metaitem.01:5882",
+    "i:gregtech:gt.metaitem.01:5883",
+    "i:gregtech:gt.metaitem.01:5942",
+    "i:gregtech:gt.metaitem.01:6048",
+    "i:gregtech:gt.metaitem.01:6882",
+    "i:gregtech:gt.metaitem.01:6883",
+    "i:gregtech:gt.metaitem.01:6942",
+    "i:gregtech:gt.metaitem.01:7048",
+    "i:gregtech:gt.metaitem.01:7882",
+    "i:gregtech:gt.metaitem.01:7883",
+    "i:gregtech:gt.metaitem.01:7942",
+    "i:gregtech:gt.metaitem.03:5048",
+    "i:gregtech:gt.metaitem.03:5882",
+    "i:gregtech:gt.metaitem.03:5883",
+    "i:gregtech:gt.metaitem.03:5942",
+    "o:crushedCentrifugedMolybdenite",
+    "o:crushedCentrifugedMolybdenum",
+    "o:crushedCentrifugedPowellite",
+    "o:crushedCentrifugedWulfenite",
+    "o:crushedMolybdenite",
+    "o:crushedMolybdenum",
+    "o:crushedPowellite",
+    "o:crushedPurifiedMolybdenite",
+    "o:crushedPurifiedMolybdenum",
+    "o:crushedPurifiedPowellite",
+    "o:crushedPurifiedWulfenite",
+    "o:crushedWulfenite",
+    "o:dustImpureMolybdenite",
+    "o:dustImpureMolybdenum",
+    "o:dustImpurePowellite",
+    "o:dustImpureWulfenite",
+    "o:dustMolybdenite",
+    "o:dustMolybdenum",
+    "o:dustPowellite",
+    "o:dustPureMolybdenite",
+    "o:dustPureMolybdenum",
+    "o:dustPurePowellite",
+    "o:dustPureWulfenite",
+    "o:dustWulfenite",
+    "o:rawOreMolybdenite",
+    "o:rawOreMolybdenum",
+    "o:rawOrePowellite",
+    "o:rawOreWulfenite"
+   ],
+   "usageGoodsIds": [
+    "i:gtneioreplugin:blockDimensionDisplay_BE:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ce:0",
+    "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+    "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Me:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Mo:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ph:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Pl:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+    "i:gtneioreplugin:blockDimensionDisplay_TF:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+   ]
+  },
+  "native": {
+   "height": 171,
+   "slots": [
+    {
+     "role": "input",
+     "x": 3,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ne:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 21,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_TF:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 39,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_ED:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 57,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_EA:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 75,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Mo:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 93,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ph:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 111,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ce:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 129,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Me:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 147,
+     "y": 130,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 3,
+     "y": 148,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Pr:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 21,
+     "y": 148,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Pl:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 39,
+     "y": 148,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_BE:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 18,
+     "goodsIds": [
+      "i:gregtech:gt.blockores2:1882",
+      "i:gregtech:gt.blockores2:2882",
+      "i:gregtech:gt.blockores2:7882",
+      "i:gregtech:gt.blockores2:882",
+      "i:gregtech:gt.blockores3:2882",
+      "i:gregtech:gt.blockores3:4882",
+      "i:gregtech:gt.blockores4:2882",
+      "i:gregtech:gt.blockores4:5882",
+      "i:gregtech:gt.blockores4:7882",
+      "i:gregtech:gt.blockores5:1882",
+      "i:gregtech:gt.blockores6:5882"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 40,
+     "goodsIds": [
+      "i:gregtech:gt.blockores2:1942",
+      "i:gregtech:gt.blockores2:2942",
+      "i:gregtech:gt.blockores2:7942",
+      "i:gregtech:gt.blockores2:942",
+      "i:gregtech:gt.blockores3:2942",
+      "i:gregtech:gt.blockores3:4942",
+      "i:gregtech:gt.blockores4:2942",
+      "i:gregtech:gt.blockores4:5942",
+      "i:gregtech:gt.blockores4:7942",
+      "i:gregtech:gt.blockores5:1942",
+      "i:gregtech:gt.blockores6:5942"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 62,
+     "goodsIds": [
+      "i:gregtech:gt.blockores2:1048",
+      "i:gregtech:gt.blockores2:2048",
+      "i:gregtech:gt.blockores2:48",
+      "i:gregtech:gt.blockores2:7048",
+      "i:gregtech:gt.blockores3:2048",
+      "i:gregtech:gt.blockores3:4048",
+      "i:gregtech:gt.blockores4:2048",
+      "i:gregtech:gt.blockores4:5048",
+      "i:gregtech:gt.blockores4:7048",
+      "i:gregtech:gt.blockores5:1048",
+      "i:gregtech:gt.blockores6:5048"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 84,
+     "goodsIds": [
+      "i:gregtech:gt.blockores2:1883",
+      "i:gregtech:gt.blockores2:2883",
+      "i:gregtech:gt.blockores2:7883",
+      "i:gregtech:gt.blockores2:883",
+      "i:gregtech:gt.blockores3:2883",
+      "i:gregtech:gt.blockores3:4883",
+      "i:gregtech:gt.blockores4:2883",
+      "i:gregtech:gt.blockores4:5883",
+      "i:gregtech:gt.blockores4:7883",
+      "i:gregtech:gt.blockores5:1883",
+      "i:gregtech:gt.blockores6:5883"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "Wulfenite & Molybdenum Vein",
+     "x": 13,
+     "y": 3
+    },
+    {
+     "text": "Primary",
+     "x": 21,
+     "y": 18
+    },
+    {
+     "text": "Wulfenite Ore",
+     "x": 21,
+     "y": 28
+    },
+    {
+     "text": "Secondary",
+     "x": 21,
+     "y": 40
+    },
+    {
+     "text": "Molybdenite Ore",
+     "x": 21,
+     "y": 50
+    },
+    {
+     "text": "Between",
+     "x": 21,
+     "y": 62
+    },
+    {
+     "text": "Molybdenum Ore",
+     "x": 21,
+     "y": 72
+    },
+    {
+     "text": "Sporadic",
+     "x": 21,
+     "y": 84
+    },
+    {
+     "text": "Powellite Ore",
+     "x": 21,
+     "y": 94
+    },
+    {
+     "text": "Height: ",
+     "x": 3,
+     "y": 110
+    },
+    {
+     "text": "20-50*",
+     "x": 39,
+     "y": 110
+    },
+    {
+     "text": "Weight: ",
+     "x": 100,
+     "y": 110
+    },
+    {
+     "text": "5",
+     "x": 136,
+     "y": 110
+    },
+    {
+     "text": "Generated world: ",
+     "x": 3,
+     "y": 120
+    },
+    {
+     "text": "*",
+     "x": 31,
+     "y": 130
+    }
+   ]
+  }
+ },
+ "gt-small-ore": {
+  "class": "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat",
+  "record": {
+   "category": "gt-small-ore",
+   "goodsIds": [
+    "i:gregtech:gt.blockores2:57",
+    "i:gregtech:gt.metaitem.01:2057",
+    "i:gregtech:gt.metaitem.01:3057",
+    "i:gregtech:gt.metaitem.01:4057",
+    "i:gregtech:gt.metaitem.01:5057",
+    "i:gregtech:gt.metaitem.01:6057",
+    "i:gregtech:gt.metaitem.01:7057",
+    "i:gregtech:gt.metaitem.03:5057",
+    "i:gtneioreplugin:blockDimensionDisplay_De:0",
+    "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+    "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ga:0",
+    "i:gtneioreplugin:blockDimensionDisplay_MB:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ma:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ow:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ti:0",
+    "o:crushedCentrifugedTin",
+    "o:crushedPurifiedTin",
+    "o:crushedTin",
+    "o:dustImpureTin",
+    "o:dustPureTin",
+    "o:dustTin",
+    "o:rawOreTin"
+   ],
+   "id": "small-ore:ore-small-tin",
+   "lookup": {
+    "recipes": [
+     "i:gregtech:gt.blockores2:57",
+     "i:gregtech:gt.metaitem.01:2057",
+     "i:gregtech:gt.metaitem.01:3057",
+     "i:gregtech:gt.metaitem.01:4057",
+     "i:gregtech:gt.metaitem.01:5057",
+     "i:gregtech:gt.metaitem.01:6057",
+     "i:gregtech:gt.metaitem.01:7057",
+     "i:gregtech:gt.metaitem.03:5057",
+     "i:gtneioreplugin:blockDimensionDisplay_De:0",
+     "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ga:0",
+     "i:gtneioreplugin:blockDimensionDisplay_MB:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ma:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ow:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ti:0",
+     "o:crushedCentrifugedTin",
+     "o:crushedPurifiedTin",
+     "o:crushedTin",
+     "o:dustImpureTin",
+     "o:dustPureTin",
+     "o:dustTin",
+     "o:rawOreTin"
+    ],
+    "usages": [
+     "i:gregtech:gt.blockores2:57",
+     "i:gregtech:gt.metaitem.01:2057",
+     "i:gregtech:gt.metaitem.01:3057",
+     "i:gregtech:gt.metaitem.01:4057",
+     "i:gregtech:gt.metaitem.01:5057",
+     "i:gregtech:gt.metaitem.01:6057",
+     "i:gregtech:gt.metaitem.01:7057",
+     "i:gregtech:gt.metaitem.03:5057",
+     "i:gtneioreplugin:blockDimensionDisplay_De:0",
+     "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ga:0",
+     "i:gtneioreplugin:blockDimensionDisplay_MB:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ma:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ow:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ti:0",
+     "o:crushedCentrifugedTin",
+     "o:crushedPurifiedTin",
+     "o:crushedTin",
+     "o:dustImpureTin",
+     "o:dustPureTin",
+     "o:dustTin",
+     "o:rawOreTin"
+    ]
+   },
+   "name": "GT Small Ore: ore.small.tin",
+   "payload": {
+    "amount": 32,
+    "biome": "None",
+    "dimensionChance": {
+     "EndAsteroid": 1.0,
+     "Nether": 1.0,
+     "Overworld": 1.0,
+     "The End": 1.0,
+     "asteroidbeltmehen": 1.0,
+     "deimos": 1.0,
+     "ganymed": 1.0,
+     "mars": 1.0,
+     "proteus": 1.0,
+     "titan": 1.0
+    },
+    "dimensionGoodsIds": {
+     "EndAsteroid": "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "Nether": "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "Overworld": "i:gtneioreplugin:blockDimensionDisplay_Ow:0",
+     "The End": "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "asteroidbeltmehen": "i:gtneioreplugin:blockDimensionDisplay_MB:0",
+     "deimos": "i:gtneioreplugin:blockDimensionDisplay_De:0",
+     "ganymed": "i:gtneioreplugin:blockDimensionDisplay_Ga:0",
+     "mars": "i:gtneioreplugin:blockDimensionDisplay_Ma:0",
+     "proteus": "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "titan": "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+    },
+    "dimensionHeights": {
+     "EndAsteroid": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "Nether": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "Overworld": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "The End": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "asteroidbeltmehen": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "deimos": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "ganymed": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "mars": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "proteus": {
+      "maxY": 220,
+      "minY": 80
+     },
+     "titan": {
+      "maxY": 220,
+      "minY": 80
+     }
+    },
+    "dimensions": [
+     "EndAsteroid",
+     "Nether",
+     "Overworld",
+     "The End",
+     "asteroidbeltmehen",
+     "deimos",
+     "ganymed",
+     "mars",
+     "proteus",
+     "titan"
+    ],
+    "goodsIds": [
+     "i:gregtech:gt.blockores2:57",
+     "i:gregtech:gt.metaitem.01:2057",
+     "i:gregtech:gt.metaitem.01:3057",
+     "i:gregtech:gt.metaitem.01:5057",
+     "i:gregtech:gt.metaitem.01:4057",
+     "i:gregtech:gt.metaitem.01:6057",
+     "i:gregtech:gt.metaitem.01:7057",
+     "i:gregtech:gt.metaitem.03:5057",
+     "o:crushedCentrifugedTin",
+     "o:crushedPurifiedTin",
+     "o:crushedTin",
+     "o:dustImpureTin",
+     "o:dustPureTin",
+     "o:dustTin",
+     "o:rawOreTin",
+     "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ow:0",
+     "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+     "i:gtneioreplugin:blockDimensionDisplay_MB:0",
+     "i:gtneioreplugin:blockDimensionDisplay_De:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ga:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ma:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+     "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+    ],
+    "material": "Tin",
+    "maxY": 220,
+    "minY": 80,
+    "potentialDrops": [
+     {
+      "chance": 0.5,
+      "goodsId": "i:gregtech:gt.metaitem.01:3057",
+      "max": 1,
+      "min": 1
+     },
+     {
+      "chance": 0.5,
+      "goodsId": "i:gregtech:gt.metaitem.01:5057",
+      "max": 1,
+      "min": 1
+     }
+    ],
+    "representativeDusts": [
+     "i:gregtech:gt.metaitem.01:2057",
+     "i:gregtech:gt.metaitem.01:3057",
+     "i:gregtech:gt.metaitem.01:5057"
+    ],
+    "representativeOres": [
+     "i:gregtech:gt.blockores2:57"
+    ]
+   },
+   "recipesLookupId": "special:small-ore:ore-small-tin:recipes",
+   "searchText": "gregtech gt-small-ore ore.small.tin none",
+   "serviceIconId": "service:gt-ore",
+   "serviceIconIds": [
+    "service:gt-ore"
+   ],
+   "title": "GT Small Ore: ore.small.tin",
+   "type": "gt-small-ore",
+   "usagesLookupId": "special:small-ore:ore-small-tin:usages",
+   "productionGoodsIds": [
+    "i:gregtech:gt.blockores2:57",
+    "i:gregtech:gt.metaitem.01:2057",
+    "i:gregtech:gt.metaitem.01:3057",
+    "i:gregtech:gt.metaitem.01:4057",
+    "i:gregtech:gt.metaitem.01:5057",
+    "i:gregtech:gt.metaitem.01:6057",
+    "i:gregtech:gt.metaitem.01:7057",
+    "i:gregtech:gt.metaitem.03:5057",
+    "o:crushedCentrifugedTin",
+    "o:crushedPurifiedTin",
+    "o:crushedTin",
+    "o:dustImpureTin",
+    "o:dustPureTin",
+    "o:dustTin",
+    "o:rawOreTin"
+   ],
+   "usageGoodsIds": [
+    "i:gtneioreplugin:blockDimensionDisplay_De:0",
+    "i:gtneioreplugin:blockDimensionDisplay_EA:0",
+    "i:gtneioreplugin:blockDimensionDisplay_ED:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ga:0",
+    "i:gtneioreplugin:blockDimensionDisplay_MB:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ma:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ne:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ow:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Pr:0",
+    "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+   ]
+  },
+  "native": {
+   "height": 124,
+   "slots": [
+    {
+     "role": "input",
+     "x": 3,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ow:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 21,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ne:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 39,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_ED:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 57,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_EA:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 75,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_De:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 93,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ma:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 111,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ga:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 129,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Ti:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 147,
+     "y": 83,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_Pr:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 3,
+     "y": 101,
+     "goodsIds": [
+      "i:gtneioreplugin:blockDimensionDisplay_MB:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 19,
+     "goodsIds": [
+      "i:gregtech:gt.blockores2:16057",
+      "i:gregtech:gt.blockores2:17057",
+      "i:gregtech:gt.blockores2:18057",
+      "i:gregtech:gt.blockores3:16057",
+      "i:gregtech:gt.blockores3:17057",
+      "i:gregtech:gt.blockores3:19057",
+      "i:gregtech:gt.blockores3:23057",
+      "i:gregtech:gt.blockores4:18057",
+      "i:gregtech:gt.blockores4:21057"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 3,
+     "y": 53,
+     "goodsIds": [
+      "i:dreamcraft:AsteroidsStoneDust:0",
+      "i:dreamcraft:DeimosStoneDust:0",
+      "i:dreamcraft:GanymedeStoneDust:0",
+      "i:dreamcraft:MarsStoneDust:0",
+      "i:dreamcraft:ProteusStoneDust:0",
+      "i:dreamcraft:TitanStoneDust:0",
+      "i:gregtech:gt.metaitem.01:2299",
+      "i:gregtech:gt.metaitem.01:2807",
+      "i:gregtech:gt.metaitem.01:2808"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 21,
+     "y": 53,
+     "goodsIds": [
+      "i:gregtech:gt.metaitem.01:3057"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "Small Tin Ore",
+     "x": 51,
+     "y": 3
+    },
+    {
+     "text": "Height: ",
+     "x": 23,
+     "y": 17
+    },
+    {
+     "text": "80-220",
+     "x": 59,
+     "y": 17
+    },
+    {
+     "text": "Amount per chunk: ",
+     "x": 23,
+     "y": 30
+    },
+    {
+     "text": "32",
+     "x": 118,
+     "y": 30
+    },
+    {
+     "text": "Drops: ",
+     "x": 3,
+     "y": 43
+    },
+    {
+     "text": "Generated world: ",
+     "x": 3,
+     "y": 73
+    }
+   ]
+  }
+ },
+ "tinkers-casting-table": {
+  "class": "tconstruct.plugins.nei.RecipeHandlerCastingTable",
+  "record": {
+   "id": "tinkers-casting-table:7ef86b057f79a7a674fd",
+   "category": "tinkers-casting-table",
+   "title": "Casting Table",
+   "searchText": "Casting Table i:TConstruct:blankPattern:1 f:gregtech:molten.brass i:TConstruct:SearedBlock:0",
+   "serviceIconId": "service:tinkers-casting-table",
+   "goodsIds": [
+    "f:gregtech:molten.brass",
+    "i:TConstruct:SearedBlock:0",
+    "i:TConstruct:blankPattern:1"
+   ],
+   "productionGoodsIds": [
+    "i:TConstruct:blankPattern:1"
+   ],
+   "usageGoodsIds": [
+    "f:gregtech:molten.brass",
+    "i:TConstruct:SearedBlock:0"
+   ],
+   "recipesLookupId": "special:tinkers-casting-table:7ef86b057f79a7a674fd:recipes",
+   "usagesLookupId": "special:tinkers-casting-table:7ef86b057f79a7a674fd:usages",
+   "inputs": [
+    {
+     "x": 60,
+     "y": 8,
+     "alternatives": [
+      "f:gregtech:molten.brass"
+     ],
+     "goodsId": "f:gregtech:molten.brass",
+     "amount": 144
+    }
+   ],
+   "outputs": [
+    {
+     "x": 110,
+     "y": 18,
+     "alternatives": [
+      "i:TConstruct:blankPattern:1"
+     ],
+     "goodsId": "i:TConstruct:blankPattern:1",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "coolingTicks": 80,
+    "consumesCast": false,
+    "width": 166,
+    "height": 57,
+    "positions": [
+     [
+      60,
+      8
+     ],
+     [
+      110,
+      18
+     ]
+    ],
+    "regions": [
+     [
+      6,
+      27
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 60,
+     "y": 8,
+     "tank": true,
+     "width": 6,
+     "height": 27,
+     "goodsIds": [
+      "f:gregtech:molten.brass"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 110,
+     "y": 18,
+     "goodsIds": [
+      "i:TConstruct:blankPattern:1"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "crop-output": {
+  "class": "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler",
+  "record": {
+   "category": "crop-output",
+   "goodsIds": [
+    "i:chisel:dirt:32767",
+    "i:cropsnh:genericSeed:0:9fb65af3b06b6173027ecbc7fc3e0d0e9e09c0e0",
+    "i:minecraft:apple:0",
+    "i:minecraft:dirt:32767",
+    "i:minecraft:grass:32767",
+    "i:minecraft:log:0",
+    "i:minecraft:sapling:0"
+   ],
+   "id": "crop:cropsnh-bonsaioak",
+   "lookup": {
+    "recipes": [
+     "i:chisel:dirt:32767",
+     "i:cropsnh:genericSeed:0:9fb65af3b06b6173027ecbc7fc3e0d0e9e09c0e0",
+     "i:minecraft:apple:0",
+     "i:minecraft:dirt:32767",
+     "i:minecraft:grass:32767",
+     "i:minecraft:log:0",
+     "i:minecraft:sapling:0"
+    ],
+    "usages": [
+     "i:chisel:dirt:32767",
+     "i:cropsnh:genericSeed:0:9fb65af3b06b6173027ecbc7fc3e0d0e9e09c0e0",
+     "i:minecraft:apple:0",
+     "i:minecraft:dirt:32767",
+     "i:minecraft:grass:32767",
+     "i:minecraft:log:0",
+     "i:minecraft:sapling:0"
+    ]
+   },
+   "name": "Oak Bonsai",
+   "payload": {
+    "creator": "Notch",
+    "cropId": "cropsnh:bonsaiOak",
+    "dropChance": 0.95,
+    "drops": [
+     {
+      "chance": 0.05263157894736842,
+      "goodsId": "i:minecraft:apple:0",
+      "weight": 500
+     },
+     {
+      "chance": 0.631578947368421,
+      "goodsId": "i:minecraft:log:0",
+      "weight": 6000
+     },
+     {
+      "chance": 0.3157894736842105,
+      "goodsId": "i:minecraft:sapling:0",
+      "weight": 3000
+     }
+    ],
+    "durationTicks": 1600,
+    "flavour": "",
+    "likedBiomeTags": [
+     "FOREST",
+     "HILLS",
+     "PLAINS"
+    ],
+    "machineBreedingTier": 1,
+    "minSeedBedTier": -1,
+    "requirements": [],
+    "soils": [
+     {
+      "goodsId": "i:chisel:dirt:32767"
+     },
+     {
+      "goodsId": "i:minecraft:dirt:32767"
+     },
+     {
+      "goodsId": "i:minecraft:grass:32767"
+     }
+    ],
+    "tier": 1,
+    "underBlocks": []
+   },
+   "recipesLookupId": "special:crop:cropsnh-bonsaioak:recipes",
+   "searchText": "cropsnh crop-output cropsnh:bonsaioak oak bonsai",
+   "serviceIconId": "service:crop",
+   "serviceIconIds": [
+    "service:crop"
+   ],
+   "title": "Oak Bonsai",
+   "type": "crop-output",
+   "usagesLookupId": "special:crop:cropsnh-bonsaioak:usages",
+   "productionGoodsIds": [
+    "i:minecraft:apple:0",
+    "i:minecraft:log:0",
+    "i:minecraft:sapling:0"
+   ],
+   "usageGoodsIds": [
+    "i:chisel:dirt:32767",
+    "i:cropsnh:genericSeed:0:9fb65af3b06b6173027ecbc7fc3e0d0e9e09c0e0",
+    "i:minecraft:dirt:32767",
+    "i:minecraft:grass:32767"
+   ]
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 33,
+     "y": 20,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:9fb65af3b06b6173027ecbc7fc3e0d0e9e09c0e0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 33,
+     "y": 41,
+     "goodsIds": [
+      "i:chisel:dirt:0",
+      "i:chisel:dirt:1",
+      "i:chisel:dirt:10",
+      "i:chisel:dirt:11",
+      "i:chisel:dirt:12",
+      "i:chisel:dirt:13",
+      "i:chisel:dirt:14",
+      "i:chisel:dirt:15",
+      "i:chisel:dirt:2",
+      "i:chisel:dirt:3",
+      "i:chisel:dirt:4",
+      "i:chisel:dirt:5"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 104,
+     "y": 16,
+     "goodsIds": [
+      "i:minecraft:log:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 122,
+     "y": 16,
+     "goodsIds": [
+      "i:minecraft:sapling:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 140,
+     "y": 16,
+     "goodsIds": [
+      "i:minecraft:apple:0"
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "text": "60.00%",
+     "x": 231,
+     "y": 36
+    },
+    {
+     "text": "30.00%",
+     "x": 271,
+     "y": 36
+    },
+    {
+     "text": "5.00%",
+     "x": 311,
+     "y": 36
+    }
+   ]
+  }
+ },
+ "crop-breeding": {
+  "class": "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropstickBreedingHandler",
+  "record": {
+   "category": "crop-breeding",
+   "goodsIds": [
+    "i:MagicBees:magicbees.enchantedEarth:32767",
+    "i:RandomThings:fertilizedDirt_tilled:32767",
+    "i:Ztones:cleanDirt:32767",
+    "i:cropsnh:genericSeed:0:89ccf5b80d2e299baa1eb59ff4a8c31d4ab2a4f7",
+    "i:cropsnh:genericSeed:0:8c1d34f0b2c1f1eb85d33c5491bdd5b522013566",
+    "i:cropsnh:genericSeed:0:e8cfb72b9b0f4a487f04f31ab64f095ed2470f1b",
+    "i:minecraft:farmland:32767",
+    "i:minecraft:vine:0",
+    "i:witchery:embermoss:0",
+    "i:witchery:glintweed:0"
+   ],
+   "id": "breeding:cropsnh-glintweed:a9810f77b9",
+   "lookup": {
+    "recipes": [
+     "i:MagicBees:magicbees.enchantedEarth:32767",
+     "i:RandomThings:fertilizedDirt_tilled:32767",
+     "i:Ztones:cleanDirt:32767",
+     "i:cropsnh:genericSeed:0:89ccf5b80d2e299baa1eb59ff4a8c31d4ab2a4f7",
+     "i:cropsnh:genericSeed:0:8c1d34f0b2c1f1eb85d33c5491bdd5b522013566",
+     "i:cropsnh:genericSeed:0:e8cfb72b9b0f4a487f04f31ab64f095ed2470f1b",
+     "i:minecraft:farmland:32767",
+     "i:minecraft:vine:0",
+     "i:witchery:embermoss:0",
+     "i:witchery:glintweed:0"
+    ],
+    "usages": [
+     "i:MagicBees:magicbees.enchantedEarth:32767",
+     "i:RandomThings:fertilizedDirt_tilled:32767",
+     "i:Ztones:cleanDirt:32767",
+     "i:cropsnh:genericSeed:0:89ccf5b80d2e299baa1eb59ff4a8c31d4ab2a4f7",
+     "i:cropsnh:genericSeed:0:8c1d34f0b2c1f1eb85d33c5491bdd5b522013566",
+     "i:cropsnh:genericSeed:0:e8cfb72b9b0f4a487f04f31ab64f095ed2470f1b",
+     "i:minecraft:farmland:32767",
+     "i:minecraft:vine:0",
+     "i:witchery:embermoss:0",
+     "i:witchery:glintweed:0"
+    ]
+   },
+   "name": "Glint Weed",
+   "payload": {
+    "blocksUnder": [],
+    "machineCatalysts": [],
+    "machineDurationTicks": 400,
+    "machineEUt": 30,
+    "outputCrop": "cropsnh:glintWeed",
+    "outputSeed": {
+     "goodsId": "i:cropsnh:genericSeed:0:89ccf5b80d2e299baa1eb59ff4a8c31d4ab2a4f7",
+     "label": "cropsnh:glintWeed"
+    },
+    "parentCount": 2,
+    "parentCropIds": [
+     "cropsnh:emberMoss",
+     "cropsnh:vine"
+    ],
+    "parents": [
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:e8cfb72b9b0f4a487f04f31ab64f095ed2470f1b",
+      "label": "cropsnh:emberMoss"
+     },
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:8c1d34f0b2c1f1eb85d33c5491bdd5b522013566",
+      "label": "cropsnh:vine"
+     }
+    ],
+    "requirements": [],
+    "underBlocks": [],
+    "soils": [
+     {
+      "goodsId": "i:MagicBees:magicbees.enchantedEarth:32767"
+     },
+     {
+      "goodsId": "i:RandomThings:fertilizedDirt_tilled:32767"
+     },
+     {
+      "goodsId": "i:Ztones:cleanDirt:32767"
+     },
+     {
+      "goodsId": "i:minecraft:farmland:32767"
+     }
+    ]
+   },
+   "recipesLookupId": "special:breeding:cropsnh-glintweed:a9810f77b9:recipes",
+   "searchText": "cropsnh crop-breeding cropsnh:glintweed cropsnh:embermoss cropsnh:vine",
+   "serviceIconId": "service:crop-breeding",
+   "serviceIconIds": [
+    "service:crop-breeding"
+   ],
+   "title": "Glint Weed",
+   "type": "crop-breeding",
+   "usagesLookupId": "special:breeding:cropsnh-glintweed:a9810f77b9:usages",
+   "productionGoodsIds": [
+    "i:cropsnh:genericSeed:0:89ccf5b80d2e299baa1eb59ff4a8c31d4ab2a4f7"
+   ],
+   "usageGoodsIds": [
+    "i:MagicBees:magicbees.enchantedEarth:32767",
+    "i:RandomThings:fertilizedDirt_tilled:32767",
+    "i:Ztones:cleanDirt:32767",
+    "i:cropsnh:genericSeed:0:8c1d34f0b2c1f1eb85d33c5491bdd5b522013566",
+    "i:cropsnh:genericSeed:0:e8cfb72b9b0f4a487f04f31ab64f095ed2470f1b",
+    "i:minecraft:farmland:32767"
+   ]
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 44,
+     "y": 22,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:c899339f201eeace87acb8c855cbb87297b427d4"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 106,
+     "y": 22,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:287f7d6f7a23a94388e8153da8196655b021c043"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 75,
+     "y": 22,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:62c3654438c71f46158ecf4f217e33eafece169c"
+     ]
+    },
+    {
+     "role": "auxiliary",
+     "x": 75,
+     "y": 43,
+     "goodsIds": [
+      "i:MagicBees:magicbees.enchantedEarth:0",
+      "i:RandomThings:fertilizedDirt_tilled:0",
+      "i:Ztones:cleanDirt:0",
+      "i:minecraft:farmland:0"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-petal-apothecary": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary",
+  "record": {
+   "id": "botania-petal-apothecary:738ad61d26adea1d8947",
+   "category": "botania-petal-apothecary",
+   "title": "Petal Apothecary",
+   "searchText": "Petal Apothecary i:Botania:specialFlower:0:46a67d13ca5cdafc8dc8e6e2586a90090d2d7701 i:BiomesOPlenty:flowers2:4 i:Botania:altar:0 i:Botania:altar:1 i:Botania:altar:2 i:Botania:altar:3 i:Botania:altar:4 i:Botania:altar:5 i:Botania:altar:6 i:Botania:altar:7 i:Botania:altar:8 i:Botania:mushroom:1 i:Botania:mushroom:3 i:Botania:mushroom:4 i:Botania:petal:1 i:Botania:petal:3 i:Botania:petal:4 i:minecraft:wheat_seeds:0:211568907939ebe323641ee5b7a8f980e4c90df5",
+   "serviceIconId": "service:botania-petal-apothecary",
+   "goodsIds": [
+    "i:BiomesOPlenty:flowers2:4",
+    "i:Botania:altar:0",
+    "i:Botania:altar:1",
+    "i:Botania:altar:2",
+    "i:Botania:altar:3",
+    "i:Botania:altar:4",
+    "i:Botania:altar:5",
+    "i:Botania:altar:6",
+    "i:Botania:altar:7",
+    "i:Botania:altar:8",
+    "i:Botania:mushroom:1",
+    "i:Botania:mushroom:3",
+    "i:Botania:mushroom:4",
+    "i:Botania:petal:1",
+    "i:Botania:petal:3",
+    "i:Botania:petal:4",
+    "i:Botania:specialFlower:0:46a67d13ca5cdafc8dc8e6e2586a90090d2d7701",
+    "i:minecraft:wheat_seeds:0:211568907939ebe323641ee5b7a8f980e4c90df5"
+   ],
+   "productionGoodsIds": [
+    "i:Botania:specialFlower:0:46a67d13ca5cdafc8dc8e6e2586a90090d2d7701"
+   ],
+   "usageGoodsIds": [
+    "i:BiomesOPlenty:flowers2:4",
+    "i:Botania:altar:0",
+    "i:Botania:altar:1",
+    "i:Botania:altar:2",
+    "i:Botania:altar:3",
+    "i:Botania:altar:4",
+    "i:Botania:altar:5",
+    "i:Botania:altar:6",
+    "i:Botania:altar:7",
+    "i:Botania:altar:8",
+    "i:Botania:mushroom:1",
+    "i:Botania:mushroom:3",
+    "i:Botania:mushroom:4",
+    "i:Botania:petal:1",
+    "i:Botania:petal:3",
+    "i:Botania:petal:4",
+    "i:minecraft:wheat_seeds:0:211568907939ebe323641ee5b7a8f980e4c90df5"
+   ],
+   "recipesLookupId": "special:botania-petal-apothecary:738ad61d26adea1d8947:recipes",
+   "usagesLookupId": "special:botania-petal-apothecary:738ad61d26adea1d8947:usages",
+   "inputs": [
+    {
+     "x": 73,
+     "y": 23,
+     "alternatives": [
+      "i:Botania:mushroom:4",
+      "i:Botania:petal:4"
+     ],
+     "goodsId": "i:Botania:mushroom:4",
+     "amount": 1
+    },
+    {
+     "x": 103,
+     "y": 45,
+     "alternatives": [
+      "i:Botania:mushroom:4",
+      "i:Botania:petal:4"
+     ],
+     "goodsId": "i:Botania:mushroom:4",
+     "amount": 1
+    },
+    {
+     "x": 92,
+     "y": 81,
+     "alternatives": [
+      "i:Botania:mushroom:1",
+      "i:Botania:petal:1"
+     ],
+     "goodsId": "i:Botania:mushroom:1",
+     "amount": 1
+    },
+    {
+     "x": 54,
+     "y": 81,
+     "alternatives": [
+      "i:Botania:mushroom:3",
+      "i:Botania:petal:3"
+     ],
+     "goodsId": "i:Botania:mushroom:3",
+     "amount": 1
+    },
+    {
+     "x": 43,
+     "y": 45,
+     "alternatives": [
+      "i:BiomesOPlenty:flowers2:4"
+     ],
+     "goodsId": "i:BiomesOPlenty:flowers2:4",
+     "amount": 1
+    },
+    {
+     "x": 73,
+     "y": 39,
+     "alternatives": [
+      "i:minecraft:wheat_seeds:0:211568907939ebe323641ee5b7a8f980e4c90df5"
+     ],
+     "goodsId": "i:minecraft:wheat_seeds:0:211568907939ebe323641ee5b7a8f980e4c90df5",
+     "amount": 1,
+     "tooltipNotes": [
+      "Requires a seed to finish"
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "x": 111,
+     "y": 21,
+     "alternatives": [
+      "i:Botania:specialFlower:0:46a67d13ca5cdafc8dc8e6e2586a90090d2d7701"
+     ],
+     "goodsId": "i:Botania:specialFlower:0:46a67d13ca5cdafc8dc8e6e2586a90090d2d7701",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "width": 137,
+    "height": 102,
+    "positions": [
+     [
+      73,
+      23
+     ],
+     [
+      103,
+      45
+     ],
+     [
+      92,
+      81
+     ],
+     [
+      54,
+      81
+     ],
+     [
+      43,
+      45
+     ],
+     [
+      73,
+      39
+     ],
+     [
+      111,
+      21
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 73,
+     "y": 23,
+     "goodsIds": [
+      "i:Botania:mushroom:4",
+      "i:Botania:petal:4"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 103,
+     "y": 45,
+     "goodsIds": [
+      "i:Botania:mushroom:4",
+      "i:Botania:petal:4"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 92,
+     "y": 81,
+     "goodsIds": [
+      "i:Botania:mushroom:1",
+      "i:Botania:petal:1"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 54,
+     "y": 81,
+     "goodsIds": [
+      "i:Botania:mushroom:3",
+      "i:Botania:petal:3"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 43,
+     "y": 45,
+     "goodsIds": [
+      "i:BiomesOPlenty:flowers2:4"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 73,
+     "y": 39,
+     "goodsIds": [
+      "i:minecraft:wheat_seeds:0:211568907939ebe323641ee5b7a8f980e4c90df5"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 21,
+     "goodsIds": [
+      "i:Botania:specialFlower:0:46a67d13ca5cdafc8dc8e6e2586a90090d2d7701"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "mutation-pool": {
+  "class": "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHMutationPoolHandler",
+  "record": {
+   "category": "mutation-pool",
+   "goodsIds": [
+    "i:chisel:dirt:32767",
+    "i:cropsnh:genericSeed:0:315fc87bb0e1e481ef49b516a7c2fca10937c977",
+    "i:cropsnh:genericSeed:0:6ae0472d1b78219f53ac94064778d6cac56ac8e3",
+    "i:cropsnh:genericSeed:0:8c2bce9a399f2f27f25cc41da05c85882c6e80ea",
+    "i:cropsnh:genericSeed:0:c6b8d1f044c35131edd19c599d4a40d845a51570",
+    "i:cropsnh:genericSeed:0:ea35694e23785d08dd1ada0eb38514914391ae64",
+    "i:minecraft:dirt:32767",
+    "i:minecraft:dye:1",
+    "i:minecraft:dye:14",
+    "i:minecraft:dye:5",
+    "i:minecraft:dye:7",
+    "i:minecraft:dye:9",
+    "i:minecraft:grass:32767",
+    "i:minecraft:red_flower:4",
+    "i:minecraft:red_flower:5",
+    "i:minecraft:red_flower:6",
+    "i:minecraft:red_flower:7"
+   ],
+   "id": "pool:cropsnh-mutationpool-tulip",
+   "lookup": {
+    "recipes": [
+     "i:chisel:dirt:32767",
+     "i:cropsnh:genericSeed:0:315fc87bb0e1e481ef49b516a7c2fca10937c977",
+     "i:cropsnh:genericSeed:0:6ae0472d1b78219f53ac94064778d6cac56ac8e3",
+     "i:cropsnh:genericSeed:0:8c2bce9a399f2f27f25cc41da05c85882c6e80ea",
+     "i:cropsnh:genericSeed:0:c6b8d1f044c35131edd19c599d4a40d845a51570",
+     "i:cropsnh:genericSeed:0:ea35694e23785d08dd1ada0eb38514914391ae64",
+     "i:minecraft:dirt:32767",
+     "i:minecraft:dye:1",
+     "i:minecraft:dye:14",
+     "i:minecraft:dye:5",
+     "i:minecraft:dye:7",
+     "i:minecraft:dye:9",
+     "i:minecraft:grass:32767",
+     "i:minecraft:red_flower:4",
+     "i:minecraft:red_flower:5",
+     "i:minecraft:red_flower:6",
+     "i:minecraft:red_flower:7"
+    ],
+    "usages": [
+     "i:chisel:dirt:32767",
+     "i:cropsnh:genericSeed:0:315fc87bb0e1e481ef49b516a7c2fca10937c977",
+     "i:cropsnh:genericSeed:0:6ae0472d1b78219f53ac94064778d6cac56ac8e3",
+     "i:cropsnh:genericSeed:0:8c2bce9a399f2f27f25cc41da05c85882c6e80ea",
+     "i:cropsnh:genericSeed:0:c6b8d1f044c35131edd19c599d4a40d845a51570",
+     "i:cropsnh:genericSeed:0:ea35694e23785d08dd1ada0eb38514914391ae64",
+     "i:minecraft:dirt:32767",
+     "i:minecraft:dye:1",
+     "i:minecraft:dye:14",
+     "i:minecraft:dye:5",
+     "i:minecraft:dye:7",
+     "i:minecraft:dye:9",
+     "i:minecraft:grass:32767",
+     "i:minecraft:red_flower:4",
+     "i:minecraft:red_flower:5",
+     "i:minecraft:red_flower:6",
+     "i:minecraft:red_flower:7"
+    ]
+   },
+   "name": "Tulip",
+   "payload": {
+    "memberSeeds": [
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:6ae0472d1b78219f53ac94064778d6cac56ac8e3",
+      "label": "cropsnh:orangeTulip"
+     },
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:ea35694e23785d08dd1ada0eb38514914391ae64",
+      "label": "cropsnh:pinkTulip"
+     },
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:8c2bce9a399f2f27f25cc41da05c85882c6e80ea",
+      "label": "cropsnh:purpleTulip"
+     },
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:c6b8d1f044c35131edd19c599d4a40d845a51570",
+      "label": "cropsnh:redTulip"
+     },
+     {
+      "goodsId": "i:cropsnh:genericSeed:0:315fc87bb0e1e481ef49b516a7c2fca10937c977",
+      "label": "cropsnh:whiteTulip"
+     }
+    ],
+    "members": [
+     "cropsnh:orangeTulip",
+     "cropsnh:pinkTulip",
+     "cropsnh:purpleTulip",
+     "cropsnh:redTulip",
+     "cropsnh:whiteTulip"
+    ],
+    "poolId": "cropsnh_mutationPool.tulip",
+    "poolName": "Tulip"
+   },
+   "recipesLookupId": "special:pool:cropsnh-mutationpool-tulip:recipes",
+   "searchText": "cropsnh mutation-pool cropsnh_mutationpool.tulip tulip cropsnh:orangetulip cropsnh:pinktulip cropsnh:purpletulip cropsnh:redtulip cropsnh:whitetulip",
+   "serviceIconId": "service:crop",
+   "serviceIconIds": [
+    "service:crop"
+   ],
+   "title": "Tulip",
+   "type": "mutation-pool",
+   "usagesLookupId": "special:pool:cropsnh-mutationpool-tulip:usages",
+   "productionGoodsIds": [
+    "i:cropsnh:genericSeed:0:315fc87bb0e1e481ef49b516a7c2fca10937c977",
+    "i:cropsnh:genericSeed:0:6ae0472d1b78219f53ac94064778d6cac56ac8e3",
+    "i:cropsnh:genericSeed:0:8c2bce9a399f2f27f25cc41da05c85882c6e80ea",
+    "i:cropsnh:genericSeed:0:c6b8d1f044c35131edd19c599d4a40d845a51570",
+    "i:cropsnh:genericSeed:0:ea35694e23785d08dd1ada0eb38514914391ae64"
+   ],
+   "usageGoodsIds": [
+    "i:cropsnh:genericSeed:0:315fc87bb0e1e481ef49b516a7c2fca10937c977",
+    "i:cropsnh:genericSeed:0:6ae0472d1b78219f53ac94064778d6cac56ac8e3",
+    "i:cropsnh:genericSeed:0:8c2bce9a399f2f27f25cc41da05c85882c6e80ea",
+    "i:cropsnh:genericSeed:0:c6b8d1f044c35131edd19c599d4a40d845a51570",
+    "i:cropsnh:genericSeed:0:ea35694e23785d08dd1ada0eb38514914391ae64"
+   ]
+  },
+  "native": {
+   "height": 38,
+   "slots": [
+    {
+     "role": "input",
+     "x": 3,
+     "y": 1,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:9105e6192d0d577cf9de9e947bee3a9c9f9f24c0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 21,
+     "y": 1,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:a3725721df8dbe48247d78d07b0c8a6f878f55ab"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 39,
+     "y": 1,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:a7c48af2444a5107cc1f1fc3805797782136ae3f"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 57,
+     "y": 1,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:c899339f201eeace87acb8c855cbb87297b427d4"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 75,
+     "y": 1,
+     "goodsIds": [
+      "i:cropsnh:genericSeed:0:fd75d3595d53b17c19c0efdd737147693f47adca"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-runic-altar": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar",
+  "record": {
+   "id": "botania-runic-altar:8c3eac2ec5e4a4dfc2ab",
+   "category": "botania-runic-altar",
+   "title": "Runic Altar",
+   "searchText": "Runic Altar i:Botania:rune:0 i:Botania:livingrock:0 i:Botania:manaResource:23 i:Botania:runeAltar:0 i:gregtech:gt.metaitem.01:17306 i:minecraft:dye:15 i:minecraft:fishing_rod:0 i:minecraft:reeds:0",
+   "serviceIconId": "service:botania-runic-altar",
+   "goodsIds": [
+    "i:Botania:livingrock:0",
+    "i:Botania:manaResource:23",
+    "i:Botania:rune:0",
+    "i:Botania:runeAltar:0",
+    "i:gregtech:gt.metaitem.01:17306",
+    "i:minecraft:dye:15",
+    "i:minecraft:fishing_rod:0",
+    "i:minecraft:reeds:0"
+   ],
+   "productionGoodsIds": [
+    "i:Botania:rune:0"
+   ],
+   "usageGoodsIds": [
+    "i:Botania:livingrock:0",
+    "i:Botania:manaResource:23",
+    "i:Botania:runeAltar:0",
+    "i:gregtech:gt.metaitem.01:17306",
+    "i:minecraft:dye:15",
+    "i:minecraft:fishing_rod:0",
+    "i:minecraft:reeds:0"
+   ],
+   "recipesLookupId": "special:botania-runic-altar:8c3eac2ec5e4a4dfc2ab:recipes",
+   "usagesLookupId": "special:botania-runic-altar:8c3eac2ec5e4a4dfc2ab:usages",
+   "inputs": [
+    {
+     "x": 73,
+     "y": 23,
+     "alternatives": [
+      "i:Botania:manaResource:23"
+     ],
+     "goodsId": "i:Botania:manaResource:23",
+     "amount": 1
+    },
+    {
+     "x": 103,
+     "y": 45,
+     "alternatives": [
+      "i:gregtech:gt.metaitem.01:17306"
+     ],
+     "goodsId": "i:gregtech:gt.metaitem.01:17306",
+     "amount": 1
+    },
+    {
+     "x": 92,
+     "y": 81,
+     "alternatives": [
+      "i:minecraft:dye:15"
+     ],
+     "goodsId": "i:minecraft:dye:15",
+     "amount": 1
+    },
+    {
+     "x": 54,
+     "y": 81,
+     "alternatives": [
+      "i:minecraft:reeds:0"
+     ],
+     "goodsId": "i:minecraft:reeds:0",
+     "amount": 1
+    },
+    {
+     "x": 43,
+     "y": 45,
+     "alternatives": [
+      "i:minecraft:fishing_rod:0"
+     ],
+     "goodsId": "i:minecraft:fishing_rod:0",
+     "amount": 1
+    },
+    {
+     "x": 73,
+     "y": 39,
+     "alternatives": [
+      "i:Botania:livingrock:0"
+     ],
+     "goodsId": "i:Botania:livingrock:0",
+     "amount": 1,
+     "tooltipNotes": [
+      "Requires Livingrock to finish"
+     ]
+    }
+   ],
+   "outputs": [
+    {
+     "x": 111,
+     "y": 21,
+     "alternatives": [
+      "i:Botania:rune:0"
+     ],
+     "goodsId": "i:Botania:rune:0",
+     "amount": 2
+    }
+   ],
+   "payload": {
+    "mana": 10000,
+    "width": 137,
+    "height": 122,
+    "positions": [
+     [
+      73,
+      23
+     ],
+     [
+      103,
+      45
+     ],
+     [
+      92,
+      81
+     ],
+     [
+      54,
+      81
+     ],
+     [
+      43,
+      45
+     ],
+     [
+      73,
+      39
+     ],
+     [
+      111,
+      21
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 73,
+     "y": 23,
+     "goodsIds": [
+      "i:Botania:manaResource:23"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 103,
+     "y": 45,
+     "goodsIds": [
+      "i:gregtech:gt.metaitem.01:17306"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 92,
+     "y": 81,
+     "goodsIds": [
+      "i:minecraft:dye:15"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 54,
+     "y": 81,
+     "goodsIds": [
+      "i:minecraft:reeds:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 43,
+     "y": 45,
+     "goodsIds": [
+      "i:minecraft:fishing_rod:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 73,
+     "y": 39,
+     "goodsIds": [
+      "i:Botania:livingrock:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 111,
+     "y": 21,
+     "goodsIds": [
+      "i:Botania:rune:0"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-mana-pool": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool",
+  "record": {
+   "id": "botania-mana-pool:0ae4793e018e18ebf9a0",
+   "category": "botania-mana-pool",
+   "title": "Mana Infusion",
+   "searchText": "Mana Infusion i:minecraft:tallgrass:1 i:Botania:conjurationCatalyst:0 i:Botania:pool:0 i:Botania:pool:1 i:Botania:pool:2 i:Botania:pool:3 i:minecraft:tallgrass:1",
+   "serviceIconId": "service:botania-mana-pool",
+   "goodsIds": [
+    "i:Botania:conjurationCatalyst:0",
+    "i:Botania:pool:0",
+    "i:Botania:pool:1",
+    "i:Botania:pool:2",
+    "i:Botania:pool:3",
+    "i:minecraft:tallgrass:1"
+   ],
+   "productionGoodsIds": [
+    "i:minecraft:tallgrass:1"
+   ],
+   "usageGoodsIds": [
+    "i:Botania:conjurationCatalyst:0",
+    "i:Botania:pool:0",
+    "i:Botania:pool:1",
+    "i:Botania:pool:2",
+    "i:Botania:pool:3",
+    "i:minecraft:tallgrass:1"
+   ],
+   "recipesLookupId": "special:botania-mana-pool:0ae4793e018e18ebf9a0:recipes",
+   "usagesLookupId": "special:botania-mana-pool:0ae4793e018e18ebf9a0:usages",
+   "inputs": [
+    {
+     "x": 42,
+     "y": 37,
+     "alternatives": [
+      "i:minecraft:tallgrass:1"
+     ],
+     "goodsId": "i:minecraft:tallgrass:1",
+     "amount": 1
+    },
+    {
+     "x": 10,
+     "y": 37,
+     "alternatives": [
+      "i:Botania:conjurationCatalyst:0"
+     ],
+     "goodsId": "i:Botania:conjurationCatalyst:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 101,
+     "y": 37,
+     "alternatives": [
+      "i:minecraft:tallgrass:1"
+     ],
+     "goodsId": "i:minecraft:tallgrass:1",
+     "amount": 2
+    }
+   ],
+   "payload": {
+    "mana": 2000,
+    "width": 137,
+    "height": 90,
+    "positions": [
+     [
+      42,
+      37
+     ],
+     [
+      10,
+      37
+     ],
+     [
+      101,
+      37
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 42,
+     "y": 37,
+     "goodsIds": [
+      "i:minecraft:tallgrass:1"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 101,
+     "y": 37,
+     "goodsIds": [
+      "i:minecraft:tallgrass:1"
+     ]
+    },
+    {
+     "role": "auxiliary",
+     "x": 10,
+     "y": 37,
+     "goodsIds": [
+      "i:Botania:conjurationCatalyst:0"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-elven-trade": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade",
+  "record": {
+   "id": "botania-elven-trade:320f960cf503ec44f240",
+   "category": "botania-elven-trade",
+   "title": "Elven Trade",
+   "searchText": "Elven Trade i:Botania:quartz:5 i:Botania:alfheimPortal:0 i:minecraft:quartz:0",
+   "serviceIconId": "service:botania-elven-trade",
+   "goodsIds": [
+    "i:Botania:alfheimPortal:0",
+    "i:Botania:quartz:5",
+    "i:minecraft:quartz:0"
+   ],
+   "productionGoodsIds": [
+    "i:Botania:quartz:5"
+   ],
+   "usageGoodsIds": [
+    "i:Botania:alfheimPortal:0",
+    "i:minecraft:quartz:0"
+   ],
+   "recipesLookupId": "special:botania-elven-trade:320f960cf503ec44f240:recipes",
+   "usagesLookupId": "special:botania-elven-trade:320f960cf503ec44f240:usages",
+   "inputs": [
+    {
+     "x": 60,
+     "y": 6,
+     "alternatives": [
+      "i:minecraft:quartz:0"
+     ],
+     "goodsId": "i:minecraft:quartz:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 107,
+     "y": 46,
+     "alternatives": [
+      "i:Botania:quartz:5"
+     ],
+     "goodsId": "i:Botania:quartz:5",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "width": 130,
+    "height": 90,
+    "positions": [
+     [
+      60,
+      6
+     ],
+     [
+      107,
+      46
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 60,
+     "y": 6,
+     "goodsIds": [
+      "i:minecraft:quartz:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 107,
+     "y": 46,
+     "goodsIds": [
+      "i:Botania:quartz:5"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-brewery": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery",
+  "record": {
+   "id": "botania-brewery:bd8fe5417e964b60c432",
+   "category": "botania-brewery",
+   "title": "Botanical Brewery",
+   "searchText": "Botanical Brewery i:Botania:brewVial:0:89cef29ebb93192788b9e5791691787924c44d29 i:Botania:brewery:0 i:Botania:vial:0 i:minecraft:nether_wart:0 i:minecraft:redstone:0 i:minecraft:sugar:0",
+   "serviceIconId": "service:botania-brewery",
+   "goodsIds": [
+    "i:Botania:brewVial:0:89cef29ebb93192788b9e5791691787924c44d29",
+    "i:Botania:brewery:0",
+    "i:Botania:vial:0",
+    "i:minecraft:nether_wart:0",
+    "i:minecraft:redstone:0",
+    "i:minecraft:sugar:0"
+   ],
+   "productionGoodsIds": [
+    "i:Botania:brewVial:0:89cef29ebb93192788b9e5791691787924c44d29"
+   ],
+   "usageGoodsIds": [
+    "i:Botania:brewery:0",
+    "i:Botania:vial:0",
+    "i:minecraft:nether_wart:0",
+    "i:minecraft:redstone:0",
+    "i:minecraft:sugar:0"
+   ],
+   "recipesLookupId": "special:botania-brewery:bd8fe5417e964b60c432:recipes",
+   "usagesLookupId": "special:botania-brewery:bd8fe5417e964b60c432:usages",
+   "inputs": [
+    {
+     "x": 69,
+     "y": 6,
+     "alternatives": [
+      "i:minecraft:nether_wart:0"
+     ],
+     "goodsId": "i:minecraft:nether_wart:0",
+     "amount": 1
+    },
+    {
+     "x": 87,
+     "y": 6,
+     "alternatives": [
+      "i:minecraft:sugar:0"
+     ],
+     "goodsId": "i:minecraft:sugar:0",
+     "amount": 1
+    },
+    {
+     "x": 105,
+     "y": 6,
+     "alternatives": [
+      "i:minecraft:redstone:0"
+     ],
+     "goodsId": "i:minecraft:redstone:0",
+     "amount": 1
+    },
+    {
+     "x": 39,
+     "y": 42,
+     "alternatives": [
+      "i:Botania:vial:0"
+     ],
+     "goodsId": "i:Botania:vial:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 87,
+     "y": 42,
+     "alternatives": [
+      "i:Botania:brewVial:0:89cef29ebb93192788b9e5791691787924c44d29"
+     ],
+     "goodsId": "i:Botania:brewVial:0:89cef29ebb93192788b9e5791691787924c44d29",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "mana": 4000,
+    "width": 166,
+    "height": 80,
+    "positions": [
+     [
+      69,
+      6
+     ],
+     [
+      87,
+      6
+     ],
+     [
+      105,
+      6
+     ],
+     [
+      39,
+      42
+     ],
+     [
+      87,
+      42
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 80,
+   "slots": [
+    {
+     "role": "input",
+     "x": 69,
+     "y": 6,
+     "goodsIds": [
+      "i:minecraft:nether_wart:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 87,
+     "y": 6,
+     "goodsIds": [
+      "i:minecraft:sugar:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 105,
+     "y": 6,
+     "goodsIds": [
+      "i:minecraft:redstone:0"
+     ]
+    },
+    {
+     "role": "input",
+     "x": 39,
+     "y": 42,
+     "goodsIds": [
+      "i:Botania:vial:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 87,
+     "y": 42,
+     "goodsIds": [
+      "i:Botania:brewVial:0:89cef29ebb93192788b9e5791691787924c44d29"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-pure-daisy": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy",
+  "record": {
+   "id": "botania-pure-daisy:1fa9e15d263b84d8c67a",
+   "category": "botania-pure-daisy",
+   "title": "Pure Daisy",
+   "searchText": "Pure Daisy i:minecraft:cobblestone:0 i:Botania:specialFlower:0:aa2028c3c62a8c0b0a591f2fcf8faca0d981fc08 i:minecraft:netherrack:0",
+   "serviceIconId": "service:botania-pure-daisy",
+   "goodsIds": [
+    "i:Botania:specialFlower:0:aa2028c3c62a8c0b0a591f2fcf8faca0d981fc08",
+    "i:minecraft:cobblestone:0",
+    "i:minecraft:netherrack:0"
+   ],
+   "productionGoodsIds": [
+    "i:minecraft:cobblestone:0"
+   ],
+   "usageGoodsIds": [
+    "i:Botania:specialFlower:0:aa2028c3c62a8c0b0a591f2fcf8faca0d981fc08",
+    "i:minecraft:netherrack:0"
+   ],
+   "recipesLookupId": "special:botania-pure-daisy:1fa9e15d263b84d8c67a:recipes",
+   "usagesLookupId": "special:botania-pure-daisy:1fa9e15d263b84d8c67a:usages",
+   "inputs": [
+    {
+     "x": 42,
+     "y": 23,
+     "alternatives": [
+      "i:minecraft:netherrack:0"
+     ],
+     "goodsId": "i:minecraft:netherrack:0",
+     "amount": 1
+    }
+   ],
+   "outputs": [
+    {
+     "x": 101,
+     "y": 23,
+     "alternatives": [
+      "i:minecraft:cobblestone:0"
+     ],
+     "goodsId": "i:minecraft:cobblestone:0",
+     "amount": 1
+    }
+   ],
+   "payload": {
+    "daisy": "i:Botania:specialFlower:0:aa2028c3c62a8c0b0a591f2fcf8faca0d981fc08",
+    "width": 166,
+    "height": 65,
+    "positions": [
+     [
+      42,
+      23
+     ],
+     [
+      101,
+      23
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ],
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "input",
+     "x": 42,
+     "y": 23,
+     "goodsIds": [
+      "i:minecraft:netherrack:0"
+     ]
+    },
+    {
+     "role": "output",
+     "x": 101,
+     "y": 23,
+     "goodsIds": [
+      "i:minecraft:cobblestone:0"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ },
+ "botania-lexica": {
+  "class": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania",
+  "record": {
+   "id": "botania-lexica:1c16c9b72880856f0382",
+   "category": "botania-lexica",
+   "title": "Mystical Flowers",
+   "searchText": "Lexica Botania i:Botania:petal:0 i:Botania:petal:0",
+   "serviceIconId": "service:botania-lexica",
+   "goodsIds": [
+    "i:Botania:petal:0"
+   ],
+   "productionGoodsIds": [
+    "i:Botania:petal:0"
+   ],
+   "usageGoodsIds": [
+    "i:Botania:petal:0"
+   ],
+   "recipesLookupId": "special:botania-lexica:1c16c9b72880856f0382:recipes",
+   "usagesLookupId": "special:botania-lexica:1c16c9b72880856f0382:usages",
+   "inputs": [],
+   "outputs": [
+    {
+     "x": 91,
+     "y": 5,
+     "alternatives": [
+      "i:Botania:petal:0"
+     ],
+     "goodsId": "i:Botania:petal:0",
+     "amount": 9
+    }
+   ],
+   "payload": {
+    "entryTitle": "Mystical Flowers",
+    "entryTagline": "The roots of your studies",
+    "width": 166,
+    "height": 65,
+    "positions": [
+     [
+      91,
+      5
+     ]
+    ],
+    "regions": [
+     [
+      16,
+      16
+     ]
+    ]
+   }
+  },
+  "native": {
+   "height": 0,
+   "slots": [
+    {
+     "role": "output",
+     "x": 91,
+     "y": 5,
+     "goodsIds": [
+      "i:Botania:petal:0"
+     ]
+    }
+   ],
+   "texts": []
+  }
+ }
+}
