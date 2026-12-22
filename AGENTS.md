@@ -38,15 +38,16 @@ New UI must look like it was always part of the app. Before styling anything, fi
 
 ### The look
 
-1. **Three surfaces.** The page is dark stone. Bevelled stone panels (`nei-panel`) hold recipes and other game content only. Pop-ups use the one window frame, `Window.svelte`. Don't invent a fourth kind of card.
+1. **Three surfaces.** The page is dark stone. Bevelled stone panels (`nei-panel`) hold recipes and other game content only. Pop-ups use the one window frame, `Window.svelte`. Don't invent a fourth kind of card, and don't put a panel inside a panel.
 2. **Square corners.** Everything has square corners.
 3. **Grey plus gold.** Controls are grey and gold marks what is selected, focused or in progress. Red is for errors, deleting and the Feedback button; green can mark a success. Blue, purple and the other bright colors belong to game text.
 4. **Two fonts, two jobs, nothing below 12px** outside game content. See the fonts rule below.
 5. **One of each part.** Use the shared part in the table below. If it doesn't fit, extend it.
 6. **Quiet states.** Loading and errors take the place of the content they stand for and never push other content around. Show one loading bar at a time: a full one while there is nothing to show, then a thin one above content that is still growing. Say what happened and offer "Try again" when that can help. File names, page counts, error codes and stack traces go under "Technical details".
-7. **Sentence case, in the player's words.** "Versions", not "Datasets". "Recipes", not "records". "Wiremill", not "WIREMILL". Names from the game's code, such as ore dictionary names and filters, use the `symbol` class.
-8. **Easy to tap, easy to see.** Controls are at least 40px high on phones and share one gold focus outline. Keyboard hints such as `[ctrl]` don't appear on touch screens. On phones, lists such as quest chapters take the whole screen instead of sitting in a sidebar.
-9. **Game screens stay exact.** Recipe layouts, slots, item tooltips and quest maps match the game. Show text there only where the game draws it.
+7. **Say it once.** In lists, show what differs between rows. Leave out what every row shares, and don't repeat a selected state in words elsewhere.
+8. **Sentence case, in the player's words.** "Versions", not "Datasets". "Recipes", not "records". "Wiremill", not "WIREMILL". Names from the game's code, such as ore dictionary names and filters, use the `symbol` class.
+9. **Easy to tap, easy to see.** Controls are at least 40px high on phones and share one gold focus outline. Keyboard hints such as `[ctrl]` don't appear on touch screens. On phones, lists such as quest chapters take the whole screen instead of sitting in a sidebar.
+10. **Game screens stay exact.** Recipe layouts, slots, item tooltips and quest maps match the game. Show text there only where the game draws it. When the game frames a page, copy its line instead of reusing an app border.
 
 | Need                       | Use                                                  |
 | -------------------------- | ---------------------------------------------------- |
@@ -58,6 +59,7 @@ New UI must look like it was always part of the app. Before styling anything, fi
 | Nothing to show, or failed | `ui/EmptyState.svelte`                               |
 | Close or clear             | `ui/CloseIcon.svelte`                                |
 | Item with actions          | `items/ItemActionRow.svelte`                         |
+| Pick one, then confirm     | Framed rows as in `recipes/DownloadWindow.svelte`    |
 | Wide content               | `use:fadeOverflow`                                   |
 
 ### Details
@@ -67,7 +69,7 @@ New UI must look like it was always part of the app. Before styling anything, fi
 - **Two fonts, two jobs.** The Minecraft pixel font is for game-facing chrome: buttons, item names, recipe and machine titles, and quest text. Its sizes follow the pixel grid (18px is the button size). The system UI font is for dense or explanatory text, such as hints, metadata, inputs and long descriptions. Size it with `--text-*` tokens (`--text-sm` 12px is the default small label size).
 - **Shape and spacing.** Use `--space-1` to `--space-6`. The `--radius-*` tokens are for game art that is rounded in the game, such as tooltips.
 - **Controls.** Buttons and links that act like buttons use `class="mc-button"` inside the `.mc-theme` scope. Variants are `primary`, `delete`, `wrap`, `small` and `icon-button`; add a variant in `src/mc-controls.css` instead of restyling a button locally. Item and fluid slots use `SlotSurface.svelte`. Machine UI art uses `UiTexture.svelte`. Formatted game text uses `MinecraftText.svelte`. Back navigation uses `BackIcon.svelte`.
-- **States.** Every interactive element needs a visible `:focus-visible` style, which defaults to `--color-focus`. Hover states must not be the only way to reach information, because touch has no hover. Touch targets should be at least 40px high.
+- **States.** Hover must not be the only way to reach information, because touch has no hover.
 - **Status text.** Quiet notes (a corrected search, a fallback, an empty state) use `--color-text-subtle` at `--text-sm`, inline with the content. Don't use banners or toasts unless the user must act.
 - **Verify visually.** Visual changes need desktop and mobile (390px wide) screenshots compared against a neighboring existing screen before you commit.
 

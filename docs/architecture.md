@@ -6,7 +6,7 @@ The browser is organized around feature-owned state and a small application coor
 
 `src/App.svelte` owns startup, URL/history synchronization, the selected catalog entry, and wiring between features. It should not implement search workers, recipe loading, or dataset-manager workflows.
 
-Under `src/lib/`, each feature keeps its views, state, and data helpers together. The main browsing features are `landing/`, `catalog/`, `recipes/`, `special/`, `finder/`, and `questbook/`. Cross-feature item presentation and interaction live in `items/` and `tooltips/`. Search syntax and controls live in `search/`, dataset loading and storage in `dataset/`, and downloads in `export/`. The app frame lives in `shell/` and shared visual controls in `ui/`.
+Under `src/lib/`, each feature keeps its views, state, and data helpers together. The main browsing features are `landing/`, `catalog/`, `recipes/`, `special/`, `finder/`, and `questbook/`. Cross-feature item presentation and interaction live in `items/` and `tooltips/`. Search syntax and controls live in `search/`, dataset loading and storage in `dataset/`, and downloads in `export/`. The app frame lives in `shell/` and shared visual controls in `ui/`, whose design rules are in [`AGENTS.md`](../AGENTS.md#ui-conventions).
 
 The landing page and item catalogue share a single startup load. Cold startup verifies, decodes,
 and groups records in a worker. Cold and cached startup share the index builder so views can reuse
