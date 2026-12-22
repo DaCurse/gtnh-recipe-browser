@@ -13,11 +13,11 @@ and `VITE_POSTHOG_HOST`), which the workflow passes to the build. Without them
 the deployment reports nothing, which is the default for forks. See
 [Analytics and feedback](analytics-and-feedback.md).
 
-The relative Vite base preserves both the `/gtnh-recipe-browser/` deployment and
-the existing Netlify deployment. Query-based item, finder, and chain links
-retain that base. Service workers are scoped to the project path.
+The relative Vite base keeps the `/gtnh-recipe-browser/` path. Query-based item,
+finder, and chain links retain it. Service workers are scoped to the project path.
 
-The Pages address is canonical; the former Netlify entry point redirects here. The initial HTML includes
+The Pages address is canonical; the former Netlify address only redirects here
+(`netlify.toml`). The initial HTML includes
 descriptive content, crawlable tool links, title and description, social preview
 metadata, and WebApplication structured data. The interactive home page also
 shows the introduction. The sitemap deliberately lists the main entry point,
@@ -28,9 +28,8 @@ Submit https://dacurse.github.io/gtnh-recipe-browser/sitemap.xml to Google Searc
 Console using a URL-prefix property for
 https://dacurse.github.io/gtnh-recipe-browser/. This requires access to the owner's
 Search Console account. A project site's `/gtnh-recipe-browser/robots.txt` is not
-the origin-level `/robots.txt` used by crawlers; the included file also serves the
-Netlify root, while Pages sitemap discovery uses direct submission or links.
-No unrelated user-site repository or root robots file is modified.
+the origin-level `/robots.txt` that crawlers read, so the sitemap has to be
+submitted or linked.
 
 Verification: `npm run quality`, deployment smoke tests against the subpath,
 and browser checks for fonts, icons, worker requests, query links, service

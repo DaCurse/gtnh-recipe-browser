@@ -221,7 +221,9 @@ workers; `tests/browser/cached-startup.mjs` separately exercises the production 
 
 ## Recipe chunk loading
 
-Recipe cards render progressively from immutable raw state arrays; exports wait for every chunk.
+Recipe tabs fill in while chunks load; exports wait for every chunk. The first tab is known only once
+every recipe is in, so until then the page shows its loading bar with no tab open. Picking a tab lists
+what has arrived. Datasets without the NEI registry open the first recipe's tab at once.
 Concurrent lookups apply each hydrated partition once. Physical assets retain size and SHA-256
 verification, using asynchronous native Web Crypto where available and a synchronous fallback.
 Cache ownership is recorded atomically in batches without rereading already-owned blobs.

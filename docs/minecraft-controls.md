@@ -19,25 +19,23 @@ original pixels; no recolouring is performed. CSS border images retain the
 two-pixel native bevel as four CSS pixels while stretching the flat centre to
 fit each label. All three tiny PNGs participate in the existing offline precache.
 
-Text follows `dark_mode_utils.target.button_font` in the pack metadata:
-enabled `#BFBFBF`, hovered `#EFC62F`, disabled `#888888`. Primary actions use a
-restrained warm text accent and destructive actions use pale red when idle;
-both adopt the pack's gold text and actual hover texture on hover or keyboard
-focus. Selected navigation/toggle buttons retain the highlighted state.
-Keyboard focus also has a visible outline. Disabled buttons keep their own
-texture and text colour when the pointer crosses them.
+Text follows `dark_mode_utils.target.button_font` in the pack metadata. Primary
+actions are warm gold and destructive actions pale red when idle. Every button
+turns gold with the hover texture on hover or keyboard focus, and selected
+navigation and toggle buttons keep that state. Keyboard focus also has a gold
+outline. Disabled buttons don't react to the pointer.
 
 `src/mc-controls.css` defines an explicit `mc-button` opt-in under the body
 `mc-theme` class. This also covers dialogs rendered outside the app shell.
-Item slots, machine icons, recipe widgets and small clear/close affordances keep
-their dedicated rendering. Standard buttons use the existing Minecraft font at
-18px, a 40px minimum desktop height and a 44px mobile touch target. Width follows
-the text; grouped actions wrap between buttons rather than clipping labels or
-splitting a label over multiple lines. Dataset status text remains compact.
+Item slots, machine icons and recipe widgets keep their dedicated rendering.
+Standard buttons use the Minecraft font at 18px and `small` ones at 14px. All are
+at least 40px high, and standard ones 44px on phones. Width follows the text;
+grouped actions wrap between buttons rather than clipping or splitting a label.
+The variants are listed in [`AGENTS.md`](../AGENTS.md#ui-conventions).
 
 Catalogue item names use the same Minecraft font at its native 9px grid, with a
 one-pixel shadow and the existing single-line ellipsis. Full names remain in the
-tooltips. The search input and explanatory prose retain their existing fonts.
+tooltips. Inputs and explanatory text use the system font.
 
 Browser verification:
 

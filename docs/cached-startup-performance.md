@@ -16,8 +16,8 @@ Measure cold startup, prepared-cache startup and immediate navigation separately
 Prepared startup should read no compressed bootstrap pages; cached item details
 should not reread compressed pages. Offline and stalled-metadata startup need
 real service-worker checks in addition to synthetic routed tests. Keep item
-panes mounted during detail loading and render available recipe cards while
-remaining chunks load. Exports still require complete results.
+panes mounted during detail loading, and list the recipes of a tab the user
+picked while remaining chunks load. Exports still require complete results.
 
 Useful commands (supply the preview URL and absolute Playwright module):
 
@@ -30,8 +30,7 @@ Use a production build and report viewport, CPU throttling, cache state and
 network conditions. Controlled browser timings are not physical-phone claims.
 Track main-thread evaluation and garbage collection as well as transfer bytes.
 A smaller payload that slows normal browsing is not an improvement. Keep full
-resolution item atlases; optimize the small header image independently. GitHub
-Pages HTTP cache policy cannot be changed by adding a Netlify `_headers` file.
+resolution item atlases; optimize the small header image independently.
 Report Lighthouse scores only after a fresh run; automated accessibility checks
 do not replace keyboard, focus and graphical-background contrast review.
 

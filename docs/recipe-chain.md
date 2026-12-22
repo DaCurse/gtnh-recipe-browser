@@ -3,18 +3,17 @@
 The solver searches ordinary recipes in the selected dataset. It solves each target independently
 and can use a subset of the supplied starting items or fluids.
 
-**Allow additional ingredients** is enabled by default. A route follows a consumed starting material
-through real recipes and lists other required ingredients, molds, circuits, and tools under **Also needs**.
+**Allow other ingredients** is enabled by default. A route follows a consumed starting material
+through real recipes and lists other required ingredients, molds, circuits, and tools after **Also needs**.
 Disable it to require every input kind and tool to be supplied initially or produced by an earlier step.
 This stricter search includes branching dependencies and displays them in dependency order.
 
 This is a reachability tool, not a factory balance calculator. It ignores quantities, energy, voltage
 tiers, machine ownership, and throughput. A chance output is a possible result, not guaranteed production.
-The tool shows up to ten distinct verified routes per target on the initial search, with Previous/Next route controls.
+The initial search shows up to ten distinct verified routes per target, one at a time (**Route 1 of 10**).
 Extra-ingredient mode prefers shorter discovered routes; strict mode also looks for alternative proofs
 by excluding steps from its first proof. Neither mode claims to enumerate every solution or minimize
-total machines, resources, or energy. Additional route recipes load only when selected. **Search more routes** raises the requested count to 25, then 50, and widens retained histories and exploration budgets. Existing results and the selected route remain visible; **Stop searching** cancels expansion without discarding them. Displayed counts describe discovered routes, never the total number of possible solutions. Search depth is adjustable from 6 to 32;
-the default is 12. A failed bounded search reports the bound rather than claiming no chain exists.
+total machines, resources, or energy. Additional route recipes load only when selected. **Find more** raises the requested count to 25, then 50, and widens retained histories and exploration budgets. Existing results and the selected route remain visible; **Stop looking** cancels expansion without discarding them. Displayed counts describe discovered routes, never the total number of possible solutions. **Up to** sets the depth: 6, 12 (the default), 24 or 32 steps.
 Proofs larger than 128 recipes get an explicit display-limit message.
 
 Extra-ingredient searches retain separate histories for each intermediate, including which consumed
@@ -35,9 +34,8 @@ histories can reach the requested count rather than being silently cut off at th
 12,000-state frontier is trimmed to its best half when necessary. Broader requests scale work and
 processed-state budgets, with at most a 24,000-state pending frontier. Strict search explores
 combinations of excluded proof steps, rather than only one-step exclusions from its first proof.
-Results say **more may
-exist** when route/history caps apply. If the budget is reached without a verified route, the page says
-so explicitly; it does not claim there is no possible conversion.
+If the budget is reached without a verified route, the page says **Nothing found so far** and offers to
+keep looking; it does not claim there is no possible conversion.
 
 On screens at least 1,000 pixels wide, recipe steps run left to right in a dedicated horizontal scroll
 region. Smaller screens retain the vertical step list.
@@ -69,8 +67,7 @@ Run this command after publishing a new selectable dataset and include its gener
 `public/recipe-chain-index.json` maps dataset IDs to compressed MessagePack projections. Each projection
 binds to the SHA-256 of `JSON.stringify` of the parsed source manifest and has its own full byte hash and
 size. Its content-addressed bytes live separately under `public/assets/recipe-chains/`. Existing pack
-manifests, source objects, dataset revisions, and rollout epochs are unchanged. The 2.9.0 projection covers
-287,414 recipes / 135,962 exact goods and group nodes in 4,743,580 compressed bytes.
+manifests, source objects, dataset revisions, and rollout epochs are unchanged.
 
 The graph downloads only after a chain has both a start and target. Verified compressed bytes are cached
 in the dataset's disposable runtime cache and deleted with its other projections. A normal offline dataset
@@ -89,12 +86,7 @@ identity, alternatives, cycles, branching proofs, depth limits, cancellation, an
 See the [published chain index](../public/recipe-chain-index.json) for per-dataset recipe counts, node counts, and compressed sizes.
 
 Regression examples include the invalid Pu241 → borrowed/recovered tungsten → Pu239 path and the
-invalid oil → lubricant → recovered cell → externally supplied diesel path. The actual 2.9.0 oil
-search now finds source-dependent distillation/fuel-processing/mixing procedures; their co-inputs
-remain explicit. This is still a conservative procedural dependency test, not molecular tracing.
+invalid oil → lubricant → recovered cell → externally supplied diesel path.
 
 The broader-search regression compares a synthetic 18-route graph with a shared intermediate, verifies
 all 18 are recoverable with a 25-route request, and covers strict enumeration beyond five alternatives.
-On actual 2.9.0 oil → cetane-boosted diesel data, the previous deployment found 2 routes; the broader
-initial search found 8, the 25-route request found 20, and the 50-route request found 23 in controlled
-repository tests. These remain bounded procedural results, not an exhaustive census.
