@@ -12,6 +12,8 @@ describes the command. Then continue with the staged dataset.
 - Don't raise a limit to get past a failure. `report.json` names the failed step and the missing data.
 - Pass `--accept-losses` only after you confirmed in the game's own files that the release removed those recipes, and
   say so in the commit message.
+- When the `browser` step fails, `logs/browser.log` names each page and what it lacks. Look at its picture in
+  `browser/`, fix the app or the capture, and check again with `npm run export:check -- <version> '<tab>'`.
 - When the export says that NEI tabs need a comparison with the game, compare each of them as described in
   [`nei-tab-checklist.md`](nei-tab-checklist.md#looking-at-each-page). Don't use `--save` for a tab you haven't looked at.
 - Only one export runs at a time. A second one is refused.

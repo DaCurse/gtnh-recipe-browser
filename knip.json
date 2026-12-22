@@ -5,7 +5,8 @@
     "tools/startup-shell.ts",
     "src/workers/*.worker.ts",
     "tests/**/*.test.ts",
-    "tests/browser/nei-pages/main.ts"
+    "tests/browser/nei-pages/main.ts",
+    "tests/browser/nei-*.mjs"
   ],
   "project": ["src/**/*.{ts,svelte}", "tools/**/*.{ts,mjs}", "tests/**/*.{ts,mjs}", "*.{ts,js}"]
 }

@@ -1,0 +1,266 @@
+{
+  "bartworks.neiHandler.BioVatNEIHandler|Bacterial Vat": [
+    "Missing text: Needs Glass Tier:",
+    "Text NEI does not print: Glass tier:"
+  ],
+  "blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler|Multiblock Structure": [
+    "java.lang.NullPointerException: Cannot read field \"field_147003_i\" because \"recipeGui\" is null"
+  ],
+  "blockrenderer6343.integration.structurelib.StructureCompatNEIHandler|Multiblock Structure": [
+    "java.lang.NullPointerException: Cannot read field \"field_147003_i\" because \"recipeGui\" is null"
+  ],
+  "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler|Vending Machine": [
+    "Missing text: Quest:"
+  ],
+  "com.github.dcysteine.neicustomdiagram.api.diagram.AdaptiveWidthDiagramGroup|GregTech Circuits": [
+    "Missing text: #"
+  ],
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Material Tools": [
+    "Missing text: #%"
+  ],
+  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Ore Processing": [
+    "Missing text: #"
+  ],
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropBreederHandler|Crop Breeder": [
+    "Missing text: +"
+  ],
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropGeneExtractorHandler|Crop Gene Extractor": [
+    "Missing text: +"
+  ],
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropSynthesizerHandler|Crop Synthesizer": [
+    "Missing text: +",
+    "Missing text: Voltage:",
+    "Text NEI does not print: Voltage:"
+  ],
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEISeedGeneratorHandler|Seed Generator": [
+    "Missing text: +"
+  ],
+  "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler|Crops": ["Missing text: #%"],
+  "com.gtnewhorizons.aspectrecipeindex.nei.AlchemyRecipeHandler|Alchemy": [
+    "Missing text: Research",
+    "Missing text: See All"
+  ],
+  "com.gtnewhorizons.aspectrecipeindex.nei.InfusionRecipeHandler|Arcane Infusion": [
+    "Missing text: Instability:",
+    "Missing text: Research",
+    "Missing text: See All"
+  ],
+  "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler|Items Containing Aspect": [
+    "Missing text: Research",
+    "Missing text: See All"
+  ],
+  "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapedArcaneRecipeHandler|Shaped Arcane Crafting": [
+    "Missing text: Research",
+    "Missing text: See All"
+  ],
+  "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapelessArcaneRecipeHandler|Shapeless Arcane Crafting": [
+    "Missing text: Research",
+    "Missing text: See All"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Arc Furnace Recycling": [
+    "Text NEI does not print: Recycle recipe"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Beam Crafter": [
+    "Missing text: Amount #:",
+    "Text NEI does not print: Time:",
+    "Text NEI does not print: Total:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Blast Furnace": [
+    "Missing text: Coil:",
+    "Missing text: Heat:",
+    "Text NEI does not print: Heat:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Condensate Assembling": [
+    "Missing text: Max Nanite Tier:",
+    "Missing text: Transcendent Metal (Tier #)"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Condensate Entanglement": [
+    "Missing text: Entanglement Duration:",
+    "Missing text: Quota Required:",
+    "Text NEI does not print: Time:",
+    "Text NEI does not print: Total:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Cutting Machine": [
+    "Missing text: Time:",
+    "Missing text: Total:",
+    "Text NEI does not print: Time:",
+    "Text NEI does not print: Total:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|DTPF": [
+    "Missing text: Coil:",
+    "Missing text: Heat:",
+    "Text NEI does not print: Heat:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Digester": [
+    "Missing text: Coil:",
+    "Text NEI does not print: Heat:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Extreme Heat Exchanger": [
+    "Missing text: # L/s",
+    "Missing text: Max Distilled Water Input:",
+    "Missing text: Max Hot Fluid Input:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Eye of Harmony": [
+    "Missing text: #M",
+    "Missing text: #k",
+    "Missing text: Base Recipe Chance:",
+    "Missing text: EU Input:",
+    "Missing text: EU Output:",
+    "Missing text: Helium:",
+    "Missing text: Hydrogen:",
+    "Missing text: Recipe Energy Efficiency:",
+    "Missing text: Spacetime Tier:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Foundry Module Components": ["Missing text: S.O.C"],
+  "gregtech.nei.GTNEIDefaultHandler|Godforge Upgrades": ["Missing text: START"],
+  "gregtech.nei.GTNEIDefaultHandler|Helioflux Melting Core": [
+    "Missing text: Coil:",
+    "Missing text: Heat:",
+    "Text NEI does not print: Heat:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Heliofusion Exoticizer": [
+    "Missing text: Time:",
+    "Text NEI does not print: Time:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Heliothermal Plasma Fabricator": [
+    "Missing text: Fusion Tier:",
+    "Missing text: Multi-Step plasma:",
+    "Missing text: Time:",
+    "Text NEI does not print: Plasma tier:",
+    "Text NEI does not print: Single-step plasma",
+    "Text NEI does not print: Time:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Isotope Decay": [
+    "Missing text: Decay Type:",
+    "Missing text: Prod/Stack/Second:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Large Boiler": [
+    "Missing text: Bronze Boiler:",
+    "Missing text: Burn time in seconds:",
+    "Missing text: Steel Boiler:",
+    "Missing text: Titanium Boiler:",
+    "Missing text: Tungstenst. Boiler:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Large Hadron Collider": [
+    "Text NEI does not print: Time:",
+    "Text NEI does not print: Total:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Liquid Fluoride Thorium Reactor": [
+    "Missing text: Dynamo:",
+    "Missing text: Total:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Mass Fabrication": [
+    "Missing text: Voltage:",
+    "Text NEI does not print: Voltage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Nano Forge": [
+    "Missing text: Tier:",
+    "Text NEI does not print: Requires tier #"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor Mk-I": [
+    "Missing text: Fuel Density:",
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor Mk-II": [
+    "Missing text: Fuel Density:",
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor Mk-III": [
+    "Missing text: Fuel Density:",
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor Mk-IV": [
+    "Missing text: Fuel Density:",
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor Mk-V": [
+    "Missing text: Fuel Density:",
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Neutron Activator": [
+    "Missing text: # MeV",
+    "Missing text: Maximum Neutron Kinetic Energy:",
+    "Missing text: Minimum Neutron Kinetic Energy:",
+    "Text NEI does not print: Kinetic energy:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Nuclear Fission": [
+    "Missing text: Energy:",
+    "Missing text: Heat:",
+    "Missing text: Neutron Pulse:",
+    "Missing text: Uranium Model"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|PCB Factory": [
+    "Missing text: PCB Factory Tier:",
+    "Text NEI does not print: Requires tier #"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|QC Components": [
+    "Missing text: Computation:",
+    "Missing text: Heating Constant:",
+    "Missing text: Maximum Heat:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Quantum Force Transformer": [
+    "Missing text: Tier:",
+    "Text NEI does not print: QFT focus tier:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|RTG": ["Missing text: Usage:"],
+  "gregtech.nei.GTNEIDefaultHandler|Radio Hatch Material List": [
+    "Missing text: Sievert:",
+    "Missing text: Time:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Rocket Engine Fuel": ["Missing text: Fuel Density:"],
+  "gregtech.nei.GTNEIDefaultHandler|Solar Tower": [
+    "Missing text: Input Amount = # x T",
+    "Missing text: R#:",
+    "Missing text: Solar Heater rings boost tier"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Source Chamber": [
+    "Missing text: Energy Ratio:",
+    "Missing text: Focus:",
+    "Missing text: Max Material Energy:",
+    "Missing text: Max Particle Energy:",
+    "Missing text: Rate:",
+    "Text NEI does not print: Time:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Space Mining": [
+    "Missing text: Distance:",
+    "Missing text: Min Computation:",
+    "Missing text: Size:",
+    "Missing text: Weight:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Space Projects": [
+    "Missing text: Planetary scan",
+    "Missing text: Stages:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Target Chamber": [
+    "Missing text: Amount:",
+    "Missing text: Amperage:",
+    "Missing text: Energy:",
+    "Missing text: Focus:",
+    "Text NEI does not print: Time:",
+    "Text NEI does not print: Total:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Thermal Boiler": [
+    "Missing text: Steam output shown",
+    "Missing text: Without a Lava Filter,",
+    "Missing text: at maximum efficiency.",
+    "Missing text: only Obsidian is produced."
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Thermal Centrifuge": [
+    "Missing text: Voltage:",
+    "Text NEI does not print: Voltage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Tree Growth Simulator": [
+    "Missing text: Output is further boosted",
+    "Missing text: and tool type",
+    "Missing text: by machine energy tier"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Vacuum Furnace": [
+    "Missing text: Coil:",
+    "Missing text: Heat:",
+    "Text NEI does not print: Heat:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Void Miner": ["Missing text: Total Weight:"]
+}

@@ -1,20 +1,20 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { launchBrowser } from './launch.mjs';
 
-const [base, playwrightModule, captureFile, screenshots, mode] = process.argv.slice(2);
+const [base, captureFile, screenshots, mode] = process.argv.slice(2);
 if (!captureFile)
   throw new Error(
-    'Usage: node tests/browser/nei-parity.mjs <app-url> <playwright-module> <nei-reference.json> [screenshots] [--all-tabs]',
+    'Usage: node tests/browser/nei-parity.mjs <app-url> <nei-reference.json> [screenshots] [--all-tabs]',
   );
 const capture = JSON.parse(await readFile(captureFile, 'utf8'));
 const definitions = JSON.parse(
   await readFile(new URL('./nei-parity-samples.json', import.meta.url), 'utf8'),
 );
 if (capture.error || !capture.samples?.length) throw new Error(capture.error || 'Missing samples');
-const { chromium } = await import(playwrightModule);
 if (screenshots) await mkdir(screenshots, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 const WORKERS = 4;
 // The capture asks NEI about its fluid icon. Forestry's pages ignore that icon but
 // open for the same fluid in a tank or a filled cell; the app has one page per fluid.
@@ -57,6 +57,7 @@ async function compare() {
     const matches =
       isDeepStrictEqual(comparable, expected) && (!expected.length || active === expected[0]);
     results.push({ sample: sample.id, view, expected, actual, active, matches });
+    console.log(`${matches ? 'ok' : 'DIFFERENT'} ${sample.id} ${view}: ${comparable.length} tabs`);
     if (!matches) {
       console.error({ sample: sample.id, view, expected, actual, active });
       process.exitCode = 1;

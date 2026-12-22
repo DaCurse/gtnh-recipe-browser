@@ -1,12 +1,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { launchBrowser } from './launch.mjs';
 
-// Puts every page NEI drew during an export next to the browser's version of it.
-const [base, playwrightModule, exportDirectory, output, only = ''] = process.argv.slice(2);
+// Puts every page NEI drew during an export next to the browser's version of it and
+// fails on a page that lost something. nei-known-differences.json lists what is
+// different on purpose or not done yet; add to it only after looking at the pictures.
+const [base, exportDirectory, output, only = '', accept] = process.argv.slice(2);
 if (!output)
   throw new Error(
-    'Usage: node tests/browser/nei-pages.mjs <app-url> <playwright-module> <export-directory> <output> [tab or class pattern]',
+    'Usage: node tests/browser/nei-pages.mjs <app-url> <export-directory> <output> [tab or class pattern] [--accept]',
   );
 const GAP = 12;
 const WORKERS = 4;
@@ -14,7 +17,6 @@ const pictures = JSON.parse(await readFile(join(exportDirectory, 'nei-pages/inde
 const { handlers } = JSON.parse(
   await readFile(join(exportDirectory, 'native-nei-handlers.json'), 'utf8'),
 ).neiRegistry;
-const { chromium } = await import(playwrightModule);
 await mkdir(output, { recursive: true });
 
 async function compare(page, picture, file) {
@@ -22,7 +24,8 @@ async function compare(page, picture, file) {
     (entry) =>
       entry.class === picture.class &&
       entry.tabName === picture.tabName &&
-      entry.overlayIdentifier === picture.overlayIdentifier,
+      entry.overlayIdentifier === picture.overlayIdentifier &&
+      entry.handlerId === picture.handlerId,
   );
   const native = handler?.pages[picture.page];
   if (!native || picture.error)
@@ -41,6 +44,8 @@ async function compare(page, picture, file) {
   if (!found) return { error: 'The dataset has no such page' };
   await page.evaluate(() => globalThis.document.fonts.ready);
   await page.waitForFunction(() => !globalThis.document.querySelector('.icon-skeleton'));
+  const texts = native.texts.map((text) => text.text);
+  const seen = await page.evaluate((value) => globalThis.inspectNeiPage(value), texts);
   const card = await page.locator('#app > *').first().screenshot();
   const drawn = join(exportDirectory, 'nei-pages', picture.file);
   const game = await sharp(drawn).metadata();
@@ -59,7 +64,7 @@ async function compare(page, picture, file) {
     ])
     .png()
     .toFile(join(output, file));
-  return { ...found, file };
+  return { ...found, ...seen, file };
 }
 
 const pattern = new RegExp(only, 'i');
@@ -72,7 +77,7 @@ const queue = [...groups.values()];
 const results = [];
 const url = new URL('/tests/browser/nei-pages/index.html', base);
 url.search = new URL(base).search;
-const browser = await chromium.launch({ headless: true });
+const browser = await launchBrowser();
 try {
   await Promise.all(
     Array.from({ length: Math.min(WORKERS, queue.length) }, async () => {
@@ -98,7 +103,37 @@ try {
   results.sort((left, right) => left.place - right.place);
   await writeFile(join(output, 'results.json'), JSON.stringify(results, null, 2));
 }
-const missing = results.filter((result) => result.error);
-console.log(`${results.length - missing.length} of ${wanted.length} pages compared`);
-for (const { tab, class: owner, page, error } of missing)
-  console.log(`${tab} (${owner}, page ${page}): ${error}`);
+const knownFile = new URL('./nei-known-differences.json', import.meta.url);
+const known = JSON.parse(await readFile(knownFile, 'utf8'));
+/** Another version shows another recipe: compare the label, not its value. */
+const label = (text) =>
+  text
+    .replace(/§./gu, '')
+    .replace(/(?<=:).*/u, '')
+    .replace(/[\d.,]*\d/gu, '#');
+let failures = 0;
+for (const { tab, class: owner, page, error, ...found } of results) {
+  const id = `${owner}|${tab}`;
+  const allowed = new Set(known[id]);
+  const problems = [
+    ...(error ? [error] : []),
+    ...(found.unknownGoods ?? []).map((goods) => `Unknown item: ${goods}`),
+    ...(found.missingText ?? []).map((text) => `Missing text: ${label(text)}`),
+    ...(found.extraText ?? []).map((text) => `Text NEI does not print: ${label(text)}`),
+    ...(found.overlaps ?? []).map((text) => `Overlapping text: ${text}`),
+  ].filter((problem) => !allowed.has(problem));
+  if (!problems.length) continue;
+  if (accept === '--accept') {
+    known[id] = [...new Set([...allowed, ...problems])].sort();
+    continue;
+  }
+  failures += 1;
+  console.log(`${id}, page ${page}:`);
+  for (const problem of new Set(problems)) console.log(`  ${problem}`);
+}
+if (accept === '--accept') {
+  const sorted = Object.entries(known).sort(([left], [right]) => (left < right ? -1 : 1));
+  await writeFile(knownFile, `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`);
+}
+console.log(`${results.length - failures} of ${wanted.length} pages match`);
+if (failures) process.exitCode = 1;

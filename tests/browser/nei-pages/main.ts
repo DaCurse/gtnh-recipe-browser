@@ -10,6 +10,11 @@ import type { Recipe } from '../../../src/lib/types';
 
 declare global {
   var showNeiPage: typeof show;
+  var inspectNeiPage: (texts: string[]) => {
+    extraText: string[];
+    missingText: string[];
+    overlaps: string[];
+  };
 }
 
 /** The page NEI drew, as the export recorded it. */
@@ -57,7 +62,57 @@ function likeness(page: NativePage, record: SpecialRecord | Recipe): number {
   return shared / (native.size + goods.size - shared || 1) + read / 1000;
 }
 
-async function show(page: NativePage): Promise<{ record: string; likeness: number } | undefined> {
+/** Formatting codes, spaces and line breaks don't count: the browser wraps for itself. */
+const plain = (text: string): string => text.replace(/§.|\s/gu, '');
+
+/** Pairs of words drawn over each other. Amounts belong on top of their icon. */
+function overlaps(): string[] {
+  const words: Array<{ node: Node; text: string; rect: DOMRect }> = [];
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent!.trim();
+    if (!text || !node.parentElement!.checkVisibility({ visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    // Text cut off with an ellipsis still reports its full width.
+    let limit = Infinity;
+    for (let holder = node.parentElement!; holder !== target; holder = holder.parentElement!)
+      if (getComputedStyle(holder).overflowX !== 'visible')
+        limit = Math.min(limit, holder.getBoundingClientRect().right);
+    for (const { left, top, right, height } of range.getClientRects()) {
+      const width = Math.min(right, limit) - left;
+      if (width > 1 && height > 1)
+        words.push({ node, text, rect: new DOMRect(left, top, width, height) });
+    }
+  }
+  return words.flatMap((left, index) =>
+    words.slice(index + 1).flatMap((right) => {
+      const width =
+        Math.min(left.rect.right, right.rect.right) - Math.max(left.rect.left, right.rect.left);
+      const height =
+        Math.min(left.rect.bottom, right.rect.bottom) - Math.max(left.rect.top, right.rect.top);
+      const line = Math.min(left.rect.height, right.rect.height);
+      return left.node !== right.node && width > 4 && height > line / 2
+        ? [`${left.text} / ${right.text}`]
+        : [];
+    }),
+  );
+}
+
+globalThis.inspectNeiPage = (texts: string[]) => {
+  const drawn = plain(target.textContent);
+  const native = plain(texts.join(''));
+  const lines = [...target.querySelectorAll('.recipe-stats > div')].map((line) => line.textContent);
+  return {
+    extraText: lines.filter((line) => !native.includes(plain(line))).map((line) => line.trim()),
+    missingText: texts.filter((text) => !drawn.includes(plain(text))),
+    overlaps: overlaps(),
+  };
+};
+
+async function show(
+  page: NativePage,
+): Promise<{ record: string; likeness: number; unknownGoods: string[] } | undefined> {
   if (shown) await unmount(shown);
   shown = undefined;
   const handler = neiRegistry.handlers.find(
@@ -88,7 +143,8 @@ async function show(page: NativePage): Promise<{ record: string; likeness: numbe
     resolve: (id: string) => repository.catalogEntriesById.get(id),
     navigate: () => {},
   };
-  await Promise.all([...goodsOf(record)].slice(0, 400).map((id) => repository.entryFor(id)));
+  const goods = [...goodsOf(record)].slice(0, 400);
+  const entries = await Promise.all(goods.map((id) => repository.entryFor(id)));
   shown =
     'category' in record
       ? mount(SpecialCard, {
@@ -102,7 +158,11 @@ async function show(page: NativePage): Promise<{ record: string; likeness: numbe
           },
         })
       : mount(RecipeCard, { target, props: { ...props, recipe: record } });
-  return { record: record.id, likeness: Number((best?.value ?? 0).toFixed(3)) };
+  return {
+    record: record.id,
+    likeness: Number((best?.value ?? 0).toFixed(3)),
+    unknownGoods: goods.filter((_, index) => !entries[index]),
+  };
 }
 
 globalThis.showNeiPage = show;

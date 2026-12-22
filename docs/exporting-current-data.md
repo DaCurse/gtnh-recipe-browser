@@ -7,10 +7,10 @@ npm run export -- 2.9.3
 ```
 
 It downloads the client, runs it without a visible window, reads the game's data, builds the browser pack and the
-questbook, checks them and stages the pack under `public/data`. It doesn't change the public version index unless you
+questbook, checks them, stages the pack under `public/data` and compares its pages with the game's. It doesn't change the public version index unless you
 pass `--activate`. Nobody has to watch it, choose files or fix output by hand.
 
-On a 4-core-plus-8 laptop with 16 GB of memory a full run takes about 14 minutes, 8 of them in the game. A change to
+On a 4-core-plus-8 laptop with 16 GB of memory a full run takes about 16 minutes, 9 of them in the game. A change to
 the NEI projection scripts or the pack builder needs no new game run.
 
 If a run fails, fix the cause and run the same command again. Finished steps are reused while their inputs and outputs
@@ -24,6 +24,7 @@ are unchanged, so it continues from the step that failed.
 | `pack`      | Any earlier output, the pack builder or the published lineage change |
 | `stage`     | The pack changes                                                     |
 | `questbook` | The game output, the dataset or the questbook builder changes        |
+| `browser`   | Every run                                                            |
 
 Run `npm run export -- --help` for the options. A normal export needs none of them.
 
@@ -33,6 +34,7 @@ Run `npm run export -- --help` for the options. A normal export needs none of th
   The command finds them in their normal places and says what is missing. `PATH` doesn't need editing. A private
   .NET SDK can live in `.export-work/toolchains/dotnet`.
 - The two submodules: `git submodule update --init --recursive`.
+- Chrome, Edge or Playwright's Chromium for the last step.
 - 8 GB of free disk space and at least 3 GB of free memory. The client uses up to 6 GB.
 
 Linux needs `xvfb-run` for the client. Windows starts the client on a private desktop, so no window appears.
@@ -44,6 +46,7 @@ Everything is in `.export-work/runs/<version>/`, which Git ignores:
 - `report.json`: result, failed step, problems, lost data and the duration of every step
 - `logs/`: the command, client, processor and staging logs
 - `export/`: the raw game data
+- `browser/`: every checked page next to the game's picture of it
 - `processed/`, `sidecar/`, `pack/` and `questbook/`: results of the later steps
 
 `report.json` lists every problem the game reported, such as an NEI handler that threw an exception. One broken handler
@@ -54,6 +57,8 @@ doesn't stop the export. Its page is missing, the problem is listed, and the che
 A dataset is staged only when all of these pass:
 
 - Every quest stack was resolved or marked unavailable by the game, and every resolved one is in the dataset.
+- No NEI tab is blank, empty or merged with another one. `tools/data-export/nei-empty-tabs.json` lists the tabs that
+  have no pages in the game either.
 - Every item has its own icon, and tooltips kept their lines and colors.
 - Item, recipe and tool counts are plausible.
 - No recipe type or NEI page has lost records since the last recorded export, or since the public dataset when there is

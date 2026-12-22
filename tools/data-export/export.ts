@@ -7,6 +7,7 @@ import { pruneChainIndexes, stagedDatasets } from '../chain-index';
 import { retireCompanionReleases } from '../pack-builder/companionRelease';
 import { EXPORT_FILES, gameArguments, runGame } from './client';
 import { buildExporter } from './exporter-build';
+import { assertNativeTabs } from './nei-tabs';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 import { tabsToReview } from './nei-reference';
 import {
@@ -32,8 +33,8 @@ const USAGE = `Export a GTNH release into a verified browser dataset.
   npm run export -- <version> [options]
 
 Downloads the official client, runs it without a visible window, builds the
-pack, checks it and stages it under public/data. It never touches the public
-version index. Running the same command again continues after a failure and
+pack, checks it, stages it under public/data and compares its pages with the
+game's in a browser. It never touches the public version index. Running the same command again continues after a failure and
 repeats only the steps whose inputs changed.
 
   --no-stage         Stop after the pack is built and checked
@@ -43,6 +44,7 @@ repeats only the steps whose inputs changed.
                      processor, pack, stage or all
   --accept-losses    Stage even though the dataset has less data than before.
                      Use it only after checking the listed losses
+  --skip-browser     Don't compare the pages with the game in a browser at the end
   --archive <file>   Use a downloaded client archive instead of downloading it
   --heap <size>      Java heap of the game client (default 6G)
 `;
@@ -120,6 +122,7 @@ async function main(): Promise<number> {
       activate: { type: 'boolean', default: false },
       fresh: { type: 'string' },
       'accept-losses': { type: 'boolean', default: false },
+      'skip-browser': { type: 'boolean', default: false },
       archive: { type: 'string' },
       heap: { type: 'string', default: '6G' },
       help: { type: 'boolean', short: 'h', default: false },
@@ -131,6 +134,8 @@ async function main(): Promise<number> {
     return values.help ? 0 : 2;
   }
   if (!/^\d+[MG]$/.test(values.heap)) throw new Error('--heap must be a size such as 6G');
+  if (values.activate && values['skip-browser'])
+    throw new Error('A dataset goes public only after the browser check; drop --skip-browser');
   const fresh = new Set(values.fresh === 'all' ? STEPS : (values.fresh?.split(',') ?? []));
   for (const step of fresh)
     if (!STEPS.some((known) => known === step)) throw new Error(`Unknown step ${step}`);
@@ -205,6 +210,8 @@ async function main(): Promise<number> {
     });
     report.problems = game.problems;
     report.gameSteps = game.steps;
+    // Outside the step, so correcting this check does not start the game again.
+    await assertNativeTabs(exportDirectory);
     const gameOutputs = await stages.outputs('game');
     report.tabsToReview = (await tabsToReview(root, exportDirectory)).map(
       ({ name, reason }) => `${name} (${reason})`,
@@ -376,6 +383,11 @@ async function main(): Promise<number> {
           await questbook(at('questbook'));
         },
       );
+      stages.current = 'browser';
+      if (!values['skip-browser']) {
+        log('browser: comparing the tabs and pages with the game');
+        await tool('browser', 'tools/data-export/browser-check.ts', [version]);
+      }
       const published = index.versions.find((entry) => entry.gtnhVersion === version);
       if (values.activate && published?.datasetId !== pack.datasetId) {
         stages.current = 'activate';
