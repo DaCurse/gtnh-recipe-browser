@@ -928,7 +928,10 @@ export class RecipeBrowserState {
           ...this.loadedRecipeCounts,
           [`${entryId}:${view}`]: this.allRecipes.length + listed,
         };
-        if (!this.type) this.type = recipeTabKey(this.allRecipes[0]!);
+        // Which tab comes first is known only once every recipe is in. Until then no tab is open,
+        // so the page never lists one tab and then jumps to another. Picking a tab opens it.
+        if (!this.type && !repository.neiRegistry.available)
+          this.type = recipeTabKey(this.allRecipes[0]!);
       };
       const loaded = (
         await repository.recipesFor(

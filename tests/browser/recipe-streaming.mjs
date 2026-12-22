@@ -52,12 +52,19 @@ try {
     history.pushState({}, '', url);
     dispatchEvent(new PopStateEvent('popstate'));
   });
-  await page.locator('.recipe-list article.card').first().waitFor({ timeout: 120000 });
+  await page.locator('.machine-tab:not(.special-tab)').first().waitFor({ timeout: 120000 });
   const deadline = Date.now() + 30000;
   while (!held) {
     if (Date.now() > deadline) throw new Error('No late recipe pages were held');
     await page.waitForTimeout(50);
   }
+  // The first tab isn't known yet. Listing another one now would make the page jump later.
+  assert.equal(await page.locator('.machine-tab.active').count(), 0);
+  assert.equal(await page.locator('.recipe-list article.card').count(), 0);
+  assert.equal(await page.locator('.recipe-loading').count(), 1);
+  // Picking a tab shows what has arrived so far.
+  await page.locator('.machine-tab:not(.special-tab)').first().click();
+  await page.locator('.recipe-list article.card').first().waitFor({ timeout: 30000 });
   assert(
     await page.locator('.pane-progress [role="progressbar"]').isVisible(),
     'Available recipes must remain visible while later chunks are held',
