@@ -160,6 +160,13 @@
           style:--level={1 - gauge.level}
         ></div>
       {/each}
+      {#if page.lines}
+        <svg class="lines" viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden="true">
+          {#each page.lines as { points: [x1, y1, x2, y2], color }, index (index)}
+            <line {x1} {y1} {x2} {y2} data-ink={nativeInk(category, color)} />
+          {/each}
+        </svg>
+      {/if}
       {#if category === 'mob-info'}<MobInfoHeader {record} />{/if}
       {#each page.texts as line, index (index)}
         {@const quest = line.questId ? questLinks?.quests.get(line.questId) : undefined}
@@ -210,13 +217,6 @@
           nativeChance
           pageSize={goods.length}
         />
-      {/if}
-      {#if page.lines}
-        <svg class="lines" viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden="true">
-          {#each page.lines as { points: [x1, y1, x2, y2], color }, index (index)}
-            <line {x1} {y1} {x2} {y2} data-ink={nativeInk(category, color)} />
-          {/each}
-        </svg>
       {/if}
     </div>
   </div>
@@ -279,6 +279,8 @@
     color: var(--color-text-subtle);
     stroke: currentColor;
     stroke-width: 1;
+    /* Behind the text and items, and as faint as in the game. */
+    opacity: 0.5;
   }
   .mana-bar {
     position: absolute;
