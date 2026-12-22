@@ -14,6 +14,7 @@ import {
 import { dirname, join } from 'node:path';
 import { decode } from '@msgpack/msgpack';
 import type { PackedGoods, PackedRecipe } from '../../src/lib/dataset/datasetSchema';
+import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 import { buildPack } from '../pack-builder/builder';
 import { openCompressionCache } from '../pack-builder/compressionCache';
 import { decodeFormat5 } from '../pack-builder/decoder';
@@ -447,15 +448,6 @@ export function baseLayout(manifests: readonly GeneratedPackManifest[]): SharedP
   return layout;
 }
 
-function compareVersions(left: string, right: string): number {
-  const parts = (value: string) => value.split('-')[0]!.split('.').map(Number);
-  const [a, b] = [parts(left), parts(right)];
-  for (let index = 0; index < 3; index++)
-    if (a[index] !== b[index]) return (a[index] ?? 0) - (b[index] ?? 0);
-  // A release candidate comes before its release.
-  return Number(!left.includes('-')) - Number(!right.includes('-'));
-}
-
 /**
  * Datasets a browser most likely has already: this version, then the one before it.
  * A staged dataset of the earlier version stands in for its active one, because it
@@ -469,10 +461,10 @@ export function reuseCandidates(
   const isActive = (manifest: GeneratedPackManifest) => activeIds.includes(manifest.datasetId);
   const same = manifests.find((manifest) => manifest.gtnhVersion === version && isActive(manifest));
   const earlier = manifests
-    .filter((manifest) => compareVersions(manifest.gtnhVersion, version) < 0)
+    .filter((manifest) => compareGtnhVersions(manifest.gtnhVersion, version) < 0)
     .sort(
       (left, right) =>
-        compareVersions(right.gtnhVersion, left.gtnhVersion) ||
+        compareGtnhVersions(right.gtnhVersion, left.gtnhVersion) ||
         Number(isActive(left)) - Number(isActive(right)),
     )[0];
   return [same, earlier].flatMap((manifest) => (manifest ? [manifest.datasetId] : []));

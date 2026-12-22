@@ -7,9 +7,10 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { createServer, preview, type Connect, type Plugin } from 'vite';
+import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 import { recordPageSelections } from '../../src/lib/dataset/recordPages';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
-import { withPublishedVersion, type VersionsIndex } from './lib';
+import { nextRolloutEpoch, withPublishedVersion, type VersionsIndex } from './lib';
 
 interface QuestIndex {
   versions: Array<{ version: string }>;
@@ -31,9 +32,7 @@ async function stagedManifests(index: VersionsIndex): Promise<GeneratedPackManif
       .filter((id) => !published.has(id))
       .map((id) => readJson<GeneratedPackManifest>(`public/data/${id}/pack-manifest.json`)),
   );
-  return manifests.sort((left, right) =>
-    left.gtnhVersion.localeCompare(right.gtnhVersion, 'en', { numeric: true }),
-  );
+  return manifests.sort((left, right) => compareGtnhVersions(left.gtnhVersion, right.gtnhVersion));
 }
 
 /** The index as it will be once each staged dataset is activated in turn. */
@@ -54,7 +53,7 @@ function activated(index: VersionsIndex, manifest: GeneratedPackManifest): Versi
       offlineBytes: manifest.totals.offlineBytes,
     },
     generatedAt,
-    (index.rollout?.epoch ?? 0) + 1,
+    nextRolloutEpoch(index, manifest.gtnhVersion),
   );
 }
 

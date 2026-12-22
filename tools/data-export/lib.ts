@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 
 export interface VersionsIndexEntry {
   datasetId: string;
@@ -207,6 +208,17 @@ export async function auditRenderedItemPaths(
   return { totalItemPaths, missingVariantPaths, examples };
 }
 
+/**
+ * The epoch that moves returning players to a new release once. New data for an
+ * older version has none: it would take everyone back to that version.
+ */
+export function nextRolloutEpoch(index: VersionsIndex, gtnhVersion: string): number | undefined {
+  const latest = index.versions.every(
+    (entry) => compareGtnhVersions(entry.gtnhVersion, gtnhVersion) <= 0,
+  );
+  return latest ? (index.rollout?.epoch ?? 0) + 1 : undefined;
+}
+
 export function withPublishedVersion(
   index: VersionsIndex,
   version: VersionsIndexEntry,
@@ -229,8 +241,8 @@ export function withPublishedVersion(
         ? { rollout: index.rollout }
         : {}),
     generatedAt,
-    // Keep one immutable release per GTNH version. A replacement revision must
-    // become the first entry without leaving the previous release selectable.
+    // Keep one immutable release per GTNH version, the latest version first: it is
+    // the one a new visitor gets.
     versions: [
       version,
       ...index.versions.filter(
@@ -238,7 +250,7 @@ export function withPublishedVersion(
           candidate.datasetId !== version.datasetId &&
           candidate.gtnhVersion !== version.gtnhVersion,
       ),
-    ],
+    ].sort((left, right) => compareGtnhVersions(right.gtnhVersion, left.gtnhVersion)),
   };
 }
 

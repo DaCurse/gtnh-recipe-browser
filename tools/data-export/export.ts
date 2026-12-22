@@ -7,6 +7,7 @@ import { pruneChainIndexes, stagedDatasets } from '../chain-index';
 import { retireCompanionReleases } from '../pack-builder/companionRelease';
 import { EXPORT_FILES, gameArguments, runGame } from './client';
 import { buildExporter } from './exporter-build';
+import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 import { tabsToReview } from './nei-reference';
 import {
   buildDataset,
@@ -21,7 +22,7 @@ import {
   validateExport,
   type ExportSummary,
 } from './processing';
-import type { VersionsIndex } from './lib';
+import { nextRolloutEpoch, type VersionsIndex } from './lib';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
 import { acquireLock, capture, checkResources, discoverToolchain, run } from './toolchain';
@@ -84,7 +85,7 @@ async function referenceSummaries(
 ): Promise<Array<{ version: string; source: string; summary: ExportSummary }>> {
   const releases = Object.keys(
     JSON.parse(await readFile(join(root, 'tools/data-export/releases.json'), 'utf8')) as object,
-  ).sort((left, right) => left.localeCompare(right, 'en', { numeric: true }));
+  ).sort(compareGtnhVersions);
   const earlier = releases.slice(0, releases.indexOf(version) + 1).reverse();
   const index = JSON.parse(
     await readFile(join(root, 'public/versions-v7.json'), 'utf8'),
@@ -384,9 +385,10 @@ async function main(): Promise<number> {
               `(docs/nei-tab-checklist.md): ${report.tabsToReview.join(', ')}`,
           );
         await questbook(join(root, 'public'));
+        const epoch = nextRolloutEpoch(index, version);
         await tool('activate', 'tools/data-export/publish.ts', [
           ...['--pack', at('pack'), '--mode', 'activate'],
-          ...['--rollout-epoch', String((index.rollout?.epoch ?? 0) + 1)],
+          ...(epoch === undefined ? [] : ['--rollout-epoch', String(epoch)]),
         ]);
         report.activated = true;
       }

@@ -10,6 +10,7 @@ import {
   referencedSharedObjectHashes,
   unreferencedSharedObjectNames,
   validateCombinedTooltipSchema,
+  nextRolloutEpoch,
   withPublishedVersion,
   type VersionsIndex,
 } from '../tools/data-export/lib';
@@ -264,6 +265,38 @@ describe('data export tooling', () => {
     expect(withPublishedVersion(rollout, latest, 'later').rollout).toEqual(rollout.rollout);
     expect(() => withPublishedVersion(rollout, latest, 'later', 2)).toThrow('greater than');
     expect(() => withPublishedVersion(existing, latest, 'later', -1)).toThrow('positive integer');
+  });
+
+  it('keeps the latest version first and players on it when older data is replaced', () => {
+    const entry = (gtnhVersion: string, revision: string) => ({
+      datasetId: `${gtnhVersion}-v7-${revision}`,
+      gtnhVersion,
+      revision,
+      publishedAt: '',
+      packManifestUrl: '',
+      catalogBytes: 1,
+      offlineBytes: 1,
+    });
+    let index: VersionsIndex = {
+      schemaVersion: 1,
+      generatedAt: '',
+      rollout: { epoch: 4, targetDatasetId: '2.9.1-v7-old' },
+      versions: [entry('2.9.1', 'old'), entry('2.9.0-RC-2', 'old')],
+    };
+    const publish = (version: string) => {
+      const next = entry(version, 'new');
+      index = withPublishedVersion(index, next, '', nextRolloutEpoch(index, version));
+    };
+    publish('2.9.0-RC-2');
+    publish('2.9.0');
+    expect(index.versions.map(({ datasetId }) => datasetId)).toEqual([
+      '2.9.1-v7-old',
+      '2.9.0-v7-new',
+      '2.9.0-RC-2-v7-new',
+    ]);
+    expect(index.rollout).toEqual({ epoch: 4, targetDatasetId: '2.9.1-v7-old' });
+    publish('2.9.2');
+    expect(index.rollout).toEqual({ epoch: 5, targetDatasetId: '2.9.2-v7-new' });
   });
 
   it('keeps the current format index on format-safe immutable dataset URLs', async () => {

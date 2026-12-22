@@ -128,8 +128,8 @@ npm run export -- <version> --activate
 ```
 
 Nothing is exported again when the inputs are unchanged. The command writes the questbook to `public/quests`, adds the
-dataset to `versions-v7.json` and raises the rollout epoch, which moves returning users to it once. Run
-`npm run quality`, commit and push. After the deployment, fetch every asset from the public site:
+dataset to `versions-v7.json`. A new latest version also raises the rollout epoch, which moves returning users to it
+once, and puts a dot on the version button. Run `npm run quality`, commit and push. After the deployment, fetch every asset from the public site:
 
 ```sh
 npm run smoke:deploy -- \
