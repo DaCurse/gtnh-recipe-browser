@@ -9,6 +9,7 @@ import { capture, type Toolchain } from './toolchain';
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[A-Za-z0-9-]+)?$/;
 const RELEASES_PATH = 'tools/data-export/releases.json';
+const SHADOW_UI_PATH = 'assets/source/machine-ui/shadow-ui-provenance.json';
 const DOWNLOADS = 'https://downloads.gtnewhorizons.com/Multi_mc_downloads';
 
 /** Pinned official client archives, keyed by GTNH version. */
@@ -91,7 +92,29 @@ async function download(urls: readonly string[], target: string): Promise<string
     await pipeline(Readable.fromWeb(response.body as never), createWriteStream(target));
     return url;
   }
-  throw new Error(`No official client archive was found.\n${failures.join('\n')}`);
+  throw new Error(`Nothing could be downloaded.\n${failures.join('\n')}`);
+}
+
+/** Shadow UI, pinned by the provenance record of the artwork it supplies. */
+export async function ensureShadowUi(root: string, cacheDirectory: string): Promise<string> {
+  const pin = JSON.parse(await readFile(join(root, SHADOW_UI_PATH), 'utf8')) as {
+    asset: string;
+    sha256: string;
+  };
+  const directory = join(cacheDirectory, 'resource-packs');
+  const path = join(directory, basename(new URL(pin.asset).pathname));
+  if (existsSync(path) && (await sha256File(path)) === pin.sha256) return path;
+  await mkdir(directory, { recursive: true });
+  const temporary = `${path}.${process.pid}`;
+  try {
+    await download([pin.asset], temporary);
+    if ((await sha256File(temporary)) !== pin.sha256)
+      throw new Error('The Shadow UI download does not match its pin');
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+  return path;
 }
 
 function releaseCommit(toolchain: Toolchain, version: string): string {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   baseLayout,
   findRegressions,
+  findSplitItems,
   retainedGoods,
   reuseCandidates,
   type ExportSummary,
@@ -121,6 +122,19 @@ describe('export checks', () => {
     expect(
       findRegressions(summary({ recipes: { scanner: 2 }, special: {} }), summary(), 0.25),
     ).toEqual(['recipes of macerator: 500 before, 0 now', 'NEI pages of crops: 150 before, 0 now']);
+  });
+
+  it('finds an item exported twice because its NBT keys changed order', () => {
+    const item = (id: string, nbt: string | null) => ({ id, name: 'Queen', nbt });
+    expect(
+      findSplitItems([
+        item('i:mod:bee:0:aa', '{Mate:{a:1,b:[0:{x:1s,y:2s}]},Health:10}'),
+        item('i:mod:bee:0:bb', '{Health:10,Mate:{b:[0:{y:2s,x:1s}],a:1}}'),
+        item('i:mod:bee:1:cc', '{Health:10,Mate:{b:[0:{y:2s,x:1s}],a:1}}'),
+        item('i:mod:bee:0:dd', '{Health:10s,Mate:{b:[0:{y:2s,x:1s}],a:1}}'),
+        item('i:mod:bee:0', null),
+      ]),
+    ).toEqual(['Queen: i:mod:bee:0:aa and i:mod:bee:0:bb']);
   });
 
   it('collects the goods and ore names that special pages reference', () => {

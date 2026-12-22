@@ -12,9 +12,9 @@
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { parseMinecraftCodes } from '../ui/minecraftText';
   import type { RecipeView } from '../types';
-  import { machineUiAsset, machineUiTheme } from '../recipes/machineUi';
+  import { handlerIconUrl } from '../recipes/neiHandlerArt';
+  import { machineUiTheme } from '../recipes/machineUi';
   import type { PackedNeiHandler } from '../dataset/datasetSchema';
-  import art from '../recipes/neiHandlerArt.json';
 
   let {
     record,
@@ -52,8 +52,7 @@
   );
   const iconId = $derived(handler?.iconGoodsId ?? viewType?.iconId);
   const iconEntry = $derived(iconId ? resolve(iconId) : undefined);
-  const handlerIcons: Record<string, string> = art.icons;
-  const texture = $derived(handler && handlerIcons[handler.class + '|' + handler.name]);
+  const texture = $derived(handlerIconUrl(handler));
   const iconLabel = $derived(
     parseMinecraftCodes(handler?.name ?? viewType?.label ?? record.category).plainText,
   );
@@ -76,7 +75,7 @@
       aria-label={showingGlobal ? 'Back to this item' : `All ${iconLabel}`}
     >
       {#if texture}
-        <img src={machineUiAsset(texture)} width="40" height="40" alt="" />
+        <img src={texture} width="40" height="40" alt="" />
       {:else if iconEntry}
         <ItemIcon entry={iconEntry} size={40} frame={false} />
       {:else}

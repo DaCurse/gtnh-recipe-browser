@@ -1,6 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { entries } from './support/demo';
-import { normalize, searchCatalog } from '../src/lib/search/search';
+import { compareCatalogOrder } from '../src/lib/catalog/catalogOrder';
+import {
+  buildCatalogSearchDocument,
+  catalogDocumentMatches,
+  parseCatalogSearchQuery,
+} from '../src/lib/search/catalogSearch';
+import { normalize } from '../src/lib/search/searchNormalization';
+import type { CatalogEntry } from '../src/lib/types';
+
+function searchCatalog(catalog: CatalogEntry[], rawQuery: string): CatalogEntry[] {
+  const query = parseCatalogSearchQuery(rawQuery);
+  return catalog
+    .map((entry) => ({
+      entry,
+      document: buildCatalogSearchDocument({
+        ...entry,
+        members: [entry],
+      }),
+    }))
+    .filter(({ document }) => catalogDocumentMatches(document, query))
+    .sort((a, b) => compareCatalogOrder(a.entry, b.entry))
+    .map(({ entry }) => entry);
+}
 
 describe('catalog search', () => {
   it('normalizes punctuation and case', () =>

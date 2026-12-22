@@ -24,10 +24,16 @@ export function itemNavigationIdentity(entry: CatalogEntry): string | undefined 
     return undefined;
   }
 }
-const recipes = (entry: CatalogEntry) =>
-  (entry.productionCount ?? 0) + (entry.specialProductionCount ?? 0);
+const crafts = (entry: CatalogEntry) => entry.productionCount ?? 0;
+const recipes = (entry: CatalogEntry) => crafts(entry) + (entry.specialProductionCount ?? 0);
 const connections = (entry: CatalogEntry) =>
   recipes(entry) + (entry.usageCount ?? 0) + (entry.specialUsageCount ?? 0);
+/** Crafting recipes first: a loot bag that holds a tool doesn't show how to make it. */
+const compare = (left: CatalogEntry, right: CatalogEntry) =>
+  crafts(right) - crafts(left) ||
+  recipes(right) - recipes(left) ||
+  connections(right) - connections(left) ||
+  (left.id < right.id ? -1 : 1);
 
 /** Index equivalent exported stacks, keeping their exact presentation separate
  * from navigation. Every unlisted NBT field and numeric type remains identity. */
@@ -42,22 +48,16 @@ export function itemNavigationResolver(
     keys.set(entry.id, key);
     if (!connections(entry)) continue;
     const previous = candidates.get(key);
-    if (
-      !previous ||
-      recipes(entry) > recipes(previous) ||
-      (recipes(entry) === recipes(previous) && connections(entry) > connections(previous)) ||
-      (recipes(entry) === recipes(previous) &&
-        connections(entry) === connections(previous) &&
-        entry.id < previous.id)
-    ) {
-      candidates.set(key, entry);
-    }
+    if (!previous || compare(entry, previous) < 0) candidates.set(key, entry);
   }
   return (entry) => {
-    if (recipes(entry)) return entry.id;
+    if (crafts(entry)) return entry.id;
     const key = keys.get(entry.id),
       candidate = key && candidates.get(key);
-    if (!candidate || (!recipes(candidate) && connections(entry))) return entry.id;
-    return candidate.id;
+    if (candidate && crafts(candidate)) return candidate.id;
+    if (recipes(entry) || !candidate) return entry.id;
+    return recipes(candidate) || connections(candidate) > connections(entry)
+      ? candidate.id
+      : entry.id;
   };
 }

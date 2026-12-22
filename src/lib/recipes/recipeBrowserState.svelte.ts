@@ -45,6 +45,9 @@ export interface BrowserTab {
   catalyst?: boolean;
 }
 
+/** Enough to browse, and light enough for a phone. Whole chunks load, so a list can be longer. */
+const CATALYST_LIST_LIMIT = 5_000;
+
 /** Recipe tab key: the NEI handler, else the recipe type for older datasets. */
 export function recipeTabKey(recipe: Recipe): string {
   return recipe.tab ?? recipe.type;
@@ -59,6 +62,8 @@ interface RecipeBrowserContext {
   detailReady?: () => boolean;
   specialType?: () => string;
   specialScope?: () => SpecialScope;
+  /** Recipe filter from the link; it only applies to recipe tabs. */
+  recipeFilter?: () => string;
   onSpecialNavigation?: (specialType: string, specialScope: SpecialScope) => void;
   extraSpecial?: () => SpecialRepository | undefined;
 }
@@ -119,6 +124,10 @@ export class RecipeBrowserState {
   private recipeCatalogSent = new Set<string>();
   private recipeAbortController: AbortController | null = null;
   private recipeRequest = 0;
+  /** The catalyst tab whose list is in allRecipes, and how many of it. */
+  private loadedCatalyst = $state('');
+  loadedCatalystCount = $state(0);
+  private ownUsagesLoaded = $state(false);
   private recipeSearchRequest = 0;
   private specialAbortController: AbortController | null = null;
   private specialRequest = 0;
@@ -139,6 +148,8 @@ export class RecipeBrowserState {
   private lastRecipeContextKey: string | undefined;
   /** Context (direction and item) in which the user picked a tab themselves. */
   private tabChoiceContext: string | undefined;
+  /** The special tab was opened because it is NEI's first, not chosen. */
+  private openedAutomatically = false;
 
   constructor(private readonly context: RecipeBrowserContext) {
     this.specialType = context.specialType?.() ?? '';
@@ -255,6 +266,11 @@ export class RecipeBrowserState {
     return this.allRecipes;
   }
 
+  /** Recipe map of the open tab, which category tabs share. Empty without a recipe tab. */
+  get recipeType(): string {
+    return this.related.find((recipe) => recipeTabKey(recipe) === this.type)?.type ?? '';
+  }
+
   get types(): string[] {
     return [...new Set(this.related.map(recipeTabKey))];
   }
@@ -278,8 +294,9 @@ export class RecipeBrowserState {
 
   /**
    * The tab row. With an NEI registry: NEI's handlers in NEI's order
-   * (see neiHandlerRegistry.ts), then app-only views. Without one: recipe
-   * types in load order, then special views (legacy-tab-order).
+   * (see neiHandlerRegistry.ts), then recipes no handler shows in this
+   * direction, then app-only views. Without one: recipe types in load order,
+   * then special views (legacy-tab-order).
    */
   get tabs(): BrowserTab[] {
     const registry = this.context.repository().neiRegistry;
@@ -311,6 +328,10 @@ export class RecipeBrowserState {
       return [...[...recipeCounts.keys()].map(legacyRecipeTab), ...specialTypes.map(specialTab)];
     const direction = mode === 'recipes' ? 'recipes' : 'usages';
     const catalysts = new Set(this.catalystHandlers.map((handler) => handler.id));
+    // A catalyst's list loads when its tab opens, but NEI shows the tab at once.
+    if (this.ownUsagesLoaded)
+      for (const id of catalysts)
+        recipeCounts.set(id, this.context.repository().handlerRecipeCount(id));
     const specialByHandler = new Map<string, SpecialViewType>();
     const appOnly: BrowserTab[] = [];
     for (const viewType of specialTypes) {
@@ -586,11 +607,78 @@ export class RecipeBrowserState {
     this.specialFilter = '';
     if (wasSpecial) this.notifySpecialNavigation();
     if (wasSpecial) void this.refresh();
+    else void this.loadCatalystTab();
+  }
+
+  /** The open catalyst tab's full size when its list was cut short. */
+  get catalystListTotal(): number | undefined {
+    if (this.showingSpecial || this.recipeLoading || this.loadedCatalyst !== this.type) return;
+    const total = this.context.repository().handlerRecipeCount(this.type);
+    return total > this.loadedCatalystCount ? total : undefined;
+  }
+
+  /**
+   * NEI's getUsageAndCatalystHandler: for a catalyst, a handler's whole list
+   * replaces the item's own usages in that handler. A crafting table opens
+   * over 50,000 recipes, so only the open tab's list is kept.
+   */
+  private async loadCatalystTab() {
+    const handlerId = this.type;
+    const repository = this.context.repository();
+    const catalysts = new Set(this.catalystHandlers.map((handler) => handler.id));
+    if (!this.ownUsagesLoaded || !catalysts.has(handlerId) || this.loadedCatalyst === handlerId)
+      return;
+    this.recipeAbortController?.abort();
+    const controller = new AbortController();
+    this.recipeAbortController = controller;
+    const request = ++this.recipeRequest;
+    const own = this.allRecipes.filter((recipe) => !catalysts.has(recipeTabKey(recipe)));
+    this.loadedCatalyst = '';
+    this.loadedCatalystCount = 0;
+    this.allRecipes = own;
+    this.resetRecipeSearch();
+    this.appendRecipeSearch(own);
+    this.recipeError = '';
+    this.recipeLoading = true;
+    this.recipeLoadedShards = 0;
+    this.recipeTotalShards = 0;
+    try {
+      const listed = await repository.recipesForHandler(
+        handlerId,
+        CATALYST_LIST_LIMIT,
+        ({ loadedShards, totalShards, batch }) => {
+          if (request !== this.recipeRequest) return;
+          this.recipeLoadedShards = loadedShards;
+          this.recipeTotalShards = totalShards;
+          this.appendRecipes(batch);
+        },
+        controller.signal,
+      );
+      if (request !== this.recipeRequest) return;
+      this.loadedCatalyst = handlerId;
+      this.loadedCatalystCount = listed.length;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      console.error('Unable to load recipes', error);
+      if (request === this.recipeRequest)
+        this.recipeError = error instanceof Error ? error.message : String(error);
+    } finally {
+      if (request === this.recipeRequest) this.recipeLoading = false;
+    }
+  }
+
+  private appendRecipes(batch: Recipe[]) {
+    if (batch.length === 0) return;
+    this.allRecipes = [...this.allRecipes, ...batch].sort(
+      (left, right) => (left.order ?? 0) - (right.order ?? 0),
+    );
+    this.appendRecipeSearch(batch);
   }
 
   selectSpecialType(type: string, chosen = true) {
     if (!this.specialTypes.some((viewType) => viewType.id === type)) return;
     if (chosen) this.tabChoiceContext = this.lastRecipeContextKey;
+    this.openedAutomatically = !chosen;
     this.specialType = type;
     this.specialScope = 'item';
     this.type = '';
@@ -633,6 +721,7 @@ export class RecipeBrowserState {
     if (this.lastRecipeContextKey !== contextKey) this.nativeTabCounts = undefined;
     if (this.lastRecipeContextKey !== undefined && this.lastRecipeContextKey !== contextKey) {
       this.tabChoiceContext = undefined;
+      this.openedAutomatically = false;
       this.specialType = '';
       this.specialScope = 'item';
       this.specialQuery = '';
@@ -728,7 +817,11 @@ export class RecipeBrowserState {
     this.recipeQuery = '';
     this.recipeFilter = '';
     this.recipePage = 0;
-    if (!specialType) this.resetRecipeSearch();
+    this.loadedCatalyst = '';
+    if (!specialType) {
+      this.ownUsagesLoaded = false;
+      this.resetRecipeSearch();
+    }
     this.recipeError = '';
     this.specialError = '';
     this.recipeLoading = true;
@@ -747,8 +840,8 @@ export class RecipeBrowserState {
         const cacheEntryId = loadAll ? 'all' : entryId;
         const cacheKey = `${repository.datasetId}:${cacheEntryId}:${view}:${specialType}`;
         const specialRepo = this.specialProvider(specialType);
-        const allLoader = specialRepo.specialForAll ?? specialRepo.specialRecordsForAll;
-        const itemLoader = specialRepo.specialFor ?? specialRepo.specialRecordsFor;
+        const allLoader = specialRepo.specialForAll;
+        const itemLoader = specialRepo.specialFor;
         const loader = loadAll ? allLoader : itemLoader;
         if (!loader) {
           this.specialRecords = [];
@@ -805,6 +898,7 @@ export class RecipeBrowserState {
             trackEvent('special_viewed', {
               special_type: specialType,
               scope: specialScope,
+              automatic: this.openedAutomatically,
               view,
               item_name: this.context.selected().name,
               dataset_version: repository.gtnhVersion,
@@ -820,23 +914,17 @@ export class RecipeBrowserState {
         }
         return;
       }
-      // NEI's getUsageAndCatalystHandler: for a catalyst, the handler's whole
-      // list replaces the item's own usages in that handler.
-      const catalysts = this.catalystHandlers;
-      const replaced = new Set(catalysts.map((handler) => handler.id));
+      const replaced = new Set(this.catalystHandlers.map((handler) => handler.id));
+      const listed = [...replaced].reduce((sum, id) => sum + repository.handlerRecipeCount(id), 0);
       const ownUsage = (recipe: Recipe) => !replaced.has(recipeTabKey(recipe));
       const append = (batch: Recipe[]) => {
         if (batch.length === 0) return;
-        const next = [...this.allRecipes, ...batch].sort(
-          (left, right) => (left.order ?? 0) - (right.order ?? 0),
-        );
-        this.allRecipes = next;
-        this.appendRecipeSearch(batch);
+        this.appendRecipes(batch);
         this.loadedRecipeCounts = {
           ...this.loadedRecipeCounts,
-          [`${entryId}:${view}`]: next.length,
+          [`${entryId}:${view}`]: this.allRecipes.length + listed,
         };
-        if (!this.type) this.type = recipeTabKey(next[0]!);
+        if (!this.type) this.type = recipeTabKey(this.allRecipes[0]!);
       };
       const loaded = (
         await repository.recipesFor(
@@ -845,45 +933,35 @@ export class RecipeBrowserState {
           ({ loadedShards, totalShards, batch }) => {
             if (request !== this.recipeRequest) return;
             this.recipeLoadedShards = loadedShards;
-            this.recipeTotalShards = totalShards + catalysts.length;
+            this.recipeTotalShards = totalShards;
             append(batch.filter(ownUsage));
           },
           controller.signal,
           'nei',
         )
       ).filter(ownUsage);
-      for (const [index, handler] of catalysts.entries()) {
-        if (request !== this.recipeRequest) return;
-        loaded.push(
-          ...(await repository.recipesForHandler(
-            handler.id,
-            ({ batch }) => {
-              if (request !== this.recipeRequest) return;
-              append(batch);
-            },
-            controller.signal,
-          )),
-        );
-        this.recipeLoadedShards = this.recipeTotalShards - catalysts.length + index + 1;
-      }
       if (request === this.recipeRequest) {
         loaded.sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
         this.allRecipes = loaded;
+        this.ownUsagesLoaded = true;
         this.loadedRecipeCounts = {
           ...this.loadedRecipeCounts,
-          [`${entryId}:${view}`]: loaded.length,
+          [`${entryId}:${view}`]: loaded.length + listed,
         };
         if (!this.type && loaded[0]) this.type = recipeTabKey(loaded[0]);
         // GuiRecipe.openTargetRecipe opens tab 0 unless the user picked one.
         if (repository.neiRegistry.available && this.tabChoiceContext !== contextKey) {
-          const first = this.tabs[0];
+          // A linked recipe filter means nothing on a special tab.
+          const first = this.context.recipeFilter?.()
+            ? (this.tabs.find((tab) => tab.kind === 'recipes') ?? this.tabs[0])
+            : this.tabs[0];
           if (first?.kind === 'recipes') this.type = first.key;
           else if (first?.kind === 'special' && !this.context.specialType?.()) {
             this.selectSpecialType(first.key, false);
             return;
           }
         }
-        if (loaded.length === 0) {
+        if (loaded.length === 0 && replaced.size === 0) {
           // Special pages belong to the same Recipes/Usages direction. Wait
           // for the optional native index only when ordinary recipes are empty.
           const index = await loadOreDiagramIndex(repository.datasetId).catch(() => undefined);
@@ -909,6 +987,7 @@ export class RecipeBrowserState {
       if (request === this.recipeRequest) {
         this.recipeLoading = false;
         this.specialLoading = false;
+        if (!this.showingSpecial) void this.loadCatalystTab();
       }
     }
   }

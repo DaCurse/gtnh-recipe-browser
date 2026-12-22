@@ -40,8 +40,6 @@ export interface NeiTab extends NeiTabSource {
   glyph: string;
 }
 
-export type NeiTabOrder = 'nei-registry' | 'legacy-tab-order';
-
 // GTNEIDefaultHandler checks OrePrefixes.mFamiliarPrefixes in both directions.
 // These are extra query targets, never substitutions for a displayed ingredient.
 export function familiarMaterialGroups(oreIds: readonly string[]): string[] {
@@ -93,7 +91,7 @@ export class NeiHandlerRegistry {
     return this.handlers.length > 0;
   }
 
-  get order(): NeiTabOrder {
+  get order(): 'nei-registry' | 'legacy-tab-order' {
     return this.available ? 'nei-registry' : 'legacy-tab-order';
   }
 

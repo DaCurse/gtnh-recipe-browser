@@ -46,6 +46,7 @@
     specialNavigationFromUrl,
     specialNavigationUrl,
   } from './lib/shell/navigation';
+  import { resolveConstraints, resolveItemId } from './lib/items/itemSpellings';
   import type { CatalogEntry, RecipeView, SpecialScope } from './lib/types';
 
   let datasetLoadSequence = 0;
@@ -333,10 +334,14 @@
   }
 
   async function applyRepository(loaded: DatasetRepository, preserveSelection: boolean) {
+    const linkedId = new URLSearchParams(location.search).get('item');
+    const wantedId = preserveSelection ? selectedId : linkedId;
+    const goods = loaded.catalogEntriesById;
+    const preferredId = wantedId && (await resolveItemId(wantedId, goods));
+    const constraints = await resolveConstraints(finderConstraints, goods);
     repository = loaded;
     datasetVersion = loaded.gtnhVersion;
-    const linkedId = new URLSearchParams(location.search).get('item');
-    const preferredId = preserveSelection ? selectedId : linkedId;
+    finderConstraints = constraints;
     selectedId =
       preferredId && loaded.entries.some((entry) => entry.id === preferredId)
         ? preferredId
@@ -344,7 +349,10 @@
           loaded.entries[0]?.id ??
           '');
     if (preserveSelection && preferredId !== selectedId) detailsOpen = false;
-    if (!preserveSelection) detailsOpen = Boolean(linkedId && linkedId === selectedId);
+    if (!preserveSelection) detailsOpen = Boolean(preferredId && preferredId === selectedId);
+    // The same item under another ID is not another page view.
+    if (detailsOpen && wantedId)
+      analyticsPage = analyticsPage.replace(`|${wantedId}|`, `|${selectedId}|`);
     const linkedSpecial = specialNavigationFromUrl(location.href);
     specialType = detailsOpen ? linkedSpecial.specialType : '';
     specialScope = detailsOpen ? linkedSpecial.specialScope : 'item';
@@ -486,6 +494,10 @@
         finderConstraints = currentFinder;
         detailsOpen = false;
         recipeQuery = '';
+        void resolveConstraints(currentFinder, entryById).then((known) => {
+          if (known !== currentFinder && location.search === `?${currentParams}`)
+            finderConstraints = known;
+        });
         return;
       }
       const id = currentParams.get('item');
@@ -502,7 +514,17 @@
         specialType = '';
         specialScope = 'item';
         recipeQuery = '';
+        if (id && repository) void reopenRenamedItem(id);
       }
+    };
+    /** A visit before a dataset change can name the item by its other ID. */
+    const reopenRenamedItem = async (id: string) => {
+      const known = await resolveItemId(id, entryById);
+      const url = new URL(location.href);
+      if (known === id || url.searchParams.get('item') !== id) return;
+      url.searchParams.set('item', known);
+      history.replaceState({ id: known }, '', url);
+      handlePopState();
     };
     const handleShortcut = (event: KeyboardEvent) => {
       if (event.ctrlKey && event.key.toLowerCase() === 'k') {

@@ -251,10 +251,6 @@ def add_nei_registry(sidecar, registry):
             "order": entry["order"],
             "hidden": bool(entry.get("hidden")),
             "glyph": glyph(entry),
-            "width": entry.get("width", 166),
-            "height": entry.get("height", 65),
-            "yShift": entry.get("yShift", 0),
-            "maxRecipesPerPage": entry.get("maxRecipesPerPage", 1),
             "allRecipes": max(entry.get("allRecipes", -1), -1),
             "catalystGoodsIds": sorted(
                 {stack["goodsId"] for stack in entry.get("catalysts", []) if stack}
@@ -266,8 +262,6 @@ def add_nei_registry(sidecar, registry):
             row["usageRank"] = usage[id(entry)]
         if entry.get("icon"):
             row["iconGoodsId"] = entry["icon"]["goodsId"]
-        if entry.get("iconImage"):
-            row["iconImage"] = entry["iconImage"]
         if entry.get("gtRecipeMap"):
             if entry.get("seedRecipeInputs"):
                 row["seedRecipeInputs"] = sorted(set(entry["seedRecipeInputs"]))
@@ -291,7 +285,8 @@ def add_nei_registry(sidecar, registry):
             # Tabs that look alike to the browser, such as the eight rocket tiers,
             # cannot share one background picture. They list their own slots.
             alike = looks.count((entry["class"], entry.get("tabName"))) > 1
-            add_generic_pages(sidecar, row, entry["pages"], category, alike)
+            size = (entry.get("width", 166), entry.get("height", 65))
+            add_generic_pages(sidecar, row, entry["pages"], category, size, alike)
         rows.append(row)
     sidecar["neiHandlers"] = rows
     sidecar["neiConfig"] = registry.get("config", {})
@@ -582,7 +577,7 @@ def follow_slots(record, order):
         payload["memberSeeds"] = sorted(payload["memberSeeds"], key=place)
 
 
-def add_generic_pages(sidecar, handler, pages, category, own_slots=False):
+def add_generic_pages(sidecar, handler, pages, category, size, own_slots=False):
     icon = f"service:{category}"
     sidecar["categories"].append(category)
     sidecar["serviceIconIds"].append(icon)
@@ -641,8 +636,8 @@ def add_generic_pages(sidecar, handler, pages, category, own_slots=False):
         payload = {
             "handlerId": handler["id"],
             "artKey": f"{handler['class']}|{handler['name']}",
-            "width": handler["width"],
-            "height": page.get("height") or handler["height"],
+            "width": size[0],
+            "height": page.get("height") or size[1],
             "slots": slots,
             "texts": texts,
             **{key: page[key] for key in ("lines", "icons", "gauges") if page.get(key)},

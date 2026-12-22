@@ -1,0 +1,33 @@
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
+@@ -8,6 +8,7 @@
+ import com.github.dcysteine.nesql.exporter.render.RenderJob;
+ import com.github.dcysteine.nesql.exporter.util.IdPrefixUtil;
+ import com.github.dcysteine.nesql.exporter.util.IdUtil;
++import com.github.dcysteine.nesql.exporter.util.ItemNbt;
+ import com.github.dcysteine.nesql.exporter.util.ItemUtil;
+ import com.github.dcysteine.nesql.exporter.util.StringUtil;
+ import com.github.dcysteine.nesql.sql.base.item.Item;
+@@ -49,7 +50,7 @@
+ 
+         String nbt = "";
+         if (itemStack.hasTagCompound()) {
+-            nbt = itemStack.getTagCompound().toString();
++            nbt = ItemNbt.text(itemStack);
+         }
+ 
+         try {
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/util/IdUtil.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/util/IdUtil.java
+@@ -25,9 +25,8 @@
+         String id = itemId(itemStack.getItem());
+         id += ID_SEPARATOR + itemStack.getItemDamage();
+ 
+-        NBTTagCompound nbt = itemStack.getTagCompound();
+-        if (nbt != null) {
+-            id += ID_SEPARATOR + StringUtil.encodeNbt(nbt);
++        if (itemStack.hasTagCompound()) {
++            id += ID_SEPARATOR + StringUtil.encodeString(ItemNbt.text(itemStack));
+         }
+ 
+         return id;

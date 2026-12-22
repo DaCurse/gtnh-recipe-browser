@@ -221,7 +221,7 @@
     </div>
   </div>
 {:else if Layout}
-  <Layout {record} {resolve} {renderSlots} />
+  <Layout {record} {renderSlots} />
 {:else if category === 'oreProcessing' || category.startsWith('gt-')}
   <p class="special-empty">No native ore-processing layout is available for this dataset.</p>
 {:else}

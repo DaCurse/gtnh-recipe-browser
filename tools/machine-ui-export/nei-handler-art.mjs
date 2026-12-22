@@ -4,27 +4,22 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-// Packs the NEI handler backgrounds captured by BrowserNeiParityExporter
+// Packs the handler backgrounds an export captured with BrowserNeiHandlerArt
 // (each handler's own drawBackground(0) rendered at GUI scale 1 with the
 // pinned Shadow UI 5.47 pack) into one lossless atlas for the browser.
-const [captureDir, gtnhVersion] = process.argv.slice(2);
-if (!captureDir || !gtnhVersion)
-  throw new Error(
-    'Usage: node tools/machine-ui-export/nei-handler-art.mjs <capture-dir> <gtnh-version>',
-  );
+//
+//   npm run ui:nei-art -- <gtnh-version>
+const [gtnhVersion] = process.argv.slice(2);
+if (!gtnhVersion) throw new Error('Usage: npm run ui:nei-art -- <gtnh-version>');
+const exported = join('.export-work/runs', gtnhVersion, 'export');
+const captureDir = join(exported, 'nei-art');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const SHADOW_UI_SHA256 = 'dbff3a014e64703df3cd82c0ae46ca8762d7da851bafe2e18752dc46c6eff273';
-const options = await readFile(
-  join(captureDir, '..', 'client-instance', '.minecraft', 'options.txt'),
-  'utf8',
-).catch(() => '');
-if (!options.includes('Shadow.UI.v5.47.zip'))
-  throw new Error('The capture client must run with the pinned Shadow UI 5.47 resource pack');
-const index = JSON.parse(await readFile(join(captureDir, 'backgrounds', 'index.json'), 'utf8'));
+const index = JSON.parse(await readFile(join(captureDir, 'index.json'), 'utf8'));
 const crops = [];
 for (const entry of index) {
   if (!entry.file) continue;
-  const bytes = await readFile(join(captureDir, 'backgrounds', entry.file));
+  const bytes = await readFile(join(captureDir, entry.file));
   const { data, info } = await sharp(bytes)
     .ensureAlpha()
     .raw()
@@ -60,21 +55,16 @@ const atlas = await sharp({
   .toBuffer();
 const atlasName = `nei-handlers-${hash(atlas).slice(0, 20)}.png`;
 const publicDir = 'public/assets/machine-ui';
-const pack = join(
-  captureDir,
-  '..',
-  'client-instance',
-  '.minecraft',
-  'resourcepacks',
-  'Shadow.UI.v5.47.zip',
-);
+const pack = '.export-work/direct-export-cache/resource-packs/Shadow.UI.v5.47.zip';
 if (hash(await readFile(pack)) !== SHADOW_UI_SHA256) throw new Error('Unexpected Shadow UI pack');
-const { registry } = JSON.parse(await readFile(join(captureDir, 'nei-parity.json'), 'utf8'));
+const { neiRegistry } = JSON.parse(
+  await readFile(join(exported, 'native-nei-handlers.json'), 'utf8'),
+);
 const icons = {};
-for (const handler of [...registry.crafting, ...registry.usage]) {
-  const image = handler.handlerInfo?.image;
+for (const handler of neiRegistry.handlers) {
+  const image = handler.iconImage;
   if (!image?.resourceLocation) continue;
-  const key = handler.class + '|' + handler.recipeTabName;
+  const key = handler.class + '|' + handler.tabName;
   if (icons[key]) continue;
   const path = 'assets/' + image.resourceLocation.replace(':', '/');
   const source = sharp(execFileSync('unzip', ['-p', pack, path]));
@@ -121,7 +111,7 @@ await writeFile(
   'assets/source/machine-ui/nei-handlers/provenance.json',
   `${JSON.stringify(
     {
-      source: 'BrowserNeiParityExporter: TemplateRecipeHandler.drawBackground(0) at GUI scale 1',
+      source: 'BrowserNeiHandlerArt: TemplateRecipeHandler.drawBackground(0) at GUI scale 1',
       gtnhVersion,
       resourcePack: 'Shadow UI 5.47',
       resourcePackSha256: SHADOW_UI_SHA256,

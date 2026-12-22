@@ -1,5 +1,5 @@
 import { minecraftHtmlPlainText } from '../ui/minecraftText';
-import { normalize } from '../search/search';
+import { normalize } from '../search/searchNormalization';
 import type { CatalogEntry, Recipe } from '../types';
 
 export interface RecipeSearchCatalogEntry {

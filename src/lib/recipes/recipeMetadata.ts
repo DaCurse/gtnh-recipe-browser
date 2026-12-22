@@ -270,20 +270,6 @@ export function formatGtMetadata(metadata: GtMetadata, context?: GtMetadataConte
   }
 }
 
-export function formatCircuitConflicts(circuitConflicts: number): string {
-  if (circuitConflicts === 0) return 'No recipe conflicts';
-  const circuits: number[] = [];
-  let remaining = circuitConflicts;
-  while (remaining !== 0) {
-    const bit = Math.log2(remaining & -remaining);
-    circuits.push(bit);
-    remaining &= remaining - 1;
-  }
-  return circuits.length === 1
-    ? `Recipe conflicts on circuit #${circuits[0]}`
-    : `Recipe conflicts on circuits #${circuits.join(', #')}`;
-}
-
 /** Recipe maps whose entries carry one EU for one tick because the machine sets no power. */
 const POWERLESS_TYPES = new Set([
   'Foundry Module Components',

@@ -35,6 +35,7 @@ jobs:
       - run: npm run deadcode
       - run: npm run check
       - run: npm test
+      - run: npm run test:python
   build:
     needs: verify
     runs-on: ubuntu-latest

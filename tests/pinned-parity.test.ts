@@ -3,13 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { decodeFormat5 } from '../tools/pack-builder/decoder';
 import { fluidRecipeScope } from '../src/lib/items/fluidContainers';
 import { parseMinecraftHtml } from '../src/lib/ui/minecraftText';
+import { formatGtMetadata, voltageTierName } from '../src/lib/recipes/recipeMetadata';
 import {
-  formatCircuitConflicts,
-  formatGtMetadata,
-  voltageTierName,
-} from '../src/lib/recipes/recipeMetadata';
-import {
-  boundedPage,
   ingredientsByGridSlot,
   propagateOreMachineCapabilities,
   recipeCrafterId,
@@ -170,9 +165,6 @@ describe.skipIf(!existsSync(fixturePath))('pinned ShadowTheAge recipe parity', (
         voltageTier: blast.gt!.voltageTier,
       }),
     ).toBe('Heat: 5400K (HSS-G)');
-    expect(formatCircuitConflicts(blast.gt!.circuitConflicts)).toBe(
-      'Recipe conflicts on circuit #1',
-    );
     expect(formatGtMetadata(fuelValue)).toBe('Fuel Density: 48 EU/L');
   });
 
@@ -194,15 +186,6 @@ describe.skipIf(!existsSync(fixturePath))('pinned ShadowTheAge recipe parity', (
     });
     expect(scope.memberIds.has('i:IC2:itemCellEmpty:0')).toBe(false);
     expect(scope.memberIds.size).toBe(11);
-  });
-
-  it('keeps the real 2,000-plus Charcoal collection bounded for rendering', () => {
-    const charcoal = repository.items.find((item) => item.id === 'i:minecraft:coal:1')!;
-    const recipes = charcoal.productionRecipeIds.map((id) => recipe(id));
-
-    expect(recipes).toHaveLength(2_254);
-    expect(boundedPage(recipes, 0, 20)).toHaveLength(20);
-    expect(boundedPage(recipes, 112, 20)).toHaveLength(14);
   });
 
   it('retains multiline and colored tooltip formatting from the pinned exporter', () => {

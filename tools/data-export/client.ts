@@ -15,7 +15,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { questItemReferences } from '../questbook/references';
 import { createLaunchPlan, launchRuntime, resolveRuntime } from './direct-runtime';
 import type { ExporterBuild } from './exporter-build';
-import type { Release } from './release';
+import { ensureShadowUi, type Release } from './release';
 import { formatDuration } from './stages';
 import { capture, type Toolchain } from './toolchain';
 
@@ -276,9 +276,18 @@ export async function runGame(options: ClientOptions): Promise<GameRun> {
     `-Dnesql.botania.snapshot=${join(exportDirectory, 'native-nei-handlers.json')}`,
     `-Dnesql.nei.pages=${join(exportDirectory, 'nei-pages')}`,
     `-Dnesql.nei.reference=${join(exportDirectory, 'nei-reference.json')}`,
-    `-Dbrowser.nei.parity.samples=${join(options.root, 'tests/browser/nei-parity-samples.json')}`,
+    `-Dnesql.nei.samples=${join(options.root, 'tests/browser/nei-parity-samples.json')}`,
     `-Dnesql.quest.root=${quests}`,
   ];
+  // Only new tab artwork needs it, so a dataset can do without.
+  await ensureShadowUi(options.root, options.cacheDirectory).then(
+    (pack) =>
+      jvmArguments.push(
+        `-Dnesql.nei.art=${join(exportDirectory, 'nei-art')}`,
+        `-Dnesql.nei.artPack=${pack}`,
+      ),
+    (error: unknown) => options.log(`game: no NEI artwork, ${String(error)}`),
+  );
   const failures: string[] = [];
   for (let number = 1; number <= 2; number++) {
     const outcome = await attempt(options, client, jvmArguments, number);

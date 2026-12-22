@@ -216,7 +216,6 @@ export interface LaunchPlanOptions {
   xvfbRun?: string;
   xvfbArgs?: string[];
   useXvfb?: boolean;
-  windowless?: boolean;
   timeoutMs?: number;
   statusFile?: string;
   /** Receives everything the client prints. Defaults to a file in the game folder. */
@@ -1293,11 +1292,10 @@ export function createLaunchPlan(
     resolution.mainClass,
     ...resolution.gameArgs,
   ];
-  const windowless = options.windowless ?? resolution.platform.name === 'windows';
   const logFile = options.logFile ?? join(resolution.gameDirectory, 'client-output.log');
   const argumentFile = join(resolution.gameDirectory, `.nesql-launch-args-${process.pid}.json`);
   const command =
-    resolution.platform.name === 'windows' && windowless
+    resolution.platform.name === 'windows'
       ? [
           join(
             process.env.SystemRoot ?? 'C:\\Windows',
@@ -1326,7 +1324,7 @@ export function createLaunchPlan(
   return {
     ...resolution,
     java,
-    ...(resolution.platform.name === 'windows' && windowless
+    ...(resolution.platform.name === 'windows'
       ? { hiddenArguments: { file: argumentFile, values: javaCommand.slice(1) } }
       : {}),
     xvfbRun: useXvfb ? xvfbRun : undefined,
@@ -1433,23 +1431,4 @@ export async function launchRuntime(
       void update(finalStatus).finally(() => resolveLaunch(finalStatus));
     });
   });
-}
-
-export async function waitForRuntimeStatus(
-  statusFile: string,
-  options: { timeoutMs?: number; intervalMs?: number } = {},
-): Promise<RuntimeLaunchStatus> {
-  const timeoutMs = options.timeoutMs ?? 30_000;
-  const intervalMs = options.intervalMs ?? 250;
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() <= deadline) {
-    try {
-      const status = await readJson<RuntimeLaunchStatus>(statusFile);
-      if (['exited', 'failed', 'timeout'].includes(status.state)) return status;
-    } catch {
-      // The status file may be in the middle of its atomic replacement.
-    }
-    await new Promise<void>((resolveDelay) => setTimeout(resolveDelay, intervalMs));
-  }
-  throw new Error(`Timed out waiting for runtime status file ${statusFile}`);
 }

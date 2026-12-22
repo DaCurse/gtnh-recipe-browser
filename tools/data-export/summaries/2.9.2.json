@@ -1,5 +1,5 @@
 {
-  "items": 145962,
+  "items": 144691,
   "fluids": 1474,
   "recipes": {
     "avaritia/Compressor": 1132,
@@ -173,7 +173,7 @@
     "minecraft/Crafting (Shapeless)": 6050,
     "thaumcraft/Arcane Infusion": 713,
     "thaumcraft/Crucible": 778,
-    "thaumcraft/Item aspects": 75532,
+    "thaumcraft/Item aspects": 74637,
     "thaumcraft/Magical Crafting (Shaped)": 587,
     "thaumcraft/Magical Crafting (Shapeless)": 41
   },
@@ -297,7 +297,7 @@
     "nei-tconstruct.plugins.nei.RecipeHandlerAlloying": 8,
     "nei-tconstruct.plugins.nei.RecipeHandlerCastingBasin": 16,
     "nei-tconstruct.plugins.nei.RecipeHandlerDryingRack": 10,
-    "nei-tconstruct.plugins.nei.RecipeHandlerToolMaterials": 3704,
+    "nei-tconstruct.plugins.nei.RecipeHandlerToolMaterials": 3462,
     "nei-team.chisel.compat.nei.RecipeHandlerChisel": 343,
     "nei-thaumcraft.aspects": 69,
     "nei-thaumcraft.wands": 1600,

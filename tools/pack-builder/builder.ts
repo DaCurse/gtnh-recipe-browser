@@ -39,7 +39,8 @@ import {
 } from './special';
 import { expandGtOreSpecialData } from './specialOreAliases';
 import { repairSpecialServiceIcons } from './specialServiceIcons';
-import { linkNeiHandlers, type NeiHandlerLinkReport, type PackedNeiHandler } from './neiHandlers';
+import type { PackedNeiHandler } from '../../src/lib/dataset/datasetSchema';
+import { linkNeiHandlers, type NeiHandlerLinkReport } from './neiHandlers';
 import { fluidRecipeScope } from '../../src/lib/items/fluidContainers';
 import { canonicalVariantNbt } from '../../src/lib/catalog/catalogVariants';
 import { goodsIdentityFromId } from '../../src/lib/items/goodsIdentity';

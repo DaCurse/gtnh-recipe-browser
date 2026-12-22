@@ -28,8 +28,6 @@ class NeiExportTest(unittest.TestCase):
             "name": "Bee Produce",
             "class": "net.bdew.neiaddons.forestry.bees.BeeProduceHandler",
             "lookup": "native",
-            "width": 166,
-            "height": 84,
         }
         page = {
             "recipesFor": ["comb"],
@@ -47,7 +45,7 @@ class NeiExportTest(unittest.TestCase):
                 )
             ],
         }
-        add_generic_pages(data, handler, [page], "nei-bee")
+        add_generic_pages(data, handler, [page], "nei-bee", (166, 84))
         self.assertEqual(data["records"][0]["productionGoodsIds"], ["comb", "flesh"])
         self.assertEqual(data["records"][0]["usageGoodsIds"], ["queen"])
 
@@ -204,7 +202,7 @@ class NeiExportTest(unittest.TestCase):
             )
         }
         handler = dict(
-            {"class": "nasa"}, id="n", name="NASA", lookup="roles", width=166, height=80
+            {"class": "nasa"}, id="n", name="NASA", lookup="roles"
         )
 
         def stack(item):
@@ -224,7 +222,7 @@ class NeiExportTest(unittest.TestCase):
             }
             for items in (["a"], ["b", "c"])
         ]
-        add_generic_pages(data, handler, pages, "nei-n", own_slots=True)
+        add_generic_pages(data, handler, pages, "nei-n", (166, 80), own_slots=True)
         payload = data["records"][0]["payload"]
         self.assertEqual(payload["slots"][1]["capacity"], 80)
         self.assertTrue(payload["slots"][1]["fromTop"])

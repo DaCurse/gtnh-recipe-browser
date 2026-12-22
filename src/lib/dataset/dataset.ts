@@ -215,6 +215,8 @@ async function loadVersionsIndex(
 type RecipeShardDescriptor = DatasetManifest['recipeShards'][number];
 type SpecialShardDescriptor = DatasetManifest['specialDataShards'][number];
 
+const CROP_SEED = 'i:cropsnh:genericSeed:';
+
 export class DatasetRepository {
   readonly entries: CatalogEntry[];
   readonly browseEntries: CatalogBrowseEntry[];
@@ -1349,33 +1351,6 @@ export class DatasetRepository {
     );
   }
 
-  specialRecordsFor(
-    entryId: string,
-    view: RecipeView,
-    viewType: string,
-    onProgress?: (progress: {
-      loadedShards: number;
-      totalShards: number;
-      batch: SpecialRecord[];
-    }) => void,
-    signal?: AbortSignal,
-  ): Promise<SpecialRecord[]> {
-    return this.specialFor(entryId, view, viewType, onProgress, signal);
-  }
-
-  specialRecordsForAll(
-    view: RecipeView,
-    viewType: string,
-    onProgress?: (progress: {
-      loadedShards: number;
-      totalShards: number;
-      batch: SpecialRecord[];
-    }) => void,
-    signal?: AbortSignal,
-  ): Promise<SpecialRecord[]> {
-    return this.specialForAll(view, viewType, onProgress, signal);
-  }
-
   /** Optional, verified application projection; loaded only when the chain tool is used. */
   async chainIndex(
     signal?: AbortSignal,
@@ -1549,47 +1524,14 @@ export class DatasetRepository {
         selectedMembers.clear();
         selectedMembers.add(entryId);
       }
-      const aliases = familiarMaterialGroups(lazyDetail?.oreDictionaryIds ?? []);
-      // CropsNH's getBreedingMachineCatalystsForNEI supplies the full block
-      // choices. NESQL can retain just one wildcard family (e.g. Chisel
-      // copper blocks). Resolve the mutation's output seed to its GT recipe.
-      if (
-        view === 'usages' &&
-        catalogEntry?.specialUsageCounts?.['crop-breeding'] &&
-        !entryId.startsWith('i:cropsnh:genericSeed:')
-      ) {
-        const mutations = await this.specialFor(entryId, view, 'crop-breeding', undefined, signal);
-        for (const mutation of mutations) {
-          const data = mutation.payload as {
-            outputSeed?: { goodsId: string };
-            machineCatalysts?: { goodsId: string }[][];
-          };
-          const seed = data.outputSeed?.goodsId;
-          if (!seed || !data.machineCatalysts?.flat().some((item) => item.goodsId === entryId))
-            continue;
-          await this.entryFor(seed, signal);
-          for (const variant of this.goodsDetails.get(seed)?.specialUsageMatchIds ?? [seed]) {
-            if (!variant.startsWith('i:cropsnh:genericSeed:')) continue;
-            breederOutputs.add(variant);
-            const output = await this.entryFor(variant, signal);
-            for (const shard of output?.productionShards ?? []) shards.add(shard);
-          }
+      if (view === 'usages')
+        for (const seed of await this.seedsBredWith(entryId, signal)) {
+          breederOutputs.add(seed.id);
+          for (const shard of seed.productionShards ?? []) shards.add(shard);
         }
-      }
-      // The native Seed Generator and Crop Breeder queries return seeds with
-      // different growth and scan tags. Reuse the pack's crop ID grouping
-      // while keeping other seed species and non-GT recipes distinct.
-      if (entryId.startsWith('i:cropsnh:genericSeed:')) {
-        const variants = lazyDetail?.specialUsageMatchIds ?? [];
-        for (const id of variants)
-          if (id !== entryId && id.startsWith('i:cropsnh:genericSeed:')) aliases.push(id);
-      }
-      const ore = /^i:(gregtech:gt\.blockores\d*):(\d+)$/.exec(entryId);
-      if (ore && view === 'recipes') {
-        for (let host = 0; host < 8; host++)
-          aliases.push('i:' + ore[1] + ':' + ((Number(ore[2]) % 1000) + host * 1000));
-      }
-      const entries = await Promise.all(aliases.map((id) => this.entryFor(id, signal)));
+      const entries = await Promise.all(
+        this.neiAliases(entryId, view).map((id) => this.entryFor(id, signal)),
+      );
       for (const alias of entries) {
         if (!alias) continue;
         for (const id of alias.members ?? [alias.id]) gtMembers.add(id);
@@ -1598,7 +1540,7 @@ export class DatasetRepository {
       }
       // Some scanning handlers expose the same seed pages from both
       // directions. Use the native query result, scoped to its recipe map.
-      if (view === 'recipes' && entryId.startsWith('i:cropsnh:genericSeed:')) {
+      if (view === 'recipes' && entryId.startsWith(CROP_SEED)) {
         for (const handler of this.neiRegistry.handlers) {
           if (!handler.seedRecipeInputs?.some((id) => gtMembers.has(id))) continue;
           for (const type of handler.recipeTypeIds) seedInputTypes.add(type);
@@ -1609,7 +1551,6 @@ export class DatasetRepository {
         }
       }
     }
-    const shardIds = [...shards];
     const breederMatch = (recipe: PackedRecipe) =>
       breederOutputs.size > 0 &&
       recipe.outputs.some((io) => breederOutputs.has(io.goodsId)) &&
@@ -1652,12 +1593,9 @@ export class DatasetRepository {
         );
       });
     };
-    onProgress?.({ loadedShards: 0, totalShards: shardIds.length, batch: [] });
-    const batches = await mapProgressively(
-      shardIds,
-      2,
-      async (shardId, shardIndex) => {
-        const recipes = await this.loadShard(shardId);
+    return this.displayRecipes(
+      [...shards],
+      async (recipes) => {
         const matchingIngredients = (recipe: PackedRecipe) =>
           view === 'recipes' && !seedInputTypes.has(recipe.recipeTypeId)
             ? recipe.outputs
@@ -1676,30 +1614,109 @@ export class DatasetRepository {
         );
         await Promise.all([...groupIds].map((groupId) => this.entryFor(groupId, signal)));
         const matched = recipes.filter(matches);
-        // Hydrate presentation alternatives only for recipes actually being displayed.
-        const displayedGroups = new Set(
-          matched
+        return matched;
+      },
+      (recipe) => {
+        if (
+          view === 'machineUsages' &&
+          isGoods &&
+          recipe.crafters?.some((crafter) => crafter.id === entryId)
+        )
+          recipe.crafterId = entryId;
+      },
+      onProgress,
+      signal,
+    );
+  }
+
+  /** Tag a recipe with the NEI tab that lists it. */
+  private async withNeiTab(pending: Recipe | Promise<Recipe>): Promise<Recipe> {
+    const recipe = await pending;
+    const handler = this.neiRegistry.handlerForRecipe(recipe);
+    if (handler) {
+      recipe.tab = handler.id;
+      recipe.tabLabel = parseMinecraftCodes(handler.name).plainText;
+    }
+    return recipe;
+  }
+
+  private handlerShards(handlerId: string) {
+    const typeIds = new Set(this.neiRegistry.handler(handlerId)?.recipeTypeIds);
+    return this.manifest.recipeShards.filter((shard) => typeIds.has(shard.recipeTypeId));
+  }
+
+  /** How many recipes NEI lists under one handler, without loading them. */
+  handlerRecipeCount(handlerId: string): number {
+    return this.handlerShards(handlerId).reduce((total, shard) => total + shard.recipeCount, 0);
+  }
+
+  /**
+   * The recipes NEI lists under one handler: what its Usages tab shows for
+   * a catalyst (`TemplateRecipeHandler.getUsageAndCatalystHandler`). Loading
+   * stops after the shard that reaches the limit.
+   */
+  async recipesForHandler(
+    handlerId: string,
+    limit: number,
+    onProgress?: (progress: RecipeLoadProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<Recipe[]> {
+    const shardIds: string[] = [];
+    let count = 0;
+    for (const shard of this.handlerShards(handlerId)) {
+      if (count >= limit) break;
+      shardIds.push(shard.id);
+      count += shard.recipeCount;
+    }
+    return this.displayRecipes(
+      shardIds,
+      (recipes) =>
+        recipes.filter(
+          (recipe) =>
+            this.neiRegistry.handlerForRecipe({
+              neiHandlerId: recipe.neiHandlerId,
+              typeId: recipe.recipeTypeId,
+            })?.id === handlerId,
+        ),
+      undefined,
+      onProgress,
+      signal,
+    );
+  }
+
+  /** Load shards two at a time and hand over the selected recipes, ready to draw. */
+  private async displayRecipes(
+    shardIds: readonly string[],
+    select: (recipes: PackedRecipe[]) => PackedRecipe[] | Promise<PackedRecipe[]>,
+    adjust?: (recipe: Recipe) => void,
+    onProgress?: (progress: RecipeLoadProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<Recipe[]> {
+    onProgress?.({ loadedShards: 0, totalShards: shardIds.length, batch: [] });
+    const batches = await mapProgressively(
+      shardIds,
+      2,
+      async (shardId, shardIndex) => {
+        const selected = await select(await this.loadShard(shardId));
+        // Load alternatives only for recipes that are drawn.
+        const groups = new Set(
+          selected
             .flatMap((recipe) => [...recipe.inputs, ...recipe.outputs])
             .filter((io) => io.kind === 'oreDict' || io.kind === 'itemGroup')
             .map((io) => io.goodsId),
         );
-        await Promise.all([...displayedGroups].map((groupId) => this.entryFor(groupId, signal)));
+        await Promise.all([...groups].map((groupId) => this.entryFor(groupId, signal)));
         const batch = await Promise.all(
-          matched.map((recipe, recipeIndex) => {
-            const displayed = materializeRecipe(
-              recipe,
-              shardIndex * 1_000_000 + recipeIndex,
+          selected.map((packed, index) => {
+            const recipe = materializeRecipe(
+              packed,
+              shardIndex * 1_000_000 + index,
               this.types,
               this.ingredientGroups,
               this.gtnhVersion,
             );
-            if (
-              view === 'machineUsages' &&
-              isGoods &&
-              displayed.crafters?.some((crafter) => crafter.id === entryId)
-            )
-              displayed.crafterId = entryId;
-            return this.withNeiTab(applyFrontendPresentation(displayed));
+            adjust?.(recipe);
+            return this.withNeiTab(applyFrontendPresentation(recipe));
           }),
         );
         await yieldToBrowser();
@@ -1712,74 +1729,53 @@ export class DatasetRepository {
     );
     return batches.flat().sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
   }
-  /** Tag a recipe with the NEI tab that lists it. */
-  private async withNeiTab(pending: Recipe | Promise<Recipe>): Promise<Recipe> {
-    const recipe = await pending;
-    const handler = this.neiRegistry.handlerForRecipe(recipe);
-    if (handler) {
-      recipe.tab = handler.id;
-      recipe.tabLabel = parseMinecraftCodes(handler.name).plainText;
-    }
-    return recipe;
+
+  /** Other goods whose recipes NEI's handlers also return for an item. */
+  private neiAliases(entryId: string, view: RecipeView): string[] {
+    const detail = this.goodsDetails.get(entryId);
+    const aliases = familiarMaterialGroups(detail?.oreDictionaryIds ?? []);
+    // The native Seed Generator and Crop Breeder queries return seeds with
+    // different growth and scan tags. Reuse the pack's crop ID grouping
+    // while keeping other seed species and non-GT recipes distinct.
+    if (entryId.startsWith(CROP_SEED))
+      for (const id of detail?.specialUsageMatchIds ?? [])
+        if (id !== entryId && id.startsWith(CROP_SEED)) aliases.push(id);
+    const ore = /^i:(gregtech:gt\.blockores\d*):(\d+)$/.exec(entryId);
+    if (ore && view === 'recipes')
+      for (let host = 0; host < 8; host++)
+        aliases.push(`i:${ore[1]}:${(Number(ore[2]) % 1000) + host * 1000}`);
+    return aliases;
   }
 
   /**
-   * Every recipe NEI lists under one handler: what its Usages tab shows for
-   * a catalyst (`TemplateRecipeHandler.getUsageAndCatalystHandler`).
+   * CropsNH's getBreedingMachineCatalystsForNEI supplies the full block
+   * choices. NESQL can retain just one wildcard family (e.g. Chisel copper
+   * blocks), so find the mutation's output seeds, whose GT recipe it is.
    */
-  async recipesForHandler(
-    handlerId: string,
-    onProgress?: (progress: RecipeLoadProgress) => void,
-    signal?: AbortSignal,
-  ): Promise<Recipe[]> {
-    const handler = this.neiRegistry.handler(handlerId);
-    if (!handler) return [];
-    const typeIds = new Set(handler.recipeTypeIds);
-    const shardIds = this.manifest.recipeShards
-      .filter((descriptor) => typeIds.has(descriptor.recipeTypeId))
-      .map((descriptor) => descriptor.id);
-    onProgress?.({ loadedShards: 0, totalShards: shardIds.length, batch: [] });
-    const batches = await mapProgressively(
-      shardIds,
-      2,
-      async (shardId, shardIndex) => {
-        const matched = (await this.loadShard(shardId)).filter(
-          (recipe) =>
-            this.neiRegistry.handlerForRecipe({
-              neiHandlerId: recipe.neiHandlerId,
-              typeId: recipe.recipeTypeId,
-            })?.id === handlerId,
-        );
-        const groups = new Set(
-          matched
-            .flatMap((recipe) => [...recipe.inputs, ...recipe.outputs])
-            .filter((io) => io.kind === 'oreDict' || io.kind === 'itemGroup')
-            .map((io) => io.goodsId),
-        );
-        await Promise.all([...groups].map((groupId) => this.entryFor(groupId, signal)));
-        const batch = await Promise.all(
-          matched.map((recipe, recipeIndex) =>
-            this.withNeiTab(
-              applyFrontendPresentation(
-                materializeRecipe(
-                  recipe,
-                  shardIndex * 1_000_000 + recipeIndex,
-                  this.types,
-                  this.ingredientGroups,
-                  this.gtnhVersion,
-                ),
-              ),
-            ),
-          ),
-        );
-        await yieldToBrowser();
-        return batch;
-      },
-      ({ completed, total, value }) => {
-        onProgress?.({ loadedShards: completed, totalShards: total, batch: value });
-      },
+  private async seedsBredWith(entryId: string, signal?: AbortSignal): Promise<CatalogEntry[]> {
+    if (entryId.startsWith(CROP_SEED)) return [];
+    if (!this.entriesById.get(entryId)?.specialUsageCounts?.['crop-breeding']) return [];
+    const seeds: CatalogEntry[] = [];
+    for (const mutation of await this.specialFor(
+      entryId,
+      'usages',
+      'crop-breeding',
+      undefined,
       signal,
-    );
-    return batches.flat().sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
+    )) {
+      const data = mutation.payload as {
+        outputSeed?: { goodsId: string };
+        machineCatalysts?: { goodsId: string }[][];
+      };
+      const seed = data.outputSeed?.goodsId;
+      if (!seed || !data.machineCatalysts?.flat().some((item) => item.goodsId === entryId))
+        continue;
+      await this.entryFor(seed, signal);
+      for (const id of this.goodsDetails.get(seed)?.specialUsageMatchIds ?? [seed]) {
+        const variant = id.startsWith(CROP_SEED) ? await this.entryFor(id, signal) : undefined;
+        if (variant) seeds.push(variant);
+      }
+    }
+    return seeds;
   }
 }

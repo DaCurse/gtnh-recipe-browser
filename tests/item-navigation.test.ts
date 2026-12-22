@@ -31,6 +31,19 @@ describe('semantic item navigation', () => {
     expect(itemNavigationResolver([quest, recipe])(quest)).toBe('recipe');
     expect(quest).toEqual(before);
   });
+  it('prefers a stack with crafting recipes to one that only has NEI pages', () => {
+    const looted = { ...quest, specialProductionCount: 1 };
+    expect(itemNavigationResolver([looted, recipe])(looted)).toBe('recipe');
+    expect(itemNavigationResolver([looted, { ...recipe, productionCount: 0 }])(looted)).toBe(
+      'quest',
+    );
+  });
+  it('without recipes, prefers the stack with more usages', () => {
+    const plain = { ...quest, usageCount: 1 };
+    const used = { ...recipe, productionCount: 0, usageCount: 30 };
+    expect(itemNavigationResolver([plain, used])(plain)).toBe('recipe');
+    expect(itemNavigationResolver([plain, { ...used, usageCount: 1 }])(plain)).toBe('quest');
+  });
   it('keeps material, mode, enchantment, charge, metadata and unrelated families distinct', () => {
     const others = [
       { ...recipe, id: 'steel', nbt: recipe.nbt!.replace('Iron', 'Steel') },

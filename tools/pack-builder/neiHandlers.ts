@@ -15,11 +15,8 @@
  * - Special views: their `specialViewTypeId`.
  */
 import type { GtRecipeCategorySource, NeiHandlerSource } from '../data-export/special';
+import type { PackedNeiHandler } from '../../src/lib/dataset/datasetSchema';
 import type { DecodedRecipe, DecodedRepository } from './model';
-
-export interface PackedNeiHandler extends NeiHandlerSource {
-  recipeTypeIds: string[];
-}
 
 export interface NeiHandlerLinkReport {
   unlinkedGtHandlers: string[];
@@ -27,9 +24,8 @@ export interface NeiHandlerLinkReport {
   categoryRecipes: Record<string, { expected: number; matched: number; ambiguous: number }>;
 }
 
-function decodeTypeName(recipeTypeId: string): { name: string } {
-  const [, , ...name] = recipeTypeId.split(':');
-  return { name: decodeURIComponent(name.join(':')) };
+function typeName(recipeTypeId: string): string {
+  return decodeURIComponent(recipeTypeId.split(':').slice(2).join(':'));
 }
 
 function fingerprint(
@@ -81,13 +77,12 @@ export function linkNeiHandlers(
   const gtTypesByName = new Map<string, string[]>();
   for (const type of repository.recipeTypes) {
     if (explicit.has(type.id)) continue;
-    const { name } = decodeTypeName(type.id);
+    const name = typeName(type.id);
     gtTypesByName.set(name, [...(gtTypesByName.get(name) ?? []), type.id]);
   }
   const linked = new Set<string>();
   const mapTypes = new Map<string, string[]>();
   const packed: PackedNeiHandler[] = handlers.map((handler) => {
-    const rest = handler;
     const gtRecipeMap = handler.gtRecipeMap;
     let recipeTypeIds = (handler.recipeTypeIds ?? []).filter((id) => typeIds.has(id));
     if (gtRecipeMap && handler.gtCategory === gtRecipeMap) {
@@ -102,7 +97,7 @@ export function linkNeiHandlers(
       } else mapTypes.set(gtRecipeMap, recipeTypeIds);
     }
     for (const id of recipeTypeIds) linked.add(id);
-    return { ...rest, recipeTypeIds };
+    return { ...handler, recipeTypeIds };
   });
 
   // GT category handlers share their parent map's recipe type; tag recipes.

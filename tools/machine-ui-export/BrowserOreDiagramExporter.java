@@ -51,41 +51,6 @@ public final class BrowserOreDiagramExporter {
     return result;
   }
 
-  private static String identity(Object component) throws Exception {
-    Method method = component.getClass().getMethod("stack", Optional.class);
-    method.setAccessible(true);
-    Object value = method.invoke(component, Optional.empty());
-    if (value instanceof ItemStack) {
-      ItemStack stack = (ItemStack) value;
-      if (stack.hasTagCompound()) throw new IllegalStateException(
-        "Unexpected diagram NBT: " + stack
-      );
-      if (
-        "gregtech:gt.GregTech_FluidDisplay".equals(
-          Item.itemRegistry.getNameForObject(stack.getItem())
-        )
-      ) {
-        net.minecraftforge.fluids.Fluid fluid = net.minecraftforge.fluids.FluidRegistry.getFluid(
-          stack.getItemDamage()
-        );
-        if (fluid == null) throw new IllegalStateException("Unknown GT fluid-display identity");
-        return "fluid:" + fluid.getName();
-      }
-      return (
-        "i:" +
-        Item.itemRegistry.getNameForObject(stack.getItem()) +
-        ":" +
-        net.minecraft.init.Items.feather.getDamage(stack)
-      );
-    }
-    if (value instanceof FluidStack) {
-      FluidStack stack = (FluidStack) value;
-      if (stack.tag != null) throw new IllegalStateException("Unexpected diagram fluid NBT");
-      return "fluid:" + stack.getFluid().getName();
-    }
-    throw new IllegalStateException("Unknown component " + component.getClass());
-  }
-
   private static JsonArray tooltip(Object value) throws Exception {
     JsonArray lines = new JsonArray();
     for (Object line : (Iterable<?>) call(value, "lines")) {
@@ -220,47 +185,6 @@ public final class BrowserOreDiagramExporter {
     StringBuilder result = new StringBuilder();
     for (byte b : digest) result.append(String.format("%02x", b));
     return result.toString();
-  }
-
-  public static JsonObject export() throws Exception {
-    Object generator = Class.forName(
-      "com.github.dcysteine.neicustomdiagram.generators.gregtech5.oreprocessing.GregTechOreProcessing"
-    )
-      .getConstructor(String.class)
-      .newInstance("browser-ore-processing");
-    Object group = call(generator, "generate"),
-      matcher = field(group, "matcher");
-    Map<Object, String> ids = new IdentityHashMap<>();
-    Map<String, JsonObject> scenes = new TreeMap<>();
-    for (Object diagram : (Collection<?>) call(matcher, "all")) {
-      JsonObject value = scene(diagram, BrowserOreDiagramExporter::identity);
-      String id = hash(value.toString());
-      ids.put(diagram, id);
-      scenes.put(id, value);
-    }
-    Map<String, Map<String, Set<String>>> matches = new TreeMap<>();
-    for (Map.Entry<?, ?> entry : ((Map<?, ?>) field(matcher, "matchData")).entrySet()) {
-      String direction = String.valueOf(entry.getKey());
-      Map<String, Set<String>> lookup = new TreeMap<>();
-      for (Map.Entry<?, ?> association : ((Map<?, ?>) call(entry.getValue(), "asMap")).entrySet()) {
-        String id = identity(association.getKey());
-        Set<String> diagramIds = lookup.computeIfAbsent(id, k -> new TreeSet<>());
-        for (Object diagram : (Collection<?>) association.getValue())
-          diagramIds.add(ids.get(diagram));
-      }
-      matches.put(direction, lookup);
-    }
-    if (scenes.size() < 100) throw new IllegalStateException(
-      "Incomplete ore diagrams: " + scenes.size()
-    );
-    JsonObject result = new JsonObject();
-    result.addProperty("schemaVersion", 1);
-    result.addProperty("icon", identity(generator.getClass().getField("ICON").get(null)));
-    Gson gson = new Gson();
-    result.add("scenes", gson.toJsonTree(scenes));
-    result.add("matches", gson.toJsonTree(matches));
-    System.err.println("[BrowserOreDiagramExporter] Native scenes=" + scenes.size());
-    return result;
   }
 
   public static JsonObject exportMaterials(

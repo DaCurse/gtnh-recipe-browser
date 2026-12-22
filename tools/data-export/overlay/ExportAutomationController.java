@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
+import java.util.concurrent.CountDownLatch;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.WorldSettings;
@@ -184,8 +185,8 @@ public final class ExportAutomationController {
       ) {
         writeStatus(Phase.PREPARING_PLAYER, "Capturing the NEI handler registry", null);
         BrowserNeiRegistryCapture.captureClientThread();
-        ExportProgress.step("parity-reference");
-        BrowserNeiParityExporter.writeSampleReference();
+        ExportProgress.step("tab-reference");
+        BrowserNeiTabReference.write();
         ExportProgress.step("settle");
         return;
       }
@@ -250,6 +251,7 @@ public final class ExportAutomationController {
             new Exporter(true, repositoryName).exportReportException();
             ExportProgress.step("validate");
             validateOutput();
+            captureHandlerArt();
             ExportProgress.step("done");
             writeStatus(Phase.COMPLETE, "Export completed and outputs validated", null);
           } catch (Throwable error) {
@@ -263,6 +265,22 @@ public final class ExportAutomationController {
     );
     exportThread.setDaemon(false);
     exportThread.start();
+  }
+
+  /** The dataset is complete without the artwork, so a failure is only reported. */
+  private void captureHandlerArt() throws InterruptedException {
+    ExportProgress.step("handler-art");
+    CountDownLatch drawn = new CountDownLatch(1);
+    minecraft.func_152344_a(() -> {
+      try {
+        BrowserNeiHandlerArt.capture();
+      } catch (Throwable error) {
+        ExportProgress.problem("NEI handler artwork", error);
+      } finally {
+        drawn.countDown();
+      }
+    });
+    drawn.await();
   }
 
   private void validateOutput() throws IOException {

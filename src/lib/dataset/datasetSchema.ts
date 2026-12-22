@@ -325,10 +325,6 @@ export interface PackedNeiHandler {
   hidden: boolean;
   /** Text icon NEI draws without a HandlerInfo icon. */
   glyph: string;
-  width: number;
-  height: number;
-  yShift: number;
-  maxRecipesPerPage: number;
   allRecipes: number;
   catalystGoodsIds: string[];
   seedRecipeInputs?: string[];
@@ -336,7 +332,6 @@ export interface PackedNeiHandler {
   craftingRank?: number;
   usageRank?: number;
   iconGoodsId?: string;
-  iconImage?: Record<string, unknown>;
   gtRecipeMap?: string;
   gtCategory?: string;
   recipeTypeIds: string[];

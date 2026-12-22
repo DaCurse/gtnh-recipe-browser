@@ -4,7 +4,7 @@
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { deduplicateVariantMembers, variantNbtLabel } from './catalogVariants';
   import { minecraftHtmlPlainText } from '../ui/minecraftText';
-  import { normalize } from '../search/search';
+  import { normalize } from '../search/searchNormalization';
   import type { CatalogBrowseEntry, CatalogEntry } from '../types';
 
   let {

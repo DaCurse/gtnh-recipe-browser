@@ -6,17 +6,14 @@
     toSpecialDrops,
     type SpecialDrop,
     type SpecialRecord,
-    type SpecialResolver,
     type WorldgenSpecialPayload,
   } from './specialData';
 
   let {
     record,
-
     renderSlots,
   }: {
     record: SpecialRecord;
-    resolve: SpecialResolver;
     renderSlots: RenderSlots;
   } = $props();
 

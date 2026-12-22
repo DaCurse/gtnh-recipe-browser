@@ -13,10 +13,11 @@ import {
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { decode } from '@msgpack/msgpack';
-import type { PackedRecipe } from '../../src/lib/dataset/datasetSchema';
+import type { PackedGoods, PackedRecipe } from '../../src/lib/dataset/datasetSchema';
 import { buildPack } from '../pack-builder/builder';
 import { openCompressionCache } from '../pack-builder/compressionCache';
 import { decodeFormat5 } from '../pack-builder/decoder';
+import { nbtIdentity } from '../../src/lib/items/nbt';
 import type { GeneratedPackManifest, ImmutableAsset } from '../pack-builder/manifest';
 import type { DecodedRepository } from '../pack-builder/model';
 import { readLogicalAsset } from '../pack-builder/recordPages';
@@ -247,6 +248,32 @@ export async function runProcessor(options: {
   await rm(workDirectory, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 }
 
+/**
+ * Items the game calls equal but that were exported under two IDs, because their
+ * NBT keys were written in another order. Each copy would show only some of the
+ * item's recipes. `ItemNbt.java` gives such stacks one spelling.
+ */
+export function findSplitItems(
+  items: ReadonlyArray<Pick<PackedGoods, 'id' | 'name' | 'nbt'>>,
+): string[] {
+  const seen = new Map<string, string>();
+  const split: string[] = [];
+  for (const { id, name, nbt } of items) {
+    if (!nbt) continue;
+    let identity: string;
+    try {
+      identity = nbtIdentity(nbt);
+    } catch {
+      continue; // The game does not escape quotes, so a few texts cannot be read back.
+    }
+    const key = `${id.slice(0, id.lastIndexOf(':'))} ${identity}`;
+    const other = seen.get(key);
+    if (other) split.push(`${name}: ${other} and ${id}`);
+    else seen.set(key, id);
+  }
+  return split;
+}
+
 function validateRepository(repository: DecodedRepository, quests: QuestExportReport): void {
   validateQuestGoods(
     quests,
@@ -263,6 +290,11 @@ function validateRepository(repository: DecodedRepository, quests: QuestExportRe
     throw new Error(
       `Processed data is unexpectedly small: ${repository.items.length} items, ` +
         `${repository.recipes.length} recipes`,
+    );
+  const split = findSplitItems(repository.items);
+  if (split.length)
+    throw new Error(
+      `${split.length} items were exported twice, such as\n${split.slice(0, 5).join('\n')}`,
     );
   const searchable = repository.items.filter((item) => item.searchable);
   const tools = searchable.filter(

@@ -26,6 +26,7 @@ const PATCHES = [
   'browser-fast-export.patch',
   'early-items.patch',
   'gregtech-alternatives.patch',
+  'item-nbt-identity.patch',
 ];
 
 /** Sources compiled into the disposable copy of the pinned exporter. */
@@ -37,12 +38,14 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/ExporterMixins.java', 'main'],
   ['tools/data-export/overlay/AspectRecipeScanMixin.java', 'mixins'],
   ['tools/data-export/overlay/BrowserIconWriter.java', 'render'],
+  ['tools/data-export/overlay/ItemNbt.java', 'util'],
   ['tools/data-export/overlay/RuntimeQuestItems.java', 'special'],
   ['tools/data-export/overlay/RuntimeSpecialAdapter.java', 'special'],
   ['tools/machine-ui-export/BrowserNeiHandlerExporter.java', 'main'],
+  ['tools/machine-ui-export/BrowserNeiHandlerArt.java', 'main'],
   ['tools/machine-ui-export/BrowserNeiPageImages.java', 'main'],
-  ['tools/machine-ui-export/BrowserNeiParityExporter.java', 'main'],
   ['tools/machine-ui-export/BrowserNeiRegistryCapture.java', 'main'],
+  ['tools/machine-ui-export/BrowserNeiTabReference.java', 'main'],
   ['tools/machine-ui-export/BrowserOreDiagramExporter.java', 'main'],
 ];
 

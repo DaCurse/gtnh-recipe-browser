@@ -104,104 +104,6 @@ export interface SpecialDrop extends SpecialGoods {
   randomAmount?: boolean;
 }
 
-interface CropSpecialPayload {
-  cropName?: string;
-  tier?: number;
-  duration?: number;
-  multiplier?: number;
-  biomes?: string[];
-  /** Named ore-dictionary soil requirements, with concrete-stack fallback. */
-  soils?: Array<string | SpecialGoods>;
-  /** Named ore-dictionary subsoil/under-block requirements, with fallback. */
-  underBlocks?: Array<string | SpecialGoods>;
-  requirements?: string[];
-  drops?: SpecialDrop[];
-  /** Crop-wide harvest probability; drop chances are relative table weights. */
-  dropChance?: number;
-  poolId?: string;
-  poolLabel?: string;
-  parents?: string[];
-  parentCount?: 2 | 4 | number;
-  machineOnly?: boolean;
-}
-
-interface VeinSpecialPayload {
-  veinName?: string;
-  /** Small-ore material and amount fields use the same renderer contract. */
-  material?: string;
-  amount?: number;
-  biome?: string;
-  layers?: Array<{
-    name?: string;
-    role?: string;
-    material?: string;
-    goodsIds?: string[];
-    oreDictionaryId?: string;
-    oreDictionary?: string;
-    minHeight?: number;
-    maxHeight?: number;
-    weight?: number;
-    chance?: number;
-    ores?: SpecialGoods[];
-  }>;
-  minHeight?: number;
-  maxHeight?: number;
-  weight?: number;
-  dimensions?: Array<string | number>;
-  /** Runtime-retained gtneioreplugin dimension-display item IDs by dimension. */
-  dimensionGoodsIds?: Record<string, string>;
-  /** Per-dimension generation height overrides from GT's vein registry. */
-  dimensionHeights?: Record<string, { minY?: number; maxY?: number } | string>;
-  dimensionChance?: Record<string, number>;
-  ores?: SpecialGoods[];
-  representativeOres?: Array<string | SpecialGoods>;
-  representativeDusts?: Array<string | SpecialGoods>;
-  overrides?: string[];
-  potentialDrops?: SpecialDrop[];
-}
-
-interface MeteorSpecialPayload {
-  focus?: SpecialGoods;
-  lpCost?: number;
-  radius?: number;
-  ritual?: string;
-  crystal?: string;
-  fillerRatio?: number;
-  outputs?: SpecialDrop[];
-  estimatedAmounts?: Record<string, number>;
-  reagents?: Array<SpecialGoods & { effect?: string }>;
-  requirements?: string[];
-}
-
-interface LootBagSpecialPayload {
-  bag?: SpecialGoods;
-  groupId?: string;
-  groups?: Array<{
-    id?: string;
-    label?: string;
-    weight?: number;
-    inherited?: boolean;
-    alternatives?: SpecialDrop[];
-    drops?: SpecialDrop[];
-    limit?: number;
-  }>;
-  drops?: SpecialDrop[];
-  fortune?: Record<string, number[]>;
-  limits?: Record<string, number>;
-  trashGroup?: string;
-}
-
-interface VendingSpecialPayload {
-  machine?: SpecialGoods;
-  currencies?: SpecialGoods[];
-  inputs?: SpecialGoods[];
-  outputs?: SpecialGoods[];
-  requirements?: string[];
-  consumedInputs?: string[];
-  nonConsumedInputs?: string[];
-  staticRequirement?: string;
-}
-
 export interface WorldgenSpecialPayload {
   source?: 'forge' | 'roguelike' | 'twilightForest' | string;
   table?: string;
@@ -212,55 +114,6 @@ export interface WorldgenSpecialPayload {
   weight?: number;
   chance?: number;
 }
-
-interface OreProcessingStage {
-  id: string;
-  machine: string;
-  machineId?: string;
-  rank?: number;
-  inputs?: SpecialGoods[];
-  outputs?: SpecialDrop[];
-  branches?: string[];
-  kind?: 'normal' | 'chemicalBath' | 'sifter' | string;
-  probability?: number;
-}
-
-interface OreProcessingSpecialPayload {
-  source?: SpecialGoods;
-  result?: SpecialGoods;
-  stages: OreProcessingStage[];
-  nodes?: SpecialProcessingNode[];
-  edges?: SpecialProcessingEdge[];
-}
-
-interface SpecialProcessingNode {
-  id: string;
-  label: string;
-  kind?: 'source' | 'machine' | 'result' | 'probability' | 'reagent' | string;
-  goodsId?: string;
-  machineId?: string;
-  rank?: number;
-  width?: number;
-  height?: number;
-  branch?: string;
-}
-
-interface SpecialProcessingEdge {
-  from: string;
-  to: string;
-  chance?: number;
-  label?: string;
-  branch?: string;
-}
-
-type SpecialPayload =
-  | CropSpecialPayload
-  | VeinSpecialPayload
-  | MeteorSpecialPayload
-  | LootBagSpecialPayload
-  | VendingSpecialPayload
-  | WorldgenSpecialPayload
-  | OreProcessingSpecialPayload;
 
 export interface SpecialRecord {
   id: string;
@@ -283,7 +136,8 @@ export interface SpecialRecord {
   usageGoodsNames?: string[];
   inputs?: SpecialGoods[];
   outputs?: SpecialDrop[];
-  payload: SpecialPayload | Record<string, unknown>;
+  /** The handler decides what is in it; renderers read it with the tolerant helpers below. */
+  payload: Record<string, unknown>;
   order?: number;
 }
 
@@ -311,10 +165,6 @@ export interface SpecialRepository {
     onProgress?: (progress: SpecialLoadProgress) => void,
     signal?: AbortSignal,
   ) => Promise<SpecialRecord[]>;
-  /** Alias accepted while the repository is being migrated. */
-  specialRecordsFor?: SpecialRepository['specialFor'];
-  /** Alias accepted while the repository is being migrated. */
-  specialRecordsForAll?: SpecialRepository['specialForAll'];
 }
 
 export function specialRepository(value: unknown): SpecialRepository {
@@ -640,7 +490,7 @@ export function gtDimensionDisplayGoodsId(
 }
 
 export function specialSearchText(record: SpecialRecord): string {
-  const payload = record.payload as unknown as Record<string, unknown>;
+  const payload = record.payload;
   const flatten = (value: unknown): string => {
     if (value === null || value === undefined) return '';
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {

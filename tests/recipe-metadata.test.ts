@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatCircuitConflicts,
   formatGtMetadata,
   hasRelevantPower,
   machinePower,
@@ -84,11 +83,8 @@ describe('GT recipe metadata', () => {
     ).toBeUndefined();
   });
 
-  it('uses ShadowTheAge voltage tier indices and circuit-conflict wording', () => {
+  it('uses ShadowTheAge voltage tier indices', () => {
     expect(voltageTierName(0)).toBe('LV');
     expect(voltageTierName(7)).toBe('UV');
-    expect(formatCircuitConflicts(0)).toBe('No recipe conflicts');
-    expect(formatCircuitConflicts(1 << 2)).toBe('Recipe conflicts on circuit #2');
-    expect(formatCircuitConflicts((1 << 1) | (1 << 4))).toBe('Recipe conflicts on circuits #1, #4');
   });
 });

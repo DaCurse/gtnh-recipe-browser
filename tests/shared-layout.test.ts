@@ -4,20 +4,33 @@ import { encode } from '@msgpack/msgpack';
 import { describe, expect, it } from 'vitest';
 import {
   assertSharedLayoutExtension,
-  buildSharedLayout,
   extendSharedLayout,
   groupSharedRecords,
   sharedLogicalId,
   sharedPartitionPrefix,
   sharedRepository,
   sharedPrefixLayout,
+  type SharedLayoutTargets,
   type SharedRecord,
 } from '../tools/pack-builder/sharedLayout';
+import { baseLayout } from '../tools/data-export/processing';
 import type {
   DecodedRepository,
   DecodedRecipe,
   DecodedRecipeType,
 } from '../tools/pack-builder/model';
+
+/** What the first dataset of a new pack store gets. */
+function newLayout(repositories: DecodedRepository[]) {
+  const targets: SharedLayoutTargets = {
+    recipes: 1024,
+    goods: 1024,
+    goodsMetadata: 1024,
+    special: 1024,
+    oreDictionaries: 1024,
+  };
+  return extendSharedLayout({ ...baseLayout([]), targets }, repositories, [undefined]);
+}
 
 function recipe(id: string): DecodedRecipe {
   return {
@@ -142,13 +155,7 @@ describe('shared format partition layout', () => {
   it('extends a published layout without deleting old leaves or icon assignments', () => {
     const first = repository([recipe('r-1')]);
     const second = repository([recipe('r-1'), recipe('r-2')]);
-    const initial = buildSharedLayout([first], [undefined], {
-      recipes: 1024,
-      goods: 1024,
-      goodsMetadata: 1024,
-      special: 1024,
-      oreDictionaries: 1024,
-    });
+    const initial = newLayout([first]);
     const extended = extendSharedLayout(initial, [second], [undefined]);
     for (const prefix of initial.recipeTypes['recipeType:fixture:Test'] ?? []) {
       expect(extended.recipeTypes['recipeType:fixture:Test']).toContain(prefix);
@@ -159,13 +166,7 @@ describe('shared format partition layout', () => {
   it('keeps an oversized singleton explicit instead of inventing unstable partitions', () => {
     const huge = recipe('huge');
     huge.searchMask = Array.from({ length: 10_000 }, (_, index) => index);
-    const layout = buildSharedLayout([repository([huge])], [undefined], {
-      recipes: 1024,
-      goods: 1024,
-      goodsMetadata: 1024,
-      special: 1024,
-      oreDictionaries: 1024,
-    });
+    const layout = newLayout([repository([huge])]);
     const typeId = 'recipeType:fixture:Test';
     expect(layout.recipeTypes[typeId]).toEqual(['']);
     expect(layout.oversizedSingletons).toEqual([
@@ -186,13 +187,7 @@ describe('shared format partition layout', () => {
       );
       return value;
     };
-    const first = buildSharedLayout([repository([padded('r-1', 1)])], [undefined], {
-      recipes: 1024,
-      goods: 1024,
-      goodsMetadata: 1024,
-      special: 1024,
-      oreDictionaries: 1024,
-    });
+    const first = newLayout([repository([padded('r-1', 1)])]);
     expect(first.recipeTypes['recipeType:fixture:Test']).toEqual(['']);
 
     const extended = extendSharedLayout(
@@ -216,13 +211,7 @@ describe('shared format partition layout', () => {
   });
 
   it('rejects published-prefix removal or target changes while allowing descendants', () => {
-    const full = buildSharedLayout([repository([recipe('r-1')])], [undefined], {
-      recipes: 1024,
-      goods: 1024,
-      goodsMetadata: 1024,
-      special: 1024,
-      oreDictionaries: 1024,
-    });
+    const full = newLayout([repository([recipe('r-1')])]);
     const previous = sharedPrefixLayout(full);
     const extended = {
       ...previous,

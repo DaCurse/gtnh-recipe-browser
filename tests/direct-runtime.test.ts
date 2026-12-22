@@ -14,7 +14,6 @@ import {
   readRuntimePackMetadata,
   resolveRuntime,
   splitRuntimeArguments,
-  waitForRuntimeStatus,
 } from '../tools/data-export/direct-runtime';
 
 function sha1(content: string): string {
@@ -218,12 +217,8 @@ describe('direct GTNH runtime resolver', () => {
       expect(windows.artifacts.map((artifact) => artifact.name)).not.toContain(
         'com.example:native:1:natives-linux',
       );
-      const windowsPlan = createLaunchPlan(windows, { windowless: false });
-      expect(windowsPlan.xvfbRun).toBeUndefined();
-      expect(windowsPlan.command[windowsPlan.command.indexOf('-cp') + 1]).toBe(
-        windows.classpath.join(';'),
-      );
       const hiddenPlan = createLaunchPlan(windows);
+      expect(hiddenPlan.xvfbRun).toBeUndefined();
       expect(hiddenPlan.command[0]).toMatch(/powershell\.exe$/);
       expect(hiddenPlan.hiddenArguments?.values).toContain(windows.classpath.join(';'));
 
@@ -244,23 +239,6 @@ describe('direct GTNH runtime resolver', () => {
       expect(cached.artifacts.map((artifact) => artifact.actualSha1)).toEqual(
         resolution.artifacts.map((artifact) => artifact.actualSha1),
       );
-
-      const statusPath = join(root, 'status.json');
-      await writeFile(
-        statusPath,
-        JSON.stringify({
-          schemaVersion: 1,
-          state: 'exited',
-          exitCode: 0,
-          updatedAt: new Date().toISOString(),
-        }),
-      );
-      await expect(
-        waitForRuntimeStatus(statusPath, { timeoutMs: 100, intervalMs: 1 }),
-      ).resolves.toMatchObject({
-        state: 'exited',
-        exitCode: 0,
-      });
     } finally {
       await rm(root, { recursive: true, force: true });
     }

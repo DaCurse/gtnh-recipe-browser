@@ -7,6 +7,7 @@ import codechicken.nei.recipe.HandlerInfo;
 import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.RecipeCatalysts;
 import codechicken.nei.recipe.StackInfo;
+import com.github.dcysteine.nesql.exporter.util.ItemNbt;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
@@ -48,10 +49,6 @@ public final class BrowserNeiHandlerExporter {
   private static final String BLOOD_MAGIC = "WayofTime.alchemicalWizardry.client.nei.";
   private static final String TINKERS = "tconstruct.plugins.nei.";
 
-  public static JsonObject export() throws Exception {
-    return export(null, null);
-  }
-
   public static JsonObject export(
     Function<ItemStack, String> retain,
     Function<FluidStack, String> retainFluid
@@ -61,30 +58,28 @@ public final class BrowserNeiHandlerExporter {
       String className = BOTANIA_PACKAGE + "RecipeHandler" + name;
       snapshot.add(className, capture(className, name, null, retain, retainFluid));
     }
-    if (retain != null) {
-      for (String name : new String[] { "FloatingFlowers", "LexicaBotania" }) {
-        String className = BOTANIA_PACKAGE + "RecipeHandler" + name;
-        snapshot.add(className, capture(className, name, null, retain, retainFluid));
-      }
-      for (String name : new String[] {
-        "NEIAlchemyRecipeHandler",
-        "NEIAltarRecipeHandler",
-        "NEICalcinatorHandler",
-        "NEIBloodOrbShapedHandler",
-      }) {
-        String className = BLOOD_MAGIC + name;
-        String identifier = null;
-        if (name.equals("NEIBloodOrbShapedHandler")) identifier = "crafting";
-        if (name.equals("NEIAltarRecipeHandler")) identifier = "alchemicalwizardry.altar";
-        snapshot.add(className, capture(className, name, identifier, retain, retainFluid));
-      }
-      for (String name : new String[] { "RecipeHandlerCastingTable", "RecipeHandlerMelting" }) {
-        String className = TINKERS + name;
-        String identifier = name.endsWith("Table")
-          ? "tconstruct.smeltery.casting"
-          : "tconstruct.smeltery.melting";
-        snapshot.add(className, capture(className, name, identifier, retain, retainFluid));
-      }
+    for (String name : new String[] { "FloatingFlowers", "LexicaBotania" }) {
+      String className = BOTANIA_PACKAGE + "RecipeHandler" + name;
+      snapshot.add(className, capture(className, name, null, retain, retainFluid));
+    }
+    for (String name : new String[] {
+      "NEIAlchemyRecipeHandler",
+      "NEIAltarRecipeHandler",
+      "NEICalcinatorHandler",
+      "NEIBloodOrbShapedHandler",
+    }) {
+      String className = BLOOD_MAGIC + name;
+      String identifier = null;
+      if (name.equals("NEIBloodOrbShapedHandler")) identifier = "crafting";
+      if (name.equals("NEIAltarRecipeHandler")) identifier = "alchemicalwizardry.altar";
+      snapshot.add(className, capture(className, name, identifier, retain, retainFluid));
+    }
+    for (String name : new String[] { "RecipeHandlerCastingTable", "RecipeHandlerMelting" }) {
+      String className = TINKERS + name;
+      String identifier = name.endsWith("Table")
+        ? "tconstruct.smeltery.casting"
+        : "tconstruct.smeltery.melting";
+      snapshot.add(className, capture(className, name, identifier, retain, retainFluid));
     }
     return snapshot;
   }
@@ -439,11 +434,11 @@ public final class BrowserNeiHandlerExporter {
     if (registryName == null) throw new IllegalStateException("Unregistered NEI stack: " + stack);
     NBTTagCompound data = stack.writeToNBT(new NBTTagCompound());
     JsonObject item = new JsonObject();
-    if (retain != null) item.addProperty("goodsId", retain.apply(stack));
+    item.addProperty("goodsId", retain.apply(stack));
     item.addProperty("registryName", registryName);
     item.addProperty("damage", data.getShort("Damage"));
     item.addProperty("amount", stack.stackSize);
-    if (stack.hasTagCompound()) item.addProperty("nbt", stack.getTagCompound().toString());
+    if (stack.hasTagCompound()) item.addProperty("nbt", ItemNbt.text(stack));
     if (stack.getItemDamage() == 0 && !stack.hasTagCompound()) {
       Fluid fluid = FluidRegistry.lookupFluidForBlock(Block.getBlockFromItem(stack.getItem()));
       if (fluid != null) {

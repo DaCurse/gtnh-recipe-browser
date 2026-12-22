@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import type { PackedNeiHandler } from '../../src/lib/dataset/datasetSchema';
 
 /** The wire version of browser-nei-special.json. */
 const SPECIAL_SCHEMA_VERSION = 1 as const;
@@ -168,33 +169,10 @@ export interface SpecialData {
   unlistedGoods?: string[];
 }
 
-export interface NeiHandlerSource {
-  id: string;
-  class: string;
-  /** NEI's handlerordering.csv / hiddenhandlers.cfg identity. */
-  key: string;
-  name: string;
-  recipeName: string;
-  order: number;
-  hidden: boolean;
-  glyph: string;
-  width: number;
-  height: number;
-  yShift: number;
-  maxRecipesPerPage: number;
-  allRecipes: number;
-  catalystGoodsIds: string[];
-  seedRecipeInputs?: string[];
-  craftingRank?: number;
-  usageRank?: number;
-  iconGoodsId?: string;
-  iconImage?: Record<string, unknown>;
-  gtRecipeMap?: string;
-  gtCategory?: string;
+/** A handler before the pack builder links it to the recipe types. */
+export type NeiHandlerSource = Omit<PackedNeiHandler, 'recipeTypeIds'> & {
   recipeTypeIds?: string[];
-  specialViewTypeId?: string;
-  recipesOnly?: boolean;
-}
+};
 
 export interface GtRecipeCategorySource {
   recipeMap: string;

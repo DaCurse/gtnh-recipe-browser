@@ -12,8 +12,7 @@
   import type { DatasetRepository } from '../dataset/dataset';
   import ItemIcon from '../items/ItemIcon.svelte';
   import RecipeCard from './RecipeCard.svelte';
-  import { machineUiAsset } from './machineUi';
-  import handlerArt from './neiHandlerArt.json';
+  import { handlerIconUrl } from './neiHandlerArt';
   import SpecialCard from '../special/SpecialCard.svelte';
   import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
@@ -94,6 +93,7 @@
     },
     specialType: () => specialType,
     specialScope: () => specialScope,
+    recipeFilter: () => recipeQuery,
     onSpecialNavigation: (nextType, nextScope) => setSpecialNavigation(nextType, nextScope),
   });
 
@@ -107,7 +107,6 @@
     if (nextQuery !== browserState.recipeQuery) browserState.recipeQuery = nextQuery;
   });
   const entryById = $derived(repository.catalogEntriesById);
-  const handlerIcons: Record<string, string> = handlerArt.icons;
   const related = $derived(itemDataLoading || itemDataError ? [] : browserState.related);
   const tabs = $derived(itemDataLoading || itemDataError ? [] : browserState.tabs);
   const activeLabel = $derived(
@@ -208,7 +207,7 @@
         target,
         choice,
         view: mode,
-        recipe_type: browserState.type || 'all',
+        recipe_type: browserState.recipeType || 'all',
         record_count: recordCount,
         kind: browserState.showingSpecial ? 'special' : 'recipes',
         dataset_version: repository.gtnhVersion,
@@ -223,9 +222,8 @@
             (candidate) => candidate.id === browserState.specialType,
           );
           if (!viewType) return;
-          const specialRepo = browserState.specialProvider();
-          const loader = specialRepo.specialForAll ?? specialRepo.specialRecordsForAll;
-          const records = loader ? await loader.call(specialRepo, mode, viewType.id) : [];
+          const records =
+            (await browserState.specialProvider().specialForAll?.(mode, viewType.id)) ?? [];
           const value = createSpecialExport({
             repository,
             selected,
@@ -289,7 +287,7 @@
         selected,
         view: mode,
         scope: 'pane',
-        recipeType: browserState.type || null,
+        recipeType: browserState.recipeType || null,
         query,
         applied: applyFilter,
         records,
@@ -371,7 +369,7 @@
       ? browserState.specialType === tab.key
       : !browserState.showingSpecial && browserState.type === tab.key}
     {@const tabIcon = tab.iconId ? entryById.get(tab.iconId) : undefined}
-    {@const texture = tab.handler && handlerIcons[tab.handler.class + '|' + tab.handler.name]}
+    {@const texture = handlerIconUrl(tab.handler)}
     <button
       class="machine-tab"
       data-app-only={tab.appOnly ? 'true' : undefined}
@@ -384,7 +382,7 @@
     >
       <span class="machine-tab-icon">
         {#if texture}
-          <img class="handler-icon" src={machineUiAsset(texture)} width="64" height="64" alt="" />
+          <img class="handler-icon" src={texture} width="64" height="64" alt="" />
         {:else if tabIcon}
           <ItemIcon entry={tabIcon} size={64} spritePixels={64} selected={activeTab} />
         {:else}
@@ -459,7 +457,10 @@
       <small
         >{recipeSearchPending
           ? 'Filtering…'
-          : `${recipeSearchTotal.toLocaleString()} matching ${modeLabel}`}</small
+          : `${recipeSearchTotal.toLocaleString()} matching ${modeLabel}`}{#if browserState.catalystListTotal}.
+          This tab lists {browserState.loadedCatalystCount.toLocaleString()}
+          of {browserState.catalystListTotal.toLocaleString()} recipes. Open an item to see all of its
+          recipes.{/if}</small
       >
     </div>
   {/if}
@@ -658,12 +659,7 @@
       </div>
     {/if}
     {#each visibleRecipes as recipe (recipe.id)}
-      <RecipeCard
-        {recipe}
-        title={repository.neiRegistry.handlerForRecipe(recipe)?.name}
-        {navigate}
-        resolve={(id) => entryById.get(id)}
-      />
+      <RecipeCard {recipe} title={recipe.tabLabel} {navigate} resolve={(id) => entryById.get(id)} />
     {/each}
     {#if recipeSearchTotal > browserState.recipePageSize}
       <nav class="recipe-pagination" aria-label="Recipe pages">

@@ -1,15 +1,13 @@
 <script lang="ts">
   import type { RenderSlots } from './neiPage';
   import { machineUiAsset } from '../recipes/machineUi';
-  import type { SpecialRecord, SpecialResolver } from './specialData';
+  import type { SpecialRecord } from './specialData';
 
   let {
     record,
-
     renderSlots,
   }: {
     record: SpecialRecord;
-    resolve: SpecialResolver;
     renderSlots: RenderSlots;
   } = $props();
   const tiers = $derived(

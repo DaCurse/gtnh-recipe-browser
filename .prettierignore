@@ -14,3 +14,4 @@ nesql-exporter@ShadowTheAge/
 package-lock.json
 *.patch
 .wrangler/
+.pytest_cache

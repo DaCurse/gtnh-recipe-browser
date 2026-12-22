@@ -13,7 +13,7 @@ import type { DatasetManifest } from '../src/lib/dataset/datasetSchema';
 import type { DatasetState } from '../src/lib/types';
 
 const datasetId = 'prepared-fixture';
-const key = 'prepared-v6:fixture';
+const key = 'prepared-v7:fixture';
 const state: DatasetState = {
   datasetId,
   gtnhVersion: 'fixture',

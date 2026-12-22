@@ -12,7 +12,6 @@ import {
   variantNbtLabel,
 } from '../src/lib/catalog/catalogVariants';
 import { describeGtOreVariant } from '../src/lib/catalog/gtOreVariants';
-import { querySearchMask, searchMaskContains } from '../src/lib/search/searchMask';
 import type { CatalogEntry } from '../src/lib/types';
 import oreFixture from './fixtures/gtnh-gt-ore-groups.json';
 
@@ -271,13 +270,5 @@ describe('GregTech ore material families', () => {
     expect(catalogDocumentMatches(document, parseCatalogSearchQuery('deepslate iron'))).toBe(true);
     expect(catalogDocumentMatches(document, parseCatalogSearchQuery('iron @gregtech'))).toBe(true);
     expect(catalogDocumentMatches(document, parseCatalogSearchQuery('moon iron'))).toBe(false);
-  });
-});
-
-describe('upstream search masks', () => {
-  it('rejects a term whose character trigrams are absent', () => {
-    const turbine = querySearchMask('Small Ichorium Turbine');
-    expect(searchMaskContains(turbine, querySearchMask('ichorium'))).toBe(true);
-    expect(searchMaskContains(turbine, querySearchMask('naquadah'))).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import codechicken.nei.recipe.IRecipeHandler;
 import codechicken.nei.recipe.RecipeCatalysts;
 import codechicken.nei.recipe.StackInfo;
 import codechicken.nei.recipe.TemplateRecipeHandler;
+import com.github.dcysteine.nesql.exporter.util.ItemNbt;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
@@ -262,6 +263,13 @@ public final class BrowserNeiRegistryCapture {
     final Map<String, ItemStack> recipesFor = new LinkedHashMap<>();
     final Map<String, ItemStack> usagesFor = new LinkedHashMap<>();
     String error;
+
+    /** Whether every item on the page is one of these. */
+    boolean shows(java.util.Set<String> goods) {
+      for (Slot slot : slots)
+        for (ItemStack item : slot.items) if (!goods.contains(stackKey(item))) return false;
+      return true;
+    }
   }
 
   private static final class Handler {
@@ -685,11 +693,14 @@ public final class BrowserNeiRegistryCapture {
   }
 
   // Tinkers' Tool Materials creates two pages for the actual tool part or
-  // material queried. The stacks shown by "all" are only representatives.
+  // material queried. The stacks shown by "all" are only representatives, one
+  // per material and a different one at each launch. Some are bare part chunks,
+  // which NEI does not list. Those pages only repeat the real chunk's.
   private static void captureToolUsages(Handler handler, Recorder recorder) {
     if (!(handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler)) return;
     codechicken.nei.recipe.IUsageHandler source =
       (codechicken.nei.recipe.IUsageHandler) handler.usageInstance;
+    handler.pages.removeIf(page -> !page.shows(panel));
     java.util.Set<String> indexed = new java.util.HashSet<>();
     for (Page page : handler.pages) indexed.addAll(page.usagesFor.keySet());
     for (ItemStack stack : codechicken.nei.ItemList.items) {
@@ -1622,7 +1633,7 @@ public final class BrowserNeiRegistryCapture {
         out.addProperty("fluid", true);
         return out;
       }
-      out.addProperty("goodsId", retain == null ? localGoodsId(stack) : retain.apply(stack));
+      out.addProperty("goodsId", retain.apply(stack));
       out.addProperty("amount", stack.stackSize);
       return out;
     } catch (Throwable error) {
@@ -1710,7 +1721,7 @@ public final class BrowserNeiRegistryCapture {
       if (stack == null || stack.getItem() == null) continue;
       try {
         JsonArray pair = new JsonArray();
-        pair.add(new JsonPrimitive(retain == null ? localGoodsId(stack) : retain.apply(stack)));
+        pair.add(new JsonPrimitive(retain.apply(stack)));
         pair.add(new JsonPrimitive(stack.stackSize));
         out.add(pair);
       } catch (Throwable ignored) {}
@@ -1723,9 +1734,7 @@ public final class BrowserNeiRegistryCapture {
     if (stacks != null) for (FluidStack stack : stacks) {
       if (stack == null || stack.getFluid() == null) continue;
       JsonArray pair = new JsonArray();
-      pair.add(
-        new JsonPrimitive(retain == null ? "f:" + stack.getFluid().getName() : retain.apply(stack))
-      );
+      pair.add(new JsonPrimitive(retain.apply(stack)));
       pair.add(new JsonPrimitive(stack.amount));
       out.add(pair);
     }
@@ -1828,11 +1837,11 @@ public final class BrowserNeiRegistryCapture {
     return out;
   }
 
-  /** Same shape as the exporter's goods IDs; only used without a sink (debug runs). */
-  static String localGoodsId(ItemStack stack) {
+  /** The dataset's ID for a stack. */
+  static String goodsId(ItemStack stack) {
     String name = String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
     String id = "i:" + name + ":" + stack.getItemDamage();
-    if (stack.hasTagCompound()) id += ":" + sha1(stack.getTagCompound().toString());
+    if (stack.hasTagCompound()) id += ":" + sha1(ItemNbt.text(stack));
     return id;
   }
 

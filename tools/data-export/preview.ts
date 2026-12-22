@@ -1,74 +1,116 @@
+// Serve the app as if every staged dataset were already public, without
+// touching the public version index.
+//
+//   npm run dev:staged     development server, for working on the app
+//   npm run staging        production build, to check a release before pushing it
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
-import { createServer } from 'vite';
+import { createServer, preview, type Connect, type Plugin } from 'vite';
 import { recordPageSelections } from '../../src/lib/dataset/recordPages';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
 import { withPublishedVersion, type VersionsIndex } from './lib';
 
-// Preview a staged manifest on its own origin without advancing the public index.
-// Accepts a dataset ID, or a GTNH version with one staged dataset.
-const request = process.argv[2];
-const index: VersionsIndex = JSON.parse(await readFile('public/versions-v7.json', 'utf8'));
-const staged = (await readdir('public/data')).filter(
-  (id) =>
-    (id === request || id.startsWith(`${request}-v7-r`)) &&
-    (id === request || !index.versions.some((version) => version.datasetId === id)),
-);
-if (!request || staged.length !== 1)
-  throw new Error(
-    `Supply a GTNH version with one staged dataset, or its dataset ID; found ${staged.length}`,
+interface QuestIndex {
+  versions: Array<{ version: string }>;
+}
+const QUEST_INDEXES = ['versions.json', 'links-versions.json'];
+
+const readJson = async <T>(path: string): Promise<T> =>
+  JSON.parse(await readFile(path, 'utf8')) as T;
+
+/** The export command leaves the matching questbook next to its run. */
+const questDirectory = (gtnhVersion: string): string =>
+  join('.export-work/runs', gtnhVersion, 'questbook/quests');
+
+/** Datasets in `public/data` that the index does not list, oldest release first. */
+async function stagedManifests(index: VersionsIndex): Promise<GeneratedPackManifest[]> {
+  const published = new Set(index.versions.map(({ datasetId }) => datasetId));
+  const manifests = await Promise.all(
+    (await readdir('public/data'))
+      .filter((id) => !published.has(id))
+      .map((id) => readJson<GeneratedPackManifest>(`public/data/${id}/pack-manifest.json`)),
   );
-const datasetId = staged[0]!;
-const manifestPath = 'data/' + datasetId + '/pack-manifest.json';
-const manifest: GeneratedPackManifest = JSON.parse(
-  await readFile('public/' + manifestPath, 'utf8'),
-);
-if (manifest.datasetId !== datasetId)
-  throw new Error('Staged dataset ID does not match its manifest');
-const pages = new Set(
-  manifest.catalogAssets.flatMap((asset) =>
-    recordPageSelections(asset).map((segment) => segment[0]),
-  ),
-);
-const generatedAt = new Date().toISOString();
-const preview = withPublishedVersion(
-  index,
-  {
-    datasetId,
-    gtnhVersion: manifest.gtnhVersion,
-    revision: manifest.revision,
-    publishedAt: generatedAt,
-    packManifestUrl: './' + manifestPath,
-    catalogBytes: [...pages].reduce((sum, id) => sum + manifest.recordPages[id]!.bytes, 0),
-    offlineBytes: manifest.totals.offlineBytes,
-  },
-  generatedAt,
-  (index.rollout?.epoch ?? 0) + 1,
-);
-// The export command leaves the matching questbook next to its run.
-const questbook = join('.export-work/runs', manifest.gtnhVersion, 'questbook');
-const server = await createServer({
-  server: { host: '127.0.0.1', port: 5192 },
-  plugins: [
+  return manifests.sort((left, right) =>
+    left.gtnhVersion.localeCompare(right.gtnhVersion, 'en', { numeric: true }),
+  );
+}
+
+/** The index as it will be once each staged dataset is activated in turn. */
+function activated(index: VersionsIndex, manifest: GeneratedPackManifest): VersionsIndex {
+  const generatedAt = new Date().toISOString();
+  const pages = new Set(
+    manifest.catalogAssets.flatMap((asset) => recordPageSelections(asset).map(([page]) => page)),
+  );
+  return withPublishedVersion(
+    index,
     {
-      name: 'staged-dataset',
-      configureServer(server) {
-        server.middlewares.use('/versions-v7.json', (_request, response) => {
-          response.setHeader('Content-Type', 'application/json');
-          response.setHeader('Cache-Control', 'no-store');
-          response.end(JSON.stringify(preview));
-        });
-        server.middlewares.use('/quests', (incoming, response, next) => {
-          const name = normalize(new URL(incoming.url ?? '/', 'http://localhost').pathname);
-          const path = join(questbook, 'quests', name);
-          if (!/\.(?:json|mpk)$/.test(name) || !existsSync(path)) return next();
-          response.setHeader('Cache-Control', 'no-store');
-          readFile(path).then((bytes) => response.end(bytes), next);
-        });
-      },
+      datasetId: manifest.datasetId,
+      gtnhVersion: manifest.gtnhVersion,
+      revision: manifest.revision,
+      publishedAt: generatedAt,
+      packManifestUrl: `./data/${manifest.datasetId}/pack-manifest.json`,
+      catalogBytes: [...pages].reduce((sum, page) => sum + manifest.recordPages[page]!.bytes, 0),
+      offlineBytes: manifest.totals.offlineBytes,
     },
-  ],
-});
-await server.listen();
-server.printUrls();
+    generatedAt,
+    (index.rollout?.epoch ?? 0) + 1,
+  );
+}
+
+async function questIndex(name: string, versions: readonly string[]): Promise<QuestIndex> {
+  const index = await readJson<QuestIndex>(join('public/quests', name));
+  for (const version of versions) {
+    const path = join(questDirectory(version), name);
+    if (!existsSync(path)) continue;
+    const staged = (await readJson<QuestIndex>(path)).versions.filter(
+      (entry) => entry.version === version,
+    );
+    index.versions = [...staged, ...index.versions.filter((entry) => entry.version !== version)];
+  }
+  return index;
+}
+
+const published = await readJson<VersionsIndex>('public/versions-v7.json');
+const staged = await stagedManifests(published);
+if (!staged.length) throw new Error('No dataset is staged; run npm run export -- <version> first');
+const stagedVersions = staged.map(({ gtnhVersion }) => gtnhVersion);
+const overlay = new Map<string, unknown>([
+  ['/versions-v7.json', staged.reduce(activated, published)],
+]);
+for (const name of QUEST_INDEXES)
+  overlay.set(`/quests/${name}`, await questIndex(name, stagedVersions));
+
+const serveStaged: Connect.NextHandleFunction = (request, response, next) => {
+  const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+  const json = overlay.get(path);
+  if (json) {
+    response.setHeader('Content-Type', 'application/json');
+    response.setHeader('Cache-Control', 'no-store');
+    response.end(JSON.stringify(json));
+    return;
+  }
+  const quest = /^\/quests\/([0-9a-f]+(?:\.links)?\.mpk)$/.exec(path)?.[1];
+  const file = stagedVersions
+    .map((version) => normalize(join(questDirectory(version), quest ?? '')))
+    .find((candidate) => quest && existsSync(candidate));
+  if (file) readFile(file).then((bytes) => response.end(bytes), next);
+  else next();
+};
+const plugin: Plugin = {
+  name: 'staged-datasets',
+  configureServer: ({ middlewares }) => void middlewares.use(serveStaged),
+  configurePreviewServer: ({ middlewares }) => void middlewares.use(serveStaged),
+};
+
+const address = { host: '127.0.0.1', port: 5192, strictPort: true };
+if (process.argv.includes('--built')) {
+  // Any host name: a tunnel to a phone brings its own. The files are public anyway.
+  const server = await preview({ preview: { ...address, allowedHosts: true }, plugins: [plugin] });
+  server.printUrls();
+} else {
+  const server = await createServer({ server: address, plugins: [plugin] });
+  await server.listen();
+  server.printUrls();
+}
+console.log(`  Staged: ${staged.map(({ datasetId }) => datasetId).join(', ')}`);

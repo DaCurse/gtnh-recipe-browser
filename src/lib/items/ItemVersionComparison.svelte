@@ -3,6 +3,7 @@
   import { DatasetRepository } from '../dataset/dataset';
   import CatalogTooltipContent from '../tooltips/CatalogTooltipContent.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import { otherItemIds } from './itemSpellings';
   import type { CatalogEntry } from '../types';
 
   let { id, repository }: { id: string; repository: DatasetRepository } = $props();
@@ -14,8 +15,20 @@
     }));
   }
 
-  function loadEntry(datasetId: string, signal: AbortSignal, report: (percent: number) => void) {
-    return DatasetRepository.comparisonEntry(datasetId, id, repository, report, signal);
+  async function loadEntry(
+    datasetId: string,
+    signal: AbortSignal,
+    report: (percent: number) => void,
+  ) {
+    const load = (entryId: string) =>
+      DatasetRepository.comparisonEntry(datasetId, entryId, repository, report, signal);
+    const entry = await load(id);
+    if (entry) return entry;
+    for (const other of await otherItemIds(id, repository.catalogEntriesById)) {
+      const same = await load(other);
+      if (same) return same;
+    }
+    return undefined;
   }
 </script>
 
