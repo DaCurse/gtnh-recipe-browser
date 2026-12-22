@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  compareGtnhVersions,
+  unseenGtnhVersion,
   hasRevisionUpdate,
   CURRENT_DATASET_CACHE_VERSION,
   isLegacyDatasetState,
@@ -35,6 +37,31 @@ function stored(datasetId: string, active = false): DatasetState {
     updatedAt: 1,
   };
 }
+
+describe('new GTNH versions', () => {
+  const releases = ['2.9.1', '2.9.0-RC-2', '2.10.0', '2.9.0', '2.9.0-beta-3', '2.9.0-RC-10'];
+
+  it('orders betas and release candidates before their release', () => {
+    expect([...releases].sort(compareGtnhVersions)).toEqual([
+      '2.9.0-beta-3',
+      '2.9.0-RC-2',
+      '2.9.0-RC-10',
+      '2.9.0',
+      '2.9.1',
+      '2.10.0',
+    ]);
+  });
+
+  it('announces the latest version until it was seen, wherever the index lists it', () => {
+    const available = releases.map((name) => version(name, name));
+    expect(unseenGtnhVersion(available, undefined)).toBe('2.10.0');
+    expect(unseenGtnhVersion(available, '2.9.1')).toBe('2.10.0');
+    expect(unseenGtnhVersion(available, '2.10.0')).toBeUndefined();
+    // A page that still has an older version list.
+    expect(unseenGtnhVersion(available, '2.10.1')).toBeUndefined();
+    expect(unseenGtnhVersion([], undefined)).toBeUndefined();
+  });
+});
 
 describe('dataset revision availability', () => {
   it('opens a superseded v7 link for a published GTNH version on a fresh browser', () => {

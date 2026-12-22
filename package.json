@@ -66,7 +66,8 @@
     "ui:nei": "python tools/machine-ui-export/nei.py",
     "ui:nei-art": "node tools/machine-ui-export/nei-handler-art.mjs",
     "test:nei-parity": "node tests/browser/nei-parity.mjs",
-    "test:nei-pages": "node tests/browser/nei-pages.mjs"
+    "test:nei-pages": "node tests/browser/nei-pages.mjs",
+    "test:new-version": "node tests/browser/new-version.mjs"
   },
   "dependencies": {
     "@msgpack/msgpack": "^3.1.3",

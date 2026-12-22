@@ -645,6 +645,7 @@
         {datasetVersion}
         activeDataset={datasetManager.activeDataset}
         datasetUpdateAvailable={datasetManager.hasRevisionUpdate(repository?.datasetId)}
+        newVersion={datasetManager.newVersion}
         {shellUpdating}
         showHome={showLanding}
         landing={landingOpen}

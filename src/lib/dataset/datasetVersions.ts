@@ -124,6 +124,29 @@ export function reconcileDatasetVersions(
   });
 }
 
+/** Order GTNH versions by age; a beta or release candidate comes before its release. */
+export function compareGtnhVersions(left: string, right: string): number {
+  const release = (version: string) => version.split('-', 1)[0]!;
+  const numeric = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+  return (
+    numeric(release(left), release(right)) ||
+    Number(!left.includes('-')) - Number(!right.includes('-')) ||
+    numeric(left, right)
+  );
+}
+
+/** The latest GTNH version, unless the player has seen it or a later one in the version window. */
+export function unseenGtnhVersion(
+  available: readonly DatasetVersion[],
+  seen: string | undefined,
+): string | undefined {
+  const latest = available
+    .map((version) => version.gtnhVersion)
+    .sort(compareGtnhVersions)
+    .at(-1);
+  return latest && (!seen || compareGtnhVersions(latest, seen) > 0) ? latest : undefined;
+}
+
 export function hasRevisionUpdate(
   available: readonly DatasetVersion[],
   stored: readonly DatasetState[],

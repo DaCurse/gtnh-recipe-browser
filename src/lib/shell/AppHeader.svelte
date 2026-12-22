@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import FeedbackButton from '../feedback/FeedbackButton.svelte';
+  import NewBlip from '../ui/NewBlip.svelte';
   import ProjectLinks from './ProjectLinks.svelte';
   import type { DatasetState } from '../types';
 
@@ -9,6 +10,7 @@
     datasetVersion,
     activeDataset,
     datasetUpdateAvailable,
+    newVersion,
     shellUpdating,
     landing = false,
     showProjectLinks = true,
@@ -20,6 +22,8 @@
     datasetVersion: string;
     activeDataset?: DatasetState;
     datasetUpdateAvailable: boolean;
+    /** A GTNH version released since the version window was last opened. */
+    newVersion?: string;
     shellUpdating: boolean;
     landing?: boolean;
     showProjectLinks?: boolean;
@@ -27,6 +31,17 @@
     openDatasetManager: () => void;
     openFeedback?: () => void;
   } = $props();
+
+  const news = $derived(newVersion ? `${newVersion} is new` : '');
+  const status = $derived(
+    datasetUpdateAvailable
+      ? 'Update available'
+      : activeDataset?.status === 'complete'
+        ? 'Available offline'
+        : activeDataset
+          ? 'Partly saved for offline use'
+          : 'Online only',
+  );
 </script>
 
 <header class:landing>
@@ -53,16 +68,14 @@
     <FeedbackButton {openFeedback} />
     <button
       class="mc-button version"
-      aria-label={`GTNH ${datasetVersion}. Change version`}
-      title={`GTNH ${datasetVersion} · ${datasetUpdateAvailable ? 'Update available' : activeDataset?.status === 'complete' ? 'Available offline' : activeDataset ? 'Partly saved for offline use' : 'Online only'}`}
+      aria-label={[`GTNH ${datasetVersion}. Change version`, news].filter(Boolean).join('. ')}
+      title={[`GTNH ${datasetVersion}`, status, news].filter(Boolean).join(' · ')}
       onclick={openDatasetManager}
     >
       <span class="version-title">
         <span class="version-number">{datasetVersion}</span>
-        {#if datasetUpdateAvailable}
-          <span class="revision-blip" title="Newer data is available for this version."></span>
-        {/if}
       </span>
+      {#if datasetUpdateAvailable || newVersion}<NewBlip />{/if}
       <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="m7 9 5 5 5-5"></path>
       </svg>
@@ -146,12 +159,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .revision-blip {
-    width: 8px;
-    height: 8px;
-    flex: 0 0 8px;
-    background: var(--color-selected);
   }
   .chevron-icon {
     position: absolute;

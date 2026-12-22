@@ -1,5 +1,5 @@
 import { DatasetRepository } from './dataset';
-import { hasRevisionUpdate, reconcileDatasetVersions } from './datasetVersions';
+import { hasRevisionUpdate, reconcileDatasetVersions, unseenGtnhVersion } from './datasetVersions';
 import { storageShortfall } from './offline';
 import {
   estimateStorage,
@@ -23,6 +23,16 @@ interface DatasetManagerCallbacks {
   validateRepository: (repository: DatasetRepository) => void;
   /** Load through the app-level startup state, preserving the current item. */
   loadDataset: (version: DatasetVersion, preserveSelection: boolean) => Promise<boolean>;
+}
+
+const SEEN_VERSION_KEY = 'gtnh-version-seen';
+
+function readSeenVersion(): string | undefined {
+  try {
+    return localStorage.getItem(SEEN_VERSION_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function diagnostic(error: unknown): string {
@@ -58,6 +68,7 @@ export class DatasetManagerState {
     byDataset: {},
   });
   persistentStorage = $state<boolean>();
+  private seenVersion = $state(readSeenVersion());
   private installController: AbortController | null = null;
 
   constructor(private readonly callbacks: DatasetManagerCallbacks) {}
@@ -74,8 +85,24 @@ export class DatasetManagerState {
     return hasRevisionUpdate(this.availableDatasets, this.datasetRecords, datasetId);
   }
 
+  /** A GTNH version released since the version window was last opened. */
+  get newVersion(): string | undefined {
+    return unseenGtnhVersion(this.availableDatasets, this.seenVersion);
+  }
+
+  private acknowledgeVersions() {
+    if (!this.newVersion) return;
+    this.seenVersion = this.newVersion;
+    try {
+      localStorage.setItem(SEEN_VERSION_KEY, this.seenVersion);
+    } catch {
+      /* Storage is optional. */
+    }
+  }
+
   show() {
     this.open = true;
+    this.acknowledgeVersions();
     void this.refresh();
   }
 
@@ -91,6 +118,7 @@ export class DatasetManagerState {
         cachedAssetSizes(),
       ]);
       this.availableDatasets = versions;
+      if (this.open) this.acknowledgeVersions();
       this.datasetRecords = records;
       this.storageUsage = storage.usage;
       this.storageQuota = storage.quota;

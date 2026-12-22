@@ -1,4 +1,6 @@
 <script lang="ts">
+  import NewBlip from '../ui/NewBlip.svelte';
+
   let {
     href,
     label,
@@ -36,7 +38,7 @@
     class="feature-label"
     class:full-label={Boolean(shortLabel)}>{label}</span
   >{#if shortLabel}<span class="short-label" aria-hidden="true">{shortLabel}</span
-    >{/if}{#if undiscovered}<span class="feature-blip" aria-hidden="true" title="New"></span>{/if}
+    >{/if}{#if undiscovered}<NewBlip />{/if}
 </a>
 
 <style>
@@ -73,14 +75,5 @@
       width: 20px;
       height: 20px;
     }
-  }
-  .feature-blip {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 6px;
-    height: 6px;
-    background: var(--color-selected);
-    pointer-events: none;
   }
 </style>
