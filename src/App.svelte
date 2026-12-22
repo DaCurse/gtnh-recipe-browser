@@ -1,163 +1,86 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { trackEvent } from './lib/analytics';
-  import {
-    classifyDatasetLoadError,
-    datasetLoadErrorName,
-    datasetLoadStage,
-  } from './lib/dataset/loadDiagnostics';
-  import { initializeShellUpdate } from './lib/shell/shellUpdate';
-  import AppHeader from './lib/shell/AppHeader.svelte';
-  import Feedback from './lib/feedback/Feedback.svelte';
-  import ApplicationState from './lib/shell/ApplicationState.svelte';
   import CatalogPane from './lib/catalog/CatalogPane.svelte';
+  import type { DatasetRepository } from './lib/dataset/dataset';
   import DatasetManager from './lib/dataset/DatasetManager.svelte';
   import { DatasetManagerState } from './lib/dataset/datasetManagerState.svelte';
+  import { DatasetSession } from './lib/dataset/datasetSession.svelte';
+  import Feedback from './lib/feedback/Feedback.svelte';
+  import type { RecipeConstraints } from './lib/finder/recipeFinder';
+  import { provideCatalogEntrySource, useCatalogEntry } from './lib/items/catalogEntryLoad.svelte';
   import ItemOverview from './lib/items/ItemOverview.svelte';
+  import { resolveConstraints, resolveItemId } from './lib/items/itemSpellings';
+  import { clearItemTouch, itemTouchState } from './lib/items/itemTouch.svelte';
+  import ItemTouchOverlay from './lib/items/ItemTouchOverlay.svelte';
+  import LandingPage from './lib/landing/LandingPage.svelte';
+  import QuestPreviewLayer from './lib/questbook/QuestPreviewLayer.svelte';
+  import { questbook } from './lib/questbook/state.svelte';
   import RecipeBrowser from './lib/recipes/RecipeBrowser.svelte';
   import AppFooter from './lib/shell/AppFooter.svelte';
-  import LandingPage from './lib/landing/LandingPage.svelte';
-  let finderModule: Promise<typeof import('./lib/finder/RecipeFinder.svelte')> | undefined;
-  const loadFinder = () => (finderModule ??= import('./lib/finder/RecipeFinder.svelte'));
+  import AppHeader from './lib/shell/AppHeader.svelte';
+  import ApplicationState from './lib/shell/ApplicationState.svelte';
+  import { discover } from './lib/shell/featureDiscovery.svelte';
+  import {
+    catalogSearchUrl,
+    finderUrl,
+    itemListUrl,
+    recipeFilterUrl,
+    recipeViewUrlValue,
+    routeFromUrl,
+    specialNavigationUrl,
+    type Route,
+    type Screen,
+  } from './lib/shell/navigation';
   import PrimaryNavigation from './lib/shell/PrimaryNavigation.svelte';
-  let questModule: Promise<typeof import('./lib/questbook/QuestBrowser.svelte')> | undefined;
-  const loadQuests = () => (questModule ??= import('./lib/questbook/QuestBrowser.svelte'));
-  import QuestPreviewLayer from './lib/questbook/QuestPreviewLayer.svelte';
+  import { initializeShellUpdate } from './lib/shell/shellUpdate';
+  import { specialContextEntry } from './lib/special/specialContext';
+  import type { CatalogEntry, RecipeView, SpecialScope } from './lib/types';
+  import BackIcon from './lib/ui/BackIcon.svelte';
+  import EmptyState from './lib/ui/EmptyState.svelte';
   import {
     releaseKeyboardModifiers,
     updateKeyboardModifiers,
   } from './lib/ui/keyboardModifiers.svelte';
-  import { questbook } from './lib/questbook/state.svelte';
-  import ItemTouchOverlay from './lib/items/ItemTouchOverlay.svelte';
-  import { clearItemTouch, itemTouchState } from './lib/items/itemTouch.svelte';
-  import type { RecipeConstraints } from './lib/finder/recipeFinder';
-  import { DatasetRepository } from './lib/dataset/dataset';
-  import { provideCatalogEntrySource, useCatalogEntry } from './lib/items/catalogEntryLoad.svelte';
-  import BackIcon from './lib/ui/BackIcon.svelte';
-  import EmptyState from './lib/ui/EmptyState.svelte';
   import LoadingProgress from './lib/ui/LoadingProgress.svelte';
-  import { clearIconSheetCache } from './lib/items/iconCache';
-  import { createSpecialContextEntry } from './lib/special/specialContext';
-  import {
-    finderFromUrl,
-    finderUrl,
-    catalogSearchFromUrl,
-    catalogSearchUrl,
-    itemListUrl,
-    recipeFilterFromUrl,
-    recipeFilterUrl,
-    recipeViewFromUrl,
-    recipeViewUrlValue,
-    specialNavigationFromUrl,
-    specialNavigationUrl,
-  } from './lib/shell/navigation';
-  import { resolveConstraints, resolveItemId } from './lib/items/itemSpellings';
-  import type { CatalogEntry, RecipeView, SpecialScope } from './lib/types';
 
-  let datasetLoadSequence = 0;
-  let repository = $state<DatasetRepository | null>(null);
-  provideCatalogEntrySource(() =>
-    questsOpen && questbook.repository ? questbook.repository : repository,
-  );
-  $effect(() => {
-    void repository;
-    void selectedId;
-    void landingOpen;
-    void finderOpen;
-    void questsOpen;
-    void detailsOpen;
-    void query;
-    untrack(() => {
-      clearItemTouch();
-      itemTouchState.menu = undefined;
-    });
+  let finderModule: Promise<typeof import('./lib/finder/RecipeFinder.svelte')> | undefined;
+  const loadFinder = () => (finderModule ??= import('./lib/finder/RecipeFinder.svelte'));
+  let questModule: Promise<typeof import('./lib/questbook/QuestBrowser.svelte')> | undefined;
+  const loadQuests = () => (questModule ??= import('./lib/questbook/QuestBrowser.svelte'));
+
+  const session: DatasetSession = new DatasetSession({
+    prepare: prepareSelection,
+    loaded: () => datasetManager.refreshAvailability(),
   });
-  let datasetVersion = $state('…');
-  let datasetStatus = $state<'loading' | 'ready' | 'error'>('loading');
-  let datasetError = $state('');
-  let datasetProgress = $state(0);
-  let datasetStage = $state('Starting');
-  let loadTargetDatasetId = $state<string>();
-  let loadTargetVersion = $state<string>();
-  let loadPreserveSelection = $state(false);
-  function isLanding(params: URLSearchParams) {
-    return !params.has('page') && !params.has('item') && !params.has('search');
-  }
-  let landingOpen = $state(isLanding(new URLSearchParams(location.search)));
-  let finderDiscovered = $state(false);
-  let questsOpen = $state(new URLSearchParams(location.search).get('page') === 'quests');
-  let questsDiscovered = $state(false);
-  function showQuests(destination?: { id: string; version: string; chapter?: string }) {
-    const returnTo = location.href;
-    questsDiscovered = true;
-    try {
-      localStorage.setItem('gtnh-quests-discovered', '1');
-    } catch {
-      /* Optional discovery state. */
-    }
-    landingOpen = false;
-    finderOpen = false;
-    questsOpen = true;
-    detailsOpen = false;
-    query = '';
-    recipeQuery = '';
-    if (destination) {
-      questbook.questId = destination.id;
-      questbook.chapterId = destination.chapter ?? '';
-    }
-    const url = questbook.url(location.href);
-    if (destination) url.searchParams.set('quest-version', destination.version);
-    history.pushState(
-      { route: 'quests', ...(destination ? { questReturnTo: returnTo } : {}) },
-      '',
-      url,
-    );
-  }
-  function acknowledgeFinder() {
-    finderDiscovered = true;
-    try {
-      localStorage.setItem('gtnh-finder-discovered', '1');
-    } catch {
-      /* Storage is optional. */
-    }
-  }
-  function showLanding() {
-    landingOpen = true;
-    questsOpen = false;
-    finderOpen = false;
-    detailsOpen = false;
-    query = '';
-    recipeQuery = '';
-    const url = new URL(location.href);
-    const version = url.searchParams.get('version');
-    url.search = '';
-    if (version) url.searchParams.set('version', version);
-    history.pushState({ route: 'home' }, '', url);
-  }
-  function catalogUrl(base: string | URL): URL {
-    const url = itemListUrl(base);
-    url.searchParams.set('page', 'items');
-    return url;
-  }
-  let finderOpen = $state(false);
-  let finderMode = $state<'recipes' | 'chain'>('recipes');
-  let finderConstraints = $state<RecipeConstraints>({ inputs: [], outputs: [] });
-  let query = $state('');
-  let recipeQuery = $state('');
-  let navigationUrlReady = $state(false);
-  let selectedId = $state('');
-  let mode = $state<RecipeView>('recipes');
-  let specialType = $state('');
-  let specialScope = $state<SpecialScope>('item');
-  let detailsOpen = $state(false);
+  const datasetManager: DatasetManagerState = new DatasetManagerState({
+    getRepository: () => session.repository,
+    loadDataset: (version, preserveSelection) =>
+      session.load(version.datasetId, preserveSelection, version.gtnhVersion),
+  });
+  const repository = $derived(session.repository);
+  const datasetVersion = $derived(session.version ?? '…');
+
+  const initial = routeFromUrl(location.href);
+  let screen = $state<Screen>(initial.screen);
+  let finderMode = $state(initial.finderMode);
+  let finderConstraints = $state<RecipeConstraints>(initial.constraints);
+  let query = $state(initial.search);
+  let recipeQuery = $state(initial.recipeFilter);
+  let selectedId = $state(initial.item);
+  let mode = $state<RecipeView>(initial.view);
+  let specialType = $state(initial.specialType);
+  let specialScope = $state<SpecialScope>(initial.specialScope);
   let shellUpdating = $state(false);
   let sidebarWidth = $state(410);
   let sidebarResizing = $state(false);
   let searchInput = $state<HTMLInputElement>();
-  const selection = useCatalogEntry(() => (detailsOpen ? selectedId : undefined));
-  const itemDataLoading = $derived(selection.loading);
-  const itemDataError = $derived(selection.error);
 
+  provideCatalogEntrySource(() =>
+    screen === 'quests' && questbook.repository ? questbook.repository : repository,
+  );
+  const detailsOpen = $derived(screen === 'item');
+  const selection = useCatalogEntry(() => (detailsOpen ? selectedId : undefined));
   const navigationBase = $derived.by(() => {
     const url = catalogSearchUrl(location.href, query);
     if (repository) url.searchParams.set('version', repository.datasetId);
@@ -165,78 +88,48 @@
   });
   const entryById = $derived(repository?.catalogEntriesById ?? new Map<string, CatalogEntry>());
   const selected = $derived(selection.entry ?? entryById.get(selectedId));
-  const specialContextViewType = $derived(
-    specialScope === 'all'
-      ? repository?.specialViewTypes.find((viewType) => viewType.id === specialType)
-      : undefined,
-  );
-  const specialContextServiceIcon = $derived(
-    specialContextViewType?.serviceIconId
-      ? repository?.specialServiceIcons.find(
-          (icon) => icon.id === specialContextViewType.serviceIconId,
-        )
-      : undefined,
-  );
-  const specialContextIconEntry = $derived(
-    specialContextServiceIcon?.goodsId
-      ? entryById.get(specialContextServiceIcon.goodsId)
-      : undefined,
-  );
-  const itemOverviewSelected = $derived(
-    selected && specialContextViewType
-      ? createSpecialContextEntry(
-          selected,
-          specialContextViewType,
-          specialContextServiceIcon,
-          specialContextIconEntry,
-        )
+  const overviewEntry = $derived(
+    selected && repository
+      ? specialContextEntry(repository, selected, specialType, specialScope)
       : selected,
   );
 
+  if (initial.screen === 'quests') discover('quests');
+  if (initial.screen === 'finder') discover('finder');
+
+  // What the finger or the pointer opened belongs to the page it was opened on.
   $effect(() => {
-    if (!navigationUrlReady) return;
-    const url = catalogSearchUrl(location.href, query);
-    if (url.search === location.search) return;
-    history.replaceState({ id: selectedId }, '', url);
+    void repository;
+    void selectedId;
+    void screen;
+    void query;
+    untrack(() => {
+      clearItemTouch();
+      itemTouchState.menu = undefined;
+    });
   });
 
-  $effect(() => {
-    if (!navigationUrlReady) return;
-    const url = recipeFilterUrl(location.href, recipeQuery);
-    if (url.search === location.search) return;
-    history.replaceState({ id: selectedId }, '', url);
-  });
+  /** Correct the address in place. History state holds where a quest returns to. */
+  function replaceUrl(url: URL) {
+    if (url.search !== location.search) history.replaceState(history.state, '', url);
+  }
+
+  $effect(() => replaceUrl(catalogSearchUrl(location.href, query)));
+  $effect(() => replaceUrl(recipeFilterUrl(location.href, recipeQuery)));
 
   let analyticsPage = '';
   let analyticsItem = '';
   $effect(() => {
-    if (!navigationUrlReady) return;
-    const linkedItem = new URLSearchParams(location.search).get('item');
-    const itemPage = detailsOpen || (!repository && Boolean(linkedItem));
-    const screen = landingOpen
-      ? 'landing'
-      : questsOpen
-        ? 'quests'
-        : finderOpen
-          ? finderMode === 'chain'
-            ? 'chain'
-            : 'finder'
-          : itemPage
-            ? 'item'
-            : 'catalog';
-    const key = [
-      screen,
-      screen === 'item' ? selectedId || linkedItem : '',
-      screen === 'item' ? mode : '',
-    ].join('|');
+    const page = screen === 'finder' && finderMode === 'chain' ? 'chain' : screen;
+    const key = [page, detailsOpen ? selectedId : '', detailsOpen ? mode : ''].join('|');
     if (key !== analyticsPage) {
       analyticsPage = key;
       trackEvent(
         '$pageview',
-        repository ? { screen, dataset_version: repository.gtnhVersion } : { screen },
+        repository ? { screen: page, dataset_version: repository.gtnhVersion } : { screen: page },
       );
     }
-    if (screen === 'item' && detailsOpen && selected && repository) {
+    if (detailsOpen && selected && repository) {
       const itemKey = [repository.datasetId, selected.id, mode].join('|');
       if (itemKey === analyticsItem) return;
       analyticsItem = itemKey;
@@ -249,310 +142,189 @@
     } else analyticsItem = '';
   });
 
-  const datasetManager = new DatasetManagerState({
-    getRepository: () => repository,
-    validateRepository,
-    loadDataset: (version, preserveSelection) =>
-      loadDataset(version.datasetId, preserveSelection, version.gtnhVersion),
-  });
-  function select(id: string, push = true, nextMode: RecipeView = 'recipes') {
-    landingOpen = false;
-    questsOpen = false;
-    finderOpen = false;
-    mode = nextMode;
-    selectedId = id;
-    specialType = '';
-    specialScope = 'item';
-    if (push) recipeQuery = '';
-    detailsOpen = true;
-    if (push) {
-      const url = itemListUrl(location.href);
-      url.searchParams.set('item', id);
-      url.searchParams.set('view', recipeViewUrlValue(mode));
-      url.searchParams.delete('special');
-      url.searchParams.delete('special-scope');
-      url.searchParams.delete('recipe-filter');
-      history.pushState({ id }, '', url);
+  function showSpecial(type: string, scope: SpecialScope) {
+    specialType = type;
+    specialScope = type ? scope : 'item';
+  }
+
+  function showLanding() {
+    screen = 'landing';
+    query = '';
+    recipeQuery = '';
+    const url = new URL(location.href);
+    const version = url.searchParams.get('version');
+    url.search = '';
+    if (version) url.searchParams.set('version', version);
+    history.pushState(null, '', url);
+  }
+
+  function showQuests(destination?: { id: string; version: string; chapter?: string }) {
+    const returnTo = location.href;
+    discover('quests');
+    screen = 'quests';
+    query = '';
+    recipeQuery = '';
+    if (destination) {
+      questbook.questId = destination.id;
+      questbook.chapterId = destination.chapter ?? '';
     }
+    const url = questbook.url(location.href);
+    if (destination) url.searchParams.set('quest-version', destination.version);
+    history.pushState(destination ? { questReturnTo: returnTo } : null, '', url);
+  }
+
+  function showFinder(next = finderConstraints) {
+    discover('finder');
+    screen = 'finder';
+    recipeQuery = '';
+    finderConstraints = next;
+    history.pushState(null, '', finderUrl(location.href, next, finderMode));
+  }
+
+  function catalogUrl(base: string | URL): URL {
+    const url = itemListUrl(base);
+    url.searchParams.set('page', 'items');
+    return url;
+  }
+
+  function showItemList(clearSearch = false) {
+    const fromItems = screen === 'item' || screen === 'catalog';
+    screen = 'catalog';
+    if (clearSearch) query = '';
+    recipeQuery = '';
+    const url = catalogSearchUrl(catalogUrl(location.href), query);
+    if (fromItems) replaceUrl(url);
+    else history.pushState(null, '', url);
+  }
+
+  function select(id: string, view: RecipeView = 'recipes') {
+    screen = 'item';
+    selectedId = id;
+    mode = view;
+    showSpecial('', 'item');
+    recipeQuery = '';
+    const url = itemListUrl(location.href);
+    url.searchParams.set('item', id);
+    url.searchParams.set('view', recipeViewUrlValue(view));
+    history.pushState(null, '', url);
   }
 
   function setMode(next: RecipeView) {
     mode = next;
-    specialType = '';
-    specialScope = 'item';
+    showSpecial('', 'item');
     recipeQuery = '';
-    const url = new URL(location.href);
+    const url = specialNavigationUrl(recipeFilterUrl(location.href, ''), '');
     url.searchParams.set('view', recipeViewUrlValue(mode));
-    url.searchParams.delete('special');
-    url.searchParams.delete('special-scope');
-    url.searchParams.delete('recipe-filter');
-    history.replaceState({ id: selectedId }, '', url);
+    replaceUrl(url);
   }
 
-  function setSpecialNavigation(nextType: string, nextScope: SpecialScope) {
-    specialType = nextType;
-    specialScope = nextType ? nextScope : 'item';
+  function setSpecialNavigation(type: string, scope: SpecialScope) {
+    showSpecial(type, scope);
     recipeQuery = '';
-    const url = specialNavigationUrl(location.href, specialType, specialScope);
-    url.searchParams.delete('recipe-filter');
-    history.replaceState({ id: selectedId }, '', url);
+    replaceUrl(specialNavigationUrl(recipeFilterUrl(location.href, ''), specialType, specialScope));
   }
 
-  function setRecipeQuery(nextQuery: string) {
-    if (navigationUrlReady) recipeQuery = nextQuery;
-  }
-
-  function showItemList(clearSearch = false) {
-    const wasFinder = finderOpen || landingOpen || questsOpen;
-    landingOpen = false;
-    questsOpen = false;
-    finderOpen = false;
-    detailsOpen = false;
-    const nextQuery = clearSearch ? '' : query;
-    if (clearSearch) query = nextQuery;
-    recipeQuery = '';
-    const url = catalogSearchUrl(catalogUrl(location.href), nextQuery);
-    if (wasFinder) history.pushState({ route: 'items' }, '', url);
-    else history.replaceState({ route: 'items' }, '', url);
-  }
-
-  function showFinder(next = finderConstraints) {
-    landingOpen = false;
-    questsOpen = false;
-    acknowledgeFinder();
-    finderOpen = true;
-    detailsOpen = false;
-    recipeQuery = '';
-    finderConstraints = next;
-    history.pushState({ route: 'finder' }, '', finderUrl(location.href, next, finderMode));
-  }
-
-  function diagnostic(error: unknown): string {
-    if (error instanceof Error) return error.stack || error.message;
-    return String(error);
-  }
-
-  function validateRepository(loaded: DatasetRepository) {
-    if (!loaded.entries.some((entry) => entry.searchable !== false)) {
-      throw new Error('The verified catalog does not contain any searchable items or fluids');
-    }
-  }
-
-  async function applyRepository(loaded: DatasetRepository, preserveSelection: boolean) {
-    const linkedId = new URLSearchParams(location.search).get('item');
-    const wantedId = preserveSelection ? selectedId : linkedId;
+  /** Keep the item and the Finder's items of the address, or of the previous dataset. */
+  async function prepareSelection(
+    loaded: DatasetRepository,
+    preserveSelection: boolean,
+  ): Promise<() => void> {
     const goods = loaded.catalogEntriesById;
-    const preferredId = wantedId && (await resolveItemId(wantedId, goods));
-    const constraints = await resolveConstraints(finderConstraints, goods);
-    repository = loaded;
-    datasetVersion = loaded.gtnhVersion;
-    finderConstraints = constraints;
-    selectedId =
-      preferredId && loaded.entries.some((entry) => entry.id === preferredId)
-        ? preferredId
-        : (loaded.entries.find((entry) => entry.searchable !== false)?.id ??
-          loaded.entries[0]?.id ??
-          '');
-    if (preserveSelection && preferredId !== selectedId) detailsOpen = false;
-    if (!preserveSelection) detailsOpen = Boolean(preferredId && preferredId === selectedId);
-    // The same item under another ID is not another page view.
-    if (detailsOpen && wantedId)
-      analyticsPage = analyticsPage.replace(`|${wantedId}|`, `|${selectedId}|`);
-    const linkedSpecial = specialNavigationFromUrl(location.href);
-    specialType = detailsOpen ? linkedSpecial.specialType : '';
-    specialScope = detailsOpen ? linkedSpecial.specialScope : 'item';
-    if (mode === 'machineUsages') {
-      specialType = '';
-      specialScope = 'item';
-    }
-    const url = new URL(location.href);
-    url.searchParams.set('version', loaded.datasetId);
-    if (!detailsOpen) {
-      recipeQuery = '';
-      url.searchParams.delete('item');
-      url.searchParams.delete('view');
-      url.searchParams.delete('special');
-      url.searchParams.delete('special-scope');
-      url.searchParams.delete('recipe-filter');
-    } else {
-      url.searchParams.set('item', selectedId);
-      url.searchParams.set('view', recipeViewUrlValue(mode));
-      const normalizedSpecial = specialNavigationUrl(url, specialType, specialScope);
-      url.search = normalizedSpecial.search;
-    }
-    history.replaceState(detailsOpen ? { id: selectedId } : { route: 'items' }, '', url);
+    const wantedId =
+      (preserveSelection && selectedId) || routeFromUrl(location.href).item || undefined;
+    const knownId = wantedId && (await resolveItemId(wantedId, goods));
+    const previousConstraints = finderConstraints;
+    const constraints = await resolveConstraints(previousConstraints, goods);
+    return () => {
+      // The visitor may have moved on while the names were looked up.
+      if (finderConstraints === previousConstraints) finderConstraints = constraints;
+      const nextId = !selectedId || selectedId === wantedId ? knownId : selectedId;
+      if (nextId && goods.has(nextId)) {
+        // The same item under another ID is not another page view.
+        if (screen === 'item')
+          analyticsPage = analyticsPage.replace(`|${selectedId}|`, `|${nextId}|`);
+        selectedId = nextId;
+      } else {
+        if (screen === 'item') screen = 'catalog';
+        selectedId = (
+          loaded.entries.find((entry) => entry.searchable !== false) ?? loaded.entries[0]!
+        ).id;
+      }
+      if (!detailsOpen || mode === 'machineUsages') showSpecial('', 'item');
+      if (!detailsOpen) recipeQuery = '';
+      let url = new URL(location.href);
+      url.searchParams.set('version', loaded.datasetId);
+      if (detailsOpen) {
+        url.searchParams.set('item', selectedId);
+        url.searchParams.set('view', recipeViewUrlValue(mode));
+      } else for (const key of ['item', 'view', 'recipe-filter']) url.searchParams.delete(key);
+      url = specialNavigationUrl(url, specialType, specialScope);
+      replaceUrl(url);
+    };
   }
 
-  async function loadDataset(
-    targetDatasetId?: string,
-    preserveSelection = false,
-    expectedVersion?: string,
-  ): Promise<boolean> {
-    const analyticsStarted = performance.now();
-    datasetLoadSequence++;
-    const linkedDatasetId =
-      targetDatasetId ?? new URLSearchParams(location.search).get('version') ?? undefined;
-    loadTargetDatasetId = linkedDatasetId;
-    loadTargetVersion = expectedVersion;
-    loadPreserveSelection = preserveSelection;
-    datasetStatus = 'loading';
-    datasetError = '';
-    datasetProgress = 0;
-    datasetStage = 'Starting';
-    const previousRepository = repository;
-    repository = null;
-    if (!preserveSelection) selectedId = '';
-    datasetVersion = expectedVersion ?? '…';
-    try {
-      const loaded = await DatasetRepository.load(
-        linkedDatasetId,
-        ({ percent, stage, gtnhVersion }) => {
-          if (gtnhVersion) datasetVersion = gtnhVersion;
-          datasetProgress = percent;
-          datasetStage = stage;
-        },
-        previousRepository ?? undefined,
-        targetDatasetId === undefined,
-      );
-      validateRepository(loaded);
-      await loaded.activate();
-      await applyRepository(loaded, preserveSelection);
-      clearIconSheetCache(
-        new Set(
-          loaded.entries
-            .map((entry) => entry.icon?.sha256)
-            .filter((sha256): sha256 is string => sha256 !== undefined),
-        ),
-      );
-      datasetStatus = 'ready';
-      trackEvent('dataset_loaded', {
-        dataset_version: loaded.gtnhVersion,
-        duration_ms: Math.round(performance.now() - analyticsStarted),
-        cached_catalog: loaded.restoredFromPreparedCache,
-      });
-      await datasetManager.refreshAvailability();
-      return true;
-    } catch (error) {
-      const online = navigator.onLine !== false;
-      trackEvent('dataset_load_failed', {
-        duration_ms: Math.round(performance.now() - analyticsStarted),
-        failure: classifyDatasetLoadError(error, online),
-        error_name: datasetLoadErrorName(error),
-        stage: datasetLoadStage(datasetStage),
-        progress: datasetProgress,
-        online,
-      });
-      console.error('Unable to load the GTNH dataset', error);
-      datasetError = diagnostic(error);
-      datasetStatus = 'error';
-      return false;
+  /** Follow the browser's Back and Forward buttons. */
+  function applyRoute(route: Route) {
+    if (repository) {
+      // An address from before a version switch still names the old dataset.
+      const url = new URL(location.href);
+      url.searchParams.set('version', repository.datasetId);
+      replaceUrl(url);
     }
+    screen = route.screen;
+    if (route.screen === 'quests') return;
+    finderMode = route.finderMode;
+    recipeQuery = route.recipeFilter;
+    if (route.screen === 'finder') {
+      finderConstraints = route.constraints;
+      const shown = finderConstraints;
+      if (repository)
+        void resolveConstraints(route.constraints, entryById).then((known) => {
+          if (known !== route.constraints && finderConstraints === shown) finderConstraints = known;
+        });
+      return;
+    }
+    query = route.search;
+    showSpecial(route.specialType, route.specialScope);
+    if (route.screen !== 'item') return;
+    if (repository && !entryById.has(route.item)) {
+      screen = 'catalog';
+      recipeQuery = '';
+      showSpecial('', 'item');
+      void reopenRenamedItem(route.item);
+      return;
+    }
+    selectedId = route.item;
+    mode = route.view;
+  }
+
+  /** A visit before a dataset change can name the item by its other ID. */
+  async function reopenRenamedItem(id: string) {
+    const known = await resolveItemId(id, entryById);
+    const url = new URL(location.href);
+    if (known === id || url.searchParams.get('item') !== id) return;
+    url.searchParams.set('item', known);
+    replaceUrl(url);
+    applyRoute(routeFromUrl(url));
+  }
+
+  function focusSearch(event: KeyboardEvent) {
+    if (!event.ctrlKey || event.key.toLowerCase() !== 'k') return;
+    event.preventDefault();
+    const modalInput = document.querySelector<HTMLInputElement>('dialog[open] input');
+    if (modalInput) {
+      modalInput.focus();
+      return;
+    }
+    showItemList();
+    void tick().then(() => searchInput?.focus());
   }
 
   onMount(() => {
-    const params = new URLSearchParams(location.search);
-    try {
-      finderDiscovered = localStorage.getItem('gtnh-finder-discovered') === '1';
-    } catch {
-      /* Storage is optional. */
-    }
-    try {
-      questsDiscovered = localStorage.getItem('gtnh-quests-discovered') === '1';
-    } catch {
-      /* Storage is optional. */
-    }
-    questsOpen = params.get('page') === 'quests';
-    if (questsOpen) {
-      questsDiscovered = true;
-      try {
-        localStorage.setItem('gtnh-quests-discovered', '1');
-      } catch {
-        /* Optional discovery. */
-      }
-    }
-    landingOpen = isLanding(params);
-    finderMode = params.get('finder-mode') === 'chain' ? 'chain' : 'recipes';
-    const linkedFinder = finderFromUrl(params);
-    finderOpen = linkedFinder !== null;
-    if (linkedFinder) finderConstraints = linkedFinder;
-    query = catalogSearchFromUrl(params);
-    recipeQuery = recipeFilterFromUrl(params);
-    navigationUrlReady = true;
-    mode = recipeViewFromUrl(params.get('view'));
-    const linkedSpecial = specialNavigationFromUrl(params);
-    specialType = linkedSpecial.specialType;
-    specialScope = linkedSpecial.specialScope;
-    const handlePopState = () => {
-      const currentParams = new URLSearchParams(location.search);
-      landingOpen = isLanding(currentParams);
-      questsOpen = currentParams.get('page') === 'quests';
-      if (questsOpen) {
-        finderOpen = false;
-        detailsOpen = false;
-        return;
-      }
-      finderMode = currentParams.get('finder-mode') === 'chain' ? 'chain' : 'recipes';
-      const currentFinder = finderFromUrl(currentParams);
-      finderOpen = currentFinder !== null;
-      if (currentFinder) {
-        finderConstraints = currentFinder;
-        detailsOpen = false;
-        recipeQuery = '';
-        void resolveConstraints(currentFinder, entryById).then((known) => {
-          if (known !== currentFinder && location.search === `?${currentParams}`)
-            finderConstraints = known;
-        });
-        return;
-      }
-      const id = currentParams.get('item');
-      query = catalogSearchFromUrl(currentParams);
-      recipeQuery = recipeFilterFromUrl(currentParams);
-      const linkedView = recipeViewFromUrl(currentParams.get('view'));
-      const currentSpecial = specialNavigationFromUrl(currentParams);
-      if (id && entryById.has(id)) {
-        select(id, false, linkedView);
-        specialType = currentSpecial.specialType;
-        specialScope = currentSpecial.specialScope;
-      } else {
-        detailsOpen = false;
-        specialType = '';
-        specialScope = 'item';
-        recipeQuery = '';
-        if (id && repository) void reopenRenamedItem(id);
-      }
-    };
-    /** A visit before a dataset change can name the item by its other ID. */
-    const reopenRenamedItem = async (id: string) => {
-      const known = await resolveItemId(id, entryById);
-      const url = new URL(location.href);
-      if (known === id || url.searchParams.get('item') !== id) return;
-      url.searchParams.set('item', known);
-      history.replaceState({ id: known }, '', url);
-      handlePopState();
-    };
-    const handleShortcut = (event: KeyboardEvent) => {
-      if (event.ctrlKey && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        const modalInput = document.querySelector<HTMLInputElement>('dialog[open] input');
-        if (modalInput) {
-          modalInput.focus();
-          return;
-        }
-        if (finderOpen || landingOpen || questsOpen) {
-          showItemList();
-          void tick().then(() => searchInput?.focus());
-          return;
-        }
-        detailsOpen = false;
-        searchInput?.focus();
-      }
-    };
-    addEventListener('popstate', handlePopState);
-    addEventListener('keydown', handleShortcut);
-    const handleVisibilityChange = () => {
+    const refreshVisible = () => {
       if (document.visibilityState === 'visible') void datasetManager.refreshAvailability();
     };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('visibilitychange', refreshVisible);
     const availabilityTimer = window.setInterval(
       () => void datasetManager.refreshAvailability(),
       15 * 60 * 1_000,
@@ -560,42 +332,23 @@
     let disposed = false;
     void initializeShellUpdate(() => (shellUpdating = true))
       .then(async () => {
-        if (disposed || shellUpdating) return;
-        const startupSequence = datasetLoadSequence + 1;
-        // Do not delay cached browsing while the current network policy arrives.
-        const rollout = DatasetRepository.startupRollout(params.get('version') ?? undefined).catch(
-          () => undefined,
-        );
-        if (!(await loadDataset())) return;
-        const initialRepository = repository;
-        const decision = await rollout;
-        if (disposed || !decision || !repository || datasetStatus !== 'ready') return;
-        if (datasetLoadSequence !== startupSequence || repository !== initialRepository) {
-          // A successful manual switch while the request was pending wins this epoch.
-          await repository.acknowledgeRollout(decision.rolloutEpoch);
-          return;
-        }
-        if (decision.datasetId === repository.datasetId) {
-          await repository.acknowledgeRollout(decision.rolloutEpoch);
-          return;
-        }
-        // Startup loading preserves the item and falls back to the usable active
-        // cache without acknowledging the epoch if the new bootstrap is unavailable.
-        await loadDataset(undefined, true, decision.gtnhVersion);
+        if (!disposed && !shellUpdating) await session.start(() => disposed);
       })
       .catch((error: unknown) => console.warn('Background dataset rollout unavailable', error));
     return () => {
       disposed = true;
-      removeEventListener('popstate', handlePopState);
-      removeEventListener('keydown', handleShortcut);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', refreshVisible);
       window.clearInterval(availabilityTimer);
     };
   });
 </script>
 
 <svelte:window
-  onkeydown={updateKeyboardModifiers}
+  onpopstate={() => applyRoute(routeFromUrl(location.href))}
+  onkeydown={(event) => {
+    updateKeyboardModifiers(event);
+    focusSearch(event);
+  }}
   onkeyup={updateKeyboardModifiers}
   onpointermove={updateKeyboardModifiers}
   onpointerdown={updateKeyboardModifiers}
@@ -603,12 +356,12 @@
 />
 <svelte:head
   ><title
-    >{questsOpen
+    >{screen === 'quests'
       ? 'Questbook Browser - GTNH Recipe Browser'
-      : finderOpen
+      : screen === 'finder'
         ? 'Recipe finder - GTNH Recipe Browser'
-        : itemOverviewSelected && detailsOpen
-          ? `${itemOverviewSelected.name} - GTNH Recipe Browser`
+        : detailsOpen && overviewEntry
+          ? `${overviewEntry.name} - GTNH Recipe Browser`
           : 'GTNH Recipe Browser'}</title
   ></svelte:head
 >
@@ -616,25 +369,34 @@
 <div class="app-shell">
   <QuestPreviewLayer />
   {#snippet navigation()}
-    {#if !landingOpen}
+    {#if screen !== 'landing'}
       <PrimaryNavigation
         itemsHref={catalogUrl(navigationBase).href}
         finderHref={finderUrl(navigationBase, finderConstraints, finderMode).href}
         questsHref={questbook.url(navigationBase).href}
-        {finderOpen}
-        {questsOpen}
-        {finderDiscovered}
-        {questsDiscovered}
+        {screen}
         openItems={() => showItemList()}
         openFinder={() => {
-          acknowledgeFinder();
-          if (!finderOpen) showFinder();
+          if (screen !== 'finder') showFinder();
         }}
         openQuests={() => {
-          if (!questsOpen) showQuests();
+          if (screen !== 'quests') showQuests();
         }}
       />
     {/if}
+  {/snippet}
+  {#snippet pageLoading(title: string)}
+    <main class="feature-loading" aria-busy="true"><LoadingProgress {title} /></main>
+  {/snippet}
+  {#snippet pageFailed(title: string)}
+    <main class="feature-loading">
+      <EmptyState
+        error
+        {title}
+        text="Check your connection and try again."
+        retry={() => location.reload()}
+      />
+    </main>
   {/snippet}
   <Feedback>
     {#snippet children(openFeedback)}
@@ -647,64 +409,50 @@
         newVersion={datasetManager.newVersion}
         {shellUpdating}
         showHome={showLanding}
-        landing={landingOpen}
-        showProjectLinks={!landingOpen}
+        landing={screen === 'landing'}
         openDatasetManager={() => datasetManager.show()}
       />
-      {#if landingOpen}
+      {#if screen === 'landing'}
         <LandingPage
           exactEntries={entryById}
           families={repository?.browseEntries ?? []}
-          loading={datasetStatus === 'loading'}
-          progress={datasetProgress}
+          loading={session.status === 'loading'}
+          progress={session.progress}
           itemsUrl={catalogUrl(navigationBase).href}
-          finderHref={finderUrl(navigationBase, { inputs: [], outputs: [] }).href}
+          finderHref={finderUrl(navigationBase, { inputs: [], outputs: [] }, finderMode).href}
           questHref={questbook.url(navigationBase).href}
-          {finderDiscovered}
-          {questsDiscovered}
-          openQuests={showQuests}
+          openQuests={() => showQuests()}
           openItems={() => showItemList(true)}
           openFinder={() => showFinder({ inputs: [], outputs: [] })}
-          navigate={(id, view) => select(id, true, view)}
+          navigate={select}
         />
-      {:else if questsOpen}
+      {:else if screen === 'quests'}
         {#await loadQuests()}
-          <main class="feature-loading" aria-busy="true">
-            <LoadingProgress title="Loading quests…" />
-          </main>
+          {@render pageLoading('Loading quests…')}
         {:then view}
           <view.default
             recipeVersion={datasetVersion}
             navigate={(id, view) => {
-              if (datasetStatus === 'ready' && !entryById.has(id)) return false;
-              select(id, true, view);
+              if (session.status === 'ready' && !entryById.has(id)) return false;
+              select(id, view);
               return true;
             }}
           />
         {:catch}
-          <main class="feature-loading">
-            <EmptyState
-              error
-              title="Questbook didn’t load"
-              text="Check your connection and try again."
-              retry={() => location.reload()}
-            />
-          </main>
+          {@render pageFailed('Questbook didn’t load')}
         {/await}
-      {:else if datasetStatus !== 'ready'}
+      {:else if session.status !== 'ready'}
         <ApplicationState
-          status={datasetStatus}
-          stage={datasetStage}
-          progress={datasetProgress}
-          loadingVersion={datasetVersion === '…' ? undefined : datasetVersion}
-          error={datasetError}
-          retry={() => loadDataset(loadTargetDatasetId, loadPreserveSelection, loadTargetVersion)}
+          status={session.status}
+          stage={session.stage}
+          progress={session.progress}
+          loadingVersion={session.version}
+          error={session.error}
+          retry={() => session.retry()}
         />
-      {:else if finderOpen && repository}
+      {:else if screen === 'finder' && repository}
         {#await loadFinder()}
-          <main class="feature-loading" aria-busy="true">
-            <LoadingProgress title="Loading Recipe Finder…" />
-          </main>
+          {@render pageLoading('Loading Recipe Finder…')}
         {:then view}
           <view.default
             {repository}
@@ -715,17 +463,10 @@
             }}
             constraints={finderConstraints}
             change={showFinder}
-            navigate={(id, view) => select(id, true, view)}
+            navigate={select}
           />
         {:catch}
-          <main class="feature-loading">
-            <EmptyState
-              error
-              title="Recipe Finder didn’t load"
-              text="Check your connection and try again."
-              retry={() => location.reload()}
-            />
-          </main>
+          {@render pageFailed('Recipe Finder didn’t load')}
         {/await}
       {:else if selected && repository}
         <main
@@ -744,8 +485,8 @@
             loadSearchDocuments={(ore) => repository!.loadSearchDocuments(ore)}
             bind:sidebarWidth
             bind:sidebarResizing
-            select={(id) => select(id)}
-            navigate={(id, view) => select(id, true, view)}
+            {select}
+            navigate={select}
           />
 
           <section class:mobile-visible={detailsOpen} class="detail">
@@ -755,12 +496,12 @@
             </button>
             <ItemOverview
               {repository}
-              selected={itemOverviewSelected!}
-              loading={itemDataLoading}
-              error={itemDataError}
+              selected={overviewEntry!}
+              loading={selection.loading}
+              error={selection.error}
               retry={() => selection.retry()}
               {entryById}
-              navigate={(id, view) => select(id, true, view)}
+              navigate={select}
             />
             <RecipeBrowser
               {repository}
@@ -771,40 +512,41 @@
               {specialType}
               {specialScope}
               active={detailsOpen}
-              {itemDataLoading}
-              {itemDataError}
-              {setRecipeQuery}
+              itemDataLoading={selection.loading}
+              itemDataError={selection.error}
+              setRecipeQuery={(next) => (recipeQuery = next)}
               {setMode}
               {setSpecialNavigation}
-              navigate={(id, view) => select(id, true, view)}
+              navigate={select}
               openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
             />
           </section>
         </main>
       {/if}
-      {#if !landingOpen}<AppFooter />{/if}
+      {#if screen !== 'landing'}<AppFooter />{/if}
     {/snippet}
   </Feedback>
 </div>
 
 {#if datasetManager.open}
   <DatasetManager
-    datasets={datasetManager.datasets}
+    manager={datasetManager}
     currentDatasetId={repository?.datasetId}
     recipeVersion={datasetVersion}
-    loading={datasetManager.loading}
-    error={datasetManager.error}
-    installingDatasetId={datasetManager.installingDatasetId}
-    switchingDatasetId={datasetManager.switchingDatasetId}
-    installProgress={datasetManager.installProgress}
-    storageUsage={datasetManager.storageUsage}
-    storageReport={datasetManager.storageReport}
-    close={() => (datasetManager.open = false)}
-    install={(version) => datasetManager.install(version)}
-    cancelInstall={() => datasetManager.cancelInstall()}
-    switchDataset={(version) => datasetManager.switchDataset(version)}
-    deleteDataset={(state) => datasetManager.deleteDataset(state)}
   />
 {/if}
 
 <ItemTouchOverlay />
+
+<style>
+  .back {
+    margin-block-end: 12px;
+  }
+  .feature-loading {
+    display: grid;
+    place-items: center;
+    grid-template-columns: 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+</style>

@@ -373,10 +373,6 @@ export async function requestPersistentStorage(): Promise<boolean | undefined> {
   return navigator.storage?.persist?.();
 }
 
-export async function storageIsPersistent(): Promise<boolean | undefined> {
-  return navigator.storage?.persisted?.();
-}
-
 export async function getCachedAsset(sha256: string): Promise<Uint8Array | null> {
   if (!('indexedDB' in globalThis)) return null;
   try {

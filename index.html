@@ -74,10 +74,7 @@
       }
     </style>
     <script>
-      if (
-        new URLSearchParams(location.search).has('item') ||
-        new URLSearchParams(location.search).has('page')
-      )
+      if (/[?&](item|page|search)=/.test(location.search))
         document.documentElement.setAttribute('data-startup-tools', '');
     </script>
     <link rel="icon" href="./favicon.ico" sizes="any" />

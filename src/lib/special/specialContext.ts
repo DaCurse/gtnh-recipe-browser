@@ -1,7 +1,7 @@
 import type { SpecialViewType } from './specialData';
-import type { CatalogEntry } from '../types';
+import type { CatalogEntry, SpecialScope } from '../types';
 
-export interface SpecialContextServiceIcon {
+interface SpecialContextServiceIcon {
   label: string;
   goodsId?: string;
   icon?: CatalogEntry['icon'] | null;
@@ -37,4 +37,29 @@ export function createSpecialContextEntry(
       : {}),
     searchable: false,
   };
+}
+
+interface SpecialContextSource {
+  specialViewTypes: readonly SpecialViewType[];
+  specialServiceIcons: readonly (SpecialContextServiceIcon & { id: string })[];
+  catalogEntriesById: ReadonlyMap<string, CatalogEntry>;
+}
+
+/** The header item of a page: the item itself, or a category browsed as a whole. */
+export function specialContextEntry(
+  source: SpecialContextSource,
+  selected: CatalogEntry,
+  specialType: string,
+  scope: SpecialScope,
+): CatalogEntry {
+  const viewType =
+    scope === 'all' ? source.specialViewTypes.find((view) => view.id === specialType) : undefined;
+  if (!viewType) return selected;
+  const serviceIcon = source.specialServiceIcons.find((icon) => icon.id === viewType.serviceIconId);
+  return createSpecialContextEntry(
+    selected,
+    viewType,
+    serviceIcon,
+    serviceIcon?.goodsId ? source.catalogEntriesById.get(serviceIcon.goodsId) : undefined,
+  );
 }

@@ -13,7 +13,6 @@
     newVersion,
     shellUpdating,
     landing = false,
-    showProjectLinks = true,
     showHome,
     openDatasetManager,
     openFeedback,
@@ -26,7 +25,6 @@
     newVersion?: string;
     shellUpdating: boolean;
     landing?: boolean;
-    showProjectLinks?: boolean;
     showHome: () => void;
     openDatasetManager: () => void;
     openFeedback?: () => void;
@@ -62,7 +60,7 @@
   </a>
   {#if navigation}{@render navigation()}{/if}
   <div class="header-utilities">
-    {#if showProjectLinks}
+    {#if !landing}
       <ProjectLinks variant="header-links" />
     {/if}
     <FeedbackButton {openFeedback} />
@@ -142,17 +140,12 @@
   .version {
     flex: none;
     width: 118px;
-    min-width: 0;
-    min-height: 40px;
-    padding: 4px 26px 4px 8px;
     position: relative;
   }
   .version .version-title {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: var(--text-md);
-    font-weight: 700;
   }
   .version-number {
     min-width: 0;
@@ -231,10 +224,6 @@
       right: 8px;
       top: 50%;
       transform: translateY(-50%);
-    }
-    :global(header .primary-nav) {
-      flex: 1;
-      justify-content: center;
     }
     .brand {
       flex: none;

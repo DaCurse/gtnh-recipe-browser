@@ -118,13 +118,8 @@ class QuestbookState {
     itemTouchState.menu = undefined;
     const url = this.url(location.href);
     if (url.href === location.href) return;
-    if (replace) history.replaceState({ route: 'quests' }, '', url);
-    else
-      history.pushState(
-        { route: 'quests', ...(returnTo ? { questReturnTo: returnTo } : {}) },
-        '',
-        url,
-      );
+    if (replace) history.replaceState(null, '', url);
+    else history.pushState(returnTo ? { questReturnTo: returnTo } : null, '', url);
   }
   chapter(id: string): void {
     this.chapterId = id;

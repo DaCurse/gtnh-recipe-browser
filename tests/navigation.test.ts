@@ -7,6 +7,7 @@ import {
   recipeFilterUrl,
   recipeViewFromUrl,
   recipeViewUrlValue,
+  routeFromUrl,
   specialNavigationFromUrl,
   specialNavigationUrl,
 } from '../src/lib/shell/navigation';
@@ -109,5 +110,43 @@ describe('special-view navigation', () => {
     expect(url.searchParams.has('special')).toBe(false);
     expect(url.searchParams.has('special-scope')).toBe(false);
     expect(specialNavigationFromUrl(url)).toEqual({ specialType: '', specialScope: 'item' });
+  });
+});
+
+describe('routes', () => {
+  const route = (search: string) => routeFromUrl(`https://example.test/${search}`);
+
+  it('names exactly one screen for every address', () => {
+    expect(route('').screen).toBe('landing');
+    expect(route('?version=2.9.3').screen).toBe('landing');
+    expect(route('?search=iron').screen).toBe('catalog');
+    expect(route('?page=items').screen).toBe('catalog');
+    expect(route('?item=i:stone').screen).toBe('item');
+    expect(route('?page=finder&input=i:stone').screen).toBe('finder');
+    expect(route('?page=quests&item=i:stone').screen).toBe('quests');
+  });
+
+  it('reads what an item page shows and drops it everywhere else', () => {
+    const query = 'view=usages&special=meteor&special-scope=all&recipe-filter=ore';
+    expect(route(`?item=i:stone&${query}`)).toMatchObject({
+      item: 'i:stone',
+      view: 'usages',
+      specialType: 'meteor',
+      specialScope: 'all',
+      recipeFilter: 'ore',
+    });
+    expect(route(`?page=items&${query}`)).toMatchObject({
+      item: '',
+      specialType: '',
+      specialScope: 'item',
+      recipeFilter: '',
+    });
+  });
+
+  it('reads the Finder mode and its items', () => {
+    expect(route('?page=finder&finder-mode=chain&input=a&input=a&output=b')).toMatchObject({
+      finderMode: 'chain',
+      constraints: { inputs: ['a'], outputs: ['b'] },
+    });
   });
 });

@@ -10,7 +10,6 @@
     datasetVersion="…"
     datasetUpdateAvailable={false}
     shellUpdating={false}
-    showProjectLinks={false}
     showHome={noop}
     openDatasetManager={noop}
   />
@@ -23,8 +22,6 @@
     itemsUrl="./?page=items"
     finderHref="./?page=finder"
     questHref="./?page=quests"
-    finderDiscovered={false}
-    questsDiscovered={false}
     openQuests={noop}
     openItems={noop}
     openFinder={noop}

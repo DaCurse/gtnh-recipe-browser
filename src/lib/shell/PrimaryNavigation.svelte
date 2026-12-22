@@ -1,13 +1,12 @@
 <script lang="ts">
   import FeatureLink from './FeatureLink.svelte';
+  import { discovered } from './featureDiscovery.svelte';
+  import type { Screen } from './navigation';
   let {
     itemsHref,
     finderHref,
     questsHref,
-    finderOpen,
-    questsOpen,
-    finderDiscovered,
-    questsDiscovered,
+    screen,
     openItems,
     openFinder,
     openQuests,
@@ -15,10 +14,7 @@
     itemsHref: string;
     finderHref: string;
     questsHref: string;
-    finderOpen: boolean;
-    questsOpen: boolean;
-    finderDiscovered: boolean;
-    questsDiscovered: boolean;
+    screen: Screen;
     openItems: () => void;
     openFinder: () => void;
     openQuests: () => void;
@@ -30,7 +26,7 @@
     label="Items"
     icon={`${import.meta.env.BASE_URL}assets/navigation/items.png`}
     href={itemsHref}
-    active={!finderOpen && !questsOpen}
+    active={screen === 'item' || screen === 'catalog'}
     onclick={openItems}
   />
   <FeatureLink
@@ -38,8 +34,8 @@
     shortLabel="Finder"
     icon={`${import.meta.env.BASE_URL}assets/navigation/finder.png`}
     href={finderHref}
-    active={finderOpen}
-    undiscovered={!finderDiscovered}
+    active={screen === 'finder'}
+    undiscovered={!discovered.finder}
     onclick={openFinder}
   />
   <FeatureLink
@@ -47,15 +43,31 @@
     shortLabel="Quests"
     icon={`${import.meta.env.BASE_URL}assets/navigation/quests.png`}
     href={questsHref}
-    active={questsOpen}
-    undiscovered={!questsDiscovered}
+    active={screen === 'quests'}
+    undiscovered={!discovered.quests}
     onclick={openQuests}
   />
 </nav>
 
 <style>
   .primary-nav {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
     font-family: var(--font-sans);
     font-weight: 600;
+  }
+  @media (max-width: 800px) {
+    .primary-nav {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+  @media (max-width: 600px) {
+    .primary-nav {
+      gap: 3px;
+    }
   }
 </style>

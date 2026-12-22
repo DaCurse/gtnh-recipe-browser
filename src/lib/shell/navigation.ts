@@ -131,3 +131,50 @@ export function finderUrl(
   for (const id of new Set(constraints.outputs)) url.searchParams.append('output', id);
   return url;
 }
+
+export type Screen = 'landing' | 'quests' | 'finder' | 'item' | 'catalog';
+
+/** Everything an address says about what to show. */
+export interface Route {
+  screen: Screen;
+  item: string;
+  view: RecipeView;
+  specialType: string;
+  specialScope: SpecialScope;
+  recipeFilter: string;
+  search: string;
+  finderMode: 'recipes' | 'chain';
+  constraints: RecipeConstraints;
+}
+
+export function routeFromUrl(currentUrl: string | URL | URLSearchParams): Route {
+  const params =
+    currentUrl instanceof URLSearchParams ? currentUrl : new URL(currentUrl).searchParams;
+  const page = params.get('page');
+  const constraints = finderFromUrl(params);
+  const item = params.get('item') ?? '';
+  const screen =
+    page === 'quests'
+      ? 'quests'
+      : constraints
+        ? 'finder'
+        : item
+          ? 'item'
+          : page || params.has('search')
+            ? 'catalog'
+            : 'landing';
+  const special =
+    screen === 'item'
+      ? specialNavigationFromUrl(params)
+      : ({ specialType: '', specialScope: 'item' } as const);
+  return {
+    screen,
+    item: screen === 'item' ? item : '',
+    view: recipeViewFromUrl(params.get('view')),
+    ...special,
+    recipeFilter: screen === 'item' ? recipeFilterFromUrl(params) : '',
+    search: catalogSearchFromUrl(params),
+    finderMode: params.get('finder-mode') === 'chain' ? 'chain' : 'recipes',
+    constraints: constraints ?? { inputs: [], outputs: [] },
+  };
+}

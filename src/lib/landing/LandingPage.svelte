@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { discovered } from '../shell/featureDiscovery.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
@@ -20,8 +21,6 @@
     itemsUrl,
     finderHref,
     questHref,
-    finderDiscovered,
-    questsDiscovered,
     openQuests,
     openItems,
     openFinder,
@@ -35,8 +34,6 @@
     loading?: boolean;
     progress?: number;
     questHref: string;
-    finderDiscovered: boolean;
-    questsDiscovered: boolean;
     openQuests: () => void;
     openItems: () => void;
     openFinder: () => void;
@@ -92,14 +89,14 @@
         label="Recipe Finder"
         icon={`${assetBase}assets/navigation/finder.png`}
         href={finderHref}
-        undiscovered={!finderDiscovered}
+        undiscovered={!discovered.finder}
         onclick={openFinder}
       />
       <FeatureLink
         label="Questbook Browser"
         icon={`${assetBase}assets/navigation/quests.png`}
         href={questHref}
-        undiscovered={!questsDiscovered}
+        undiscovered={!discovered.quests}
         onclick={openQuests}
       />
     </div>

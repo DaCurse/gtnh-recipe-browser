@@ -1,4 +1,7 @@
 import { DatasetRepository } from './dataset';
+import { assertUsableCatalog } from './datasetSession.svelte';
+import { errorDetails } from './loadDiagnostics';
+import { formatBytes } from '../ui/formatBytes';
 import { hasRevisionUpdate, reconcileDatasetVersions, unseenGtnhVersion } from './datasetVersions';
 import { storageShortfall } from './offline';
 import {
@@ -8,7 +11,6 @@ import {
   listDatasets,
   removeDataset,
   requestPersistentStorage,
-  storageIsPersistent,
 } from './storage';
 import type {
   DatasetState,
@@ -20,7 +22,6 @@ import type {
 
 interface DatasetManagerCallbacks {
   getRepository: () => DatasetRepository | null;
-  validateRepository: (repository: DatasetRepository) => void;
   /** Load through the app-level startup state, preserving the current item. */
   loadDataset: (version: DatasetVersion, preserveSelection: boolean) => Promise<boolean>;
 }
@@ -35,18 +36,6 @@ function readSeenVersion(): string | undefined {
   }
 }
 
-function diagnostic(error: unknown): string {
-  if (error instanceof Error) return error.stack || error.message;
-  return String(error);
-}
-
-function formatBytes(bytes?: number): string {
-  if (bytes === undefined || !Number.isFinite(bytes)) return 'Unknown size';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
-  return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
-}
-
 export class DatasetManagerState {
   open = $state(false);
   availableDatasets = $state<DatasetVersion[]>([]);
@@ -57,7 +46,6 @@ export class DatasetManagerState {
   switchingDatasetId = $state('');
   installProgress = $state<OfflineInstallProgress>();
   storageUsage = $state<number>();
-  storageQuota = $state<number>();
   storageReport = $state<DatasetStorageReport>({
     logicalBytes: 0,
     referencedBytes: 0,
@@ -67,7 +55,6 @@ export class DatasetManagerState {
     untrackedAssets: 0,
     byDataset: {},
   });
-  persistentStorage = $state<boolean>();
   private seenVersion = $state(readSeenVersion());
   private installController: AbortController | null = null;
 
@@ -110,22 +97,19 @@ export class DatasetManagerState {
     this.loading = true;
     this.error = '';
     try {
-      const [versions, records, storage, persisted, assetSizes] = await Promise.all([
+      const [versions, records, storage, assetSizes] = await Promise.all([
         DatasetRepository.availableVersions(),
         listDatasets(),
         estimateStorage(),
-        storageIsPersistent(),
         cachedAssetSizes(),
       ]);
       this.availableDatasets = versions;
       if (this.open) this.acknowledgeVersions();
       this.datasetRecords = records;
       this.storageUsage = storage.usage;
-      this.storageQuota = storage.quota;
-      this.persistentStorage = persisted;
       this.applyStorageReport(records, assetSizes);
     } catch (error) {
-      this.error = diagnostic(error);
+      this.error = errorDetails(error);
       this.datasetRecords = await listDatasets();
     } finally {
       this.loading = false;
@@ -176,7 +160,6 @@ export class DatasetManagerState {
       const estimate = await estimateStorage();
       controller.signal.throwIfAborted();
       this.storageUsage = estimate.usage;
-      this.storageQuota = estimate.quota;
       const shortfall = storageShortfall(remainingBytes, estimate.usage, estimate.quota);
       if (shortfall !== undefined && shortfall > 0) {
         const availableBytes = Math.max(0, estimate.quota! - estimate.usage!);
@@ -185,10 +168,9 @@ export class DatasetManagerState {
             `but only ${formatBytes(availableBytes)} is estimated available.`,
         );
       }
-      const persisted = await requestPersistentStorage();
+      await requestPersistentStorage();
       controller.signal.throwIfAborted();
-      if (persisted !== undefined) this.persistentStorage = persisted;
-      this.callbacks.validateRepository(installer);
+      assertUsableCatalog(installer);
       await installer.installOffline((progress) => {
         if (this.installingDatasetId === version.datasetId) this.installProgress = progress;
       }, controller.signal);
@@ -196,7 +178,7 @@ export class DatasetManagerState {
       await this.refresh();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        this.error = diagnostic(error);
+        this.error = errorDetails(error);
       }
       this.datasetRecords = await listDatasets();
     } finally {
@@ -222,7 +204,7 @@ export class DatasetManagerState {
     } catch (error) {
       // The app-level loader normally owns this error. Keep a defensive
       // fallback here for integrations that reject from their callback.
-      this.error = diagnostic(error);
+      this.error = errorDetails(error);
     } finally {
       this.switchingDatasetId = '';
     }
@@ -247,7 +229,7 @@ export class DatasetManagerState {
       await removeDataset(state.datasetId);
       await this.refresh();
     } catch (error) {
-      this.error = diagnostic(error);
+      this.error = errorDetails(error);
     }
   }
 }

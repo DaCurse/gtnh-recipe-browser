@@ -4,7 +4,7 @@ The browser is organized around feature-owned state and a small application coor
 
 ## Runtime layers
 
-`src/App.svelte` owns startup, URL/history synchronization, the selected catalog entry, and wiring between features. It should not implement search workers, recipe loading, or dataset-manager workflows.
+`src/App.svelte` keeps what is on screen in step with the address and wires the features together. It should not implement search workers, recipe loading, or dataset management. `shell/navigation.ts` turns an address into one `Route` and back; `dataset/datasetSession.svelte.ts` loads the shown dataset, where the last of overlapping loads wins.
 
 Under `src/lib/`, each feature keeps its views, state, and data helpers together. The main browsing features are `landing/`, `catalog/`, `recipes/`, `special/`, `finder/`, and `questbook/`. Cross-feature item presentation and interaction live in `items/` and `tooltips/`. Search syntax and controls live in `search/`, dataset loading and storage in `dataset/`, and downloads in `export/`. The app frame lives in `shell/` and shared visual controls in `ui/`, whose design rules are in [`AGENTS.md`](../AGENTS.md#ui-conventions).
 
@@ -15,8 +15,7 @@ sheets and reserves its row space while the catalogue loads.
 
 Item previews share [tooltip readiness and cancellation](tooltip-loading.md). On touch, the item
 shown under the finger stays fixed until dismissal, so a cycling ingredient cannot change between
-preview and activation. [Icon loading](icon-resolution.md) preserves the painted sprite while a
-higher-resolution version loads and can fall back to the cached base sheet offline.
+preview and activation.
 
 See [search syntax](search.md), [native machine layouts](machine-recipe-ui.md),
 [machine families](machine-crafters.md), and [special NEI views](nei-special-integrations.md) for
@@ -79,7 +78,9 @@ Both physical page hashes and reconstructed logical-shard hashes are verified.
 
 Recipes are partitioned inside stable recipe-type namespaces. Goods and special
 records use the same deterministic prefix routing where it is useful, while
-icons deduplicate canonical RGBA pixels into frozen WebP sheets. The catalog
+icons deduplicate canonical RGBA pixels into frozen WebP sheets. Sheets are 1024px wide and hold
+the icons at the 64px the game export draws them (2.8.0 has 32px icons); the manifest states the
+size, so the app needs no other information. The catalog
 maps an owner to a sheet SHA and cell; changed pixels receive new cells in new
 sheets without invalidating unchanged sprites. The shared layout is a persistent
 union hash-prefix trie: every published prefix is append-only. Existing prefixes
@@ -203,7 +204,7 @@ Run `npm run quality` before committing. `npm run deadcode` must remain clean; c
 `versions-v7.json` publishes a monotonically increasing rollout epoch and target dataset.
 Startup still uses a short cached-index budget, so an unavailable server cannot delay cached browsing.
 `DatasetRepository.startupRollout` captures the saved selection and URL intent before activation, then
-waits for a fresh index in the background. `App.svelte` applies a newly received pending rollout in the
+waits for a fresh index in the background. `DatasetSession.start` applies a newly received pending rollout in the
 same visit, preserving the selected item and URL state. A load sequence guard lets a successful manual
 switch made during the network request win instead. Explicit different-version links remain deliberate choices.
 Legacy cache rows and retired links resolve to a published compatible version before any manifest fetch.
@@ -228,7 +229,7 @@ Concurrent lookups apply each hydrated partition once. Physical assets retain si
 verification, using asynchronous native Web Crypto where available and a synchronous fallback.
 Cache ownership is recorded atomically in batches without rereading already-owned blobs.
 The recipe worker receives only referenced catalog metadata and lazily builds search documents
-for nonempty queries; blank browsing pages the ordered raw records. `npm run test:recipe-streaming`
+for nonempty queries; blank browsing pages the ordered raw records. `npm run test:browser -- recipe-streaming`
 checks this against real data.
 
 ## Cross-machine recipe finder

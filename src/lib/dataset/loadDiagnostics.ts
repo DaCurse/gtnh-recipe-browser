@@ -51,3 +51,9 @@ export function datasetLoadErrorName(error: unknown): string {
 export function datasetLoadStage(stage: string): string {
   return stage.replace(/\p{Nd}+(?:[\s,.\u066b\u066c]\p{Nd}+)*/gu, '#').slice(0, 80);
 }
+
+/** What "Technical details" shows for an error. */
+export function errorDetails(error: unknown): string {
+  if (error instanceof Error) return error.stack || error.message;
+  return String(error);
+}

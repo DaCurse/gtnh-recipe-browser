@@ -6,46 +6,20 @@
   import { questVersions } from '../questbook/repository';
   import { questbook } from '../questbook/state.svelte';
   import type { QuestVersion } from '../questbook/types';
-  import type {
-    DatasetState,
-    DatasetStorageReport,
-    DatasetVersion,
-    ManagedDataset,
-    OfflineInstallProgress,
-  } from '../types';
+  import { formatBytes } from '../ui/formatBytes';
+  import type { DatasetManagerState } from './datasetManagerState.svelte';
+  import type { DatasetState } from '../types';
   let {
-    datasets,
+    manager,
     currentDatasetId,
     recipeVersion,
-    loading,
-    error,
-    installingDatasetId,
-    switchingDatasetId,
-    installProgress,
-    storageUsage,
-    storageReport,
-    close,
-    install,
-    cancelInstall,
-    switchDataset,
-    deleteDataset,
   }: {
-    datasets: ManagedDataset[];
+    manager: DatasetManagerState;
     currentDatasetId?: string;
     recipeVersion: string;
-    loading: boolean;
-    error: string;
-    installingDatasetId: string;
-    switchingDatasetId: string;
-    installProgress?: OfflineInstallProgress;
-    storageUsage?: number;
-    storageReport: DatasetStorageReport;
-    close: () => void;
-    install: (version: DatasetVersion) => void;
-    cancelInstall: () => void;
-    switchDataset: (version: DatasetVersion) => void;
-    deleteDataset: (state: DatasetState) => void;
   } = $props();
+  const installProgress = $derived(manager.installProgress);
+  const busy = $derived(Boolean(manager.installingDatasetId || manager.switchingDatasetId));
   let section = $state<'items' | 'quests'>(
     new URL(location.href).searchParams.get('page') === 'quests' ? 'quests' : 'items',
   );
@@ -57,12 +31,6 @@
   const selectedQuest = $derived(
     questbook.preferredVersion(questDatasets, recipeVersion, questbook.version)?.version ?? '',
   );
-  function formatBytes(bytes?: number): string {
-    if (bytes === undefined || !Number.isFinite(bytes)) return '';
-    return bytes < 1024 ** 2
-      ? `${(bytes / 1024).toFixed(0)} KB`
-      : `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  }
   function status(state?: DatasetState): string {
     if (state?.status === 'complete') return 'Available offline';
     if (state?.status === 'partial') return 'Partly downloaded';
@@ -103,7 +71,14 @@
   onMount(() => void refreshQuests());
 </script>
 
-<Window name="manager" title="Versions" width={640} fill padded={false} {close}>
+<Window
+  name="manager"
+  title="Versions"
+  width={640}
+  fill
+  padded={false}
+  close={() => (manager.open = false)}
+>
   <div class="dataset-tabs" role="group" aria-label="Show">
     <button
       id="item-datasets-title"
@@ -126,13 +101,13 @@
     aria-labelledby="item-datasets-title"
   >
     <p>Pick a version to browse. Download it to use it offline.</p>
-    {#if loading && !datasets.length}<p role="status">Loading versions…</p>{/if}
+    {#if manager.loading && !manager.datasets.length}<p role="status">Loading versions…</p>{/if}
     <div class="dataset-list">
-      {#each datasets as managed (managed.version.datasetId)}
+      {#each manager.datasets as managed (managed.version.datasetId)}
         {@const current = currentDatasetId === managed.version.datasetId}
-        {@const installing = installingDatasetId === managed.version.datasetId}
-        {@const switching = switchingDatasetId === managed.version.datasetId}
-        {@const usage = storageReport.byDataset[managed.version.datasetId]}
+        {@const installing = manager.installingDatasetId === managed.version.datasetId}
+        {@const switching = manager.switchingDatasetId === managed.version.datasetId}
+        {@const usage = manager.storageReport.byDataset[managed.version.datasetId]}
         {@const size = managed.state ? usage?.exclusiveBytes : managed.version.offlineBytes}
         <article class="dataset" class:active={current}>
           <div class="dataset-summary">
@@ -177,17 +152,19 @@
           <div class="dataset-actions">
             {#if !current && !installing}<button
                 class="mc-button small"
-                disabled={!!(switchingDatasetId || installingDatasetId)}
-                onclick={() => switchDataset(managed.version)}
+                disabled={busy}
+                onclick={() => manager.switchDataset(managed.version)}
                 >{switching ? 'Switching…' : 'Use version'}</button
               >{/if}
             {#if managed.state?.status !== 'complete'}
-              {#if installing}<button class="mc-button small" onclick={cancelInstall}>Cancel</button
+              {#if installing}<button
+                  class="mc-button small"
+                  onclick={() => manager.cancelInstall()}>Cancel</button
                 >
               {:else}<button
                   class="mc-button small"
-                  disabled={!!(installingDatasetId || switchingDatasetId)}
-                  onclick={() => install(managed.version)}
+                  disabled={busy}
+                  onclick={() => manager.install(managed.version)}
                   >{managed.state?.status === 'partial'
                     ? 'Resume download'
                     : 'Download offline'}</button
@@ -197,8 +174,8 @@
                 class="mc-button icon-button delete-download"
                 aria-label={`Remove ${managed.version.gtnhVersion} download`}
                 title="Remove download"
-                disabled={!!(installingDatasetId || switchingDatasetId)}
-                onclick={() => deleteDataset(managed.state!)}
+                disabled={busy}
+                onclick={() => manager.deleteDataset(managed.state!)}
                 ><img
                   src="./assets/machine-ui/nei-trash.png"
                   alt=""
@@ -208,9 +185,9 @@
               >{/if}
           </div>
         </article>
-      {:else}{#if !loading}<p>No versions available.</p>{/if}{/each}
+      {:else}{#if !manager.loading}<p>No versions available.</p>{/if}{/each}
     </div>
-    {#if error}<p class="manager-error" role="alert">{error}</p>{/if}
+    {#if manager.error}<p class="manager-error" role="alert">{manager.error}</p>{/if}
   </section>
   <section
     class="dataset-section"
@@ -263,8 +240,8 @@
         {questbook.error}
       </p>{/if}
   </section>
-  {#if storageUsage !== undefined}<p class="storage">
-      <data value={storageUsage}>{formatBytes(storageUsage)}</data> stored on this device
+  {#if manager.storageUsage !== undefined}<p class="storage">
+      <data value={manager.storageUsage}>{formatBytes(manager.storageUsage)}</data> stored on this device
     </p>{/if}
 </Window>
 
