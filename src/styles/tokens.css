@@ -21,6 +21,9 @@
   --color-nei-infernal: #efc62f;
   --color-nei-loot-label: #ffb9aa;
   --color-nei-diagram-label: #ffff00;
+  --color-nei-frame: #393837; /* Line engraved in a recipe panel, with its lit and shaded inner edges */
+  --color-nei-frame-light: #555453;
+  --color-nei-frame-shade: #434241;
 
   /* Text */
   --color-text: var(--neutral-96); /* Body and heading text */

@@ -16,8 +16,8 @@ export interface NeiPage {
    * assemble their background from the recipe. Replaces the whole picture.
    */
   pieces?: Array<{ from: [number, number, number, number]; to: [number, number] }>;
-  /** A framed panel behind the page. */
-  panel?: { x: number; y: number; width: number; height: number };
+  /** The thin engraved line GTNEIOrePlugin draws around its pages. */
+  framed?: boolean;
   /** Background image of the page's own, in machine-ui assets. */
   background?: string;
   width: number;

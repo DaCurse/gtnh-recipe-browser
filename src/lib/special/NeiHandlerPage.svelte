@@ -87,20 +87,32 @@
 {#if nativeScene}
   <OreProcessingDiagram scene={nativeScene} label={iconLabel} {resolve} {navigate} />
 {:else if page}
-  <div class="scroll">
+  <div class="scroll" class:framed={page.framed}>
     <div
       class="stage"
       style:width={page.width * scale + 'px'}
       style:height={page.height * scale + 'px'}
     >
-      {#if page.panel}
-        <div
-          class="panel nei-panel"
-          style:left={page.panel.x * scale + 'px'}
-          style:top={page.panel.y * scale + 'px'}
-          style:width={page.panel.width * scale + 'px'}
-          style:height={page.panel.height * scale + 'px'}
-        ></div>
+      {#if page.framed}
+        {@const width = page.width + 4}
+        {@const height = page.height - 4}
+        <svg
+          class="frame"
+          viewBox={`0 0 ${width} ${height}`}
+          style:left={-2 * scale + 'px'}
+          style:width={width * scale + 'px'}
+          style:height={height * scale + 'px'}
+          aria-hidden="true"
+        >
+          <path class="frame-light" d={`M2 1.5H${width - 2}M1.5 2V${height - 2}`} />
+          <path
+            class="frame-shade"
+            d={`M2 ${height - 1.5}H${width - 2}M${width - 1.5} 2V${height - 2}`}
+          />
+          <path
+            d={`M2 .5H${width - 2}M2 ${height - 0.5}H${width - 2}M.5 2V${height - 2}M${width - 0.5} 2V${height - 2}M1 1.5h1M${width - 2} 1.5h1M1 ${height - 1.5}h1M${width - 2} ${height - 1.5}h1`}
+          />
+        </svg>
       {/if}
       {#each pieces as { from: [x, y, width, height], to: [left, top] }, index (index)}
         <div
@@ -247,9 +259,25 @@
     max-width: 100%;
     overflow: auto;
   }
+  .scroll.framed {
+    padding-inline: 6px;
+  }
   .stage {
     position: relative;
     margin: auto;
+  }
+  .frame {
+    position: absolute;
+    top: 0;
+    fill: none;
+    stroke: var(--color-nei-frame);
+    shape-rendering: crispEdges;
+  }
+  .frame-light {
+    stroke: var(--color-nei-frame-light);
+  }
+  .frame-shade {
+    stroke: var(--color-nei-frame-shade);
   }
   .art,
   .grid {
@@ -259,10 +287,6 @@
   .art.ink {
     /* The shadows thicken the faint strokes without blurring them. */
     filter: invert(1) drop-shadow(0 0 0 var(--color-text)) drop-shadow(0 0 0 var(--color-text));
-  }
-  .panel {
-    position: absolute;
-    box-sizing: border-box;
   }
   .gauge {
     position: absolute;

@@ -170,12 +170,7 @@ function vein(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   return {
     width: WIDTH,
     height: 135 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
-    panel: {
-      x: 0,
-      y: 0,
-      width: WIDTH,
-      height: 131 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
-    },
+    framed: true,
     slots: [...slots, ...row(3, 130, worlds)],
     texts,
   };
@@ -197,12 +192,7 @@ function smallOre(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   return {
     width: WIDTH,
     height: 88 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
-    panel: {
-      x: 0,
-      y: 0,
-      width: WIDTH,
-      height: 84 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
-    },
+    framed: true,
     slots: [
       ...(blocks.length
         ? [slot(3, 19, { goodsId: blocks[0]!, alternatives: blocks })]
@@ -787,10 +777,7 @@ function produce(page: HandlerPage): Partial<NeiPage> {
   return { pieces };
 }
 
-const statPanel = (page: HandlerPage): Partial<NeiPage> => ({
-  artKey: undefined,
-  panel: { x: 0, y: 0, width: page.width, height: page.height - 4 },
-});
+const framed = (): Partial<NeiPage> => ({ artKey: undefined, framed: true });
 
 /** Crafting pages that borrow NEI's own crafting table picture. */
 const craftingTable = (): Partial<NeiPage> => ({
@@ -844,7 +831,7 @@ const BACKGROUNDS: Record<string, (page: HandlerPage) => Partial<NeiPage>> = {
     artKey: undefined,
     background: 'draconic-reactor.png',
   }),
-  'gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid': statPanel,
+  'gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid': framed,
   'gregtech.nei.GTNEIImprintHandler': craftingTable,
   'gregtech.nei.GTNEIMacerationStackConversion': craftingTable,
   // RitualInfo and ReagentInfo, which NEI draws on the tab's first page.
