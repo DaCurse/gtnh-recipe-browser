@@ -784,8 +784,29 @@ export async function readSpecialSidecar(
   return canonicalizeSpecialData(parsed, options);
 }
 
+/**
+ * Digest of `serializeSpecialData`. The records are hashed one at a time: together
+ * they can exceed the longest string that Node allows (about 512 MB).
+ */
 export function specialDataSha256(value: unknown, options: SpecialValidationOptions = {}): string {
-  return createHash('sha256').update(serializeSpecialData(value, options)).digest('hex');
+  const hash = createHash('sha256');
+  const nested = (child: unknown, indent: string): string =>
+    JSON.stringify(child, null, 2).replaceAll('\n', `\n${indent}`);
+  let separator = '{\n';
+  for (const [key, child] of Object.entries(canonicalizeSpecialData(value, options))) {
+    if (child === undefined) continue;
+    hash.update(`${separator}  ${JSON.stringify(key)}: `);
+    separator = ',\n';
+    if (!Array.isArray(child) || !child.length) {
+      hash.update(nested(child, '  '));
+      continue;
+    }
+    child.forEach((entry, index) =>
+      hash.update(`${index ? ',' : '['}\n    ${nested(entry, '    ')}`),
+    );
+    hash.update('\n  ]');
+  }
+  return hash.update('\n}\n').digest('hex');
 }
 
 export function specialGoodsIds(data: SpecialData): string[] {

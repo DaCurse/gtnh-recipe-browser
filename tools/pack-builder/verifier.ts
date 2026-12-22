@@ -18,7 +18,8 @@ import { recipeTypeMachineCapabilities } from '../../src/lib/recipes/recipePrese
 import type { PackedRecipeType, PackedSpecialShard } from '../../src/lib/dataset/datasetSchema';
 import { decodeFormat5 } from './decoder';
 import type { GeneratedPackManifest, ImmutableAsset } from './manifest';
-import { canonicalSpecialDataJson, parseBrowserNeiSpecial, type SpecialRecord } from './special';
+import { specialDataSha256 } from '../data-export/special';
+import { parseBrowserNeiSpecial, type SpecialRecord } from './special';
 import { repairSpecialServiceIcons } from './specialServiceIcons';
 import { expandGtOreSpecialData } from './specialOreAliases';
 import {
@@ -277,10 +278,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
       const source = decodeFormat5(sourceBytes);
       specialData = expandGtOreSpecialData(repairSpecialServiceIcons(specialData, source), source);
     }
-    if (
-      sha256(Buffer.from(canonicalSpecialDataJson(specialData))) !==
-      manifest.source.specialDataSha256
-    ) {
+    if (specialDataSha256(specialData) !== manifest.source.specialDataSha256) {
       throw new Error(
         'Special input SHA-256 does not match manifest; pass --data for source-dependent normalization',
       );

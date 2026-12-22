@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { encode } from '@msgpack/msgpack';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { canonicalSpecialDataJson, parseBrowserNeiSpecial } from '../tools/pack-builder/special';
+import { serializeSpecialData } from '../tools/data-export/special';
+import { parseBrowserNeiSpecial } from '../tools/pack-builder/special';
 import { verifyPack } from '../tools/pack-builder/verifier';
 import { buildRecordPages } from '../tools/pack-builder/recordPages';
 import { sharedPrefixLayoutFingerprint } from '../tools/pack-builder/sharedLayout';
@@ -127,7 +128,7 @@ describe('canonical format-7 generated packs', () => {
       const specialDataPath = join(root, 'special.json');
       await writeFile(specialDataPath, JSON.stringify(specialInput, null, 3));
       manifest.source.specialDataSha256 = createHash('sha256')
-        .update(canonicalSpecialDataJson(specialInput))
+        .update(serializeSpecialData(specialInput))
         .digest('hex');
       await writeFile(manifestPath, JSON.stringify(manifest));
       await expect(verifyPack({ packDirectory: root, specialDataPath })).resolves.toMatchObject({

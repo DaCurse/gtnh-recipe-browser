@@ -59,6 +59,8 @@ interface Report {
   staged?: string;
   activated?: boolean;
   failedStep?: string;
+  /** Where the error came from; the console only shows the message. */
+  stack?: string;
   error?: string;
   /** Data the game could not provide. Each one needs a fix or a documented reason. */
   problems: Array<{ subject: string; error: string }>;
@@ -178,6 +180,7 @@ async function main(): Promise<number> {
     const gameKey = await fingerprint(root, {
       files: [
         'tools/data-export/client.ts',
+        'tools/data-export/client-options.ts',
         'tools/data-export/split_questbook.py',
         'tests/browser/nei-parity-samples.json',
       ],
@@ -392,6 +395,7 @@ async function main(): Promise<number> {
   } catch (error) {
     report.failedStep = stages.current;
     report.error = error instanceof Error ? error.message : String(error);
+    if (error instanceof Error) report.stack = error.stack;
   } finally {
     report.milliseconds = Date.now() - started;
     await writeFile(reportFile, `${JSON.stringify(report, null, 2)}\n`);

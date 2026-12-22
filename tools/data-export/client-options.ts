@@ -11,6 +11,13 @@ const APPLIED_ENERGISTICS = `general {
 }
 `;
 
+/**
+ * Angelica 2.2.28 (GTNH 2.9.0-RC-2) applies its anisotropic terrain filter to
+ * the whole block texture, which blurs the icons of blocks, plants and fluids.
+ * Later versions keep it off that texture. Missing settings keep their defaults.
+ */
+const ANGELICA = { quality: { texture_filter_mode: 'NONE' } };
+
 /** Keep disposable clients muted, fast, ticking without focus and free of background exports. */
 export async function configureUnattendedClient(gameDirectory: string): Promise<void> {
   const path = join(gameDirectory, 'options.txt');
@@ -35,4 +42,8 @@ export async function configureUnattendedClient(gameDirectory: string): Promise<
   const appliedEnergistics = join(gameDirectory, 'config/AppliedEnergistics2');
   await mkdir(appliedEnergistics, { recursive: true });
   await writeFile(join(appliedEnergistics, 'CustomRecipes.cfg'), APPLIED_ENERGISTICS);
+  await writeFile(
+    join(gameDirectory, 'config/angelica-options.json'),
+    `${JSON.stringify(ANGELICA, null, 2)}\n`,
+  );
 }

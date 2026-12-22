@@ -518,16 +518,21 @@ public final class BrowserNeiRegistryCapture {
       !"etfuturum.blastfurnace".equals(overlay) && !"etfuturum.smoker".equals(overlay)
     ) return false;
     if (all.numRecipes() == 0 || all.numRecipes() > MAX_PAGES_PER_HANDLER) return false;
+    Class<?> writerClass;
+    try {
+      // The exporter compiles against an older NEI API than the game ships.
+      writerClass = Class.forName("codechicken.nei.recipe.RecipeJsonWriter");
+    } catch (ClassNotFoundException missing) {
+      // Older NEI versions have no recipe dump; the pages are read one by one instead.
+      return false;
+    }
     try {
       Page template = page(all, 0, recorder);
       if (
         template.error != null || !template.texts.isEmpty() || template.slots.size() != 3
       ) return false;
       java.io.File file = new java.io.File("dumps/recipes/" + overlay + ".jsonl");
-      // The exporter compiles against an older NEI API than the game ships.
-      Object writer = Class.forName("codechicken.nei.recipe.RecipeJsonWriter")
-        .getDeclaredConstructor()
-        .newInstance();
+      Object writer = writerClass.getDeclaredConstructor().newInstance();
       java.lang.reflect.Method write = writer
         .getClass()
         .getDeclaredMethod("writeFile", java.io.File.class, List.class, Function.class);

@@ -136,6 +136,9 @@ describe('questbook export inventory', () => {
       expect(
         await readFile(join(root, 'config/AppliedEnergistics2/CustomRecipes.cfg'), 'utf8'),
       ).toContain('exportItemNames=false');
+      expect(
+        JSON.parse(await readFile(join(root, 'config/angelica-options.json'), 'utf8')),
+      ).toEqual({ quality: { texture_filter_mode: 'NONE' } });
     } finally {
       await rm(root, { recursive: true, force: true });
     }

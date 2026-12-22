@@ -26,9 +26,9 @@ import {
   type RecipeShardAsset,
   type SpecialDataShardAsset,
 } from './manifest';
+import { specialDataSha256 as digestSpecialData } from '../data-export/special';
 import {
   buildSpecialViewTypes,
-  canonicalSpecialDataJson,
   hideUnlistedGoods,
   normalizeBrowserNeiSpecial,
   parseBrowserNeiSpecial,
@@ -1302,10 +1302,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
         );
     }
   }
-  const specialDataBytes = specialData
-    ? Buffer.from(canonicalSpecialDataJson(specialData), 'utf8')
-    : undefined;
-  const specialDataSha256 = specialDataBytes ? sha256(specialDataBytes) : undefined;
+  const specialDataSha256 = specialData ? digestSpecialData(specialData) : undefined;
   const machineCraftersBytes = options.machineCraftersPath
     ? await readFile(options.machineCraftersPath)
     : undefined;

@@ -10,6 +10,7 @@ import {
   reuseCandidates,
   type ExportSummary,
 } from '../tools/data-export/processing';
+import { hasSharpPixels } from '../tools/data-export/icon-sharpness';
 import { fingerprint, Stages } from '../tools/data-export/stages';
 import { acquireLock } from '../tools/data-export/toolchain';
 import type { GeneratedPackManifest } from '../tools/pack-builder/manifest';
@@ -220,5 +221,27 @@ describe('goods the NEI item panel does not list', () => {
   it('changes nothing for exports without the list', () => {
     const repository = { items: [item('facade')], oreDictionaries: [] } as unknown;
     expect(hideUnlistedGoods({} as SpecialData, repository as DecodedRepository)).toBe(0);
+  });
+});
+
+describe('icon sharpness', () => {
+  const icon = (color: (x: number, y: number) => number) =>
+    new Uint8Array(
+      Uint32Array.from({ length: 64 * 64 }, (_, index) => color(index % 64, index >> 6)).buffer,
+    );
+
+  it('accepts whole texture pixels and rejects smoothed ones', () => {
+    expect(
+      hasSharpPixels(
+        icon((x, y) => (x >> 2) + (y >> 2) * 16),
+        64,
+      ),
+    ).toBe(true);
+    expect(
+      hasSharpPixels(
+        icon((x) => x),
+        64,
+      ),
+    ).toBe(false);
   });
 });

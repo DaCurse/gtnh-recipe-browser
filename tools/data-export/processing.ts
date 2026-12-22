@@ -33,6 +33,7 @@ import { expandGtOreSpecialData } from '../pack-builder/specialOreAliases';
 import { repairSpecialServiceIcons } from '../pack-builder/specialServiceIcons';
 import { verifyPack, type VerifyPackResult } from '../pack-builder/verifier';
 import type { QuestItemReference } from '../questbook/references';
+import { assertSharpIcons } from './icon-sharpness';
 import {
   auditRenderedItemPaths,
   directoryDigest,
@@ -98,6 +99,7 @@ export async function validateExport(
       `The icon archive lacks ${audit.missingVariantPaths} of ${audit.totalItemPaths} item icons, ` +
         `for example ${audit.examples.join(', ')}`,
     );
+  await assertSharpIcons(images, toolchain);
   const requests = await json<{ references: QuestItemReference[] }>(
     join(directory, 'quest-item-requests.json'),
   );

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
@@ -258,6 +259,12 @@ describe('NEI special sidecar contract', () => {
     expect(goods).toContain('f:gregtech:hydrogen');
     expect(specialDataSha256(data)).toBe(specialDataSha256(JSON.parse(serializeSpecialData(data))));
     expect(serializeSpecialData(data)).toMatch(/\n$/);
+    // The digest never builds the whole text, but has to stay the digest of it.
+    const digest = (value: unknown) =>
+      createHash('sha256').update(serializeSpecialData(value)).digest('hex');
+    expect(specialDataSha256(data)).toBe(digest(data));
+    const empty = { ...data, neiHandlers: [], gtRecipeCategories: [], unlistedGoods: [] };
+    expect(specialDataSha256(empty)).toBe(digest(empty));
   });
 
   it('audits CropsNH lookup goods across outputs, pools, and breeding records', async () => {

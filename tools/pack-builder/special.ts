@@ -7,12 +7,7 @@
  * that work exclusively with tools/pack-builder.
  */
 
-import {
-  canonicalizeSpecialData,
-  serializeSpecialData,
-  specialGoodsIds,
-  type SpecialData,
-} from '../data-export/special';
+import { canonicalizeSpecialData, specialGoodsIds, type SpecialData } from '../data-export/special';
 import type { DecodedRepository } from './model';
 
 export { buildSpecialViewTypes } from '../data-export/special';
@@ -42,11 +37,6 @@ export function parseBrowserNeiSpecial(value: unknown): SpecialData {
 
 /** Compatibility alias for pack callers that use a normalize verb. */
 export const normalizeBrowserNeiSpecial = canonicalizeSpecialData;
-
-/** Canonical JSON bytes used for the immutable sidecar digest and revision. */
-export function canonicalSpecialDataJson(data: SpecialData): string {
-  return serializeSpecialData(data);
-}
 
 const ASPECT_LIST = 'Item aspects';
 
