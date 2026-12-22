@@ -18,7 +18,9 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  const start = new URL(appUrl);
+  start.searchParams.set('page', 'items');
+  await page.goto(start.href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
   // The existing item browser provides an independent complete real-data oracle.
   await page.evaluate((id) => {
@@ -32,6 +34,8 @@ try {
   await page.waitForFunction(() => !document.querySelector('.recipe-loading'), undefined, {
     timeout: 120000,
   });
+  // The first tab can be an NEI page. Its export has no recipes.
+  await page.locator('.machine-tab:not(.special-tab)').first().click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export all recipes', exact: true }).click();
   const exported = JSON.parse(await readFile(await (await download).path(), 'utf8')).records;

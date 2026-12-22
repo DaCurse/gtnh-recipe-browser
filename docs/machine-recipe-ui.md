@@ -8,9 +8,9 @@ frame; bare landing icons keep their outline/shadow treatment.
 ## Runtime geometry
 
 The GTNH 2.9.0 snapshot uses its GT5-Unofficial 5.09.54.265 frontend registry.
-An opt-in adapter in a disposable client reads `RecipeMap.ALL_RECIPE_MAPS`, slot
+The capture read `RecipeMap.ALL_RECIPE_MAPS`, slot
 position getters, overlays, and actual `createNEITemplate` widgets, including
-custom progress paths. It captures 172 maps across 55 frontend classes. The
+custom progress paths. It has 172 maps across 55 frontend classes. The
 registry matches 166 of the 178 exported recipe categories; most others are
 non-GregTech crafting/aspect views.
 
@@ -65,11 +65,9 @@ within its background; functional slot/widget coordinates are unchanged.
 
 Eye of Harmony stores its real long item counts in `mSpecialItems`, while the
 normal GT recipe contains stacks of one. Its frontend reads
-`getItemStackToTrueStackSizeMap` for overlays and tooltips. The opt-in adapter also
-captures all 43 `EyeOfHarmonyRecipe` records, including true output counts,
+`getItemStackToTrueStackSizeMap` for overlays and tooltips. The capture also has
+all 43 `EyeOfHarmonyRecipe` records, including true output counts,
 solid-mass percentages, fluid quantities, gas requirements and base duration.
-Processing rejects duplicate triggers, unexpected NBT and quantities outside
-JavaScript's exact integer range.
 
 `recipeFrontendPresentation.ts` lazily loads this release-specific supplement
 only when materializing Eye of Harmony recipes, including chain steps. Every
@@ -83,34 +81,11 @@ and total-item information where NEI supplies it.
 Source: [EyeOfHarmonyFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyFrontend.java),
 [EyeOfHarmonyRecipeStorage](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyRecipeStorage.java).
 
-## Reproduce
+## Origin
 
-Read `agent-data-export-runbook.md` first. Use a completed, validated disposable
-2.9.0 export as input. Setup requires a fresh destination under `.export-work`;
-it builds an independent exporter copy and copies only the client resources
-needed for startup. Player saves and upstream submodules are not modified.
-
-```sh
-python tools/machine-ui-export/setup.py \
-  --prepared-export .export-work/2.9.0-direct \
-  --output .export-work/ui-snapshot-new
-npm run ui:extract -- \
-  --instance .export-work/ui-snapshot-new/client-instance \
-  --output .export-work/ui-snapshot-new/frontend-layouts.json \
-  --java /usr/lib/jvm/java-21-openjdk/bin/java
-python tools/machine-ui-export/process.py \
-  --snapshot .export-work/ui-snapshot-new/frontend-layouts.json \
-  --mods .export-work/ui-snapshot-new/client-instance/.minecraft/mods \
-  --resource-pack .export-work/shadow-ui-5.47/Shadow.UI.v5.47.zip
-npm run ui:atlas
-npm run quality
-```
-
-The launcher reuses validated cached assets by default; `--download true` permits
-missing official hashed launcher assets to be fetched. The adapter runs at the
-main menu, writes the snapshot, and exits without loading a world or running the
-NESQL recipe export. Runtime logs/snapshots stay private. Run processing before
-atlas packing: processing restores originals; packing interns shared UV crops.
+`src/lib/generated/machine-ui.json` and its images were captured once, from a GTNH 2.9.0 client. The capture tool only
+fitted that release and has been removed; commit `3786e465` still has it under `tools/machine-ui-export`. A machine that
+is new or changed in a later release keeps its exported grid.
 
 Four public images are needed: the 35 KB atlas, two native slot PNGs and the
 original 64x64 GregTech `nei_single_recipe` panel. The panel uses its native
@@ -120,9 +95,8 @@ are preserved in `assets/source/machine-ui`. No immutable dataset is rebuilt.
 
 The recipe theme applies **Shadow UI v5.47**, the latest standard
 GTNH 2.9.X release checked on 2026-11-06. Its official release ZIP size and SHA-256
-were verified before extraction. `process.py --resource-pack <Shadow.UI.v5.47.zip>`
-applies resource-pack overrides to panels, slots, overlays, progress frames,
-logos and custom diagrams before atlas packing, preserving original pixels.
+were verified before extraction. The pack overrides panels, slots, overlays, progress frames,
+logos and custom diagrams, with their original pixels.
 118 of the 121 selected resources are overridden. Layouts and timings still
 come from the verified GTNH runtime. GUI text colour `#BFBFBF` and shadows come
 from the pack's `dark_mode_utils` metadata, matching its dark textures. Original
@@ -131,9 +105,8 @@ Release attribution, licence and hashes are preserved alongside the sources.
 
 ## Progress previews
 
-The adapter reads the actual ProgressBar empty/full UVs, direction, image size,
-and samples its supplied progress over the shared cycle. Processing compresses
-linear sample runs. The browser uses the 200-tick / 10-second NEI cycle, discrete
+The capture read the actual ProgressBar empty/full UVs, direction, image size,
+and sampled its supplied progress over the shared cycle. The browser uses the 200-tick / 10-second NEI cycle, discrete
 source-image steps and native fill directions. Assemblyline split paths retain
 their independent suppliers; circular bars follow ModularUI's four quadrant
 wipes rather than a pie-shaped mask. Offscreen and hidden-tab animations pause;
@@ -216,7 +189,8 @@ their full runtime state.
 
 ## Captured NEI pages
 
-`npm run ui:nei-art -- <capture-dir> 2.9.2` packs the Shadow UI backgrounds and writes the atlas index and provenance.
+Every export draws each handler's empty page with the Shadow UI textures. `npm run ui:nei-art -- <version>` packs those
+pictures and writes the atlas index and provenance. Run it when a release adds or changes a tab, and commit the result.
 The browser selects a crop by handler class and tab name. Item coordinates refer to the sprite inside the slot.
 Tank coordinates refer to the fluid region itself. Narrow screens scroll the stage horizontally.
 Two Multiblock Structure handlers require an open recipe window for drawing and have no captured background.
@@ -227,7 +201,7 @@ Tanks, power bars, branches and research icons that a handler draws itself are c
 `BrowserNeiRegistryCapture.drawnByHandler`. `tools/machine-ui-export/research-icons.py` packs the pictures of the research
 icons. How to compare a tab with the game is in [`nei-tab-checklist.md`](nei-tab-checklist.md#looking-at-each-page).
 
-The 2.9.2 atlas contains 149 backgrounds. The artwork index also
+The artwork index also
 maps texture-backed tab icons separately from catalog goods. For native
 diagram groups, `BrowserOreDiagramExporter` records the live scene and
 item matches. Material tools, material parts, ore processing and world-gen

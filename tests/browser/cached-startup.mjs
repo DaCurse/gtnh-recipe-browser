@@ -103,7 +103,7 @@ try {
     }
     throw new Error('Dataset downloads were not verified and cached before refresh');
   };
-  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  await page.goto(new URL('?page=items', appUrl).href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
   await waitForCache((key) => /^prepared-v\d+:[a-f0-9]{64}$/.test(key));
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));

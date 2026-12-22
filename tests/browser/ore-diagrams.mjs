@@ -87,13 +87,11 @@ try {
     );
     await page.waitForLoadState('networkidle');
     assert.equal(await chart.locator('.slot:not(.frameless)').count(), 0);
-    assert.equal(await card.locator('.ore-graph-node').count(), 0);
     if (screenshots) await card.screenshot({ path: `${screenshots}/${name}-desktop.png` });
     const machine = chart.locator('.diagram-machine').first();
     await machine.hover();
     await page.locator('.floating-tooltip').waitFor();
     await page.mouse.move(0, 0);
-    assert.equal(await chart.locator('.diagram-controls').count(), 0);
     for (const tab of await page.locator('.type-row .machine-tab').all()) {
       const count = tab.locator('.machine-tab-count');
       assert.equal(

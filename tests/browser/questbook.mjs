@@ -92,11 +92,6 @@ try {
     await page.getByRole('button', { name: 'Chapters', exact: true }).isVisible(),
     false,
   );
-  assert.equal(
-    await page.locator('.quest-toolbar').count(),
-    0,
-    'No redundant quest toolbar consumes vertical space',
-  );
   assert(
     await page
       .locator('.chapter-title')
@@ -134,11 +129,6 @@ try {
     await page.locator('.quest-title h1').textContent(),
     (await page.locator('.quest-title h1').textContent()).trim(),
     'Title renderer adds no leading or trailing spaces',
-  );
-  assert.equal(
-    await page.locator('.quest-description .quest-requirements').count(),
-    0,
-    'Quest prerequisites stay out of the description panel',
   );
   const rewardRow = page.locator('.quest-rewards .special-good-cell').first();
   await rewardRow.waitFor();

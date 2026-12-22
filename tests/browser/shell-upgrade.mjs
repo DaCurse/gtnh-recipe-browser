@@ -13,7 +13,7 @@ const { chromium } = await import(playwrightModule);
 const oldRoot = resolve(oldDirectory);
 const newRoot = resolve(newDirectory);
 const newIndex = JSON.parse(await readFile(join(newRoot, 'versions-v7.json'), 'utf8'));
-const oldIndex = JSON.parse(await readFile(join(oldRoot, 'versions.json'), 'utf8'));
+const oldIndex = JSON.parse(await readFile(join(oldRoot, 'versions-v7.json'), 'utf8'));
 const targetDatasetId =
   newIndex.versions.find((version) => version.gtnhVersion === oldIndex.versions[0].gtnhVersion)
     ?.datasetId ??
@@ -147,7 +147,7 @@ try {
     'Worker navigation must preserve all original parameters',
   );
   const settled = navigations.length;
-  assert.equal(settled - before, pages.length, 'Each legacy tab must navigate exactly once');
+  assert.equal(settled - before, pages.length, 'Each open tab must navigate exactly once');
   await pages[0].waitForTimeout(3_000);
   assert.equal(navigations.length, settled, 'No reload loop after takeover');
   await context.setOffline(true);

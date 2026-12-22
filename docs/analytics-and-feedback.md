@@ -48,7 +48,8 @@ local development. It also fails if a `phc_` token appears in `src/`.
 ## Privacy
 
 Analytics events carry no free text other than normalised search terms, no
-item or NBT IDs, no URL fragments and no person profiles. Feedback messages are
+NBT contents, no URL fragments and no person profiles. `item_viewed` names the
+item by its name and dataset ID; page URLs are sent without either. Feedback messages are
 sent only as `feedback_submitted` events, never as analytics properties, with
 GeoIP disabled and a random per-message ID. The outbox retries failed
 submissions with the same ID, so a retry never creates a duplicate.

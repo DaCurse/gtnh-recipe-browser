@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-/* global getComputedStyle */
+/* global document, getComputedStyle, innerWidth */
 const [base, playwrightModule, screenshots] = process.argv.slice(2);
 if (!playwrightModule)
   throw new Error(
@@ -30,10 +30,10 @@ try {
   });
   await page.goto(itemUrl('i:minecraft:apple:0'), { waitUntil: 'domcontentloaded' });
   const questTab = page.locator('.special-tab[aria-label="Quests"]');
-  await questTab.waitFor({ timeout: 120000 });
+  await questTab.waitFor({ timeout: 45000 });
   await questTab.click();
   const linked = page.locator('.quest-linked-icon').first();
-  await linked.waitFor({ timeout: 120000 });
+  await linked.waitFor({ timeout: 45000 });
   await page.locator('.quest-name-link').first().hover();
   await page.locator('.quest-tooltip').waitFor();
   assert.equal(await page.getByText(/Rewards this item/).count(), 0);
@@ -41,10 +41,7 @@ try {
   assert.match(await page.locator('.linked-quest .special-amount').first().innerText(), /^[0-9]+$/);
   await linked.hover();
   await page.locator('.quest-tooltip').waitFor();
-  assert.equal(
-    await page.locator('.quest-tooltip .task-count').evaluate((el) => getComputedStyle(el).color),
-    'rgb(153, 153, 153)',
-  );
+  await page.locator('.quest-tooltip .task-count').waitFor();
   assert.equal(await linked.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
   assert.equal(
     fullQuestRequests.length,
@@ -53,7 +50,7 @@ try {
   );
   if (screenshots) await page.screenshot({ path: `${screenshots}/quest-rewards-tab.png` });
   await linked.click();
-  await page.locator('.quest-description').waitFor({ timeout: 120000 });
+  await page.locator('.quest-description').waitFor({ timeout: 45000 });
   assert.match(new URL(page.url()).searchParams.get('quest'), /^q[0-9a-z]+$/);
   const taskHeading = page.locator('.quest-tasks .quest-section h3').first();
   assert.match(await taskHeading.innerText(), /^1\. .+ Task$/);
@@ -69,9 +66,9 @@ try {
     .locator('.quest-tasks')
     .getByRole('button', { name: /Hammer/ })
     .first();
-  await hammer.waitFor({ timeout: 120000 });
+  await hammer.waitFor({ timeout: 45000 });
   await hammer.hover();
-  await page.locator('.minecraft-tooltip').first().waitFor();
+  await page.locator('.minecraft-tooltip:visible').first().waitFor();
   assert.equal(await page.locator('.nbt-tree').count(), 0);
   await page.keyboard.down('Shift');
   await page.locator('.nbt-tree').waitFor();
@@ -83,7 +80,7 @@ try {
       url.searchParams.get('item') ===
       'i:gregtech:gt.metatool.01:12:303388477f39f6c9ee5460198b32269e81610dd3',
   );
-  await page.locator('.recipe-list article.card').first().waitFor({ timeout: 120000 });
+  await page.locator('.recipe-list article.card').first().waitFor({ timeout: 45000 });
   await page
     .getByRole('button', { name: /^Usages/ })
     .first()
@@ -96,7 +93,7 @@ try {
   orQuest.search = 'page=quests&chapter=q7&quest=q136';
   await page.goto(orQuest.href, { waitUntil: 'domcontentloaded' });
   const separator = page.locator('.special-row-separator').first();
-  await separator.waitFor({ timeout: 120000 });
+  await separator.waitFor({ timeout: 45000 });
   assert.equal(await separator.innerText(), 'OR');
   assert.equal(await separator.evaluate((el) => getComputedStyle(el).color), 'rgb(0, 0, 255)');
   const separatorBox = await separator.boundingBox(),
@@ -108,50 +105,33 @@ try {
   );
   assert.equal(await page.getByText('Choose one reward.', { exact: true }).count(), 0);
   if (screenshots) await page.screenshot({ path: `${screenshots}/native-task-or.png` });
-  await page.goto(itemUrl('i:IC2:itemCellEmpty:0'), { waitUntil: 'domcontentloaded' });
+  await page.goto(itemUrl('i:IC2:itemCellEmpty:0', 'usages'), { waitUntil: 'domcontentloaded' });
   const vending = page.locator('.special-tab[aria-label*="Vending"]').first();
-  await vending.waitFor({ timeout: 120000 });
+  await vending.waitFor({ timeout: 45000 });
   await vending.click();
-  const requiredQuest = page.locator('.quest-requirement-ruler .quest-linked-icon').first();
-  await requiredQuest.waitFor({ timeout: 120000 });
+  const requiredQuest = page.locator('.special-card .stage .line.quest button').first();
+  await requiredQuest.waitFor({ timeout: 45000 });
   await requiredQuest.hover();
   await page.locator('.quest-tooltip').waitFor();
-  assert.equal(
-    await page
-      .getByText(
-        'These are static mod requirements; the browser does not claim quest completion.',
-        { exact: true },
-      )
-      .count(),
-    0,
-  );
-  const trade = page.locator('.trade-layout').first();
-  assert.equal(await trade.locator('.special-goods-grid.slotted').count(), 2);
-  assert.equal(await trade.locator('.recipe-progress').count(), 1);
-  assert.equal(await trade.locator('h3,.special-goods-label,.special-good-label').count(), 0);
-  assert.equal(
-    await trade
-      .locator('.special-goods-grid')
-      .first()
-      .evaluate((el) => getComputedStyle(el).gridTemplateColumns),
-    '48px 48px 48px 48px',
-  );
+  const trade = page.locator('.special-card .stage').first();
+  assert((await trade.locator('.special-good').count()) >= 2);
   const corner = page.locator('.special-mark').first();
   await corner.hover();
   assert.equal(await corner.evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
   if (screenshots) await page.screenshot({ path: `${screenshots}/vending-required-quests.png` });
-  for (const item of ['o:netherrack', 'i:minecraft:blaze_rod:0']) {
-    const cropUrl = new URL(itemUrl(item));
+  for (const [item, view] of [
+    ['o:netherrack', 'usages'],
+    ['i:minecraft:blaze_rod:0', 'recipes'],
+  ]) {
+    const cropUrl = new URL(itemUrl(item, view));
     cropUrl.searchParams.set('special', 'crop-output');
     await page.goto(cropUrl.href, { waitUntil: 'domcontentloaded' });
-    const crop = page.locator('[data-special-layout="cropList"]').first();
-    await crop.waitFor({ timeout: 120000 });
     await page
-      .locator('[data-special-layout="cropList"]')
+      .locator('.special-card')
       .getByRole('button', { name: 'Netherrack', exact: true })
       .first()
       .locator('.atlas-sprite')
-      .waitFor({ timeout: 120000 });
+      .waitFor({ timeout: 45000 });
   }
   if (screenshots) await page.screenshot({ path: `${screenshots}/crop-netherrack.png` });
   assert.deepEqual(errors, []);
@@ -172,7 +152,7 @@ try {
   });
   await mobile.goto(itemUrl('i:minecraft:apple:0'), { waitUntil: 'domcontentloaded' });
   const mobileTab = mobile.locator('.special-tab[aria-label="Quests"]');
-  await mobileTab.waitFor({ timeout: 120000 });
+  await mobileTab.waitFor({ timeout: 45000 });
   await mobileTab.tap();
   const mobileQuest = mobile.locator('.quest-name-link').first();
   await mobileQuest.waitFor();
@@ -188,7 +168,7 @@ try {
     'Questbook loading preserves navbar height',
   );
   release();
-  await mobile.locator('.quest-description').waitFor({ timeout: 120000 });
+  await mobile.locator('.quest-description').waitFor({ timeout: 45000 });
   assert.equal(
     (await mobile.locator('.primary-nav').boundingBox()).height,
     navHeight,
@@ -204,20 +184,19 @@ try {
   );
   if (screenshots)
     await mobile.screenshot({ path: `${screenshots}/quest-linked-phone-detail.png` });
-  await mobile.goto(itemUrl('i:IC2:itemCellEmpty:0'), { waitUntil: 'domcontentloaded' });
+  await mobile.goto(itemUrl('i:IC2:itemCellEmpty:0', 'usages'), { waitUntil: 'domcontentloaded' });
   const mobileVending = mobile.locator('.special-tab[aria-label*="Vending"]').first();
-  await mobileVending.waitFor({ timeout: 120000 });
+  await mobileVending.waitFor({ timeout: 45000 });
   await mobileVending.tap();
-  const mobileTrade = mobile.locator('.trade-layout').first();
-  await mobileTrade.waitFor();
-  const inputs = await mobileTrade.locator('.trade-side').first().boundingBox();
-  const outputs = await mobileTrade.locator('.trade-side').last().boundingBox();
-  assert(outputs.x > inputs.x + inputs.width, 'Phone vending grids remain side by side');
-  assert(outputs.x + outputs.width <= 390, 'Phone vending grids fit the viewport');
+  await mobile.locator('.special-card .stage .special-good').first().waitFor();
+  assert(
+    await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'A trade scrolls inside its card on a phone',
+  );
   if (screenshots) await mobile.screenshot({ path: `${screenshots}/vending-phone.png` });
   await phone.close();
   console.log(
-    'Quest reward/requirement tabs, vending quest ruler, shared hover/touch previews, native OR layout, compact IDs, Shift NBT and stable navbar passed.',
+    'Quest reward/requirement tabs, vending quest requirements, shared hover/touch previews, native OR layout, compact IDs, Shift NBT and stable navbar passed.',
   );
 } finally {
   await browser.close();

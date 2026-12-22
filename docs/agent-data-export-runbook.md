@@ -41,6 +41,8 @@ copy of the exporter:
 - `BrowserIconWriter` compresses icons on other threads and writes them straight to the archive.
 - `BrowserNeiRegistryCapture` reads every NEI handler. Each handler is isolated: a failure is recorded as a problem.
   A handler that hangs is skipped for lookups on the retry.
+- `BrowserNeiTabReference` and `BrowserNeiPageImages` record what NEI shows, for comparison with the browser.
+- `BrowserNeiHandlerArt` draws the empty pages with the Shadow UI textures, for `npm run ui:nei-art`.
 - `RecipeOutputIndex` and `AspectRecipeScanMixin` hand Thaumcraft only the crafting recipes that make the item it asks
   about. Without them it reads every recipe of the pack once per item, which takes over two minutes.
 - `client-options.ts` turns off everything in the client that could wait, ask or run in the background, such as
@@ -56,6 +58,13 @@ Three things in the game depend on timing. The export settles each of them, so d
 
 The special adapters create items before the exporter's plugins listen for them. `early-items.patch` replays those items
 to the plugins, so they get aspects like the rest.
+
+An item's ID contains a hash of its NBT text, and the game prints equal NBT in different key orders. `ItemNbt.java`
+gives every equal stack one spelling: the first one met. Use `ItemNbt.text(stack)` wherever NBT becomes part of an
+identity, never `getTagCompound().toString()`. The export fails if an item still comes out twice. Links to the other
+spelling keep working through `src/lib/generated/item-spellings.json`. If an update of the exporter
+changes item IDs again, add the new pairs with `npm run build:item-spellings -- <old data.bin> <new data.bin>`, using the
+`processed/data.bin` of both runs.
 
 Special records come in the order NEI shows their pages. `follow_native_order` in `nei_registry.py` matches them by the
 goods on each page and prints the records that have no page.
@@ -78,31 +87,15 @@ The exporter writes a sorted `browser-nei-special.json` beside the NESQL databas
 versions, stable lookup IDs, search text, category payloads, and canonical browser goods IDs. The processor must
 retain every referenced goods ID and must reject a missing sidecar; there is no reduced/legacy export mode.
 
-## Automated client and processing checks
+## Quest items and machines
 
-Questbook retention is part of the same automated export. Before launch, inventory
-all typed item/fluid compounds in the prepared client's DefaultQuests files,
-including rewards/choices, task requirements, icons and decorative stacks.
-`RuntimeQuestItems` loads these with BetterQuesting's own NBT/stack decoder and
-registers them through the normal special-overlay item/fluid/ore factories.
-Metadata wildcards expand to populated NEI variants; unresolved native registry
-references remain explicit unavailable records. Do not replace them with guessed
-metadata, scraped icons, or hand-created assets.
+`RuntimeQuestItems` resolves every item, fluid, icon and decoration in the client's quest files with BetterQuesting's
+own decoder. References that the game can't resolve stay in `browser-quest-items.json` as unavailable. Don't replace
+them with guessed metadata, scraped icons or hand-made art. References to deleted quests are logged, and only those
+prerequisites and chapter positions are left out.
 
-Require `browser-quest-items.json` alongside the existing special sidecar. Verify
-one resolution per requested source path, preserve every resolved goods ID through
-the processor, and include request/report/retention hashes in provenance. The
-quest pack importer can consume the same report and source request file to reuse
-the game's exact canonical IDs (including NBT and wildcard resolutions).
-The native exporter and quest pack importer log references to deleted quests and
-omit only those dangling prerequisites and chapter placements.
-
-The processor's format-v5 `singleblocks` array contains only one display
-representative per tier. The `sidecar` step also recovers the full catalyst list
-from the original database, passes `machine-crafters.json` into both builds and
-verification, and includes it in provenance and the immutable revision. Never
-derive complete machine capabilities from those representatives alone; see
-[`machine-crafters.md`](machine-crafters.md).
+The processor's `singleblocks` list has one machine per tier, for display. `machine-crafters.json` holds the full list.
+See [`machine-crafters.md`](machine-crafters.md).
 
 ## Shared layout and reuse
 
@@ -111,22 +104,11 @@ each of them. Never-activated previews of the same version don't take part, beca
 are reused from this version's active dataset and the release before it. If that earlier release has a staged dataset,
 it is used instead of the active one, so when both releases change, export the older one first.
 
-The analysis command compares packs at record level:
-
-```sh
-npm run analyze:pack-reuse -- --left <older-pack> --right <newer-pack> \
-  --json .export-work/pack-reuse.json \
-  --markdown .export-work/pack-reuse.md
-```
-
 See [`architecture.md`](architecture.md) for the persistent-layout invariants. Numeric NEI indexes and tooltip changes
 are not changes to item identity.
 
-Shells read `public/versions-v7.json` and accept only format 7. The temporary v6 bridge
-and old `versions.json` were retired after worker takeover was established. Keep the takeover hook
-and semantic-version migration so returning clients reach v7 without fetching retired manifests.
-Do not pass v6 packs as reuse inputs to the v7 builder. First successful v7 bootstrap load migrates obsolete same-version cache
-rows using the generic cache marker; only their unreferenced blobs are pruning candidates.
+Shells read `public/versions-v7.json` and accept only format 7. Keep the worker takeover hook and the semantic-version
+migration, so visitors who return with older data still reach the current format.
 
 Run `npm run analyze:storage -- <older-pack> <newer-pack>` for bootstrap physical bytes/pages, detail
 fan-out, unique storage including manifests, incremental installation bytes, and object counts.

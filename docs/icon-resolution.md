@@ -50,18 +50,12 @@ about 75%. Network latency and visible items affect the result.
 
 ## Reproduce and verify
 
-Keep the validated source export private and preserve upstream submodules.
-See `agent-data-export-runbook.md`. These steps read existing output and do not
-start Minecraft or regenerate recipe records:
+Point `--export` at the raw NESQL output of the 2.9.0 client (`nesql-db.script` and `image.zip`):
 
 ```sh
-python3 tools/high-resolution-icons/source.py \
-  --export .export-work/2.9.0-direct/client-instance/.minecraft/nesql/browser-export \
-  --output .export-work/icons64-source
-npm run build:icons64 -- public/data/2.9.0-v7-r9ec25114d4a7 .export-work/icons64-source
-npm run verify:icons64 -- public/data/2.9.0-v7-r9ec25114d4a7 .export-work/icons64-source
-npm run verify-pack -- --pack public/data/2.9.0-v7-r9ec25114d4a7 --asset-directory public/assets/sha256
-npm run quality
+python tools/high-resolution-icons/source.py --export <raw-export> --output .export-work/icons64-source
+npm run build:icons64 -- public/data/2.9.0-v7-ra1cc5062aef3 .export-work/icons64-source
+npm run verify:icons64 -- public/data/2.9.0-v7-ra1cc5062aef3 .export-work/icons64-source
 ```
 
 Source archive/database digests, base manifest digest and every generated asset

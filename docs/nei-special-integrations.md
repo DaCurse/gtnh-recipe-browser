@@ -5,30 +5,10 @@ special tab needs an icon or a probability. The browser exports the semantic
 record and resolves the resulting live stack through the normal catalog; it
 does not hardcode atlas coordinates.
 
-## World-generation loot
+## Tab icons
 
-Registry captures with a native scene use the NEI Custom Diagram group directly,
-including its directional matches. The following reconstruction rules apply to
-older exports without those scenes.
-
-The NEI Custom Diagram `ForgeWorldgenLoot` generator declares its icon as
-`ItemComponent.create(Item.getItemFromBlock(Blocks.chest), 0)`. The deterministic
-browser anchor is therefore the vanilla `minecraft:chest` item at damage 0.
-Forge entries are `WeightedRandomChestContent` values; their chance is
-`entry.weight / sum(entry.weight)` and their min/max amounts are retained.
-Roguelike Dungeons supplies weighted leaves, while Twilight Forest exposes
-rarity-weighted items in its `TFTreasureTable` groups. Keep those groups as
-bounded grids and normalize each group independently.
-
-## Vending Machine
-
-The VendingMachine NEI handler lays out `fromCurrency`/`fromItems` on the left,
-an arrow in the middle, and `toItems` on the right, with requirements below.
-Its machine icon is the live `VMItems.vendingMachine` stack initialized by
-`VMItems.registerMultis()` (`MTEVendingMachine(...).getStackForm(1)`), not a
-placeholder item or a guessed GregTech meta. Resolve that field during the
-runtime export; the pack-builder repair for older sidecars matches the catalog
-item by its GregTech vending-machine unlocalized name.
+World-generation loot uses the vanilla `minecraft:chest` item at damage 0, which is what the `ForgeWorldgenLoot`
+generator of NEI Custom Diagram declares. The Vending Machine tab uses the live `VMItems.vendingMachine` stack.
 
 ## Shared presentation
 
@@ -81,36 +61,18 @@ prints a requirement's short text (`getDescriptionForNEI`) and the breeding page
 its full text (`getDescription`). Mutations that only the Crop Breeder can make
 have no Crop Breeding page.
 
-## Native ore processing
+## Ore processing
 
-The enabled 2.9.0 ore-processing tab uses **NEI Custom Diagram 1.8.36**, rather
-than GTNEIOrePlugin or an inferred recipe closure. Its
+The ore-processing tab uses **NEI Custom Diagram**, not GTNEIOrePlugin. Its
 [`DiagramBuilder`](https://github.com/GTNewHorizons/nei-custom-diagram/blob/042a8c7f643b26e2645252ef58dea9bdf41a34c6/src/main/java/com/github/dcysteine/neicustomdiagram/generators/gregtech5/oreprocessing/DiagramBuilder.java)
-chooses each optional route; `LayoutHandler` supplies the slot groups and
-orthogonal paths. The runtime snapshot retains all 331 generated diagrams,
-including alternative bath fluids, sifter outputs, electromagnetic separation,
-extra recipes and distinct crushed/purified thermal-centrifuge branches.
+chooses each optional route, and `LayoutHandler` supplies the slot groups and lines. The export records every diagram it
+builds, together with the items that open it.
 
-`oreDiagram.ts` loads a verified, dataset-bound 75KB gzip matcher index only
-when the item browser is active. The 102KB scene asset loads when an ore tab
-opens. Both use normal asset caching, ownership and deletion accounting. The
-directional matcher ignores NBT, unions ore-dictionary members and matches a
-container's fluid, following the upstream handler. Main recipe counts include
-the native matches and exclude the old inferred ore graph counts.
+2.9.0 predates that capture. Its 331 diagrams are a companion that `oreDiagram.ts` loads for exactly that dataset; see
+[`assets/source/ore-diagrams`](../assets/source/ore-diagrams/README.md). Releases with neither have no such tab.
 
-The renderer uses the exact native positions, machine labels, source arrows,
-cycle alternatives and Shadow UI slot textures. It uses a fixed native size,
-horizontal scrolling on phones, item/machine navigation, tooltips, full JSON
-export and cached offline rendering. Original legacy graph box/rank/panning
-code is removed. A lone chart is centered; two charts are mounted per page
-when the available width fits both at native size without internal horizontal
-scrolling. Narrow layouts use one chart, and resizing preserves the current
-diagram. This also applies to global browsing of all 331 diagrams.
-Other releases retain disabled legacy graphs until they get
-their own validated native snapshots.
-
-Reproduction and licensing are in
-[`assets/source/ore-diagrams`](../assets/source/ore-diagrams/README.md).
+The renderer uses the native positions, labels, arrows, alternatives and Shadow UI slot textures at a fixed size, and
+phones scroll it sideways. Two diagrams share a row when both fit.
 
 ## Other reusable anchors
 
@@ -148,7 +110,7 @@ Where a handler exceeds the lookup budget, the registry records a role-based fal
 The browser merges these views with ordinary recipes before selecting the first tab. Quests follows the registered tabs.
 Datasets without a registry show the legacy order with an inline note.
 
-For GTNH 2.9.2, `nei_registry.py` follows the pinned handler methods.
+`nei_registry.py` follows the pinned handler methods.
 Vending Machine 0.4.105 tests trade outputs for crafting and payment items
 and currency for usage. CropsNH 2.0.142 mutation pools resolve crop cards in
 both directions. Breeding usages include parents, soils and under-block
@@ -156,3 +118,10 @@ requirements. GT5's vein and small ore handlers accept dimension display
 items for usages. Processing aliases therefore apply only to production
 for those registry records. The complete display payload remains available
 even when a displayed item does not open the tab.
+
+## Usages of a machine or table
+
+NEI answers the Usages of a handler's catalyst, such as a Crafting Table, with the handler's whole list. That can be
+more than 50,000 recipes. The browser shows these tabs with their full counts, loads a list only when its tab opens, and
+stops after 5,000 recipes. A note above the list then gives both numbers. The tab's filter covers the loaded recipes.
+Machine Usages is not limited.

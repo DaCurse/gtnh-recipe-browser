@@ -22,17 +22,10 @@ licenses are included in `../machine-ui/`. Diagram slot textures use Shadow UI
 5.47 under its separate CC-BY-NC-SA-4.0 license; originals are preserved in
 `../machine-ui/special/ore-slots.png` and source/attribution in that directory.
 
-Reproduce in a fresh disposable GTNH client using
-`tools/machine-ui-export/setup.py`, then `npm run ui:extract` and
-`npm run ui:ore-diagrams -- <snapshot.json> <published-pack>`. The builder
-resolves every displayed reference against the actual published catalogue,
-normalizes runtime fluid-display items to named fluids, verifies matcher
-references, and writes two lossless gzip assets. It also emits the tiny
-dataset-bound registry in `src/lib/generated/ore-diagrams.json`.
+The diagrams were captured from a GTNH 2.9.0 client. Later exports carry their
+own diagrams in the dataset, so the one-off capture and `build-ore-diagrams.ts`
+were removed; commit `3786e465` still has both. The generated registry is
+`src/lib/generated/ore-diagrams.json`.
 
-The native index and scene data are verified, fetched lazily, cached in the
-existing asset store and accounted against their owning dataset. Existing
-recipe packs and their manifests remain unchanged. Unsupported releases keep
-the old inferred graphs disabled; a new release needs a matching snapshot.
 The dataset publisher retains registered companion assets while their exact
 base manifest remains published, and releases them when that owner is retired.

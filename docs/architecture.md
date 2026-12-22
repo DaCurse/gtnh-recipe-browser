@@ -34,7 +34,7 @@ feature-specific behavior and source references.
 - `packedRelations.ts` interns repeated relation lists; `recordPages.ts` reconstructs complete logical assets.
 - `recipeMaterialization.ts` converts packed recipes into display-domain recipes.
 - `specialData.ts` defines and normalizes the discriminated display records
-  used by the special cards and ore-processing graph.
+  used by the special cards.
 
 GregTech ore special pages follow the embedded GTNEIOrePlugin in
 GT5-Unofficial. See [`gtneioreplugin-integration.md`](gtneioreplugin-integration.md)
@@ -162,10 +162,8 @@ Each v7 manifest remains independently selectable. Prepared catalogs and decoded
 per dataset; identical immutable downloads remain shared by hash. The detail pane mounts immediately on
 selection, displaying its tabs and loading indicator while details hydrate and recipe search initializes.
 
-Special records are semantic data, not exported screenshots. In particular, the
-GT ore-processing view lays out typed nodes and edges in the browser. Its layout
-module is UI-independent so rank assignment, box separation, branch depth, and
-orthogonal connector routing can be tested without mounting Svelte.
+Special records are data, not exported screenshots. Diagram tabs such as ore processing draw the
+positions, lines and labels that the game's own layout produced.
 
 UI code should depend on `DatasetRepository` and `types.ts`, not packed wire interfaces. Pack-generation code under `tools/` remains independent from browser storage and UI modules.
 
@@ -228,8 +226,8 @@ Concurrent lookups apply each hydrated partition once. Physical assets retain si
 verification, using asynchronous native Web Crypto where available and a synchronous fallback.
 Cache ownership is recorded atomically in batches without rereading already-owned blobs.
 The recipe worker receives only referenced catalog metadata and lazily builds search documents
-for nonempty queries; blank browsing pages the ordered raw records. See
-[recipe loading measurements](recipe-loading-performance.md) for methodology and regression checks.
+for nonempty queries; blank browsing pages the ordered raw records. `npm run test:recipe-streaming`
+checks this against real data.
 
 ## Cross-machine recipe finder
 

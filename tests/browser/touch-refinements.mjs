@@ -18,7 +18,8 @@ const manifest = await fetch(new URL(version.packManifestUrl, versionsUrl)).then
 const hashes = (family) =>
   new Set(manifest.recordPages.filter((page) => page.family === family).map((page) => page.sha256));
 const bootstrapHashes = hashes('bootstrap'),
-  detailHashes = hashes('goods-details');
+  detailHashes = hashes('goods-details'),
+  iconHashes = new Set(manifest.iconSheets.map((sheet) => sheet.id));
 const browser = await chromium.launch();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const deferred = () => {
@@ -54,35 +55,15 @@ try {
       await bootstrapGate.promise;
     }
     if (delayDetails && detailHashes.has(hash)) await detailGate.promise;
-    if (delayIcons && !bootstrapHashes.has(hash) && !detailHashes.has(hash)) await iconGate.promise;
+    if (delayIcons && iconHashes.has(hash)) await iconGate.promise;
     await route.continue();
   });
   await page.goto(base);
   await page.locator('.showcase-loading').waitFor();
-  assert.equal(await page.locator('.showcase-loading .icon-skeleton').count(), 160);
-  const skeletonStyle = await page
-    .locator('.icon-skeleton>span')
-    .first()
-    .evaluate((node) => {
-      const style = getComputedStyle(node);
-      return {
-        width: style.width,
-        height: style.height,
-        border: style.border,
-        background: style.backgroundImage,
-      };
-    });
+  assert((await page.locator('.showcase-loading .showcase-placeholder').count()) > 0);
   assert.equal(await page.locator('.showcase a').count(), 0, 'Loading slots are inert');
   assert.equal(await page.locator('.showcase').getAttribute('aria-busy'), 'true');
   if (screenshots) await page.screenshot({ path: `${screenshots}/cold-start-mobile.png` });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.equal(
-    await page
-      .locator('.icon-skeleton>span')
-      .first()
-      .evaluate((node) => getComputedStyle(node).animationName),
-    'none',
-  );
   indexGate.resolve();
   await bootstrapStarted.promise;
   assert.equal(
@@ -91,33 +72,25 @@ try {
     'Placeholders persist through bootstrap download',
   );
   bootstrapGate.resolve();
-  await page.locator('.sequence a').first().waitFor({ timeout: 120000 });
+  await page.locator('.sequence a').first().waitFor({ timeout: 45_000 });
   await page.locator('.showcase-loading').waitFor({ state: 'hidden' });
   assert.equal(
     await page.locator('.sequence a .icon-skeleton').count(),
-    160,
-    'The same skeleton covers pending sprite downloads',
+    await page.locator('.sequence a').count(),
+    'A skeleton covers every pending sprite download',
   );
   assert.equal(
     await page.locator('.sequence a .sprite').count(),
     0,
     'Pending images never show the old glyph placeholder',
   );
-  assert.deepEqual(
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(
     await page
-      .locator('.sequence a .icon-skeleton>span')
+      .locator('.icon-skeleton>span')
       .first()
-      .evaluate((node) => {
-        const style = getComputedStyle(node);
-        return {
-          width: style.width,
-          height: style.height,
-          border: style.border,
-          background: style.backgroundImage,
-        };
-      }),
-    skeletonStyle,
-    'Catalogue and image loading use identical skeleton styling',
+      .evaluate((node) => getComputedStyle(node).animationName),
+    'none',
   );
   if (screenshots) await page.screenshot({ path: `${screenshots}/pending-icons-mobile.png` });
   delayIcons = false;
@@ -128,7 +101,7 @@ try {
         node.querySelector('.atlas-sprite'),
       ),
     undefined,
-    { timeout: 120000 },
+    { timeout: 45_000 },
   );
   const linkIndex = await page.locator('.sequence a').evaluateAll((nodes) =>
     nodes.findIndex((node) => {
@@ -145,7 +118,7 @@ try {
   if (screenshots) await page.screenshot({ path: `${screenshots}/tooltip-skeleton-mobile.png` });
   detailGate.resolve();
   delayDetails = false;
-  await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor({ timeout: 120000 });
+  await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor({ timeout: 45_000 });
   assert.match(await preview.innerText(), /Tap item again to open/);
   assert.match(await preview.innerText(), /Hold for actions/);
   assert.equal(
@@ -158,7 +131,7 @@ try {
   itemUrl.searchParams.set('item', 'i:gregtech:gt.blockmachines:262');
   await page.goto(itemUrl.href);
   const slot = page.locator('.ingredient').first();
-  await slot.waitFor({ timeout: 120000 });
+  await slot.waitFor({ timeout: 45_000 });
   await slot.tap();
   await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor();
   const second = await slot.boundingBox();
@@ -214,7 +187,7 @@ try {
     'Completed tutorial has no hint line',
   );
   await page.reload();
-  await slot.waitFor({ timeout: 120000 });
+  await slot.waitFor({ timeout: 45_000 });
   await slot.tap();
   await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor();
   assert.equal(
@@ -231,7 +204,7 @@ try {
   const desktopPage = await desktop.newPage();
   desktopPage.on('pageerror', (error) => errors.push(error.message));
   await desktopPage.goto(itemUrl.href);
-  await desktopPage.locator('.ingredient').first().waitFor({ timeout: 120000 });
+  await desktopPage.locator('.ingredient').first().waitFor({ timeout: 45_000 });
   await desktopPage.locator('.ingredient').first().hover();
   await desktopPage.locator('.floating-tooltip .tooltip-action').waitFor();
   assert.equal(

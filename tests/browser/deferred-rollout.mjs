@@ -49,7 +49,7 @@ async function returningClient() {
       body: JSON.stringify({ schemaVersion: 1, versions: index.versions }),
     }),
   );
-  await page.goto(`${appUrl}?version=${previousId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${appUrl}?page=items&version=${previousId}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
   await page.locator('.item-tile').first().click();
   await page.locator('.item-head').waitFor({ timeout: 60_000 });
@@ -122,7 +122,7 @@ try {
     .getByRole('dialog', { name: 'Dataset manager' })
     .locator('.dataset')
     .filter({ has: manual.page.getByText(manualVersion.gtnhVersion, { exact: true }) });
-  await row.getByRole('button', { name: 'Switch', exact: true }).click();
+  await row.getByRole('button', { name: 'Use version', exact: true }).click();
   await manual.page.waitForURL(
     (url) => url.searchParams.get('version') === manualVersion.datasetId,
     { timeout: 120_000, waitUntil: 'domcontentloaded' },

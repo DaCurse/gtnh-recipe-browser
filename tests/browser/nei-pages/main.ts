@@ -73,7 +73,7 @@ async function show(page: NativePage): Promise<{ record: string; likeness: numbe
     records.clear();
     list = view
       ? repository.specialForAll('recipes', view)
-      : repository.recipesForHandler(handler.id);
+      : repository.recipesForHandler(handler.id, Infinity);
     records.set(handler.id, list);
   }
   let best: { record: SpecialRecord | Recipe; value: number } | undefined;

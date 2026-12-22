@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
-import { gunzipSync } from 'node:zlib';
+import { mkdir } from 'node:fs/promises';
 /* global document, getComputedStyle, innerWidth, innerHeight */
 const [base, playwrightModule, screenshots] = process.argv.slice(2);
 if (!playwrightModule)
@@ -43,12 +42,12 @@ try {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   await route();
-  await page.locator('.sequence a').first().waitFor({ timeout: 120000 });
+  await page.locator('.sequence a').first().waitFor({ timeout: 45_000 });
   const families = await page
     .locator('.sequence:not([aria-hidden]) a')
     .evaluateAll((nodes) => nodes.map((node) => node.dataset.family));
   assert.equal(new Set(families).size, families.length, 'Each family occupies one logical slot');
-  assert(families.length <= 80);
+  assert(families.length <= 100, 'Five rows of at most twenty items');
   const seenSheets = new Set(
     await page
       .locator('.sequence a')
@@ -106,7 +105,7 @@ try {
   const item = 'i:gregtech:gt.blockmachines:262';
   await route({ item });
   const slot = page.locator('.ingredient').first();
-  await slot.waitFor({ timeout: 120000 });
+  await slot.waitFor({ timeout: 45_000 });
   await slot.tap();
   await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor();
   const frozenLabel = await slot.getAttribute('aria-label');
@@ -140,7 +139,7 @@ try {
   await actionDialog.getByRole('button', { name: 'Usages', exact: true }).click();
   await page.waitForURL((url) => url.searchParams.get('view') === 'usages');
   await route({ item });
-  await slot.waitFor({ timeout: 120000 });
+  await slot.waitFor({ timeout: 45_000 });
   // Deterministic cancellation cases complement the native touch gestures above.
   for (const cancellation of ['move', 'cancel', 'multitouch']) {
     await slot.dispatchEvent('pointerdown', {
@@ -199,7 +198,7 @@ try {
     .locator('.item-tile')
     .filter({ hasText: /exact variants/ })
     .first();
-  await family.waitFor({ timeout: 120000 });
+  await family.waitFor({ timeout: 45_000 });
   await hold(family);
   await page.locator('.variant-picker').waitFor();
   await page.locator('.variant-row').first().click();
@@ -212,7 +211,7 @@ try {
     special: 'mutation-pool',
   });
   const special = page.locator('.special-good').first();
-  await special.waitFor({ timeout: 120000 });
+  await special.waitFor({ timeout: 45_000 });
   const specialUrl = page.url();
   await special.tap();
   await preview.locator('.minecraft-tooltip:not(.tooltip-skeleton)').waitFor();
@@ -222,25 +221,17 @@ try {
   await actionDialog.waitFor();
   await actionDialog.getByRole('button', { name: 'Close item actions' }).click();
 
-  const registry = JSON.parse(await readFile('src/lib/generated/ore-diagrams.json', 'utf8'));
-  const versions = JSON.parse(await readFile('public/versions-v7.json', 'utf8'));
-  const datasetId = versions.versions.find((version) => version.gtnhVersion === '2.9.0').datasetId;
-  const index = JSON.parse(
-    gunzipSync(await readFile(`public/assets/sha256/${registry.releases[datasetId].sha256}`)),
-  );
-  const data = JSON.parse(
-    gunzipSync(await readFile(`public/assets/sha256/${index.scenes.sha256}`)),
-  );
-  const scene = Object.values(data.scenes).find((scene) =>
-    scene.slots.some((slot) => slot.key === 'raw-ore'),
-  );
-  const raw = scene.slots.find((slot) => slot.key === 'raw-ore');
-  const ore = scene.groups.find(
-    (group) => group.pos[0] === raw.pos[0] && group.pos[1] === raw.pos[1],
-  ).components[0].id;
-  await route({ item: ore, view: 'usages', special: 'gt-ore-processing' });
+  // Not every release has ore diagrams.
+  const index = await fetch(new URL('versions-v7.json', base)).then((response) => response.json());
+  const { datasetId } = index.versions.find(({ gtnhVersion }) => gtnhVersion === '2.9.0');
+  await route({
+    version: datasetId,
+    item: 'i:gregtech:gt.blockores2:541',
+    view: 'usages',
+    special: 'gt-ore-processing',
+  });
   const diagramItem = page.locator('.diagram-item:not(.diagram-machine)').first();
-  await diagramItem.waitFor({ timeout: 120000 });
+  await diagramItem.waitFor({ timeout: 45_000 });
   await diagramItem.tap();
   await preview.waitFor();
   const diagramId = await diagramItem.getAttribute('data-goods-id');
@@ -256,9 +247,9 @@ try {
   await page.getByRole('button', { name: '+ Add input', exact: true }).click();
   const pickerItem = page
     .locator('.finder-picker .item-tile')
-    .filter({ has: page.locator('.item-summary > small').filter({ hasText: /^item$/ }) })
+    .filter({ hasNot: page.locator('.item-summary.has-variants') })
     .first();
-  await pickerItem.waitFor({ timeout: 120000 });
+  await pickerItem.waitFor({ timeout: 45_000 });
   await pickerItem.tap();
   await page.locator('.ingredient-chip').waitFor();
   assert.equal(await preview.count(), 0, 'Finder controls keep single-tap selection');
@@ -274,7 +265,7 @@ try {
     .locator('.ingredient')
     .filter({ hasNot: desktopPage.locator('.ore-count') })
     .first();
-  await desktopSlot.waitFor({ timeout: 120000 });
+  await desktopSlot.waitFor({ timeout: 45_000 });
   await desktopSlot.hover();
   await desktopPage.locator('.floating-tooltip').waitFor();
   await desktopSlot.click({ button: 'right' });

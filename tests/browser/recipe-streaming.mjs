@@ -41,7 +41,9 @@ try {
     }
     await route.continue();
   });
-  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  const start = new URL(appUrl);
+  start.searchParams.set('page', 'items');
+  await page.goto(start.href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
   await page.evaluate(() => {
     const url = new URL(location.href);
@@ -61,7 +63,7 @@ try {
     'Available recipes must remain visible while later chunks are held',
   );
   assert(
-    await page.locator('.pane-toolbar .export-actions button').first().isDisabled(),
+    await page.locator('.category-export').isDisabled(),
     'Incomplete data must not be exported',
   );
   assert((await page.locator('.recipe-list article.card').count()) <= 20);
@@ -73,6 +75,9 @@ try {
   await page.waitForFunction(() => !document.querySelector('.recipe-loading'), undefined, {
     timeout: 120000,
   });
+  // The first tab can be an NEI page, which has its own filter and export.
+  const recipeTabs = page.locator('.machine-tab:not(.special-tab)');
+  await recipeTabs.first().click();
   const filter = page.getByRole('textbox', { name: 'Filter recipes', exact: true });
   await filter.fill('iron');
   await page.waitForFunction(() =>
@@ -91,7 +96,10 @@ try {
   assert.equal(exported.kind, 'recipes');
   assert(exported.records.length > 20);
   assert.equal(new Set(exported.records.map((r) => r.id)).size, exported.records.length);
-  const metadataRecipe = exported.records.find((r) => r.voltageExact || r.metadata?.length);
+  const tabNames = await recipeTabs.evaluateAll((tabs) => tabs.map((tab) => tab.ariaLabel));
+  const metadataRecipe = exported.records.find(
+    (r) => tabNames.includes(r.type) && (r.voltageExact || r.metadata?.length),
+  );
   assert(metadataRecipe, 'Real-data fixture must include recipe metadata');
   await page.getByRole('button', { name: metadataRecipe.type, exact: true }).click();
   await filter.fill(metadataRecipe.id);

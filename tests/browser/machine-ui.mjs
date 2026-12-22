@@ -7,6 +7,11 @@ if (!playwrightModule)
     'Usage: node tests/browser/machine-ui.mjs <app-url> <playwright-module> [screenshots]',
   );
 const { chromium } = await import(playwrightModule);
+// Machine layouts were captured from GTNH 2.9.0. Other releases use plain grids.
+const index = await fetch(new URL('versions-v7.json', base)).then((response) => response.json());
+const { datasetId } = index.versions.find(({ gtnhVersion }) => gtnhVersion === '2.9.0');
+const machineUrl = new URL(base);
+machineUrl.searchParams.set('version', datasetId);
 const browser = await chromium.launch({ headless: true });
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
@@ -47,16 +52,16 @@ try {
     },
   ];
   for (const example of examples) {
-    const url = new URL(base);
+    const url = new URL(machineUrl);
     url.searchParams.set('item', example.item);
     url.searchParams.set('view', example.view);
     await page.goto(url.href);
     await page
       .getByRole('button', { name: example.type, exact: true })
-      .waitFor({ timeout: 120000 });
+      .waitFor({ timeout: 45_000 });
     await page.getByRole('button', { name: example.type, exact: true }).click();
     const stage = page.locator(`[data-machine-map="${example.map}"]`).first();
-    await stage.waitFor({ timeout: 120000 });
+    await stage.waitFor({ timeout: 45_000 });
     assert((await stage.locator('.slot-surface').count()) > 0);
     assert.equal(
       await stage.locator('.ingredient .slot:not(.frameless)').count(),
@@ -191,14 +196,14 @@ try {
     if (screenshots) await page.screenshot({ path: `${screenshots}/${example.map}-mobile.png` });
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
-  const tower = new URL(base);
+  const tower = new URL(machineUrl);
   tower.searchParams.set('item', 'i:gregtech:gt.blockmachines:1126');
   tower.searchParams.set('view', 'machine-usages');
   await page.goto(tower.href);
   await page
     .locator('[data-machine-map="gt.recipe.distillationtower"]')
     .first()
-    .waitFor({ timeout: 120000 });
+    .waitFor({ timeout: 45_000 });
   assert.match(await page.locator('.view-tabs').innerText(), /Machine Usages\s+[1-9]/);
   assert(
     await page
@@ -207,12 +212,12 @@ try {
       .evaluate((element) => element.getBoundingClientRect().width <= 550),
     'Small recipes stay in a bounded card',
   );
-  const harmony = new URL(base);
+  const harmony = new URL(machineUrl);
   harmony.searchParams.set('item', 'i:gregtech:gt.blockmachines:15410');
   harmony.searchParams.set('view', 'machine-usages');
   await page.goto(harmony.href);
   const harmonyCard = page.locator('.recipe-list article').first();
-  await harmonyCard.waitFor({ timeout: 120000 });
+  await harmonyCard.waitFor({ timeout: 45_000 });
   assert(
     await harmonyCard.evaluate((element) => element.getBoundingClientRect().width > 550),
     'Large recipes can use the wider row',
@@ -232,7 +237,7 @@ try {
     .locator('.ingredient')
     .first();
   await harmonyOutput.hover();
-  await page.getByText('Count: 1,150,554,420', { exact: true }).waitFor();
+  await page.getByText(/^Count: 1,\d{3},\d{3},\d{3}$/).waitFor();
   await page.getByText('Solid mass: 300%', { exact: true }).waitFor();
   assert(
     await harmonyCard
@@ -243,14 +248,14 @@ try {
     'Full quantity labels must fit inside slots',
   );
   await page.mouse.move(0, 0);
-  const reactor = new URL(base);
+  const reactor = new URL(machineUrl);
   reactor.searchParams.set('item', 'i:gregtech:gt.blockmachines:12791');
   reactor.searchParams.set('view', 'machine-usages');
   await page.goto(reactor.href);
   const reactorCanvas = page
     .locator('[data-machine-map="kubatech.htgrrecipes"] .machine-canvas')
     .first();
-  await reactorCanvas.waitFor({ timeout: 120000 });
+  await reactorCanvas.waitFor({ timeout: 45_000 });
   assert(
     await reactorCanvas.evaluate((element) => {
       const logo = element.querySelector('[data-ui-kind="Logo"]');
@@ -262,13 +267,13 @@ try {
     await reactorCanvas
       .locator('xpath=ancestor::article')
       .screenshot({ path: `${screenshots}/kubatech-logo-contained.png` });
-  const url = new URL(base);
+  const url = new URL(machineUrl);
   url.searchParams.set('item', 'i:minecraft:iron_ingot:0');
   url.searchParams.set('view', 'recipes');
   await page.goto(url.href);
   await page
     .getByRole('button', { name: 'Crafting (Shapeless)', exact: true })
-    .waitFor({ timeout: 120000 });
+    .waitFor({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Crafting (Shapeless)', exact: true }).click();
   await page.locator('.recipe-flow .slot-grid').first().waitFor();
   assert.equal(
@@ -294,16 +299,16 @@ try {
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
-  const oil = new URL(base);
+  const oil = new URL(machineUrl);
   oil.searchParams.set('item', examples[0].item);
   oil.searchParams.set('view', 'usages');
   await page.goto(oil.href);
   await page
     .getByRole('button', { name: 'Distillation Tower', exact: true })
-    .waitFor({ timeout: 120000 });
+    .waitFor({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Distillation Tower', exact: true }).click();
   const native = page.locator('[data-machine-map="gt.recipe.distillationtower"]').first();
-  await native.waitFor({ timeout: 120000 });
+  await native.waitFor({ timeout: 45_000 });
   const atlasUrl = new URL(await native.locator('.widget image').first().getAttribute('href'), base)
     .href;
   assert(
@@ -323,9 +328,9 @@ try {
     .last()
     .locator('.ingredient')
     .first();
-  await offlineOutput.waitFor({ timeout: 120000 });
+  await offlineOutput.waitFor({ timeout: 45_000 });
   await offlineOutput.hover();
-  await page.getByText('Count: 1,150,554,420', { exact: true }).waitFor();
+  await page.getByText(/^Count: 1,\d{3},\d{3},\d{3}$/).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({

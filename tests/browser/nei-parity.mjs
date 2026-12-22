@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 const [base, playwrightModule, captureFile, screenshots, mode] = process.argv.slice(2);
 if (!captureFile)
   throw new Error(
-    'Usage: node tests/browser/nei-parity.mjs <app-url> <playwright-module> <nei-parity.json> [screenshots] [--all-tabs]',
+    'Usage: node tests/browser/nei-parity.mjs <app-url> <playwright-module> <nei-reference.json> [screenshots] [--all-tabs]',
   );
 const capture = JSON.parse(await readFile(captureFile, 'utf8'));
 const definitions = JSON.parse(
@@ -34,7 +34,7 @@ async function compare() {
     if (sample.error) throw new Error(sample.error);
     const url = new URL(base);
     const definition = definitions.samples.find((entry) => entry.id === sample.id);
-    url.searchParams.set('item', definition?.browserGoodsId ?? sample.stack.goodsId);
+    url.searchParams.set('item', definition?.browserGoodsId ?? sample.goodsId);
     url.searchParams.set('view', view);
     await page.goto(url.href);
     const expected = sample[view].map((handler) => handler.recipeTabName || handler.recipeName);

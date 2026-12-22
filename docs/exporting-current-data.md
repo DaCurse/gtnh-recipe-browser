@@ -109,13 +109,17 @@ The builder rejects missing inventory entries and canonical IDs absent from the
 selected recipe dataset. Native wildcard alternatives and ore-group members use
 the existing item renderer. Unavailable references carry a tooltip note; an empty
 ore dictionary can show its valid configured base item without offering that
-empty group as a chooser. The inventory rules and audit command are
-documented in `docs/questbook-export-shopping-list.md`.
+empty group as a chooser. See
+[links between quests and items](quest-item-navigation.md).
 
 ## Preview and release
 
-`npm run dev:nei` serves the staged 2.9.2 dataset and `npm run dev:nei:293` the staged 2.9.3 dataset. Neither changes
-the version index. Compare them with NEI as described in [`nei-tab-checklist.md`](nei-tab-checklist.md).
+`npm run dev:staged` serves the app as if every staged dataset were already public, with its questbook. `npm run staging`
+does the same with a production build, which is what visitors will get. Both use `http://localhost:5192` and leave the
+version index alone. Compare a new dataset with NEI as described in [`nei-tab-checklist.md`](nei-tab-checklist.md).
+
+To check the production build on a phone, forward the port through an HTTPS tunnel. The service worker and offline
+downloads need HTTPS. Neither command reports analytics.
 
 To make the staged dataset the public one for its version:
 
@@ -139,7 +143,7 @@ Staging and activation garbage-collect global SHA objects not referenced by
 any published format-7 manifest or registered companion, so replaced or abandoned builds do not remain
 in the deployed object pool.
 
-The publisher now generates and verifies the manifest-bound Recipe Finder chain
+The publisher generates and verifies the manifest-bound Recipe Finder chain
 index before staging/activating a dataset. Existing matching, verified graph
 assets are reused; changing a recipe manifest rebuilds its graph. Activation
 prunes graph entries and files for retired datasets. `npm run build:chain-index`

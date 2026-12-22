@@ -24,7 +24,9 @@ try {
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+  const start = new URL(appUrl);
+  start.searchParams.set('page', 'items');
+  await page.goto(start.href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120000 });
   assert.equal(graphReads.length, 0, 'Normal browsing must not load the global graph');
   await page.getByRole('link', { name: 'Recipe Finder', exact: true }).click();

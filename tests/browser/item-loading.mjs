@@ -48,7 +48,7 @@ try {
       }
       await route.continue();
     });
-    await page.goto(appUrl, { waitUntil: 'domcontentloaded' });
+    await page.goto(new URL('?page=items', appUrl).href, { waitUntil: 'domcontentloaded' });
     await page.locator('.item-tile').first().waitFor({ timeout: 60_000 });
     const session = await context.newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -65,7 +65,11 @@ try {
       'No unstyled loading paragraph',
     );
     assert.equal(await page.getByText('Loading item data…', { exact: true }).count(), 0);
-    assert.equal(await page.locator('.detail .export-actions button').first().isDisabled(), true);
+    assert.equal(
+      await page.locator('.category-export').count(),
+      0,
+      'Nothing can be exported before it is loaded',
+    );
     await page.waitForTimeout(500);
     if (screenshotDirectory)
       await page.screenshot({ path: `${screenshotDirectory}/item-loading-${viewport.width}.png` });

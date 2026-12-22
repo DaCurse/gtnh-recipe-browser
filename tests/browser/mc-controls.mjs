@@ -17,7 +17,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(base);
-  await page.locator('.sequence a').first().waitFor({ timeout: 120000 });
+  await page.locator('.sequence a').first().waitFor({ timeout: 45_000 });
   const action = page.getByRole('link', { name: 'Open item catalogue', exact: true });
   await page.mouse.move(0, 0);
   const state = (locator) =>
@@ -92,9 +92,9 @@ try {
     }
     if (screenshots) await page.screenshot({ path: `${screenshots}/finder-${width}.png` });
   }
-  await page.getByRole('button', { name: /2\.9\.0/ }).click();
-  await page.getByRole('heading', { name: 'Your GTNH versions', exact: true }).waitFor();
-  const download = page.locator('.dataset-actions .mc-button.primary').first();
+  await page.locator('header .version').click();
+  await page.getByRole('dialog', { name: 'Dataset manager' }).waitFor();
+  const download = page.locator('.dataset-actions .mc-button').first();
   assert.match(
     (await state(download)).source,
     /button-normal\.png/,
@@ -114,14 +114,14 @@ try {
   furnace.searchParams.set('item', 'i:gregtech:gt.blockmachines:262');
   furnace.searchParams.set('view', 'machine-usages');
   await page.goto(furnace.href);
-  await page.locator('.recipe-list article.card').first().waitFor({ timeout: 120000 });
+  await page.locator('.recipe-list article.card').first().waitFor({ timeout: 45_000 });
   await page.waitForFunction(() => !document.querySelector('.recipe-loading.recipe-progress'));
   const previous = page.locator('.recipe-pagination button').first();
   await previous.waitFor();
   assert(await previous.isDisabled());
   assert.match((await state(previous)).source, /button-disabled\.png/);
   await previous.hover();
-  assert.equal((await state(previous)).color, 'rgb(136, 136, 136)');
+  assert.equal((await state(previous)).color, 'rgb(133, 138, 143)');
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (screenshots) await page.screenshot({ path: `${screenshots}/recipes-mobile.png` });
   assert.deepEqual(errors, []);
