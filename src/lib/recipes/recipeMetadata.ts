@@ -9,7 +9,6 @@ export interface GtPower {
   durationTicks: number;
 }
 
-const fuelTypes = ['Diesel', 'Gas', 'Hot', 'Dense Steam', 'Plasma', 'Magic'];
 const voltageTiers = [
   'LV',
   'MV',
@@ -68,6 +67,7 @@ const internalKeys = new Set([
   'skip_cell_recipe_generation',
   'eu_multiplier',
   'fluid_type',
+  'fuel_type',
 ]);
 
 // GTValues.TIER_COLORS, GT5-Unofficial 5.09.54.265. The browser uses the colours
@@ -123,7 +123,6 @@ export function recipeMetadataDescription(line: string): string {
     ['Heat:', 'Required heat and coils'],
     ['Requires low gravity', 'Needs low gravity'],
     ['Requires cleanroom', 'Needs a working cleanroom'],
-    ['Fuel type:', 'Generator fuel category'],
     ['Fuel Density:', 'Energy per litre of fuel'],
     ['Fuel Value:', 'Energy or running time per item'],
     ['Start:', 'Fusion startup energy'],
@@ -192,8 +191,6 @@ export function formatGtMetadata(metadata: GtMetadata, context?: GtMetadataConte
       return metadata.value === 1 ? 'Requires low gravity' : null;
     case 'cleanroom':
       return metadata.value === 1 ? 'Requires cleanroom' : null;
-    case 'fuel_type':
-      return `Fuel type: ${fuelTypes[metadata.value] ?? metadata.value}`;
     case 'fuel_value':
       return context?.itemFuel
         ? `Fuel Value: ${exact(metadata.value * 1_000)} EU/item`
@@ -301,6 +298,7 @@ export function machinePower(
   recipeType: string,
   gt: GtPower & { metadata: readonly GtMetadata[] },
   outputIds: readonly string[] = [],
+  fluidInputs = 0,
 ): PrintedPower | undefined {
   const value = (key: string) => gt.metadata.find((metadata) => metadata.key === key)?.value;
   if (recipeType === 'Heliofusion Exoticizer') {
@@ -312,7 +310,10 @@ export function machinePower(
       perTick,
       labels: { total: 'Total', usage: 'Usage' },
       durationTicks: gt.durationTicks,
-      lines: [`Requests ${picks} random plasma`, 'See the controller for details'],
+      // Before 2.9.1 the page listed one dust and up to two fluids instead of every plasma.
+      ...(fluidInputs > 2
+        ? { lines: [`Requests ${picks} random plasma`, 'See the controller for details'] }
+        : {}),
     };
   }
   if (recipeType === 'Transcendent Plasma Mixer') {

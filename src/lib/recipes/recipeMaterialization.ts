@@ -15,10 +15,10 @@ import type {
 } from '../dataset/datasetSchema';
 import type { GridDimensions, Recipe } from '../types';
 
+/** As GregTech prints it: ticks up to one second, then seconds however long it takes. */
 function duration(ticks: number): string {
-  const seconds = ticks / 20;
-  if (seconds < 60) return `${Number(seconds.toFixed(2))} s`;
-  return `${Number((seconds / 60).toFixed(2))} m`;
+  if (ticks <= 20) return `${ticks} ticks`;
+  return `${(ticks / 20).toLocaleString('en-US', { maximumFractionDigits: 2 })} seconds`;
 }
 
 function amount(value: number): string {
@@ -95,6 +95,7 @@ export function materializeRecipe(
           type.name,
           gt,
           recipe.outputs.map((output) => output.goodsId),
+          recipe.inputs.filter((input) => input.kind === 'fluid').length,
         )
       : undefined;
   const euPerTick = machine?.perTick ?? (powerInfo && powerInfo.voltage * powerInfo.amperage);

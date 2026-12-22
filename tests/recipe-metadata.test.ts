@@ -31,6 +31,7 @@ describe('GT recipe metadata', () => {
     ['research_station_data', 48 * 65_536 + 5, 'Min Computation: 48 /s'],
     ['lng_basic_output', 2_200, 'Basic Output Voltage: 2,200 EU/t'],
     ['eu_multiplier', 3, null],
+    ['fuel_type', 5, null],
   ])('prints %s %i in the words of the game', (key, value, text) => {
     expect(formatGtMetadata({ key, value })).toBe(text);
   });
@@ -73,11 +74,15 @@ describe('GT recipe metadata', () => {
     });
     const exotic = { voltage: 503_316_480, amperage: 1, durationTicks: 400, metadata: [] };
     expect(
-      machinePower('Heliofusion Exoticizer', exotic, ['f:gregtech:quarkgluonplasma'])?.lines,
+      machinePower('Heliofusion Exoticizer', exotic, ['f:gregtech:quarkgluonplasma'], 81)?.lines,
     ).toEqual(['Requests 7 random plasma', 'See the controller for details']);
     expect(
-      machinePower('Heliofusion Exoticizer', exotic, ['f:gregtech:molten.magmatter'])?.lines?.[0],
+      machinePower('Heliofusion Exoticizer', exotic, ['f:gregtech:molten.magmatter'], 17)
+        ?.lines?.[0],
     ).toBe('Requests 1 random plasma');
+    expect(
+      machinePower('Heliofusion Exoticizer', exotic, ['f:gregtech:quarkgluonplasma'], 1)?.lines,
+    ).toBeUndefined();
     expect(
       machinePower('Assembler', { voltage: 30, amperage: 1, durationTicks: 20, metadata: [] }),
     ).toBeUndefined();

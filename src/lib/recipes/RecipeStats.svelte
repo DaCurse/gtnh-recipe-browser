@@ -7,7 +7,6 @@
   } from './recipeMetadata';
   let { recipe }: { recipe: Recipe } = $props();
   const formats = $derived(voltageTierFormats(recipe.voltage ?? ''));
-  const time = $derived(recipe.duration?.replace(/ s$/, ' seconds').replace(/ m$/, ' minutes'));
 </script>
 
 <div class="recipe-stats meta" aria-label="Recipe details">
@@ -34,7 +33,9 @@
       </div>{/if}
     <div title="Current (amperage)">Amperage: {recipe.amperage}</div>
   {/if}
-  {#if time}<div class="duration-line" title="Processing time">Time: {time}</div>{/if}
+  {#if recipe.duration}<div class="duration-line" title="Processing time">
+      Time: {recipe.duration}
+    </div>{/if}
   {#each recipe.metadata ?? [] as line, index (`${index}:${line}`)}<div
       title={recipeMetadataDescription(line)}
     >

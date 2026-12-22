@@ -60,7 +60,7 @@ export async function applyFrontendPresentation(recipe: Recipe): Promise<Recipe>
     ...recipe,
     inputs,
     compactOutputAmounts: true,
-    duration: recipe.duration ?? `${Number((custom.durationTicks / 1200).toFixed(2))} m`,
+    duration: recipe.duration ?? `${(custom.durationTicks / 20).toLocaleString('en-US')} seconds`,
     outputs: recipe.outputs.map((output) => {
       const item = items.get(output.id);
       return output.kind === 'fluid'
