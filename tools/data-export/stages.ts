@@ -113,6 +113,13 @@ export class Stages {
     return result;
   }
 
+  /** The key a step last finished with, for keeping its result after a tool changed. */
+  async recordedKey(stage: string): Promise<string> {
+    const path = join(this.directory, 'stages', `${stage}.json`);
+    if (!existsSync(path)) throw new Error(`There is no finished ${stage} step to keep`);
+    return (JSON.parse(await readFile(path, 'utf8')) as StageRecord<unknown>).key;
+  }
+
   /** Recorded hashes of a finished step, used in the keys of later steps. */
   async outputs(stage: string): Promise<Record<string, string>> {
     const text = await readFile(join(this.directory, 'stages', `${stage}.json`), 'utf8');

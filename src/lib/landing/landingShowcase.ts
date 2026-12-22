@@ -3,6 +3,8 @@ import type { CatalogBrowseEntry, CatalogEntry } from '../types';
 const ROW_COUNT = 5;
 const SHOWCASE_SLOTS_PER_ROW = 20;
 const MAX_SHOWCASE_SLOTS = ROW_COUNT * SHOWCASE_SLOTS_PER_ROW;
+/** Icon sheets the page may download for its showcase. */
+const SHEET_BUDGET_BYTES = 2_000_000;
 
 function shuffle<T>(values: T[], random: () => number): T[] {
   for (let index = values.length - 1; index > 0; index--) {
@@ -12,20 +14,26 @@ function shuffle<T>(values: T[], random: () => number): T[] {
   return values;
 }
 
-/** Sample families, rather than stacks, within a randomly selected atlas budget. */
+/** Sample families, rather than stacks, within a download budget of random icon sheets. */
 export function landingShowcase(
   families: readonly CatalogBrowseEntry[],
   exactEntries: ReadonlyMap<string, CatalogEntry>,
   random: () => number = Math.random,
 ): CatalogBrowseEntry[][] {
   const eligible = families.filter((entry) => entry.searchable !== false);
-  const sheets = new Set<string>();
+  const sheets = new Map<string, number>();
   for (const family of eligible)
     for (const id of family.variantIds) {
       const icon = exactEntries.get(id)?.icon;
-      if (icon) sheets.add(icon.url);
+      if (icon) sheets.set(icon.url, icon.bytes ?? 0);
     }
-  const selected = new Set(shuffle([...sheets], random).slice(0, 6));
+  const selected = new Set<string>();
+  let bytes = 0;
+  for (const [url, size] of shuffle([...sheets], random)) {
+    if (bytes >= SHEET_BUDGET_BYTES) break;
+    selected.add(url);
+    bytes += size;
+  }
   const visibleMember = (id: string) => {
     const member = exactEntries.get(id);
     return member?.searchable !== false && member?.icon && selected.has(member.icon.url);

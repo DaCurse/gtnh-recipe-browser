@@ -42,6 +42,8 @@ repeats only the steps whose inputs changed.
                      Needs every NEI tab compared with the game (npm run nei:review)
   --fresh <steps>    Repeat steps even if nothing changed: game, sidecar,
                      processor, pack, stage or all
+  --keep-game        Build from the last game run even though the exporter changed.
+                     Use it when only the later steps have something new
   --accept-losses    Stage even though the dataset has less data than before.
                      Use it only after checking the listed losses
   --skip-browser     Don't compare the pages with the game in a browser at the end
@@ -121,6 +123,7 @@ async function main(): Promise<number> {
       'no-stage': { type: 'boolean', default: false },
       activate: { type: 'boolean', default: false },
       fresh: { type: 'string' },
+      'keep-game': { type: 'boolean', default: false },
       'accept-losses': { type: 'boolean', default: false },
       'skip-browser': { type: 'boolean', default: false },
       archive: { type: 'string' },
@@ -139,6 +142,9 @@ async function main(): Promise<number> {
   const fresh = new Set(values.fresh === 'all' ? STEPS : (values.fresh?.split(',') ?? []));
   for (const step of fresh)
     if (!STEPS.some((known) => known === step)) throw new Error(`Unknown step ${step}`);
+
+  if (values['keep-game'] && fresh.has('game'))
+    throw new Error('--keep-game cannot be combined with a fresh game step');
 
   const root = process.cwd();
   const cacheDirectory = join(root, '.export-work/direct-export-cache');
@@ -183,7 +189,7 @@ async function main(): Promise<number> {
     log('exporter: checking the build for this release');
     const exporter = await buildExporter({ root, cacheDirectory, release: gtnh, toolchain });
 
-    const gameKey = await fingerprint(root, {
+    const currentGameKey = await fingerprint(root, {
       files: [
         'tools/data-export/client.ts',
         'tools/data-export/client-options.ts',
@@ -192,6 +198,7 @@ async function main(): Promise<number> {
       ],
       values: [gtnh.archive.sha256, exporter.key, gameArguments(gtnh)],
     });
+    const gameKey = values['keep-game'] ? await stages.recordedKey('game') : currentGameKey;
     const exported = [...EXPORT_FILES.map((name) => `export/${name}`), 'export/betterquesting'];
     const game = await stages.run('game', gameKey, exported, async () => {
       await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });

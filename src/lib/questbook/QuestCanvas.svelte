@@ -373,7 +373,7 @@
               entry={repository.items.get(quest.icon.goodsId)}
               entries={repository.items}
               size={Math.max(8, Math.min(placement.width, placement.height) - 8)}
-              renderScale={camera.zoom > 2 ? 4 : 2}
+              renderScale={camera.zoom}
             />
             {#if quest.secret}<img
                 class="secret-mark"

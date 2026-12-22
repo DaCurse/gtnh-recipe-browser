@@ -15,7 +15,7 @@ function item(id: string, sheet = 'sheet-0', family?: string): CatalogEntry {
     internalName: family,
     damage: family ? 1 : undefined,
     nbt: family ? `{material:${id}}` : undefined,
-    icon: { url: sheet, index: 0, columns: 8 },
+    icon: { url: sheet, index: 0, columns: 8, bytes: 350_000 },
   };
 }
 function sample(entries: CatalogEntry[], random = () => 0.5) {
@@ -41,7 +41,7 @@ describe('landing showcase families', () => {
     );
   });
 
-  it('limits cycling members to six distinct sheets without changing source families', () => {
+  it('limits cycling members to the sheets of one download budget without changing source families', () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       item(`tool-${index}`, `sheet-${index}`, 'tool'),
     );

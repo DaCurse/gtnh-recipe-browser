@@ -1268,7 +1268,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   await mkdir(assetsDirectory, { recursive: true });
 
   const dataBytes = await readFile(options.dataPath);
-  const atlasBytes = await readFile(options.atlasPath);
+  const atlasSha256 = sha256(await readFile(options.atlasPath));
   const originalRepository = decodeFormat5(dataBytes);
   let specialData: BrowserNeiSpecialData | undefined;
   if (options.specialDataPath !== undefined && options.specialData !== undefined) {
@@ -1432,7 +1432,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     source: {
       formatVersion: repository.formatVersion,
       dataSha256: sha256(dataBytes),
-      atlasSha256: sha256(atlasBytes),
+      atlasSha256,
       ...(specialDataSha256 ? { specialDataSha256 } : {}),
     },
     catalogAssets,

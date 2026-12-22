@@ -4,14 +4,35 @@ import { basename, join } from 'node:path';
 import sharp from 'sharp';
 import { MIN_REUSED_SHARE } from './manifest';
 
-const SHARED_ICON_SPRITE_SIZE = 32;
-const SHARED_ICON_SHEET_COLUMNS = 32;
-const SHARED_ICON_SHEET_ROWS = 32;
-const SHARED_ICONS_PER_SHEET = SHARED_ICON_SHEET_COLUMNS * SHARED_ICON_SHEET_ROWS;
-const SHARED_ICON_ATLAS_WIDTH = 256 * SHARED_ICON_SPRITE_SIZE;
-
+/** Every sheet is this wide and high, whatever the size of its icons. */
+const SHEET_PIXELS = 1024;
+const ATLAS_COLUMNS = 256;
 const RGBA_CHANNELS = 4;
-const SPRITE_BYTES = SHARED_ICON_SPRITE_SIZE * SHARED_ICON_SPRITE_SIZE * RGBA_CHANNELS;
+/** Sheets encoded at the same time; each one is compressed on its own thread. */
+const ENCODING_BATCH = 8;
+
+/** Exports draw icons at 64px. Datasets built before that keep their 32px sheets. */
+export type IconSpriteSize = 32 | 64;
+
+interface SheetGeometry {
+  spriteSize: IconSpriteSize;
+  columns: 32 | 16;
+  capacity: number;
+}
+
+const SHEET_GEOMETRY: Record<IconSpriteSize, SheetGeometry> = {
+  32: { spriteSize: 32, columns: 32, capacity: 1024 },
+  64: { spriteSize: 64, columns: 16, capacity: 256 },
+};
+
+/** The atlas has a fixed number of icons per row, so its width tells their size. */
+export function atlasSpriteSize(atlasWidth: number): IconSpriteSize {
+  const size = atlasWidth / ATLAS_COLUMNS;
+  if (size !== 32 && size !== 64)
+    throw new Error(`Expected an atlas of 32px or 64px icons, got one ${atlasWidth}px wide`);
+  return size;
+}
+
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 // The source atlases are lossless WebP exports, but nearby rendering runs
 // introduce sub-visible pixel noise even when an owner's texture is unchanged.
@@ -54,9 +75,9 @@ export interface SharedIconSheetAsset {
   mediaType: 'image/webp';
   kind: 'iconSheet';
   iconCount: number;
-  columns: 32;
-  rows: 32;
-  spriteSize: 32;
+  columns: 32 | 16;
+  rows: 32 | 16;
+  spriteSize: IconSpriteSize;
   /** Accepted while reading an early format-6 prototype; never emitted. */
   spriteHashes?: readonly (string | null)[];
 }
@@ -144,7 +165,6 @@ interface PreparedPreviousSheet {
   spriteHashes: Array<string | null>;
   source: SharedIconPackSource;
   bytes: Buffer;
-  spritePixels: Buffer[];
 }
 
 interface PreviousSpriteLocation {
@@ -172,16 +192,17 @@ function assertSha256(value: unknown, label: string): asserts value is string {
 }
 
 function assertSheetGeometry(sheet: SharedIconSheetAsset): void {
+  const geometry = SHEET_GEOMETRY[sheet.spriteSize];
   if (
+    !geometry ||
     sheet.kind !== 'iconSheet' ||
     sheet.encoding !== 'identity' ||
     sheet.mediaType !== 'image/webp' ||
-    sheet.columns !== SHARED_ICON_SHEET_COLUMNS ||
-    sheet.rows !== SHARED_ICON_SHEET_ROWS ||
-    sheet.spriteSize !== SHARED_ICON_SPRITE_SIZE ||
+    sheet.columns !== geometry.columns ||
+    sheet.rows !== geometry.columns ||
     !Number.isInteger(sheet.iconCount) ||
     sheet.iconCount < 0 ||
-    sheet.iconCount > SHARED_ICONS_PER_SHEET
+    sheet.iconCount > geometry.capacity
   ) {
     throw new Error(`Invalid shared icon sheet geometry for ${String(sheet.id)}`);
   }
@@ -196,13 +217,12 @@ function declaredSheetHashes(
     throw new Error('Shared icon sheet ID must not be empty');
   }
   if (sheet.spriteHashes === undefined) return undefined;
-  if (!Array.isArray(sheet.spriteHashes) || sheet.spriteHashes.length > SHARED_ICONS_PER_SHEET) {
-    throw new Error(
-      `Shared icon sheet ${sheet.id} must declare at most ${SHARED_ICONS_PER_SHEET} sprite hashes`,
-    );
+  const { capacity } = SHEET_GEOMETRY[sheet.spriteSize];
+  if (!Array.isArray(sheet.spriteHashes) || sheet.spriteHashes.length > capacity) {
+    throw new Error(`Shared icon sheet ${sheet.id} must declare at most ${capacity} sprite hashes`);
   }
   const result: Array<string | null | undefined> = [];
-  for (let index = 0; index < SHARED_ICONS_PER_SHEET; index++) {
+  for (let index = 0; index < capacity; index++) {
     const value = sheet.spriteHashes[index];
     if (value !== undefined && value !== null) {
       assertSha256(value, `Shared icon sheet ${sheet.id} sprite hash ${index}`);
@@ -227,17 +247,18 @@ function sameHashes(
 async function preparePreviousSheets(
   sources: readonly SharedIconPackSource[],
   options: SharedIconBuildOptions,
+  spriteSize: IconSpriteSize,
 ): Promise<{
-  sheets: PreparedPreviousSheet[];
   bySha: Map<string, PreparedPreviousSheet>;
   bySpriteHash: Map<string, PreviousSpriteLocation>;
 }> {
-  const sheets: PreparedPreviousSheet[] = [];
   const bySha = new Map<string, PreparedPreviousSheet>();
   const bySpriteHash = new Map<string, PreviousSpriteLocation>();
   for (const source of sources) {
     for (const descriptor of sourceSheets(source)) {
       declaredSheetHashes(descriptor);
+      // Icons of another size cannot stand in for these.
+      if (descriptor.spriteSize !== spriteSize) continue;
       const existing = bySha.get(descriptor.sha256);
       if (existing) {
         continue;
@@ -247,11 +268,9 @@ async function preparePreviousSheets(
         spriteHashes: [],
         source,
         bytes: Buffer.alloc(0),
-        spritePixels: [],
       };
       prepared.bytes = await readPreviousSheet(prepared, options);
       bySha.set(descriptor.sha256, prepared);
-      sheets.push(prepared);
       for (let index = 0; index < prepared.spriteHashes.length; index++) {
         const spriteHash = prepared.spriteHashes[index];
         if (spriteHash !== null && !bySpriteHash.has(spriteHash)) {
@@ -260,17 +279,18 @@ async function preparePreviousSheets(
       }
     }
   }
-  return { sheets, bySha, bySpriteHash };
+  return { bySha, bySpriteHash };
 }
 
 /**
- * Canonicalize a 32x32 RGBA sprite before hashing it. RGB in fully transparent
+ * Canonicalize an RGBA sprite before hashing it. RGB in fully transparent
  * pixels is not visually observable and some lossless WebP paths normalize it;
  * zeroing it makes content identity match the verifier's visible-pixel rule.
  */
 export function canonicalSharedIconPixels(pixels: Uint8Array): Buffer {
-  if (pixels.byteLength !== SPRITE_BYTES) {
-    throw new Error(`Shared icon sprite must contain exactly ${SPRITE_BYTES} RGBA bytes`);
+  const size = Math.sqrt(pixels.byteLength / RGBA_CHANNELS);
+  if (size !== 32 && size !== 64) {
+    throw new Error(`Shared icon sprite has ${pixels.byteLength} bytes; expected 32px or 64px`);
   }
   const result = Buffer.from(pixels);
   for (let offset = 0; offset < result.length; offset += RGBA_CHANNELS) {
@@ -308,69 +328,38 @@ export function sharedIconPixelsEquivalent(left: Uint8Array, right: Uint8Array):
   );
 }
 
-function extractSprite(raw: Uint8Array, width: number, iconId: number): Buffer {
-  const sourceX = (iconId % 256) * SHARED_ICON_SPRITE_SIZE;
-  const sourceY = Math.floor(iconId / 256) * SHARED_ICON_SPRITE_SIZE;
-  const result = Buffer.alloc(SPRITE_BYTES);
-  for (let row = 0; row < SHARED_ICON_SPRITE_SIZE; row++) {
-    const sourceStart = ((sourceY + row) * width + sourceX) * RGBA_CHANNELS;
-    result.set(
-      raw.subarray(sourceStart, sourceStart + SPRITE_BYTES / SHARED_ICON_SPRITE_SIZE),
-      (row * SPRITE_BYTES) / SHARED_ICON_SPRITE_SIZE,
-    );
-  }
-  return canonicalSharedIconPixels(result);
-}
-
-function extractSheetCell(raw: Uint8Array, width: number, index: number): Buffer {
-  const sourceX = (index % SHARED_ICON_SHEET_COLUMNS) * SHARED_ICON_SPRITE_SIZE;
-  const sourceY = Math.floor(index / SHARED_ICON_SHEET_COLUMNS) * SHARED_ICON_SPRITE_SIZE;
-  const result = Buffer.alloc(SPRITE_BYTES);
-  for (let row = 0; row < SHARED_ICON_SPRITE_SIZE; row++) {
-    const sourceStart = ((sourceY + row) * width + sourceX) * RGBA_CHANNELS;
-    result.set(
-      raw.subarray(sourceStart, sourceStart + SPRITE_BYTES / SHARED_ICON_SPRITE_SIZE),
-      (row * SPRITE_BYTES) / SHARED_ICON_SPRITE_SIZE,
-    );
+/** Cut one icon out of an atlas or a sheet. */
+function extractSprite(
+  raw: Uint8Array,
+  columns: number,
+  spriteSize: IconSpriteSize,
+  index: number,
+): Buffer {
+  const rowBytes = spriteSize * RGBA_CHANNELS;
+  const stride = columns * rowBytes;
+  const start = Math.floor(index / columns) * spriteSize * stride + (index % columns) * rowBytes;
+  const result = Buffer.alloc(spriteSize * rowBytes);
+  for (let row = 0; row < spriteSize; row++) {
+    const source = start + row * stride;
+    result.set(raw.subarray(source, source + rowBytes), row * rowBytes);
   }
   return canonicalSharedIconPixels(result);
 }
 
 async function encodeSpritePage(
-  hashes: readonly string[],
-  pixelsByHash: ReadonlyMap<string, Buffer>,
+  sprites: readonly Buffer[],
+  { spriteSize, columns }: SheetGeometry,
 ): Promise<Buffer> {
-  const page = Buffer.alloc(
-    SHARED_ICON_SHEET_COLUMNS *
-      SHARED_ICON_SHEET_ROWS *
-      SHARED_ICON_SPRITE_SIZE *
-      SHARED_ICON_SPRITE_SIZE *
-      RGBA_CHANNELS,
-  );
-  for (let index = 0; index < hashes.length; index++) {
-    const pixels = pixelsByHash.get(hashes[index]!);
-    if (!pixels) throw new Error(`No pixels available for new shared icon ${hashes[index]}`);
-    for (let row = 0; row < SHARED_ICON_SPRITE_SIZE; row++) {
-      const sourceStart = (row * SPRITE_BYTES) / SHARED_ICON_SPRITE_SIZE;
-      const targetX = (index % SHARED_ICON_SHEET_COLUMNS) * SHARED_ICON_SPRITE_SIZE;
-      const targetY = Math.floor(index / SHARED_ICON_SHEET_COLUMNS) * SHARED_ICON_SPRITE_SIZE;
-      const targetStart =
-        ((targetY + row) * SHARED_ICON_SHEET_COLUMNS * SHARED_ICON_SPRITE_SIZE + targetX) *
-        RGBA_CHANNELS;
-      pixels.copy(
-        page,
-        targetStart,
-        sourceStart,
-        sourceStart + SPRITE_BYTES / SHARED_ICON_SPRITE_SIZE,
-      );
-    }
-  }
+  const rowBytes = spriteSize * RGBA_CHANNELS;
+  const stride = columns * rowBytes;
+  const page = Buffer.alloc(stride * SHEET_PIXELS);
+  sprites.forEach((pixels, index) => {
+    const start = Math.floor(index / columns) * spriteSize * stride + (index % columns) * rowBytes;
+    for (let row = 0; row < spriteSize; row++)
+      pixels.copy(page, start + row * stride, row * rowBytes, (row + 1) * rowBytes);
+  });
   return sharp(page, {
-    raw: {
-      width: SHARED_ICON_SHEET_COLUMNS * SHARED_ICON_SPRITE_SIZE,
-      height: SHARED_ICON_SHEET_ROWS * SHARED_ICON_SPRITE_SIZE,
-      channels: RGBA_CHANNELS,
-    },
+    raw: { width: SHEET_PIXELS, height: SHEET_PIXELS, channels: RGBA_CHANNELS },
   })
     .webp({ lossless: true, effort: 6 })
     .toBuffer();
@@ -400,6 +389,23 @@ function basenameFromUrl(value: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+async function decodeSheet(descriptor: SharedIconSheetAsset, bytes: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(bytes)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  if (
+    info.width !== SHEET_PIXELS ||
+    info.height !== SHEET_PIXELS ||
+    info.channels !== RGBA_CHANNELS
+  ) {
+    throw new Error(
+      `Reused shared icon sheet ${descriptor.sha256} is not ${SHEET_PIXELS}x${SHEET_PIXELS} RGBA`,
+    );
+  }
+  return data;
 }
 
 async function readPreviousSheet(
@@ -433,26 +439,14 @@ async function readPreviousSheet(
       `Reused shared icon sheet ${sheet.descriptor.sha256} failed SHA-256 validation`,
     );
   }
-  const decoded = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const expectedSize = SHARED_ICON_SHEET_COLUMNS * SHARED_ICON_SPRITE_SIZE;
-  if (
-    decoded.info.width !== expectedSize ||
-    decoded.info.height !== expectedSize ||
-    decoded.info.channels !== RGBA_CHANNELS
-  ) {
-    throw new Error(
-      `Reused shared icon sheet ${sheet.descriptor.sha256} is not ${expectedSize}x${expectedSize} RGBA`,
-    );
-  }
+  const { columns, spriteSize } = sheet.descriptor;
+  const decoded = await decodeSheet(sheet.descriptor, bytes);
   const derivedHashes: Array<string | null> = Array.from(
-    { length: SHARED_ICONS_PER_SHEET },
+    { length: SHEET_GEOMETRY[spriteSize].capacity },
     () => null,
   );
-  for (let index = 0; index < sheet.descriptor.iconCount; index++) {
-    const pixels = extractSheetCell(decoded.data, decoded.info.width, index);
-    sheet.spritePixels[index] = pixels;
-    derivedHashes[index] = sharedIconPixelHash(pixels);
-  }
+  for (let index = 0; index < sheet.descriptor.iconCount; index++)
+    derivedHashes[index] = sharedIconPixelHash(extractSprite(decoded, columns, spriteSize, index));
   const declaredHashes = declaredSheetHashes(sheet.descriptor);
   if (declaredHashes) {
     for (let index = 0; index < sheet.descriptor.iconCount; index++) {
@@ -527,6 +521,7 @@ function ownerMap(owners: readonly SharedIconOwner[]): Map<string, SharedIconOwn
 function buildSheetAsset(
   sheet: PlannedSheet,
   storage: Awaited<ReturnType<SharedIconAssetWriter>>,
+  { spriteSize, columns }: SheetGeometry,
 ): SharedIconSheetAsset {
   if (
     storage.sha256 !== sheet.sheetId ||
@@ -545,9 +540,9 @@ function buildSheetAsset(
     mediaType: 'image/webp',
     kind: 'iconSheet',
     iconCount: sheet.iconCount,
-    columns: SHARED_ICON_SHEET_COLUMNS,
-    rows: SHARED_ICON_SHEET_ROWS,
-    spriteSize: SHARED_ICON_SPRITE_SIZE,
+    columns,
+    rows: columns,
+    spriteSize,
   };
 }
 
@@ -584,43 +579,40 @@ export async function buildSharedIcons(
   }
 
   const writer = chooseWriter(options);
-  const { data: atlas, info: atlasInfo } = await sharp(options.atlasPath)
+  // A 64px atlas has more pixels than sharp accepts by default.
+  const { data: atlas, info: atlasInfo } = await sharp(options.atlasPath, {
+    limitInputPixels: false,
+  })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  if (atlasInfo.width !== SHARED_ICON_ATLAS_WIDTH || atlasInfo.channels !== RGBA_CHANNELS) {
-    throw new Error(
-      `Expected an ${SHARED_ICON_ATLAS_WIDTH}px-wide RGBA atlas, got ` +
-        `${atlasInfo.width}x${atlasInfo.height} with ${atlasInfo.channels} channels`,
-    );
-  }
+  const geometry = SHEET_GEOMETRY[atlasSpriteSize(atlasInfo.width)];
+  const { spriteSize } = geometry;
   // GTNH 2.9.3 has more icon owners than V8 accepts as call arguments.
   let maxIconId = -Infinity;
   for (const owner of owners.values()) maxIconId = Math.max(maxIconId, owner.iconId);
-  const requiredHeight = (Math.floor(maxIconId / 256) + 1) * SHARED_ICON_SPRITE_SIZE;
+  const requiredHeight = (Math.floor(maxIconId / ATLAS_COLUMNS) + 1) * spriteSize;
   if (atlasInfo.height < requiredHeight) {
     throw new Error(`Atlas height ${atlasInfo.height} cannot contain icon ${maxIconId}`);
   }
 
-  const pixelsByHash = new Map<string, Buffer>();
+  // The atlas alone fills gigabytes, so icons are cut out again when needed.
   const firstIconIdByHash = new Map<string, number>();
   const hashByOwner = new Map<string, string>();
-  const pixelsByIconId = new Map<number, { hash: string; pixels: Buffer }>();
+  const hashByIconId = new Map<number, string>();
   for (const owner of [...owners.values()].sort((left, right) => left.id.localeCompare(right.id))) {
-    let source = pixelsByIconId.get(owner.iconId);
-    if (!source) {
-      const pixels = extractSprite(atlas, atlasInfo.width, owner.iconId);
-      source = { hash: sharedIconPixelHash(pixels), pixels };
-      pixelsByIconId.set(owner.iconId, source);
-      if (!pixelsByHash.has(source.hash)) {
-        pixelsByHash.set(source.hash, source.pixels);
-        firstIconIdByHash.set(source.hash, owner.iconId);
-      }
+    let hash = hashByIconId.get(owner.iconId);
+    if (!hash) {
+      hash = sharedIconPixelHash(extractSprite(atlas, ATLAS_COLUMNS, spriteSize, owner.iconId));
+      hashByIconId.set(owner.iconId, hash);
+      if (!firstIconIdByHash.has(hash)) firstIconIdByHash.set(hash, owner.iconId);
     }
-    hashByOwner.set(owner.id, source.hash);
+    hashByOwner.set(owner.id, hash);
   }
+  const pixelsOf = (hash: string) =>
+    extractSprite(atlas, ATLAS_COLUMNS, spriteSize, firstIconIdByHash.get(hash)!);
 
-  const previous = await preparePreviousSheets(options.previous ?? [], options);
+  const previous = await preparePreviousSheets(options.previous ?? [], options, spriteSize);
   const newHashes: string[] = [];
   const locationByHash = new Map<string, PreviousSpriteLocation>();
   const newLocationByHash = new Map<string, { sheetId: string; index: number }>();
@@ -628,35 +620,40 @@ export async function buildSharedIcons(
   let reusedSpriteCount = 0;
   const bySourceOrder = (left: string, right: string) =>
     firstIconIdByHash.get(left)! - firstIconIdByHash.get(right)! || left.localeCompare(right);
-  const sourceHashes = [...pixelsByHash.keys()].sort(bySourceOrder);
+  const sourceHashes = [...firstIconIdByHash.keys()].sort(bySourceOrder);
   const ownersByHash = new Map<string, string[]>();
   for (const [ownerId, hash] of hashByOwner) {
     const ids = ownersByHash.get(hash) ?? [];
     ids.push(ownerId);
     ownersByHash.set(hash, ids);
   }
+  // Icons whose pixels changed may still look the same as the ones their owners had.
+  const lookalikes = new Map<string, Array<{ spriteHash: string; index: number; rank: number }>>();
+  let rank = 0;
   for (const spriteHash of sourceHashes) {
-    let location = previous.bySpriteHash.get(spriteHash);
-    if (!location) {
-      const currentPixels = pixelsByHash.get(spriteHash)!;
-      for (const ownerId of ownersByHash.get(spriteHash) ?? []) {
-        for (const source of options.previous ?? []) {
-          const slot = source.ownerSlots?.get(ownerId);
-          const sheet = slot ? previous.bySha.get(slot.sheetId) : undefined;
-          const priorPixels = sheet && slot ? sheet.spritePixels[slot.index] : undefined;
-          if (
-            sheet &&
-            slot &&
-            priorPixels &&
-            sharedIconPixelsEquivalent(currentPixels, priorPixels)
-          ) {
-            location = { sheet, index: slot.index };
-            break;
-          }
-        }
-        if (location) break;
+    if (previous.bySpriteHash.has(spriteHash)) continue;
+    for (const ownerId of ownersByHash.get(spriteHash)!)
+      for (const source of options.previous ?? []) {
+        const slot = source.ownerSlots?.get(ownerId);
+        if (!slot || !previous.bySha.has(slot.sheetId)) continue;
+        const candidates = lookalikes.get(slot.sheetId) ?? [];
+        candidates.push({ spriteHash, index: slot.index, rank: rank++ });
+        lookalikes.set(slot.sheetId, candidates);
       }
+  }
+  const accepted = new Map<string, { rank: number; location: PreviousSpriteLocation }>();
+  for (const [sheetId, candidates] of lookalikes) {
+    const sheet = previous.bySha.get(sheetId)!;
+    const decoded = await decodeSheet(sheet.descriptor, sheet.bytes);
+    for (const { spriteHash, index, rank: order } of candidates) {
+      if ((accepted.get(spriteHash)?.rank ?? Infinity) < order) continue;
+      const before = extractSprite(decoded, geometry.columns, spriteSize, index);
+      if (sharedIconPixelsEquivalent(pixelsOf(spriteHash), before))
+        accepted.set(spriteHash, { rank: order, location: { sheet, index } });
     }
+  }
+  for (const spriteHash of sourceHashes) {
+    const location = previous.bySpriteHash.get(spriteHash) ?? accepted.get(spriteHash)?.location;
     if (location) {
       reusedSpriteCount++;
       locationByHash.set(spriteHash, location);
@@ -696,23 +693,30 @@ export async function buildSharedIcons(
     });
   }
 
-  for (let offset = 0; offset < newHashes.length; offset += SHARED_ICONS_PER_SHEET) {
-    const pageHashes = newHashes.slice(offset, offset + SHARED_ICONS_PER_SHEET);
-    const bytes = await encodeSpritePage(pageHashes, pixelsByHash);
-    const sheetId = sha256(bytes);
-    for (let index = 0; index < pageHashes.length; index++) {
-      newLocationByHash.set(pageHashes[index]!, { sheetId, index });
+  const pages: string[][] = [];
+  for (let offset = 0; offset < newHashes.length; offset += geometry.capacity)
+    pages.push(newHashes.slice(offset, offset + geometry.capacity));
+  for (let first = 0; first < pages.length; first += ENCODING_BATCH) {
+    const batch = pages.slice(first, first + ENCODING_BATCH);
+    const encoded = await Promise.all(
+      batch.map((hashes) => encodeSpritePage(hashes.map(pixelsOf), geometry)),
+    );
+    for (const [position, bytes] of encoded.entries()) {
+      const pageHashes = batch[position]!;
+      const sheetId = sha256(bytes);
+      for (const [index, hash] of pageHashes.entries())
+        newLocationByHash.set(hash, { sheetId, index });
+      planned.push({
+        sheetId,
+        bytes,
+        spriteHashes: [
+          ...pageHashes,
+          ...Array.from({ length: geometry.capacity - pageHashes.length }, () => null),
+        ],
+        iconCount: pageHashes.length,
+        reused: false,
+      });
     }
-    planned.push({
-      sheetId,
-      bytes,
-      spriteHashes: [
-        ...pageHashes,
-        ...Array.from({ length: SHARED_ICONS_PER_SHEET - pageHashes.length }, () => null),
-      ],
-      iconCount: pageHashes.length,
-      reused: false,
-    });
   }
 
   const assets: SharedIconSheetAsset[] = [];
@@ -740,7 +744,7 @@ export async function buildSharedIcons(
       reused: sheet.reused,
       ...(sheet.previous ? { previous: sheet.previous } : {}),
     });
-    const asset = buildSheetAsset(sheet, storage);
+    const asset = buildSheetAsset(sheet, storage, geometry);
     assetById.set(sheet.sheetId, asset);
     assets.push(asset);
   }

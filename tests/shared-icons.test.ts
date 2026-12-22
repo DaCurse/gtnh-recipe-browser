@@ -22,25 +22,22 @@ async function writeAtlas(
   name: string,
   sprites: ReadonlyMap<number, Buffer>,
 ): Promise<string> {
-  const width = 8192;
-  const height = 32;
-  const raw = Buffer.alloc(width * height * 4);
-  for (const [iconId, pixels] of sprites) {
-    const x = (iconId % 256) * 32;
-    const y = Math.floor(iconId / 256) * 32;
-    for (let row = 0; row < 32; row++) {
-      pixels.copy(raw, ((y + row) * width + x) * 4, row * 128, row * 128 + 128);
-    }
-  }
-  const path = join(directory, `${name}.webp`);
-  await sharp(raw, { raw: { width, height, channels: 4 } })
-    .webp({ lossless: true })
+  const size = Math.sqrt([...sprites.values()][0]!.length / 4);
+  const width = 256 * size;
+  const rowBytes = size * 4;
+  const raw = Buffer.alloc(width * size * 4);
+  for (const [iconId, pixels] of sprites)
+    for (let row = 0; row < size; row++)
+      pixels.copy(raw, (row * width + iconId * size) * 4, row * rowBytes, (row + 1) * rowBytes);
+  const path = join(directory, `${name}.png`);
+  await sharp(raw, { raw: { width, height: size, channels: 4 } })
+    .png()
     .toFile(path);
   return path;
 }
 
-function sprite(red: number, transparentRgb = false): Buffer {
-  const pixels = Buffer.alloc(32 * 32 * 4);
+function sprite(red: number, transparentRgb = false, size = 32): Buffer {
+  const pixels = Buffer.alloc(size * size * 4);
   for (let index = 0; index < pixels.length; index += 4) {
     pixels[index] = red;
     pixels[index + 1] = 32;
@@ -184,6 +181,39 @@ describe('content-addressed shared icon pages', () => {
     expect(appended?.iconCount).toBe(1);
     expect(second.slots.get('owner-c')?.index).toBeLessThan(appended?.iconCount ?? 0);
     expect(second.slots.get('owner-c')?.sheetId).toBe(appended?.id);
+  });
+
+  it('keeps the 64px icons of the game and never mixes them with 32px sheets', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'gtnh-shared-icons-test-'));
+    temporaryDirectories.push(directory);
+    const all = owners(...Array.from({ length: 200 }, (_, id): [string, number] => [`i${id}`, id]));
+    const build = async (name: string, size: number, previous?: SharedIconSheetAsset[]) =>
+      buildSharedIcons({
+        atlasPath: await writeAtlas(
+          directory,
+          name,
+          new Map(all.map(({ iconId }) => [iconId, sprite(iconId, false, size)] as const)),
+        ),
+        owners: all,
+        ...(previous
+          ? { previous: [{ manifest: previous, assetDirectory: join(directory, 'pack') }] }
+          : {}),
+        outputDirectory: join(directory, 'pack'),
+      });
+    const small = await build('small', 32);
+    const large = await build('large', 64, small.assets);
+    expect(small.assets[0]).toMatchObject({ spriteSize: 32, columns: 32, rows: 32 });
+    expect(large.assets[0]).toMatchObject({ spriteSize: 64, columns: 16, rows: 16 });
+    expect(large.stats.reusedSpriteCount).toBe(0);
+
+    const { sheetId, index } = large.slots.get('i150')!;
+    const cell = await sharp(join(directory, 'pack/assets/sha256', sheetId))
+      .extract({ left: (index % 16) * 64, top: Math.floor(index / 16) * 64, width: 64, height: 64 })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    expect(cell.equals(sprite(150, false, 64))).toBe(true);
+    expect((await build('again', 64, large.assets)).assets).toEqual(large.assets);
   });
 
   it('draws icons again rather than keep a mostly unused old sheet', async () => {

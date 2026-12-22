@@ -6,20 +6,22 @@ using SixLabors.ImageSharp.Advanced;
 using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace Source
 {
     /// <summary>
     /// Replaces the upstream atlas builder. The layout is the same: 256 icons per
-    /// row in list order, halved with a box filter. Icons are decoded and scaled
+    /// row in list order, at the size the game drew them. Icons are decoded
     /// independently, so every core can work on them.
     /// </summary>
     public class AtlasBuilder : IDisposable
     {
         private const int Columns = 1 << IconAtlas.DimensionBits;
-        private const int Size = IconAtlas.ImageSize / 2;
-        private const int BandRows = 4;
+        private const int Size = IconAtlas.ImageSize;
+
+        // A WebP image is at most 16383 pixels wide, a little less than the atlas.
+        private const int BlockColumns = Columns / 2;
+        private const int BlockRows = 2;
 
         // An encoder needs several hundred bytes of working memory per pixel.
         private const int SmoothingWorkers = 5;
@@ -99,23 +101,24 @@ namespace Source
             using var icon = Image.Load<Rgba32>(png);
             if (icon.Width != IconAtlas.ImageSize || icon.Height != IconAtlas.ImageSize)
                 throw new InvalidDataException($"Icon {index} is {icon.Width}x{icon.Height}");
-            icon.Mutate(context => context.Resize(Size, Size, KnownResamplers.Box));
             Copy(icon, atlas, index % Columns * Size, index / Columns * Size);
         }
 
         /// <summary>
         /// Near-lossless WebP evens out barely visible noise, which makes the published
-        /// sheets much smaller. Bands are independent and end on icon edges.
+        /// sheets much smaller. Blocks are independent and end on icon edges.
         /// </summary>
         private static void SmoothNoise(Image<Rgba32> atlas, int rows)
         {
-            Parallel.For(0, (rows - 1) / BandRows + 1, new ParallelOptions { MaxDegreeOfParallelism = SmoothingWorkers }, band =>
+            Parallel.For(0, ((rows - 1) / BlockRows + 1) * (Columns / BlockColumns), new ParallelOptions { MaxDegreeOfParallelism = SmoothingWorkers }, block =>
             {
-                var top = band * BandRows * Size;
-                var height = Math.Min(BandRows * Size, atlas.Height - top);
-                using var part = new Image<Rgba32>(atlas.Width, height);
+                const int width = BlockColumns * Size;
+                var left = block % (Columns / BlockColumns) * width;
+                var top = block / (Columns / BlockColumns) * BlockRows * Size;
+                var height = Math.Min(BlockRows * Size, atlas.Height - top);
+                using var part = new Image<Rgba32>(width, height);
                 for (var y = 0; y < height; y++)
-                    atlas.DangerousGetPixelRowMemory(top + y).CopyTo(part.DangerousGetPixelRowMemory(y));
+                    atlas.DangerousGetPixelRowMemory(top + y).Slice(left, width).CopyTo(part.DangerousGetPixelRowMemory(y));
                 using var buffer = new MemoryStream();
                 part.Save(buffer, new WebpEncoder
                 {
@@ -126,7 +129,7 @@ namespace Source
                 });
                 buffer.Position = 0;
                 using var smooth = Image.Load<Rgba32>(buffer);
-                Copy(smooth, atlas, 0, top);
+                Copy(smooth, atlas, left, top);
             });
         }
 

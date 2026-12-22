@@ -37,8 +37,6 @@ export interface CatalogEntry {
   color: string;
   glyph: string;
   icon?: {
-    /** A projected variant can intentionally reuse a known base item's sprite. */
-    ownerId?: string;
     id?: string;
     url: string;
     index: number;

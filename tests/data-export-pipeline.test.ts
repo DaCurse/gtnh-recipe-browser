@@ -62,6 +62,13 @@ describe('export steps', () => {
     ).resolves.toBe('fifth');
   });
 
+  it('can keep a finished step after its tools changed', async () => {
+    const stages = new Stages(directory, () => undefined);
+    await expect(stages.recordedKey('pack')).rejects.toThrow('no finished pack step');
+    await step(stages, 'old tools', 'first');
+    await expect(step(stages, await stages.recordedKey('pack'), 'second')).resolves.toBe('first');
+  });
+
   it('repeats a step that failed', async () => {
     const stages = new Stages(directory, () => undefined);
     await expect(

@@ -76,9 +76,9 @@ interface IconSheetAsset extends ImmutableAsset {
   mediaType: 'image/webp';
   kind: 'iconSheet';
   iconCount: number;
-  columns: 32;
-  rows: 32;
-  spriteSize: 32;
+  columns: 32 | 16;
+  rows: 32 | 16;
+  spriteSize: 32 | 64;
 }
 
 export interface SpecialDataShardAsset extends ImmutableAsset {

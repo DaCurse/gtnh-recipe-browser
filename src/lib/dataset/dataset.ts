@@ -28,7 +28,6 @@ import {
   fetchVerified,
   yieldToBrowser,
 } from './datasetAssets';
-import { registerHighResolutionIcons } from '../items/highResolutionIcons';
 import type {
   DatasetAsset,
   DatasetManifest,
@@ -551,7 +550,6 @@ export class DatasetRepository {
     )
       versionsResult = await loadVersionsIndex();
     const versions = versionsResult.value;
-    if (versions.highResolutionIcons) registerHighResolutionIcons(versions.highResolutionIcons);
     const applied = startup ? await getCachedMetadata<number>('dataset-rollout-epoch') : null;
     const selection = startup
       ? startupDatasetSelection(versions, installed, datasetId, applied?.value)

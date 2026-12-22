@@ -12,7 +12,7 @@ import {
 } from '../../src/lib/dataset/recordPages';
 import { decode } from '@msgpack/msgpack';
 import sharp from 'sharp';
-import { sharedIconPixelsEquivalent } from './sharedIcons';
+import { sharedIconPixelsEquivalent, atlasSpriteSize } from './sharedIcons';
 import { parseMachineCrafters } from '../../src/lib/recipes/machineCrafters';
 import { recipeTypeMachineCapabilities } from '../../src/lib/recipes/recipePresentation';
 import type { PackedRecipeType, PackedSpecialShard } from '../../src/lib/dataset/datasetSchema';
@@ -30,8 +30,6 @@ import {
   type SharedPartitionLayout,
   type SharedPrefixLayout,
 } from './sharedLayout';
-
-const SPRITE_SIZE = 32;
 
 function sha256(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
@@ -785,10 +783,15 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
           if (!sourceIconByOwner.has(crafter.id)) sourceIconByOwner.set(crafter.id, crafter.iconId);
         }
       }
-      const { data: atlas, info: atlasInfo } = await sharp(atlasBytes)
+      const { data: atlas, info: atlasInfo } = await sharp(atlasBytes, {
+        limitInputPixels: false,
+      })
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true });
+      const spriteSize = atlasSpriteSize(atlasInfo.width);
+      if (manifest.iconSheets.some((sheet) => sheet.spriteSize !== spriteSize))
+        throw new Error(`Icon sheets do not have the ${spriteSize}px icons of the atlas`);
       const owners = [...sourceIconByOwner.keys()]
         .filter((owner) => catalogIconSlots.has(owner))
         .sort();
@@ -819,8 +822,9 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
           decodedSheets.set(sheet.id, decodedSheet);
         }
         const sourceIcon = sourceIconByOwner.get(ownerId);
-        const sourceX = sourceIcon === undefined ? 0 : (sourceIcon % 256) * SPRITE_SIZE;
-        const sourceY = sourceIcon === undefined ? 0 : Math.floor(sourceIcon / 256) * SPRITE_SIZE;
+        const sourceX = sourceIcon === undefined ? 0 : (sourceIcon % 256) * sheet.spriteSize;
+        const sourceY =
+          sourceIcon === undefined ? 0 : Math.floor(sourceIcon / 256) * sheet.spriteSize;
         const targetX = (targetSlot.index % sheet.columns) * sheet.spriteSize;
         const targetY = Math.floor(targetSlot.index / sheet.columns) * sheet.spriteSize;
         const sourceSprite = Buffer.alloc(sheet.spriteSize * sheet.spriteSize * 4);

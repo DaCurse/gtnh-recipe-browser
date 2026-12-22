@@ -1,6 +1,5 @@
 import { readCatalogAsset, unpackBootstrapGood } from '../catalog/catalogBootstrap';
 import { materializeCatalog } from '../catalog/catalogMaterialization';
-import { registerHighResolutionIcons } from '../items/highResolutionIcons';
 import type { CatalogEntry } from '../types';
 import { decodeAssetPayload, fetchJsonNetworkFirst, fetchVerified } from './datasetAssets';
 import type {
@@ -28,7 +27,6 @@ export async function readComparisonEntry(
 ): Promise<CatalogEntry | undefined> {
   const version = index.value.versions.find((candidate) => candidate.datasetId === datasetId);
   if (!version) throw new Error('Comparison dataset is unavailable');
-  if (index.value.highResolutionIcons) registerHighResolutionIcons(index.value.highResolutionIcons);
   report(8);
   const manifestUrl = new URL(version.packManifestUrl, index.url).href;
   const { value: manifest, url } = await fetchJsonNetworkFirst<DatasetManifest>(

@@ -243,7 +243,7 @@ const resolveStack = (stack: SourceStack): SpecialGoods => {
         ...base,
         id,
         name: stack.name ? parseMinecraftCodes(stack.name).plainText : base.name,
-        icon: base.icon ? { ...base.icon, ownerId: base.id } : undefined,
+        icon: base.icon,
         rawName: stack.name ? undefined : base.rawName,
         formattedName: stack.name ? parseMinecraftCodes(stack.name).lines : base.formattedName,
         rawTooltip: undefined,

@@ -26,7 +26,6 @@ export async function prunePublishedObjects(
   const companions: Array<{ datasetId: string; assets: Array<{ sha256: string }> }> = [];
   const archivedCompanions: string[] = [];
   for (const directory of [
-    'assets/source/high-resolution-icons/releases',
     'assets/source/ore-diagrams/releases',
     'assets/source/catalog-order/releases',
   ]) {
@@ -38,11 +37,7 @@ export async function prunePublishedObjects(
       ...files.filter((file) => file.endsWith('.json')).map((file) => join(directory, file)),
     );
   }
-  for (const path of [
-    'assets/source/high-resolution-icons/provenance.json',
-    'assets/source/ore-diagrams/provenance.json',
-    ...archivedCompanions,
-  ]) {
+  for (const path of ['assets/source/ore-diagrams/provenance.json', ...archivedCompanions]) {
     const companion = JSON.parse(await readFile(join(repositoryRoot, path), 'utf8')) as {
       datasetId: string;
       baseManifestSha256: string;
