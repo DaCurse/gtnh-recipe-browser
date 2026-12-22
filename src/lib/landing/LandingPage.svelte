@@ -77,7 +77,7 @@
     <h1 id="landing-title"><span>GTNH</span> Recipe Browser</h1>
     <p class="intro">
       Your pocket NEI for GregTech: New Horizons. Browse items and machine recipes, find recipes by
-      their ingredients, follow a production chain, or explore the questbook.
+      their ingredients, follow a production chain, or explore the questbook, even offline.
     </p>
     <div class="actions">
       <FeatureLink
@@ -102,7 +102,6 @@
         onclick={openQuests}
       />
     </div>
-    <p class="details">GTNH 2.9.2 &amp; earlier versions · Offline browsing · JSON data exports</p>
   </section>
   <div class="landing-load" class:complete={!loading} aria-hidden={!loading}>
     <div class="loading-caption">
@@ -257,11 +256,6 @@
   }
   .actions :global(a:hover) {
     filter: brightness(1.12);
-  }
-  .details {
-    font-size: var(--text-md);
-    color: var(--neutral-74);
-    line-height: 1.6;
   }
   .landing-load {
     width: min(440px, calc(100% - 48px));
