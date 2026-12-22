@@ -217,10 +217,7 @@
     hidden={section !== 'quests'}
     aria-labelledby="quest-datasets-title"
   >
-    <p>A questbook downloads when you open it and stays on this device.</p>
-    {#if selectedQuest && selectedQuest !== recipeVersion}<p class="version-note">
-        Quests are from {selectedQuest}, items from {recipeVersion}.
-      </p>{/if}
+    <p>Pick a version to browse. It’s saved for offline use.</p>
     {#if questIndexLoading && !questDatasets.length}<p role="status">Loading versions…</p>{/if}
     {#if questIndexError}<p class="manager-error">
         {questIndexError}
@@ -237,29 +234,28 @@
               <h4>
                 {version.version}{#if current}<span class="active-label">Selected</span>{/if}
               </h4>
-              <small>
-                <data value={version.questCount}>{version.questCount.toLocaleString()}</data>
-                quests · <data value={version.chapterCount}>{version.chapterCount}</data> chapters
-              </small><small>{cached ? 'Saved on this device' : 'Not downloaded'}</small>
+              <small
+                ><data value={version.questCount}>{version.questCount.toLocaleString()}</data>
+                quests · {#if cached}Available offline{:else}<data value={version.bytes}
+                    >{formatBytes(version.bytes)}</data
+                  >{/if}</small
+              >
             </div>
-            <data class="dataset-size" value={version.bytes}>{formatBytes(version.bytes)}</data>
-          </div>
-          {#if choosingQuest === version.version}<ProgressBar
-              value={questbook.progress}
-              label="Questbook download progress"
-            />{/if}
-          {#if !current || (!cached && !questIndexLoading)}<div class="dataset-actions">
-              <button
+            {#if !current || (!cached && !questIndexLoading)}<button
                 class="mc-button small"
                 disabled={questbook.status === 'loading' || !!choosingQuest}
                 onclick={() => chooseQuest(version)}
                 >{choosingQuest === version.version
                   ? 'Loading…'
                   : current
-                    ? 'Download questbook'
+                    ? 'Download offline'
                     : 'Use version'}</button
-              >
-            </div>{/if}
+              >{/if}
+          </div>
+          {#if choosingQuest === version.version}<ProgressBar
+              value={questbook.progress}
+              label="Questbook download progress"
+            />{/if}
         </article>
       {/each}
     </div>
@@ -326,6 +322,9 @@
   }
   .dataset-summary > div {
     min-width: 0;
+  }
+  .dataset-summary .mc-button {
+    flex: none;
   }
   small {
     display: block;

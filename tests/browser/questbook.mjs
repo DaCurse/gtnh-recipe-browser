@@ -190,7 +190,7 @@ try {
   const selectedQuestbook = manager
     .getByRole('region', { name: 'Questbook' })
     .locator('article.active');
-  await selectedQuestbook.getByText('Saved on this device', { exact: true }).waitFor();
+  await selectedQuestbook.getByText('Available offline').waitFor();
   assert.match(await selectedQuestbook.getByRole('heading').innerText(), /^2\.9\.0\s*Selected$/);
   assert.equal(await selectedQuestbook.getByRole('button').count(), 0);
   await manager.getByRole('button', { name: 'Close', exact: true }).click();
