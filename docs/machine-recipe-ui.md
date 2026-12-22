@@ -221,6 +221,12 @@ The browser selects a crop by handler class and tab name. Item coordinates refer
 Tank coordinates refer to the fluid region itself. Narrow screens scroll the stage horizontally.
 Two Multiblock Structure handlers require an open recipe window for drawing and have no captured background.
 
+The art shows a handler's first page. Handlers that assemble their background from the recipe, such as Bee Produce or
+Villager Trades, are listed in `BACKGROUNDS` in `src/lib/special/nativePages.ts`, which places parts of the art per page.
+Tanks, power bars, branches and research icons that a handler draws itself are captured by
+`BrowserNeiRegistryCapture.drawnByHandler`. `tools/machine-ui-export/research-icons.py` packs the pictures of the research
+icons. How to compare a tab with the game is in [`nei-tab-checklist.md`](nei-tab-checklist.md#looking-at-each-page).
+
 The 2.9.2 atlas contains 149 backgrounds. The artwork index also
 maps texture-backed tab icons separately from catalog goods. For native
 diagram groups, `BrowserOreDiagramExporter` records the live scene and

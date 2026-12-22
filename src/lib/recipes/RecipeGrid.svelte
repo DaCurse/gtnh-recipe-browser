@@ -197,7 +197,7 @@
                 +{alternatives.length}
               </span>
             {/if}
-            {#if ingredient.amount !== undefined && (showChances || ingredient.amount !== 0) && (ingredient.amount !== 1 || entry.kind === 'fluid')}
+            {#if ingredient.amount !== undefined && ingredient.amount !== 0 && (ingredient.amount !== 1 || entry.kind === 'fluid')}
               <span
                 class="amount"
                 class:fluid-amount={entry.kind === 'fluid'}

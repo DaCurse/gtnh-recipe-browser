@@ -7,6 +7,7 @@ import { pruneChainIndexes, stagedDatasets } from '../chain-index';
 import { retireCompanionReleases } from '../pack-builder/companionRelease';
 import { EXPORT_FILES, gameArguments, runGame } from './client';
 import { buildExporter } from './exporter-build';
+import { tabsToReview } from './nei-reference';
 import {
   buildDataset,
   buildSidecar,
@@ -35,7 +36,8 @@ version index. Running the same command again continues after a failure and
 repeats only the steps whose inputs changed.
 
   --no-stage         Stop after the pack is built and checked
-  --activate         Also make the staged dataset the public one for its version
+  --activate         Also make the staged dataset the public one for its version.
+                     Needs every NEI tab compared with the game (npm run nei:review)
   --fresh <steps>    Repeat steps even if nothing changed: game, sidecar,
                      processor, pack, stage or all
   --accept-losses    Stage even though the dataset has less data than before.
@@ -61,6 +63,8 @@ interface Report {
   /** Data the game could not provide. Each one needs a fix or a documented reason. */
   problems: Array<{ subject: string; error: string }>;
   losses: string[];
+  /** NEI tabs whose page nobody has compared with the game. They do not stop an export. */
+  tabsToReview: string[];
   milliseconds: number;
   steps: Array<{ stage: string; milliseconds: number; reused: boolean }>;
   gameSteps?: Array<{ step: string; milliseconds: number }>;
@@ -148,6 +152,7 @@ async function main(): Promise<number> {
     status: 'failed',
     problems: [],
     losses: [],
+    tabsToReview: [],
     milliseconds: 0,
     steps: stages.timings,
   };
@@ -197,6 +202,9 @@ async function main(): Promise<number> {
     report.problems = game.problems;
     report.gameSteps = game.steps;
     const gameOutputs = await stages.outputs('game');
+    report.tabsToReview = (await tabsToReview(root, exportDirectory)).map(
+      ({ name, reason }) => `${name} (${reason})`,
+    );
 
     await checkResources(workDirectory, { diskGb: 3 });
     const sidecarOutputs = ['special', 'machine-crafters', 'retained'].map(
@@ -367,6 +375,11 @@ async function main(): Promise<number> {
       const published = index.versions.find((entry) => entry.gtnhVersion === version);
       if (values.activate && published?.datasetId !== pack.datasetId) {
         stages.current = 'activate';
+        if (report.tabsToReview.length)
+          throw new Error(
+            `Compare these NEI tabs with the game before making the dataset public ` +
+              `(docs/nei-tab-checklist.md): ${report.tabsToReview.join(', ')}`,
+          );
         await questbook(join(root, 'public'));
         await tool('activate', 'tools/data-export/publish.ts', [
           ...['--pack', at('pack'), '--mode', 'activate'],
@@ -389,6 +402,11 @@ async function main(): Promise<number> {
   for (const { stage, milliseconds, reused } of stages.timings)
     log(`  ${stage.padEnd(10)} ${reused ? 'reused' : formatDuration(milliseconds)}`);
   for (const problem of report.problems) log(`  problem in ${problem.subject}: ${problem.error}`);
+  if (report.tabsToReview.length)
+    log(
+      `  ${report.tabsToReview.length} NEI tabs need a comparison with the game: ` +
+        `npm run nei:review -- ${version}`,
+    );
   if (report.status === 'failed') {
     log(`FAILED in ${report.failedStep}: ${report.error}`);
     log(`Run the same command again to continue. Report: ${relative(root, reportFile)}`);

@@ -89,6 +89,7 @@ import type {
   RecipeView,
 } from '../types';
 import type { SpecialRecord, SpecialViewType } from '../special/specialData';
+import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
   CURRENT_DATASET_CACHE_VERSION,
   isLegacyDatasetState,
@@ -1717,7 +1718,7 @@ export class DatasetRepository {
     const handler = this.neiRegistry.handlerForRecipe(recipe);
     if (handler) {
       recipe.tab = handler.id;
-      recipe.tabLabel = handler.name;
+      recipe.tabLabel = parseMinecraftCodes(handler.name).plainText;
     }
     return recipe;
   }

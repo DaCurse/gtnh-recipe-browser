@@ -271,6 +271,8 @@ public final class BrowserOreDiagramExporter {
     Map<String, String> diagrams = new LinkedHashMap<>();
     diagrams.put("gt-material-tools", "gregtech.materialtools");
     diagrams.put("gt-material-parts", "gregtech.materialparts");
+    diagrams.put("gt-circuits", "gregtech.circuits");
+    diagrams.put("gt-lenses", "gregtech.lenses");
     diagrams.put("gt-ore-processing", "gregtech.oreprocessing");
     diagrams.put("worldgen-loot", "forge.worldgenloot");
     for (Map.Entry<String, String> definition : diagrams.entrySet()) {

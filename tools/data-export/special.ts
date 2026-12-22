@@ -42,6 +42,8 @@ const SPECIAL_CATEGORY_ORDER = [
   'tinkers-smeltery-melting',
   'gt-material-tools',
   'gt-material-parts',
+  'gt-circuits',
+  'gt-lenses',
 ] as const;
 type KnownSpecialCategoryId = (typeof SPECIAL_CATEGORY_ORDER)[number];
 /**

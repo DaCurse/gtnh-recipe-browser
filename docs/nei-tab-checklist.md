@@ -60,6 +60,35 @@ npm run test:nei-parity -- <app-url> <playwright-module> \
 The check compares names, order and the first tab of each list. App-only tabs, such as Quests, don't count. It saves
 desktop and 390px screenshots of the first page of every tab. `results.json` gives the position of each image.
 
+### Looking at each page
+
+Matching tab names say nothing about how a page looks. A page's drawing is written by hand, once per tab, so every new
+tab needs one look next to the game. Every export takes pictures of the first, middle and last page of each NEI tab,
+and names the tabs nobody has compared yet:
+
+```sh
+npm run nei:review -- <version>
+```
+
+A tab is listed when it is new, or when its size, texture or drawing class changed. For each listed tab:
+
+1. Put the game's pictures next to the browser's version of the same page. The last argument picks tabs by name or
+   class; without it, all of them are compared, in under two minutes.
+
+   ```sh
+   npm run test:nei-pages -- <app-url> <playwright-module> \
+     .export-work/runs/<version>/export <output-dir> 'Bee Produce|Loot Bag'
+   ```
+
+2. Look at every image at full size. Compare the slots, items, amounts, fluid levels, arrows, lines, text and where
+   text wraps. Overlapping text, a missing arrow or an empty slot is a bug even when all items are right. The game's
+   pictures use NEI's light theme and the browser uses the pack's dark one, so colors differ.
+3. Fix the page in `src/lib/special/nativePages.ts`, or in the capture when the data is missing. Compare again.
+4. Run `npm run nei:review -- <version> --save`. It keeps the game's pictures in `docs/nei-reference`, once per
+   distinct picture, and marks the tabs as compared. Commit them with the fix.
+
+`npm run export -- <version> --activate` refuses to publish a dataset while tabs are listed.
+
 `npm run ui:nei-parity -- --instance <client-instance> --output <fresh-directory>` takes screenshots of the real NEI
 window for the same samples. It is only needed to check how a page looks after a handler changed.
 
@@ -71,6 +100,9 @@ window for the same samples. It is only needed to check how a page looks after a
 
 Compared on 2026-12-22. Every list matches NEI: the same tabs, in the same order, with the same first tab. The numbers are
 tabs per list.
+
+The browser adds one tab to Sulfuric Acid's usages: Bottler. NEI opens Forestry's pages for a fluid in a tank or a filled cell,
+but not for its own fluid icon, which the capture asks about. The browser has one page per fluid, so it lists both.
 
 | Sample                                      | 2.9.2 Recipes | 2.9.2 Usages | 2.9.3 Recipes | 2.9.3 Usages |
 | ------------------------------------------- | ------------: | -----------: | ------------: | -----------: |

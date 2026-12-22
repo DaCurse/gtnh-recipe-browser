@@ -1,5 +1,5 @@
 import { vendingQuestId } from '../questbook/vending';
-import type { NeiPage } from './neiPage';
+import { nativeSlotGoods, type NeiPage } from './neiPage';
 import {
   gtDimensionDisplayGoodsId,
   gtDimensionDisplayOrder,
@@ -35,6 +35,12 @@ const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value : undefined;
 const number = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+/** Captured stacks this pack holds. It leaves out blocks no recipe mentions, such as rare ores. */
+const known = (value: unknown, resolve: SpecialResolver): string[] =>
+  list(value)
+    .map(String)
+    .filter((id) => resolve(id));
 
 const slot = (x: number, y: number, goods: SpecialGoods): Slot => ({
   x,
@@ -139,9 +145,13 @@ function vein(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
     );
     const goods =
       layer && ore(resolve, layer.goodsIds ?? layer.oreGoodsId ?? layer.ores ?? [], layer.material);
+    // NEI cycles through the ore in the stone of the planets it generates on.
+    const blocks = isRecord(payload.oreBlocks)
+      ? known(payload.oreBlocks[role.toLowerCase()], resolve)
+      : [];
     texts.push({ text: role, x: 21, y });
     if (!goods) continue;
-    slots.push(slot(3, y, goods));
+    slots.push(slot(3, y, blocks.length ? { goodsId: blocks[0]!, alternatives: blocks } : goods));
     texts.push({ text: name(resolve, goods), x: 21, y: y + 10, muted: true });
   }
   const worlds = dimensions(payload, resolve, true);
@@ -160,6 +170,12 @@ function vein(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   return {
     width: WIDTH,
     height: 135 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
+    panel: {
+      x: 0,
+      y: 0,
+      width: WIDTH,
+      height: 131 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
+    },
     slots: [...slots, ...row(3, 130, worlds)],
     texts,
   };
@@ -170,13 +186,30 @@ function smallOre(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   const payload = record.payload as unknown as Payload;
   const goods = ore(resolve, payload.representativeOres ?? payload.ores ?? [], payload.material);
   const worlds = dimensions(payload, resolve, false);
+  const listed = toSpecialDrops(payload.potentialDrops ?? payload.drops ?? []);
+  const blocks = known(payload.oreBlocks, resolve);
+  const drops = list(payload.dropSlots).flatMap((value): SpecialGoods[] => {
+    const ids = known(value, resolve);
+    const drop = listed.find(({ goodsId }) => ids.includes(goodsId));
+    return drop ? [drop] : ids.length ? [{ goodsId: ids[0]!, alternatives: ids }] : [];
+  });
   const material = text(payload.material) ?? record.title;
   return {
     width: WIDTH,
     height: 88 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
+    panel: {
+      x: 0,
+      y: 0,
+      width: WIDTH,
+      height: 84 + 18 * Math.max(1, Math.ceil(worlds.length / 9)),
+    },
     slots: [
-      ...(goods ? [slot(3, 19, goods)] : []),
-      ...row(3, 53, toSpecialDrops(payload.potentialDrops ?? payload.drops ?? [])),
+      ...(blocks.length
+        ? [slot(3, 19, { goodsId: blocks[0]!, alternatives: blocks })]
+        : goods
+          ? [slot(3, 19, goods)]
+          : []),
+      ...row(3, 53, drops.length ? drops : listed),
       ...row(3, 83, worlds),
     ],
     texts: [
@@ -213,7 +246,7 @@ function lootBag(record: SpecialRecord): NeiPage {
       payload.combineWithTrash === true
         ? [
             { text: 'Also has loot from:', x: 24, y: 4 },
-            { text: 'Trash', x: 24, y: 13, muted: true },
+            { text: text(payload.lootGroup) ?? 'Trash', x: 24, y: 13, muted: true },
           ]
         : [],
   };
@@ -278,7 +311,7 @@ function meteor(record: SpecialRecord): NeiPage {
   const oreRows = Math.ceil(ores.length / 9);
   const filler = byWeight(true);
   const cost = number(payload.cost ?? payload.lpCost);
-  const rows = Math.max(5, oreRows + Math.ceil(filler.length / 9));
+  const rows = Math.max(7, oreRows + Math.ceil(filler.length / 9));
   return {
     artKey: 'WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler|Meteor Ritual',
     artHeight: 36,
@@ -338,23 +371,22 @@ function vending(record: SpecialRecord): NeiPage {
     const type = isRecord(value) ? text(value.type)?.split('.').pop() : text(value);
     return { text: humanizeSpecialName((type ?? 'Unknown').replace(/Condition$/i, '')) };
   });
+  const inputs = [
+    ...tradeStacks(payload.fromCurrency, 'currency'),
+    ...tradeStacks(payload.fromItems, 'input'),
+    ...tradeStacks(payload.nonConsumedItems, 'tool'),
+  ];
+  const order = list(payload.inputOrder);
+  const place = ({ goodsId }: SpecialGoods) => {
+    const index = order.indexOf(goodsId);
+    return index < 0 ? order.length : index;
+  };
+  if (order.length) inputs.sort((left, right) => place(left) - place(right));
   return {
     artKey: 'com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler|Vending Machine',
     width: WIDTH,
     height: requirements.length ? 75 + 10 * requirements.length : 62,
-    slots: [
-      ...row(
-        3,
-        7,
-        [
-          ...tradeStacks(payload.fromCurrency, 'currency'),
-          ...tradeStacks(payload.fromItems, 'input'),
-          ...tradeStacks(payload.nonConsumedItems, 'tool'),
-        ],
-        4,
-      ),
-      ...row(93, 7, tradeStacks(payload.toItems, 'output'), 4),
-    ],
+    slots: [...row(3, 7, inputs, 4), ...row(93, 7, tradeStacks(payload.toItems, 'output'), 4)],
     texts: requirements.length
       ? [
           { text: 'Requirements:', x: 2, y: 63 },
@@ -397,6 +429,11 @@ function seedOf(record: SpecialRecord, payload: Payload): SpecialGoods | undefin
 const notes = (x: number, y: number, values: unknown): NeiPage['texts'] =>
   list(values).map((value, index) => ({ text: String(value), x, y: y + 10 * index, fit: WIDTH }));
 
+const growthRules = (payload: Payload, blocks: readonly SpecialGoods[]) =>
+  list(payload.requirements).filter(
+    (rule) => !blocks.length || !/ under it to grow$/i.test(String(rule)),
+  );
+
 // CropsNH NEICropsNHCropHandler
 function crop(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   const payload = record.payload as unknown as Payload;
@@ -415,7 +452,9 @@ function crop(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
     .map(([label, value], index) => line(0, 85 + 10 * index, label, value));
   const below = () => 10 + Math.max(75, ...texts.map((entry) => entry.y));
   if (biomes) texts.push({ ...line(0, below(), 'Likes: ', biomes), fit: WIDTH });
-  texts.push(...notes(0, below(), payload.requirements));
+  // NEI shows the block below in its own slot and does not repeat it as a sentence.
+  const blocks = anyOf(resolve, payload.underBlocks ?? payload.blocksUnder);
+  texts.push(...notes(0, below(), growthRules(payload, blocks)));
   return {
     background: 'crops-cropList.png',
     width: WIDTH,
@@ -424,7 +463,7 @@ function crop(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
     slots: [
       ...(seed ? [slot(33, 20, seed)] : []),
       ...row(33, 41, anyOf(resolve, payload.soils)),
-      ...row(33, 62, anyOf(resolve, payload.underBlocks ?? payload.blocksUnder)),
+      ...row(33, 62, blocks),
       ...row(104, 16, toSpecialDrops(payload.drops ?? []), 3),
     ],
     texts,
@@ -436,7 +475,8 @@ function breeding(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   const payload = record.payload as unknown as Payload;
   const seed = seedOf(record, payload);
   const parents = toSpecialGoodsList(payload.parents);
-  const texts = notes(0, 88, payload.requirements);
+  const blocks = anyOf(resolve, payload.blocksUnder ?? payload.underBlocks);
+  const texts = notes(0, 88, growthRules(payload, blocks));
   return {
     background: parents.length > 2 ? 'crops-breeding4.png' : 'crops-breeding2.png',
     width: WIDTH,
@@ -445,7 +485,7 @@ function breeding(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
       ...parents.slice(0, 4).map((parent, index) => slot([44, 106, 23, 127][index]!, 22, parent)),
       ...(seed ? [slot(75, 22, seed)] : []),
       ...row(75, 43, anyOf(resolve, payload.soils)),
-      ...row(75, 64, anyOf(resolve, payload.blocksUnder ?? payload.underBlocks)),
+      ...row(75, 64, blocks),
     ],
     texts,
   };
@@ -537,7 +577,8 @@ function lexica(record: SpecialRecord): NeiPage {
   const label = text(payload.entryInfoLabel);
   if (label) texts.push({ text: label, x: 82, y, align: 'center' });
   if (label) y += 12;
-  const info = text(payload.entryInfo);
+  // Without a label, the text only says that the entry has no extra info.
+  const info = label && text(payload.entryInfo);
   if (info) texts.push(...paragraph(5, y, info));
   return {
     artKey:
@@ -717,9 +758,143 @@ const PAGES: Partial<
   'tinkers-casting-table': casting,
 };
 
+type HandlerPage = NeiPage & { slotPositions?: Array<[number, number]> };
+type Piece = NonNullable<NeiPage['pieces']>[number];
+
+/** Forestry produce pages repeat one band of slots per row of products. */
+function produce(page: HandlerPage): Partial<NeiPage> {
+  const row = 27;
+  const column = 90;
+  const special = page.texts.find(({ text }) => text === 'Spec:');
+  const primary = special ? Math.round((special.y - 40) / row) + 1 : 1;
+  const rows = Math.round((page.height - 84) / row) + 2;
+  const right = (y: number, height: number, to: number): Piece => ({
+    from: [column, y, WIDTH - column, height],
+    to: [column, to],
+  });
+  const pieces: Piece[] = [{ from: [0, 0, column, 61], to: [0, 0] }, right(0, 7, 0)];
+  for (let index = 0; index < primary; index++) pieces.push(right(7, row, 7 + row * index));
+  pieces.push(right(34, 1, 7 + row * primary));
+  for (let index = primary; index < rows; index++)
+    pieces.push(right(35, 26, 8 + row * index), right(34, 1, 7 + row * (index + 1)));
+  // The blank left half under the bee or tree.
+  for (let y = 61; y < 7 + row * rows; y += 18)
+    pieces.push({
+      from: [0, 42, column, Math.min(18, 7 + row * rows - y)],
+      to: [0, y],
+    });
+  pieces.push({ from: [0, 61, WIDTH, 2], to: [0, 7 + row * rows] });
+  return { pieces };
+}
+
+const statPanel = (page: HandlerPage): Partial<NeiPage> => ({
+  artKey: undefined,
+  panel: { x: 0, y: 0, width: page.width, height: page.height - 4 },
+});
+
+/** Crafting pages that borrow NEI's own crafting table picture. */
+const craftingTable = (): Partial<NeiPage> => ({
+  artKey: 'codechicken.nei.recipe.ShapedRecipeHandler|Shaped Crafting',
+});
+
+const lightInk = (): Partial<NeiPage> => ({ inkArt: true });
+
+/**
+ * Handlers that build their background from the recipe. The captured art shows
+ * their first page, so other pages take it apart or replace it.
+ */
+const BACKGROUNDS: Record<string, (page: HandlerPage) => Partial<NeiPage>> = {
+  'net.bdew.neiaddons.forestry.bees.BeeProduceHandler': produce,
+  'net.bdew.neiaddons.forestry.trees.TreeProduceHandler': produce,
+  'thaumic.tinkerer.client.nei.NEIInfusedSeedRecipeHandler': (page) => ({
+    artHeight: 35,
+    grids: [{ x: 2, y: 35, columns: 9, rows: Math.max(1, Math.round((page.height - 42) / 18)) }],
+  }),
+  'com.kuba6000.mobsinfo.nei.VillagerTradesHandler': (page) => ({
+    pieces: [
+      { from: [0, 0, 168, 94], to: [0, 0] },
+      // Every trade ends in one result slot.
+      ...page.slots
+        .filter((slot) => (slot as { role?: string }).role === 'output')
+        .map(({ x, y }): Piece => ({ from: [6, 94, 77, 18], to: [x - 60, y - 1] })),
+    ],
+  }),
+  'com.gtnewhorizons.aspectrecipeindex.nei.AspectCombinationHandler': (page) => {
+    const primal = page.slots.length === 1;
+    const sign = (label: string, x: number, y: number) => ({
+      text: label,
+      x,
+      y,
+      align: 'center' as const,
+    });
+    return {
+      inkArt: true,
+      pieces: [{ from: [66, 0, 34, 24], to: primal ? [66, 0] : [33, 8] }],
+      texts: [
+        ...page.texts,
+        ...(primal ? [sign('Primal Aspect', 84, 25)] : [sign('=', 68, 17), sign('+', 100, 17)]),
+      ],
+    };
+  },
+  'com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.WandRecipeHandler': lightInk,
+  'dev.rndmorris.salisarcana.common.compat.nei.WandCoreSubstitutionHandler': lightInk,
+  'dev.rndmorris.salisarcana.common.compat.nei.WandCapSubstitutionHandler': lightInk,
+  'thaumic.tinkerer.client.nei.NEINecromancyHandler': lightInk,
+  'com.brandon3055.draconicevolution.integration.nei.ReactorNEIHandler': () => ({
+    artKey: undefined,
+    background: 'draconic-reactor.png',
+  }),
+  'gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid': statPanel,
+  'gregtech.nei.GTNEIImprintHandler': craftingTable,
+  'gregtech.nei.GTNEIMacerationStackConversion': craftingTable,
+  // RitualInfo and ReagentInfo, which NEI draws on the tab's first page.
+  'WayofTime.alchemicalWizardry.client.nei.NEIBindingRitualHandler': (page) => ({
+    slots: [
+      ...page.slots,
+      slot(0, 0, {
+        goodsId: 'i:AWWayofTime:activationCrystal:0',
+        tooltipNotes: ['Ritual: Ritual of Binding'],
+      }),
+      slot(150, 0, {
+        goodsId: 'i:AWWayofTime:blockReagentConduit:0',
+        tooltipNotes: ['No reagents can be added to this ritual.'],
+      }),
+    ],
+  }),
+};
+
+/** A page captured from a handler, over the background it draws for this recipe. */
+function handlerPage(record: SpecialRecord): NeiPage {
+  const captured = record.payload as unknown as HandlerPage;
+  const own = BACKGROUNDS[captured.artKey?.split('|')[0] ?? '']?.(captured);
+  const page: NeiPage = { ...captured, ...own };
+  if (captured.slotPositions)
+    // Several tabs share this name, so none of them can own the captured art.
+    Object.assign(page, {
+      artKey: undefined,
+      grids: captured.slotPositions.map(([x, y]) => ({
+        x: x - 1,
+        y: y - 1,
+        columns: 1,
+        rows: 1,
+      })),
+    });
+  const notes = captured.gauges?.map(({ note }) => note);
+  if (notes?.length) {
+    // Touch has no hover, so the last slot repeats what the power bar says.
+    const index = page.slots.length - 1;
+    page.slots = page.slots.map((entry, position) =>
+      position === index
+        ? { ...entry, goods: { ...nativeSlotGoods(entry), tooltipNotes: notes } }
+        : entry,
+    );
+  }
+  return page;
+}
+
 /** The NEI page of a record, or undefined for a handler with its own renderer. */
 export function nativePage(record: SpecialRecord, resolve: SpecialResolver): NeiPage | undefined {
-  if (record.category.startsWith('nei-')) return record.payload as unknown as NeiPage;
+  if (record.category.startsWith('nei-')) return handlerPage(record);
   const category = specialCategory(record.category);
   return category && PAGES[category]?.(record, resolve);
 }

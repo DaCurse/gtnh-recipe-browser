@@ -39,6 +39,8 @@ const SPECIAL_CATEGORIES = [
   'tinkers-smeltery-melting',
   'gt-material-tools',
   'gt-material-parts',
+  'gt-circuits',
+  'gt-lenses',
 ] as const;
 
 // Legacy inferred ore graphs remain disabled. RecipeBrowserState enables the
@@ -398,6 +400,8 @@ const SPECIAL_LOOKUP_PREFIXES: Record<SpecialCategory, readonly string[]> = {
   'tinkers-smeltery-melting': ['tinkers-smeltery-melting'],
   'gt-material-tools': ['gt-material-tools'],
   'gt-material-parts': ['gt-material-parts'],
+  'gt-circuits': ['gt-circuits'],
+  'gt-lenses': ['gt-lenses'],
 };
 
 export function specialLookupMatchesView(lookupId: string, viewTypeId: string): boolean {

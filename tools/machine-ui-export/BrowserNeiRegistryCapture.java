@@ -103,6 +103,8 @@ public final class BrowserNeiRegistryCapture {
   private static final String[] SAMPLE_ONLY_DIAGRAMS = {
     "neicustomdiagram.diagramgroup.forge.worldgenloot",
     "neicustomdiagram.diagramgroup.gregtech.oreprocessing",
+    "neicustomdiagram.diagramgroup.gregtech.circuits",
+    "neicustomdiagram.diagramgroup.gregtech.lenses",
     "neicustomdiagram.diagramgroup.gregtech.materialtools",
     "neicustomdiagram.diagramgroup.gregtech.materialparts",
   };
@@ -120,6 +122,8 @@ public final class BrowserNeiRegistryCapture {
     "tconstruct.",
     "vazkii.botania.",
   };
+  private static final String BEE_TREE =
+    "hellfirepvp.beebetteratbees.client.gui.BBABGuiRecipeTreeHandler";
   private static final int SAMPLE_PAGES = 3;
   private static final int MAX_ALTERNATIVES = 256;
   private static final int MAX_PAGES_PER_HANDLER = 20000;
@@ -135,7 +139,22 @@ public final class BrowserNeiRegistryCapture {
     final int height;
     final boolean tank;
     final List<ItemStack> items = new ArrayList<>();
+    /** What a tank holds when the handler draws it without an item stack. */
+    final List<FluidStack> fluids = new ArrayList<>();
+    /** The amount that fills a tank to the brim; 0 when the page always shows it full. */
+    int capacity;
+    boolean fromTop;
     int total;
+
+    Slot(String role, java.awt.Rectangle bounds, int capacity) {
+      this.role = role;
+      this.x = bounds.x;
+      this.y = bounds.y;
+      this.width = bounds.width;
+      this.height = bounds.height;
+      this.tank = true;
+      this.capacity = capacity;
+    }
 
     Slot(String role, PositionedStack stack) {
       this.role = role;
@@ -144,6 +163,18 @@ public final class BrowserNeiRegistryCapture {
       this.tank = stack.getClass().getName().endsWith("PositionedStack$Tank");
       this.width = intField(stack, "width", 16);
       this.height = intField(stack, "height", 16);
+      if (tank) try {
+        this.capacity = ((Number) call(stack, "getCapacity")).intValue();
+        Object direction = call(stack, "getFillDirection");
+        FluidStack fluid = (FluidStack) call(stack, "getFluidStack");
+        this.fromTop =
+          "DOWN".equals(String.valueOf(direction)) ||
+          ("AUTO".equals(String.valueOf(direction)) &&
+            fluid != null &&
+            fluid.getFluid().isGaseous());
+      } catch (Exception error) {
+        throw new IllegalStateException("Unreadable NEI tank", error);
+      }
       if (stack.items != null) for (ItemStack item : stack.items) {
         if (item == null || item.getItem() == null) continue;
         total++;
@@ -155,17 +186,67 @@ public final class BrowserNeiRegistryCapture {
   private static final class Text {
 
     final String text;
-    final int x;
-    final int y;
+    final float x;
+    final float y;
     final int color;
     final boolean shadow;
+    /** Handlers shrink labels, and some switch to the narrow font. */
+    final float scale;
+    final boolean small;
 
-    Text(String text, int x, int y, int color, boolean shadow) {
+    Text(String text, float x, float y, int color, boolean shadow, float scale, boolean small) {
       this.text = text;
       this.x = x;
       this.y = y;
       this.color = color;
       this.shadow = shadow;
+      this.scale = scale;
+      this.small = small;
+    }
+  }
+
+  private static final class Line {
+
+    final double[] points;
+    final java.awt.Color color;
+
+    Line(double[] points, java.awt.Color color) {
+      this.points = points;
+      this.color = color;
+    }
+  }
+
+  /** An icon the handler draws itself, with its own tooltip. */
+  private static final class Icon {
+
+    final ItemStack item;
+    final String texture;
+    final float x;
+    final float y;
+    final float size;
+    final List<String> notes;
+
+    Icon(ItemStack item, String texture, float x, float y, float size, List<String> notes) {
+      this.item = item;
+      this.texture = texture;
+      this.x = x;
+      this.y = y;
+      this.size = size;
+      this.notes = notes;
+    }
+  }
+
+  /** A power bar. */
+  private static final class Gauge {
+
+    final java.awt.Rectangle bounds;
+    final float level;
+    final String note;
+
+    Gauge(java.awt.Rectangle bounds, float level, String note) {
+      this.bounds = bounds;
+      this.level = level;
+      this.note = note;
     }
   }
 
@@ -174,6 +255,9 @@ public final class BrowserNeiRegistryCapture {
     int height;
     final List<Slot> slots = new ArrayList<>();
     final List<Text> texts = new ArrayList<>();
+    final List<Line> lines = new ArrayList<>();
+    final List<Icon> icons = new ArrayList<>();
+    final List<Gauge> gauges = new ArrayList<>();
     /** Stacks whose NEI Recipes / Usages query on this handler returns this page. */
     final Map<String, ItemStack> recipesFor = new LinkedHashMap<>();
     final Map<String, ItemStack> usagesFor = new LinkedHashMap<>();
@@ -238,8 +322,9 @@ public final class BrowserNeiRegistryCapture {
     Object guiDrawOriginal = guiDrawFont.get(null);
     guiDrawFont.set(null, recorder);
     minecraftFont.set(minecraft, recorder);
+    List<ICraftingHandler> lists;
     try {
-      List<ICraftingHandler> lists = recipeLists(handlers);
+      lists = recipeLists(handlers);
       // Handlers whose own query hung the previous attempt, one key per line.
       java.util.Set<String> withoutLookup = new java.util.HashSet<>();
       String skipFile = System.getProperty("nesql.nei.skipLookupFile");
@@ -274,6 +359,36 @@ public final class BrowserNeiRegistryCapture {
       minecraftFont.set(minecraft, original);
     }
     captured = handlers;
+    String images = System.getProperty("nesql.nei.pages");
+    if (images != null) {
+      BrowserNeiPageImages pictures = new BrowserNeiPageImages(new java.io.File(images));
+      for (ICraftingHandler all : lists) {
+        Handler handler = handlers.get(key(all));
+        if (handler != null) pictures.draw(all, handler.facts, telling(handler));
+      }
+      pictures.finish();
+    }
+  }
+
+  /** The first page, the last one and the one with the most on it. */
+  private static java.util.Set<Integer> telling(Handler handler) {
+    java.util.Set<Integer> indices = new java.util.LinkedHashSet<>();
+    int last = Math.min(handler.allRecipes, handler.pages.size()) - 1;
+    if (last < 0) return indices;
+    indices.add(0);
+    if (handler.facts.has("gtRecipeMap")) return indices;
+    int fullest = 0;
+    int most = -1;
+    for (int index = 0; index <= last; index++) {
+      Page page = handler.pages.get(index);
+      int shown = page.slots.size() + page.texts.size();
+      if (shown <= most) continue;
+      most = shown;
+      fullest = index;
+    }
+    indices.add(fullest);
+    indices.add(last);
+    return indices;
   }
 
   private static void captureHandler(
@@ -722,10 +837,195 @@ public final class BrowserNeiRegistryCapture {
       } finally {
         recorder.stop();
       }
+      if (handler.getClass().getName().equals(BEE_TREE)) treeLines(handler, index, page.lines);
+      drawnByHandler(handler, index, page);
     } catch (Throwable error) {
       page.error = error.toString();
     }
     return page;
+  }
+
+  /** The tree draws its connections as plain GL lines, which leave nothing to record. */
+  private static void treeLines(IRecipeHandler handler, int index, List<Line> lines)
+    throws Exception {
+    Object tree = ((List<?>) declared(handler, "arecipes")).get(index);
+    for (Object node : (List<?>) tree
+      .getClass()
+      .getMethod("getMutationNodesToRender")
+      .invoke(tree)) {
+      if (!node.getClass().getName().endsWith("$LineNode")) continue;
+      double[] points = new double[4];
+      String[] names = { "lx", "ly", "hx", "hy" };
+      for (int i = 0; i < names.length; i++) points[i] = (
+        (Number) declared(node, names[i])
+      ).doubleValue();
+      lines.add(new Line(points, (java.awt.Color) declared(node, "color")));
+    }
+    if (lines.isEmpty()) throw new IllegalStateException("The bee breeding tree has no lines");
+  }
+
+  /**
+   * Tanks, power bars and icons that a handler draws itself. NEI's own slot
+   * lists do not mention them, so a page without this would lose its fluids.
+   */
+  private static void drawnByHandler(IRecipeHandler handler, int index, Page page)
+    throws Exception {
+    if (!(handler instanceof TemplateRecipeHandler)) return;
+    List<?> recipes = ((TemplateRecipeHandler) handler).arecipes;
+    // Multiblock previews keep their list elsewhere and draw a 3D structure.
+    if (index >= recipes.size()) return;
+    Object recipe = recipes.get(index);
+    String type = handler.getClass().getName();
+    if (hasMethod(recipe, "getFluidTanks")) {
+      // Forestry, Binnie, NEIIntegration and BuildCraft Compat share this helper by copy.
+      List<?> tanks = (List<?>) call(recipe, "getFluidTanks");
+      if (tanks != null) for (Object tank : tanks) {
+        if (tank == null) continue;
+        java.awt.Rectangle bounds = (java.awt.Rectangle) declared(tank, "position");
+        Object several = declared(tank, "tanks");
+        Object[] held =
+          several instanceof Object[]
+            ? (Object[]) several
+            : new Object[] { declared(tank, "tank") };
+        Slot slot = null;
+        for (Object entry : held) {
+          if (entry == null) continue;
+          net.minecraftforge.fluids.FluidTank contents =
+            (net.minecraftforge.fluids.FluidTank) entry;
+          if (slot == null) slot = new Slot(
+            tankRole(handler, bounds),
+            bounds,
+            contents.getCapacity()
+          );
+          hold(slot, contents.getFluid());
+        }
+        if (slot != null && !slot.fluids.isEmpty()) page.slots.add(slot);
+      }
+    } else if (type.equals("crazypants.enderio.nei.VatRecipeHandler")) {
+      // VatRecipeHandler.drawExtras: renderGuiTank(fluid, 8000, amount, bounds)
+      Object[][] tanks = {
+        { "input", "inTankBounds", "inFluid", "getInputFluidAmount" },
+        { "output", "outTankBounds", "result", "getResultFluidAmount" },
+      };
+      for (Object[] tank : tanks) {
+        Slot slot = new Slot(
+          (String) tank[0],
+          (java.awt.Rectangle) declared(handler, (String) tank[1]),
+          8000
+        );
+        FluidStack fluid = (FluidStack) declared(recipe, (String) tank[2]);
+        if (fluid == null) continue;
+        fluid = fluid.copy();
+        fluid.amount = ((Number) call(recipe, (String) tank[3])).intValue();
+        hold(slot, fluid);
+        page.slots.add(slot);
+      }
+    } else if (type.startsWith("net.bdew.gendustry.nei.") && hasMethod(recipe, "components")) {
+      int left = ((Number) call(handler, "offX")).intValue();
+      int top = ((Number) call(handler, "offY")).intValue();
+      // The producers fill a tank; the Mutatron and the Replicator drain theirs.
+      String role = type.matches(".*\\.(MutagenProducer|Liquifier|Extractor)Handler")
+        ? "output"
+        : "input";
+      Object components = call(recipe, "components");
+      int size = ((Number) call(components, "size")).intValue();
+      for (int i = 0; i < size; i++) {
+        Object component = components
+          .getClass()
+          .getMethod("apply", int.class)
+          .invoke(components, i);
+        Object rect = call(component, "rect");
+        java.awt.Rectangle bounds = new java.awt.Rectangle(
+          ((Number) call(rect, "x")).intValue() - left,
+          ((Number) call(rect, "y")).intValue() - top,
+          ((Number) call(rect, "w")).intValue(),
+          ((Number) call(rect, "h")).intValue()
+        );
+        float capacity = ((Number) declared(component, "capacity")).floatValue();
+        if (component.getClass().getName().endsWith(".FluidComponent")) {
+          Slot slot = new Slot(role, bounds, (int) capacity);
+          hold(slot, (FluidStack) declared(component, "fStack"));
+          page.slots.add(slot);
+        } else {
+          float power = ((Number) declared(component, "power")).floatValue();
+          Object note = call(component, "getTooltip");
+          page.gauges.add(
+            new Gauge(
+              bounds,
+              Math.max(0, Math.min(1, power / capacity)),
+              (String) note.getClass().getMethod("mkString", String.class).invoke(note, "\n")
+            )
+          );
+        }
+      }
+    }
+    if (declared(recipe, "prereqs") instanceof List) {
+      // TemplateThaumHandler.drawForeground: one 0.8-scale icon per research
+      ItemStack book = new ItemStack(
+        (Item) Item.itemRegistry.getObject("Thaumcraft:ItemThaumonomicon")
+      );
+      int row = 0;
+      for (Object research : (List<?>) declared(recipe, "prereqs")) {
+        Object texture = declared(research, "icon");
+        page.icons.add(
+          new Icon(
+            book,
+            texture == null ? null : texture.toString(),
+            0,
+            12 + 13 * row++,
+            12.8f,
+            hover(research)
+          )
+        );
+      }
+    }
+    if (type.equals("WayofTime.alchemicalWizardry.client.nei.NEIBindingRitualHandler")) {
+      Object ritual = declared(recipe, "ritualInfo");
+      Object reagent = declared(recipe, "reagentInfo");
+      if (ritual != null) page.icons.add(
+        new Icon((ItemStack) declared(ritual, "crystal"), null, 0, 0, 16, hover(ritual))
+      );
+      if (reagent != null) page.icons.add(
+        new Icon((ItemStack) declared(reagent, "item"), null, 150, 0, 16, hover(reagent))
+      );
+    }
+  }
+
+  private static void hold(Slot slot, FluidStack fluid) {
+    if (fluid == null || fluid.getFluid() == null) return;
+    slot.total++;
+    if (slot.fluids.size() < MAX_ALTERNATIVES) slot.fluids.add(fluid.copy());
+  }
+
+  /**
+   * A handler that only answers fluid usages drains its tanks, one that only
+   * answers fluid recipes fills them. The few that do both draw the input left.
+   */
+  private static String tankRole(IRecipeHandler handler, java.awt.Rectangle bounds) {
+    boolean uses = answers(handler, "loadUsageRecipes");
+    boolean makes = answers(handler, "loadCraftingRecipes");
+    if (uses != makes) return uses ? "input" : "output";
+    return bounds.x + bounds.width / 2 < 83 ? "input" : "output";
+  }
+
+  private static boolean answers(IRecipeHandler handler, String query) {
+    try {
+      handler.getClass().getDeclaredMethod(query, FluidStack.class);
+      return true;
+    } catch (NoSuchMethodException inherited) {
+      return false;
+    }
+  }
+
+  /** The tooltip without the colors that tell what this player has researched. */
+  private static List<String> hover(Object icon) throws Exception {
+    List<String> lines = new ArrayList<>();
+    Method method = icon.getClass().getMethod("onHover", List.class);
+    method.setAccessible(true);
+    method.invoke(icon, lines);
+    List<String> notes = new ArrayList<>();
+    for (String line : lines) notes.add(line.replaceAll("\u00a7[ac]", ""));
+    return notes;
   }
 
   /**
@@ -997,6 +1297,8 @@ public final class BrowserNeiRegistryCapture {
   private static final class Recorder extends FontRenderer {
 
     private final FontRenderer delegate;
+    private final java.nio.FloatBuffer matrix = org.lwjgl.BufferUtils.createFloatBuffer(16);
+    private final float[] origin = new float[16];
     private List<Text> target;
 
     Recorder(Minecraft minecraft, FontRenderer delegate) {
@@ -1011,17 +1313,46 @@ public final class BrowserNeiRegistryCapture {
 
     void start(List<Text> texts) {
       target = texts;
+      readMatrix().get(origin);
     }
 
     void stop() {
       target = null;
+      setUnicodeFlag(false);
+    }
+
+    private java.nio.FloatBuffer readMatrix() {
+      matrix.clear();
+      org.lwjgl.opengl.GL11.glGetFloat(org.lwjgl.opengl.GL11.GL_MODELVIEW_MATRIX, matrix);
+      matrix.rewind();
+      return matrix;
+    }
+
+    // Handlers switch to the narrow font on Minecraft's own renderer, which this one replaces.
+    @Override
+    public void setUnicodeFlag(boolean unicode) {
+      super.setUnicodeFlag(unicode);
+      if (delegate != null) delegate.setUnicodeFlag(unicode);
     }
 
     @Override
     public int drawString(String text, int x, int y, int color, boolean shadow) {
-      if (target != null && text != null && !text.isEmpty()) target.add(
-        new Text(text, x, y, color, shadow)
-      );
+      if (target != null && text != null && !text.isEmpty()) {
+        // Labels are often drawn at 0,0 after moving and scaling the matrix.
+        java.nio.FloatBuffer now = readMatrix();
+        float scale = now.get(0) / origin[0];
+        target.add(
+          new Text(
+            text,
+            (now.get(0) * x + now.get(12) - origin[12]) / origin[0],
+            (now.get(5) * y + now.get(13) - origin[13]) / origin[5],
+            color,
+            shadow,
+            scale,
+            getUnicodeFlag()
+          )
+        );
+      }
       return x + delegate.getStringWidth(text);
     }
 
@@ -1135,12 +1466,21 @@ public final class BrowserNeiRegistryCapture {
     return root;
   }
 
+  /** Whole pixels stay integers, so pages keep the numbers they always had. */
+  private static Number rounded(double value) {
+    double result = Math.round(value * 100) / 100.0;
+    if (result == Math.rint(result)) return (int) result;
+    return result;
+  }
+
   private static JsonObject page(
     Page page,
     Function<ItemStack, String> retain,
     Function<FluidStack, String> retainFluid
   ) {
     JsonObject out = new JsonObject();
+    java.util.Set<String> filled = new java.util.LinkedHashSet<>();
+    java.util.Set<String> drained = new java.util.LinkedHashSet<>();
     out.addProperty("height", page.height);
     if (page.error != null) out.addProperty("error", page.error);
     JsonArray slots = new JsonArray();
@@ -1153,8 +1493,13 @@ public final class BrowserNeiRegistryCapture {
         s.addProperty("tank", true);
         s.addProperty("width", slot.width);
         s.addProperty("height", slot.height);
+        if (slot.capacity > 0) s.addProperty("capacity", slot.capacity);
+        if (slot.fromTop) s.addProperty("fromTop", true);
       }
-      if (slot.total != slot.items.size()) s.addProperty("alternativeCount", slot.total);
+      if (slot.total != slot.items.size() + slot.fluids.size()) s.addProperty(
+        "alternativeCount",
+        slot.total
+      );
       JsonArray alternatives = new JsonArray();
       for (ItemStack item : slot.items) {
         JsonObject alternative = alternative(item, retain, retainFluid);
@@ -1164,6 +1509,16 @@ public final class BrowserNeiRegistryCapture {
           alternative.get("goodsId").getAsString()
         );
       }
+      for (FluidStack fluid : slot.fluids) {
+        JsonObject alternative = new JsonObject();
+        String id =
+          retainFluid == null ? "f:" + fluid.getFluid().getName() : retainFluid.apply(fluid);
+        alternative.addProperty("goodsId", id);
+        alternative.addProperty("amount", fluid.amount);
+        alternative.addProperty("fluid", true);
+        alternatives.add(alternative);
+        ("input".equals(slot.role) ? drained : filled).add(id);
+      }
       s.add("alternatives", alternatives);
       slots.add(s);
     }
@@ -1172,13 +1527,58 @@ public final class BrowserNeiRegistryCapture {
     for (Text text : page.texts) {
       JsonObject t = new JsonObject();
       t.addProperty("text", text.text);
-      t.addProperty("x", text.x);
-      t.addProperty("y", text.y);
+      t.addProperty("x", rounded(text.x));
+      t.addProperty("y", rounded(text.y));
       t.addProperty("color", text.color & 0xFFFFFF);
       if (text.shadow) t.addProperty("shadow", true);
+      if (Math.abs(text.scale - 1) > 0.001f) t.addProperty("scale", rounded(text.scale));
+      if (text.small) t.addProperty("small", true);
       texts.add(t);
     }
     out.add("texts", texts);
+    if (!page.lines.isEmpty()) {
+      JsonArray lines = new JsonArray();
+      for (Line line : page.lines) {
+        JsonObject l = new JsonObject();
+        JsonArray points = new JsonArray();
+        for (double point : line.points) points.add(new JsonPrimitive(rounded(point)));
+        l.add("points", points);
+        l.addProperty("color", line.color.getRGB() & 0xFFFFFF);
+        lines.add(l);
+      }
+      out.add("lines", lines);
+    }
+    if (!page.icons.isEmpty()) {
+      JsonArray icons = new JsonArray();
+      for (Icon icon : page.icons) {
+        JsonObject i = alternative(icon.item, retain, retainFluid);
+        if (i == null) continue;
+        i.remove("amount");
+        if (icon.texture != null) i.addProperty("texture", icon.texture);
+        i.addProperty("x", rounded(icon.x));
+        i.addProperty("y", rounded(icon.y));
+        i.addProperty("size", rounded(icon.size));
+        JsonArray notes = new JsonArray();
+        for (String note : icon.notes) notes.add(new JsonPrimitive(note));
+        i.add("notes", notes);
+        icons.add(i);
+      }
+      out.add("icons", icons);
+    }
+    if (!page.gauges.isEmpty()) {
+      JsonArray gauges = new JsonArray();
+      for (Gauge gauge : page.gauges) {
+        JsonObject g = new JsonObject();
+        g.addProperty("x", gauge.bounds.x);
+        g.addProperty("y", gauge.bounds.y);
+        g.addProperty("width", gauge.bounds.width);
+        g.addProperty("height", gauge.bounds.height);
+        g.addProperty("level", rounded(gauge.level));
+        g.addProperty("note", gauge.note);
+        gauges.add(g);
+      }
+      out.add("gauges", gauges);
+    }
     JsonArray recipesFor = new JsonArray();
     for (ItemStack stack : page.recipesFor.values()) {
       JsonObject alternative = alternative(stack, retain, retainFluid);
@@ -1189,6 +1589,9 @@ public final class BrowserNeiRegistryCapture {
       JsonObject alternative = alternative(stack, retain, retainFluid);
       if (alternative != null) usagesFor.add(alternative.get("goodsId"));
     }
+    // Clicking a tank asks for its fluid, which the item queries above cannot cover.
+    for (String id : filled) recipesFor.add(new JsonPrimitive(id));
+    for (String id : drained) usagesFor.add(new JsonPrimitive(id));
     out.add("recipesFor", recipesFor);
     out.add("usagesFor", usagesFor);
     return out;
@@ -1370,6 +1773,27 @@ public final class BrowserNeiRegistryCapture {
       } catch (NoSuchFieldException ignored) {}
     }
     return null;
+  }
+
+  private static Method method(Class<?> owner, String name) {
+    for (Class<?> type = owner; type != null; type = type.getSuperclass()) {
+      try {
+        Method method = type.getDeclaredMethod(name);
+        method.setAccessible(true);
+        return method;
+      } catch (NoSuchMethodException ignored) {}
+    }
+    return null;
+  }
+
+  private static boolean hasMethod(Object target, String name) {
+    return method(target.getClass(), name) != null;
+  }
+
+  private static Object call(Object target, String name) throws Exception {
+    Method method = method(target.getClass(), name);
+    if (method == null) throw new NoSuchMethodException(target.getClass().getName() + "." + name);
+    return method.invoke(target);
   }
 
   private static Field field(Class<?> type, String... names) throws NoSuchFieldException {

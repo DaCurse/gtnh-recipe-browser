@@ -274,6 +274,7 @@ export async function runGame(options: ClientOptions): Promise<GameRun> {
   const jvmArguments = [
     ...gameArguments(options.release),
     `-Dnesql.botania.snapshot=${join(exportDirectory, 'native-nei-handlers.json')}`,
+    `-Dnesql.nei.pages=${join(exportDirectory, 'nei-pages')}`,
     `-Dnesql.nei.reference=${join(exportDirectory, 'nei-reference.json')}`,
     `-Dbrowser.nei.parity.samples=${join(options.root, 'tests/browser/nei-parity-samples.json')}`,
     `-Dnesql.quest.root=${quests}`,

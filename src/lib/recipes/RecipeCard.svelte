@@ -18,10 +18,13 @@
   import { recipeItemInputLabel } from './recipePresentation';
   let {
     recipe,
+    title = recipe.type,
     navigate,
     resolve,
   }: {
     recipe: Recipe;
+    /** The NEI tab's name, which can differ from the machine's own recipe map. */
+    title?: string;
     navigate: (id: string, view: RecipeView) => void;
     resolve: (id: string) => CatalogEntry | undefined;
   } = $props();
@@ -152,7 +155,7 @@
       {:else}
         <span class="machine-mark">⚙</span>
       {/if}
-      <strong>{recipe.type}</strong>
+      <strong>{title}</strong>
     </div>
   </div>
   <div class="recipe-stage">

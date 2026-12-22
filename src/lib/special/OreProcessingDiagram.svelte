@@ -7,6 +7,7 @@
     oreArrowRects,
     oreLineRect,
     oreSceneBounds,
+    oreSlotSize,
     type OreScene,
     type OreComponent,
   } from './oreDiagram';
@@ -81,12 +82,13 @@
           {/if}
         {/each}
         {#each scene.slots as slot, index (index)}
+          {@const size = oreSlotSize(slot)}
           <image
-            href={machineUiAsset(slot.size === 26 ? 'ore-slot-big.png' : 'ore-slot.png')}
-            x={slot.pos[0] - slot.size / 2}
-            y={slot.pos[1] - slot.size / 2}
-            width={slot.size}
-            height={slot.size}
+            href={machineUiAsset(size === 26 ? 'ore-slot-big.png' : 'ore-slot.png')}
+            x={slot.pos[0] - size / 2}
+            y={slot.pos[1] - size / 2}
+            width={size}
+            height={size}
           >
             <title>{slot.notes.join(' · ')}</title>
           </image>

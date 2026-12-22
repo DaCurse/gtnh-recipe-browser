@@ -146,6 +146,8 @@ export interface Recipe {
   euExact?: string;
   euPerTick?: string;
   euPerTickExact?: string;
+  /** The game's own names for the total and per-tick lines, when it uses others. */
+  powerLabels?: { total: string; usage: string };
   metadata?: string[];
   crafterId?: string;
   /** Catalog-resolved name for the primary crafter, when available. */

@@ -36,6 +36,11 @@ interface Scenes {
   datasetId: string;
   scenes: Record<string, OreScene>;
 }
+/** Slots NEI Custom Diagram draws large. The capture reports 26 for every slot outside a group. */
+const LARGE_SLOTS = new Set(['raw-ore', 'true-raw-ore', 'recipe-output']);
+export function oreSlotSize(slot: OreScene['slots'][number]): number {
+  return slot.size === 26 && !LARGE_SLOTS.has(slot.key) ? 18 : slot.size;
+}
 const loads = new Map<string, Promise<unknown>>();
 async function loadJson<T>(descriptor: Descriptor, datasetId: string): Promise<T> {
   let loading = loads.get(descriptor.sha256);
@@ -106,7 +111,10 @@ export function oreDiagramMatches(
 }
 export function oreSceneBounds(scene: OreScene) {
   const points = [
-    ...scene.slots.map((slot) => [slot.pos[0] + slot.size / 2, slot.pos[1] + slot.size / 2]),
+    ...scene.slots.map((slot) => [
+      slot.pos[0] + oreSlotSize(slot) / 2,
+      slot.pos[1] + oreSlotSize(slot) / 2,
+    ]),
     ...scene.labels.map((label) => [label.pos[0] + 9, label.pos[1] + 9]),
     ...(scene.text ?? []).map(({ pos, text, small }) => [
       pos[0] + text.length * (small ? 3 : 6),

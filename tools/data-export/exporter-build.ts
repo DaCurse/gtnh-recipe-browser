@@ -40,6 +40,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/RuntimeQuestItems.java', 'special'],
   ['tools/data-export/overlay/RuntimeSpecialAdapter.java', 'special'],
   ['tools/machine-ui-export/BrowserNeiHandlerExporter.java', 'main'],
+  ['tools/machine-ui-export/BrowserNeiPageImages.java', 'main'],
   ['tools/machine-ui-export/BrowserNeiParityExporter.java', 'main'],
   ['tools/machine-ui-export/BrowserNeiRegistryCapture.java', 'main'],
   ['tools/machine-ui-export/BrowserOreDiagramExporter.java', 'main'],

@@ -9,6 +9,8 @@
     type SpecialResolver,
     type SpecialViewType,
   } from './specialData';
+  import MinecraftText from '../ui/MinecraftText.svelte';
+  import { parseMinecraftCodes } from '../ui/minecraftText';
   import type { RecipeView } from '../types';
   import { machineUiAsset, machineUiTheme } from '../recipes/machineUi';
   import type { PackedNeiHandler } from '../dataset/datasetSchema';
@@ -52,7 +54,9 @@
   const iconEntry = $derived(iconId ? resolve(iconId) : undefined);
   const handlerIcons: Record<string, string> = art.icons;
   const texture = $derived(handler && handlerIcons[handler.class + '|' + handler.name]);
-  const iconLabel = $derived(handler?.name ?? viewType?.label ?? record.category);
+  const iconLabel = $derived(
+    parseMinecraftCodes(handler?.name ?? viewType?.label ?? record.category).plainText,
+  );
   const questPayload = $derived(record.payload as { questId?: string; view?: RecipeView });
 </script>
 
@@ -84,7 +88,7 @@
         <span class="special-eyebrow">{iconLabel}</span>
         <h2>{title}</h2>
       {:else}
-        <h2>{handler?.recipeName || iconLabel}</h2>
+        <h2><MinecraftText text={handler?.recipeName || iconLabel} inline /></h2>
       {/if}
       {#if record.subtitle}<p>{record.subtitle}</p>{/if}
     </div>

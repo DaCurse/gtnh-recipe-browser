@@ -1,0 +1,15 @@
+{
+  "sheet": "research-icons-2de31eaa249a69e4ef8c.png",
+  "icons": [
+    "automagy:textures/gui/researchIcon.png",
+    "forbidden:textures/misc/forbidden.png",
+    "taintedmagic:textures/misc/IconThaumonomiconTab.png",
+    "thaumcraft:textures/items/thaumonomiconcheat.png",
+    "thaumcraft:textures/misc/r_artifice.png",
+    "thaumcraft:textures/misc/r_eldritch.png",
+    "thaumcraft:textures/misc/r_thaumaturgy.png",
+    "thaumicbases:textures/thaumonomicon/bases1.png",
+    "thaumicexploration:textures/tabs/txTab.png",
+    "ttinkerer:textures/misc/r_enchanting.png"
+  ]
+}

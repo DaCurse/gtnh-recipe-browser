@@ -100,23 +100,45 @@ class NeiExportTest(unittest.TestCase):
         def words(*rows):
             return [dict(text=t, x=x, y=y, color=c) for t, x, y, c in rows]
 
-        def vein(name, ore, weight):
+        def ore(block, damage):
+            return f"i:gregtech:gt.blockores{block}:{damage}"
+
+        def vein(name, weight, planet="moon"):
             payload = dict(
-                layers=[{"role": "primary", "oreGoodsId": ore}],
+                layers=[{"role": "primary", "goodsIds": ["raw", ore(2, 57)]}],
+                dimensionGoodsIds={"World": planet},
                 minY=20,
                 maxY=50,
                 weight=weight,
             )
             page = {
-                "slots": [slot("output", 3, 18, "raw", ore)],
+                "slots": [slot("output", 3, 18, ore(6, 4057)), slot("input", 3, 130, planet)],
                 "texts": words(
                     (name, 13, 3, 0), ("20-50*", 39, 110, 0), (str(weight), 136, 110, 0)
                 ),
             }
             return {"category": "gt-ore-vein", "payload": payload}, page
 
-        tin, tin_page = vein("Tin Vein", "tin", 5)
-        rich, rich_page = vein("Rich Tin Vein", "tin", 9)
+        tin, tin_page = vein("Tin Vein", 5)
+        rich, rich_page = vein("Rich Tin Vein", 9)
+        far, far_page = vein("Far Tin Vein", 5, "mars")
+        boss = {
+            "category": "mob-info",
+            "id": "mob-info:mi~m~HEE~Eye",
+            "title": "Kaga, the Ender Eye",
+            "goodsIds": ["i:a:b:0:11"],
+            "payload": {},
+            "outputs": [{"goodsId": "i:a:b:0:11"}],
+        }
+        boss_page = {
+            "slots": [slot("output", 7, 95, "i:a:b:0:22")],
+            "texts": words(
+                ("Rakamo, the Ender", 57, 7, 0x555555),
+                (" Eye", 57, 17, 0x555555),
+                ("Mod: Hardcore Ender Expansion", 57, 27, 0x555555),
+                ("Normal drops", 6, 83, 0x555555),
+            ),
+        }
         mob = {
             "category": "mob-info",
             "title": "Bat",
@@ -139,17 +161,24 @@ class NeiExportTest(unittest.TestCase):
             ),
         }
         add_page_facts(
-            [tin, rich, mob],
+            [tin, rich, far, mob, boss],
             [
                 {
                     "class": "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat",
-                    "pages": [rich_page, tin_page],
+                    "pages": [rich_page, far_page, tin_page],
                 },
-                {"class": "com.kuba6000.mobsinfo.nei.MobHandler", "pages": [mob_page]},
+                {"class": "com.kuba6000.mobsinfo.nei.MobHandler", "pages": [mob_page, boss_page]},
             ],
         )
         self.assertEqual(tin["payload"]["veinName"], "Tin Vein")
         self.assertEqual(rich["payload"]["veinName"], "Rich Tin Vein")
+        self.assertEqual(far["payload"]["veinName"], "Far Tin Vein")
+        self.assertEqual(tin["payload"]["oreBlocks"], {"primary": [ore(6, 4057)]})
+        # Bosses get a new first name in every game session, and long names wrap.
+        self.assertEqual(boss["title"], "Kaga, the Ender Eye")
+        self.assertEqual(
+            boss["payload"]["lines"], [{"text": "Mod: Hardcore Ender Expansion"}]
+        )
         self.assertEqual([drop["goodsId"] for drop in mob["outputs"]], ["b", "a", "a"])
         self.assertEqual(
             mob["payload"],
@@ -162,6 +191,88 @@ class NeiExportTest(unittest.TestCase):
             },
         )
         self.assertIn("vial", mob["goodsIds"])
+
+    def test_pages_keep_what_their_handler_draws(self):
+        data = {
+            key: []
+            for key in (
+                "records",
+                "categories",
+                "serviceIconIds",
+                "serviceIcons",
+                "specialViewTypes",
+            )
+        }
+        handler = dict(
+            {"class": "nasa"}, id="n", name="NASA", lookup="roles", width=166, height=80
+        )
+
+        def stack(item):
+            return [{"goodsId": item, "amount": 40}]
+
+        tank = dict(role="output", x=1, y=2, tank=True, width=16, height=40, capacity=80)
+        gauge = dict(x=0, y=0, width=8, height=60, level=0.5, note="100 RF")
+        pages = [
+            {
+                "slots": [
+                    dict(role="input", x=x, y=0, alternatives=stack(item))
+                    for x, item in enumerate(items)
+                ]
+                + [tank | {"alternatives": stack("f:oil"), "fromTop": True}],
+                "gauges": [gauge],
+                "icons": [],
+            }
+            for items in (["a"], ["b", "c"])
+        ]
+        add_generic_pages(data, handler, pages, "nei-n", own_slots=True)
+        payload = data["records"][0]["payload"]
+        self.assertEqual(payload["slots"][1]["capacity"], 80)
+        self.assertTrue(payload["slots"][1]["fromTop"])
+        self.assertEqual(payload["gauges"], [gauge])
+        self.assertNotIn("icons", payload)
+        # A page without the second slot still shows where it is.
+        self.assertEqual(payload["slotPositions"], [(0, 0), (1, 0), (1, 2)])
+
+    def test_details_from_the_matching_page(self):
+        def slots(role, *goods):
+            return [
+                {"role": role, "x": 0, "y": 0, "alternatives": [{"goodsId": item}]}
+                for item in goods
+            ]
+
+        trade = {
+            "category": "vending-trade",
+            "goodsIds": ["coin", "log", "gem"],
+            "payload": {
+                "fromCurrency": [{"goodsId": "coin"}],
+                "fromItems": [{"goodsId": "log"}],
+            },
+        }
+        bag = {"category": "loot-bag", "goodsIds": ["bag"], "payload": {}}
+        follow_native_order(
+            [trade, bag],
+            [
+                {
+                    "class": "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
+                    "allRecipes": 1,
+                    "pages": [
+                        {"slots": slots("input", "log", "coin") + slots("output", "gem")}
+                    ],
+                },
+                {
+                    "class": "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler",
+                    "allRecipes": 1,
+                    "pages": [
+                        {
+                            "slots": slots("input", "bag"),
+                            "texts": [{"text": "Also has loot from:"}, {"text": "Junk"}],
+                        }
+                    ],
+                },
+            ],
+        )
+        self.assertEqual(trade["payload"]["inputOrder"], ["log", "coin"])
+        self.assertEqual(bag["payload"]["lootGroup"], "Junk")
 
     def test_special_records_follow_nei_pages(self):
         def bag(name, *drops):

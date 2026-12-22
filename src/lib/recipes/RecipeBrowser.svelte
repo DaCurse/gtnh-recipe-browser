@@ -658,7 +658,12 @@
       </div>
     {/if}
     {#each visibleRecipes as recipe (recipe.id)}
-      <RecipeCard {recipe} {navigate} resolve={(id) => entryById.get(id)} />
+      <RecipeCard
+        {recipe}
+        title={repository.neiRegistry.handlerForRecipe(recipe)?.name}
+        {navigate}
+        resolve={(id) => entryById.get(id)}
+      />
     {/each}
     {#if recipeSearchTotal > browserState.recipePageSize}
       <nav class="recipe-pagination" aria-label="Recipe pages">

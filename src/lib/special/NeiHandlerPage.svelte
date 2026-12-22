@@ -14,7 +14,7 @@
   import type { RecipeView } from '../types';
   import type { QuestLinksRepository } from '../questbook/linksRepository';
   import type { OreScene } from './oreDiagram';
-  import type { RenderSlots } from './neiPage';
+  import type { NeiPage, RenderSlots } from './neiPage';
   import type { SpecialRecord, SpecialResolver } from './specialData';
   import QuestIconButton from '../questbook/QuestIconButton.svelte';
   import { machineUiAsset, RECIPE_UI_SCALE as scale } from '../recipes/machineUi';
@@ -24,7 +24,7 @@
   import SlotSurface from '../ui/SlotSurface.svelte';
   import { mutedValue, nativeInk } from './nativeInk';
   import { nativePage } from './nativePages';
-  import { nativeSlotGoods, nativeSlotPosition } from './neiPage';
+  import { nativeIcon, nativeSlotGoods, nativeSlotPosition } from './neiPage';
   import OreProcessingDiagram from './OreProcessingDiagram.svelte';
   import SpecialGoods from './SpecialGoods.svelte';
 
@@ -55,8 +55,21 @@
   const crops: Record<string, number[]> = art.handlers;
   const page = $derived(nativePage(record, resolve));
   const crop = $derived(page?.artKey ? crops[page.artKey] : undefined);
-  const goods = $derived(page?.slots.map(nativeSlotGoods) ?? []);
-  const positions = $derived(page?.slots.map(nativeSlotPosition));
+  const icons = $derived(page?.icons?.map(nativeIcon) ?? []);
+  const goods = $derived([
+    ...(page?.slots.map(nativeSlotGoods) ?? []),
+    ...icons.map((icon) => icon.goods),
+  ]);
+  const positions = $derived([
+    ...(page?.slots.map(nativeSlotPosition) ?? []),
+    ...icons.map((icon) => icon.position),
+  ]);
+  /** The parts of the handler art this page shows, by default all of it. */
+  const pieces = $derived.by((): NonNullable<NeiPage['pieces']> => {
+    if (!page || !crop) return [];
+    const height = page.artHeight ?? crop[3]!;
+    return page.pieces ?? [{ from: [0, 0, crop[2]!, height], to: [0, 0] }];
+  });
 
   function fit(node: HTMLElement, width?: number) {
     if (!width) return;
@@ -80,16 +93,31 @@
       style:width={page.width * scale + 'px'}
       style:height={page.height * scale + 'px'}
     >
-      {#if crop}
+      {#if page.panel}
         <div
-          class="art"
-          style:background-image={'url("' + machineUiAsset(art.atlas) + '")'}
-          style:background-size={art.width * scale + 'px ' + art.height * scale + 'px'}
-          style:background-position={-crop[0]! * scale + 'px ' + -crop[1]! * scale + 'px'}
-          style:width={crop[2]! * scale + 'px'}
-          style:height={(page.artHeight ?? crop[3]!) * scale + 'px'}
+          class="panel nei-panel"
+          style:left={page.panel.x * scale + 'px'}
+          style:top={page.panel.y * scale + 'px'}
+          style:width={page.panel.width * scale + 'px'}
+          style:height={page.panel.height * scale + 'px'}
         ></div>
       {/if}
+      {#each pieces as { from: [x, y, width, height], to: [left, top] }, index (index)}
+        <div
+          class="art"
+          class:ink={page.inkArt}
+          style:background-image={'url("' + machineUiAsset(art.atlas) + '")'}
+          style:background-size={art.width * scale + 'px ' + art.height * scale + 'px'}
+          style:background-position={-(crop![0]! + x) * scale +
+            'px ' +
+            -(crop![1]! + y) * scale +
+            'px'}
+          style:left={left * scale + 'px'}
+          style:top={top * scale + 'px'}
+          style:width={width * scale + 'px'}
+          style:height={height * scale + 'px'}
+        ></div>
+      {/each}
       {#if page.background}
         <img
           class="art"
@@ -119,6 +147,19 @@
           <span style:width={page.manaBar.fill * scale + 'px'}></span>
         </div>
       {/if}
+      {#each page.gauges ?? [] as gauge, index (index)}
+        <div
+          class="gauge"
+          role="img"
+          aria-label={gauge.note}
+          title={gauge.note}
+          style:left={gauge.x * scale + 'px'}
+          style:top={gauge.y * scale + 'px'}
+          style:width={gauge.width * scale + 'px'}
+          style:height={gauge.height * scale + 'px'}
+          style:--level={1 - gauge.level}
+        ></div>
+      {/each}
       {#if category === 'mob-info'}<MobInfoHeader {record} />{/if}
       {#each page.texts as line, index (index)}
         {@const quest = line.questId ? questLinks?.quests.get(line.questId) : undefined}
@@ -136,7 +177,7 @@
           style:left={line.x * scale + 'px'}
           style:top={line.y * scale + 'px'}
           style:max-width={line.questId ? (page.width - line.x) * scale + 'px' : undefined}
-          style:font-size={line.small ? undefined : 8 * scale + 'px'}
+          style:font-size={line.small ? undefined : 8 * scale * (line.scale ?? 1) + 'px'}
           style:color={category === 'blood-magic-calcinator' && line.color !== undefined
             ? '#' + line.color.toString(16).padStart(6, '0')
             : undefined}
@@ -170,11 +211,18 @@
           pageSize={goods.length}
         />
       {/if}
+      {#if page.lines}
+        <svg class="lines" viewBox={`0 0 ${page.width} ${page.height}`} aria-hidden="true">
+          {#each page.lines as { points: [x1, y1, x2, y2], color }, index (index)}
+            <line {x1} {y1} {x2} {y2} data-ink={nativeInk(category, color)} />
+          {/each}
+        </svg>
+      {/if}
     </div>
   </div>
 {:else if Layout}
   <Layout {record} {resolve} {renderSlots} />
-{:else if category === 'oreProcessing' || category === 'gt-material-tools' || category === 'gt-material-parts'}
+{:else if category === 'oreProcessing' || category.startsWith('gt-')}
   <p class="special-empty">No native ore-processing layout is available for this dataset.</p>
 {:else}
   {#if inputGoods.length}<SpecialGoods
@@ -207,6 +255,30 @@
   .grid {
     position: absolute;
     image-rendering: pixelated;
+  }
+  .art.ink {
+    /* The shadows thicken the faint strokes without blurring them. */
+    filter: invert(1) drop-shadow(0 0 0 var(--color-text)) drop-shadow(0 0 0 var(--color-text));
+  }
+  .panel {
+    position: absolute;
+    box-sizing: border-box;
+  }
+  .gauge {
+    position: absolute;
+    background: linear-gradient(var(--mc-c), var(--mc-e));
+    clip-path: inset(calc(var(--level) * 100%) 0 0);
+  }
+  .lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--color-text-subtle);
+    stroke: currentColor;
+    stroke-width: 1;
   }
   .mana-bar {
     position: absolute;

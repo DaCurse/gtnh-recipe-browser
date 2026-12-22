@@ -20,6 +20,7 @@
  * the browser's earlier order (recipe types in load order, then special
  * views), reported as `legacy-tab-order`.
  */
+import { parseMinecraftCodes } from '../ui/minecraftText';
 import type { PackedNeiHandler } from '../dataset/datasetSchema';
 
 export type NeiDirection = 'recipes' | 'usages';
@@ -164,7 +165,7 @@ export class NeiHandlerRegistry {
           {
             ...source,
             handler,
-            label: handler.name,
+            label: parseMinecraftCodes(handler.name).plainText,
             iconGoodsId: handler.iconGoodsId,
             glyph: handler.glyph,
           },

@@ -46,7 +46,29 @@ const coilTiers = [
 export interface GtMetadataContext {
   recipeType: string;
   voltageTier: number;
+  /** Generators that burn items state energy per item, in thousands. */
+  itemFuel?: boolean;
 }
+
+// gt.nei.chemplant.tier.1 to .8, GT5-Unofficial 5.09.54.279.
+const chemicalPlantTiers = [
+  'Bronze',
+  'Steel',
+  'Aluminium',
+  'Stainless Steel',
+  'Titanium',
+  'Tungstensteel',
+  'Laurenium',
+  'Botmium',
+];
+
+/** Notes for the machine's own code, which NEI does not print either. */
+const internalKeys = new Set([
+  'sparge_max_byproduct',
+  'skip_cell_recipe_generation',
+  'eu_multiplier',
+  'fluid_type',
+]);
 
 // GTValues.TIER_COLORS, GT5-Unofficial 5.09.54.265. The browser uses the colours
 // without the in-game underline/bold decorations.
@@ -102,8 +124,9 @@ export function recipeMetadataDescription(line: string): string {
     ['Requires low gravity', 'Needs low gravity'],
     ['Requires cleanroom', 'Needs a working cleanroom'],
     ['Fuel type:', 'Generator fuel category'],
-    ['Fuel value:', 'Energy per litre of fuel'],
-    ['To start:', 'Fusion startup energy'],
+    ['Fuel Density:', 'Energy per litre of fuel'],
+    ['Fuel Value:', 'Energy or running time per item'],
+    ['Start:', 'Fusion startup energy'],
     ['Multi-step plasma', 'Multi-step plasma processing'],
     ['Single-step plasma', 'Single-step plasma processing'],
     ['Plasma tier:', 'Plasma processing tier'],
@@ -123,12 +146,21 @@ export function voltageTierName(tier: number): string {
   return voltageTiers[tier] ?? `T${tier}`;
 }
 
+/** GTUtility.getTier, counted from LV like the packed tiers. */
+function voltageTierOf(voltage: number): number {
+  let tier = 0;
+  while (voltage > 32 * 4 ** tier) tier++;
+  return tier;
+}
+
 function formatAmount(value: number): string {
   if (value >= 1_000_000_000) return `${Number((value / 1_000_000_000).toFixed(2))}B`;
   if (value >= 1_000_000) return `${Number((value / 1_000_000).toFixed(2))}M`;
   if (value >= 1_000) return `${Number((value / 1_000).toFixed(2))}k`;
   return value.toLocaleString('en-US');
 }
+
+const exact = (value: number) => value.toLocaleString('en-US');
 
 function fusionTier(startupEu: number): number | null {
   if (startupEu < 160_000_000) return 1;
@@ -163,10 +195,12 @@ export function formatGtMetadata(metadata: GtMetadata, context?: GtMetadataConte
     case 'fuel_type':
       return `Fuel type: ${fuelTypes[metadata.value] ?? metadata.value}`;
     case 'fuel_value':
-      return `Fuel value: ${formatAmount(metadata.value)} EU/L`;
+      return context?.itemFuel
+        ? `Fuel Value: ${exact(metadata.value * 1_000)} EU/item`
+        : `Fuel Density: ${exact(metadata.value)} EU/L`;
     case 'fusion_threshold': {
       const tier = fusionTier(metadata.value);
-      return `To start: ${formatAmount(metadata.value)} EU${tier === null ? '' : ` (T${tier})`}`;
+      return `Start: ${exact(metadata.value)} EU${tier === null ? '' : ` (Mk-${tier})`}`;
     }
     case 'fog_plasma_multistep':
       return metadata.value === 1 ? 'Multi-step plasma' : 'Single-step plasma';
@@ -185,7 +219,53 @@ export function formatGtMetadata(metadata: GtMetadata, context?: GtMetadataConte
       return heatRequired(metadata.value, context);
     case 'nke_range':
       return `Kinetic energy: ${metadata.value % 10_000} - ${Math.floor(metadata.value / 10_000)} MeV`;
+    case 'purification_plant_base_chance':
+      return `Base success chance: ${metadata.value.toFixed(1)}%`;
+    case 'defc_casing_tier':
+      return `Tier Casing: ${metadata.value}`;
+    case 'chemplant_casing_tier': {
+      const casing = chemicalPlantTiers[metadata.value];
+      return `Tier: ${metadata.value + 1}${casing ? ` - ${casing}` : ''}`;
+    }
+    case 'coal_casing_tier':
+      return `Casing Tier: ${voltageTiers[metadata.value - 1] ?? metadata.value}`;
+    case 'nanochip_assembly_matrix_tier':
+      return `Casing Tier: ${voltageTiers[metadata.value - 1] ?? metadata.value}`;
+    case 'precise_assembler_casing_tier':
+      return `Need Mk-${metadata.value} Casing`;
+    case 'nfr_coil_tier':
+      return `Need Tier ${metadata.value} Coil`;
+    case 'space_elevator_module_tier':
+      return `Needs Mk-${metadata.value} Module`;
+    case 'algae_pond_tier':
+      return `Algae Pond Tier: ${metadata.value}`;
+    case 'compression_tier':
+      return metadata.value === 2
+        ? 'Requires Stabilized Black Hole'
+        : metadata.value === 1
+          ? 'Requires HIP Unit'
+          : null;
+    case 'centrifuge_heavy_mode':
+      return metadata.value === 1 ? 'Requires Heavy Mode' : null;
+    case 'dissolution_tank_ratio':
+      return `Ratio: ${metadata.value}:1`;
+    case 'fog_exotic_tier':
+      // The page says what the machine asks for instead; see machinePower.
+      return null;
+    case 'lng_basic_output':
+      return `Basic Output Voltage: ${exact(metadata.value)} EU/t`;
+    case 'lftr_output_power':
+      return `Power: ${exact(metadata.value)} EU/t per Dynamo`;
+    case 'mass':
+      return `Mass: ${exact(metadata.value)} kg`;
+    case 'half-life':
+      return `Half-life: ${Number((metadata.value / 60).toFixed(2))} minutes`;
+    case 'rtg_duration_in_days':
+      return `Fuel Value: ${exact(metadata.value * 365)} Minecraft Days`;
+    case 'research_station_data':
+      return `Min Computation: ${exact(researchStationData(metadata.value).minimumComputation)} /s`;
     default:
+      if (internalKeys.has(metadata.key)) return null;
       return `${metadata.key}: ${formatAmount(metadata.value)}`;
   }
 }
@@ -202,6 +282,82 @@ export function formatCircuitConflicts(circuitConflicts: number): string {
   return circuits.length === 1
     ? `Recipe conflicts on circuit #${circuits[0]}`
     : `Recipe conflicts on circuits #${circuits.join(', #')}`;
+}
+
+/** Recipe maps whose entries carry one EU for one tick because the machine sets no power. */
+const POWERLESS_TYPES = new Set([
+  'Foundry Module Components',
+  'Godforge Upgrades',
+  'High Temperature Gas Reactor',
+  'Isotope Decay',
+]);
+
+/** ResearchStationFrontend: the amperage in the low 16 bits, the slowest computation above. */
+function researchStationData(value: number) {
+  return {
+    amperage: value % 65_536,
+    minimumComputation: Math.max(1, Math.floor(value / 65_536)),
+  };
+}
+
+export interface PrintedPower {
+  total: number;
+  perTick: number;
+  labels: { total: string; usage: string };
+  /** Tier the game prints behind the power, if it prints one. */
+  voltageTier?: number;
+  durationTicks?: number;
+  lines?: string[];
+}
+
+/** Power of the machines whose page works it out from the recipe in its own way. */
+export function machinePower(
+  recipeType: string,
+  gt: GtPower & { metadata: readonly GtMetadata[] },
+  outputIds: readonly string[] = [],
+): PrintedPower | undefined {
+  const value = (key: string) => gt.metadata.find((metadata) => metadata.key === key)?.value;
+  if (recipeType === 'Heliofusion Exoticizer') {
+    // GodforgeExoticFrontend: quark-gluon plasma takes seven of the listed plasmas, magmatter one.
+    const picks = outputIds.some((id) => id.endsWith(':quarkgluonplasma')) ? 7 : 1;
+    const perTick = gt.voltage * gt.amperage;
+    return {
+      total: perTick * gt.durationTicks,
+      perTick,
+      labels: { total: 'Total', usage: 'Usage' },
+      durationTicks: gt.durationTicks,
+      lines: [`Requests ${picks} random plasma`, 'See the controller for details'],
+    };
+  }
+  if (recipeType === 'Transcendent Plasma Mixer') {
+    // TranscendentPlasmaMixerFrontend: the recipe stores the power per litre.
+    const perTick = gt.voltage * (value('eu_multiplier') ?? 10);
+    return {
+      total: perTick * gt.durationTicks,
+      perTick,
+      labels: { total: 'Total', usage: 'Average' },
+      voltageTier: voltageTierOf(perTick),
+      durationTicks: gt.durationTicks,
+    };
+  }
+  const research = value('research_station_data');
+  if (recipeType === 'Research Station' && research !== undefined) {
+    // The recipe's duration is the computation it takes, not a time.
+    const { amperage, minimumComputation } = researchStationData(research);
+    const perTick = gt.voltage * amperage;
+    const seconds = 1 + Math.trunc((gt.durationTicks - minimumComputation) / minimumComputation);
+    return {
+      total: seconds * 20 * perTick,
+      perTick,
+      labels: { total: 'Max EU', usage: 'Usage' },
+      lines: [`Computation: ${exact(gt.durationTicks)}`],
+    };
+  }
+  return undefined;
+}
+
+export function printsPower(recipeType: string): boolean {
+  return !POWERLESS_TYPES.has(recipeType);
 }
 
 export function hasRelevantPower(gt: GtPower | null): gt is GtPower {

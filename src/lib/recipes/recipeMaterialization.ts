@@ -1,5 +1,11 @@
 import { materializeIngredient } from '../items/oreDictionary';
-import { formatGtMetadata, hasRelevantPower, voltageTierName } from './recipeMetadata';
+import {
+  formatGtMetadata,
+  hasRelevantPower,
+  machinePower,
+  printsPower,
+  voltageTierName,
+} from './recipeMetadata';
 import { recipeCrafterId, recipeTypeCrafters, recipeTypeIconId } from './recipePresentation';
 import type {
   PackedIngredientGroup,
@@ -75,11 +81,28 @@ export function materializeRecipe(
   const convert = (io: PackedRecipe['inputs'][number]) =>
     materializeIngredient(io, ingredientGroups);
   const gt = recipe.gt;
-  const powerInfo = hasRelevantPower(gt) ? gt : null;
-  const totalEu = powerInfo
-    ? powerInfo.voltage * powerInfo.amperage * powerInfo.durationTicks
-    : undefined;
-  const euPerTick = powerInfo ? powerInfo.voltage * powerInfo.amperage : undefined;
+  const powerInfo = hasRelevantPower(gt) && printsPower(type.name) ? gt : null;
+  // Coke Ovens and the like take time but no power. Fuels store their burn time here.
+  const unpoweredTime =
+    gt?.voltage === 0 &&
+    gt.durationTicks > 1 &&
+    !gt.metadata.some((metadata) => metadata.key === 'fuel_value')
+      ? gt.durationTicks
+      : undefined;
+  const machine =
+    gt && powerInfo
+      ? machinePower(
+          type.name,
+          gt,
+          recipe.outputs.map((output) => output.goodsId),
+        )
+      : undefined;
+  const euPerTick = machine?.perTick ?? (powerInfo && powerInfo.voltage * powerInfo.amperage);
+  const totalEu =
+    machine?.total ??
+    (powerInfo && powerInfo.voltage * powerInfo.amperage * powerInfo.durationTicks);
+  const voltageTier = machine ? machine.voltageTier : powerInfo?.voltageTier;
+  const ticks = machine ? machine.durationTicks : (powerInfo?.durationTicks ?? unpoweredTime);
   return {
     id: recipe.id,
     type: type.name,
@@ -89,23 +112,32 @@ export function materializeRecipe(
     inputs: recipe.inputs.map(convert),
     outputs: recipe.outputs.map(convert),
     layout: { ...recipeDimensions(recipe, type.dimensions), shapeless: type.shapeless },
-    duration: powerInfo ? duration(powerInfo.durationTicks) : undefined,
-    voltage: powerInfo ? voltageTierName(powerInfo.voltageTier) : undefined,
+    duration: ticks === undefined ? undefined : duration(ticks),
+    voltage: voltageTier === undefined ? undefined : voltageTierName(voltageTier),
     voltageExact: powerInfo ? `${powerInfo.voltage.toLocaleString('en-US')} V` : undefined,
-    amperage: powerInfo && powerInfo.amperage !== 1 ? `${powerInfo.amperage} A` : undefined,
-    eu: totalEu === undefined ? undefined : amount(totalEu),
-    euExact: totalEu === undefined ? undefined : `${totalEu.toLocaleString('en-US')} EU`,
-    euPerTick: euPerTick === undefined ? undefined : power(euPerTick),
-    euPerTickExact:
-      euPerTick === undefined ? undefined : `${euPerTick.toLocaleString('en-US')} EU/t`,
-    metadata: gt?.metadata
-      .map((metadata) =>
-        formatGtMetadata(metadata, {
-          recipeType: type.name,
-          voltageTier: gt.voltageTier,
-        }),
-      )
-      .filter((line): line is string => line !== null),
+    amperage:
+      powerInfo && !machine && powerInfo.amperage !== 1 ? `${powerInfo.amperage} A` : undefined,
+    eu: totalEu === null ? undefined : amount(totalEu),
+    euExact: totalEu === null ? undefined : `${totalEu.toLocaleString('en-US')} EU`,
+    euPerTick: euPerTick === null ? undefined : power(euPerTick),
+    euPerTickExact: euPerTick === null ? undefined : `${euPerTick.toLocaleString('en-US')} EU/t`,
+    ...(machine ? { powerLabels: machine.labels } : {}),
+    metadata: gt
+      ? [
+          ...(machine?.lines ?? []),
+          ...gt.metadata
+            .map((metadata) =>
+              formatGtMetadata(metadata, {
+                recipeType: type.name,
+                voltageTier: gt.voltageTier,
+                itemFuel:
+                  /^(?:Magic Energy Converter|Naquadah Reactor)/.test(type.name) ||
+                  recipe.inputs.some((input) => input.goodsId.startsWith('o:dust')),
+              }),
+            )
+            .filter((line): line is string => line !== null),
+        ]
+      : undefined,
     crafterId: recipeCrafterId(type, gt?.voltageTier),
     crafters: recipeTypeCrafters(type),
     typeIconId: recipeTypeIconId(type),

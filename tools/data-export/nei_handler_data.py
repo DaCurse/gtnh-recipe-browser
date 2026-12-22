@@ -207,7 +207,12 @@ def add_nei_handlers(sidecar, snapshot):
             add_material_diagrams(
                 sidecar, category, snapshot["materialDiagrams"][category]
             )
-        for category in ("gt-ore-processing", "worldgen-loot"):
+        for category in (
+            "gt-ore-processing",
+            "worldgen-loot",
+            "gt-circuits",
+            "gt-lenses",
+        ):
             group = snapshot["materialDiagrams"].get(category)
             if group:
                 add_material_diagrams(sidecar, category, group)

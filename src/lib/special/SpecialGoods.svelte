@@ -7,7 +7,7 @@
   import SlotSurface from '../ui/SlotSurface.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { parseMinecraftCodes } from '../ui/minecraftText';
-  import { RECIPE_UI_SCALE, type UiSlot } from '../recipes/machineUi';
+  import { machineUiAsset, RECIPE_UI_SCALE, type UiSlot } from '../recipes/machineUi';
   import { oreCycle } from '../items/oreCycle';
   import {
     boundedSpecialPage,
@@ -56,7 +56,15 @@
     rowSeparatorColor?: string;
     /** Omit the caption under the slot when the parent supplies row text. */
     hideLabels?: boolean;
-    positions?: (UiSlot & { fluidRegion?: [number, number] })[];
+    positions?: (UiSlot & {
+      fluidRegion?: [number, number];
+      /** Fluid height of each alternative. Without it the fluid fills the region. */
+      fluidLevels?: number[];
+      fromTop?: boolean;
+      /** Icons the handler draws smaller than a slot, or from a picture of its own. */
+      iconSize?: number;
+      picture?: { sheet: string; index: number; count: number };
+    })[];
     grid?: { columns: number; rows: number };
     /** Responsive adjacent slots, without item captions. */
     joined?: boolean;
@@ -293,23 +301,38 @@
             style:color={rowSeparatorColor}>{rowSeparator}</span
           >{/if}
         {#if entry && displayed}
-          {@const stackAmount =
-            item.alternativeAmounts?.[item.alternatives?.indexOf(displayed.id) ?? 0] ?? item.amount}
+          {@const choice = Math.max(0, item.alternatives?.indexOf(displayed.id) ?? 0)}
+          {@const steady =
+            item.minAmount !== undefined && item.minAmount === item.maxAmount
+              ? item.minAmount
+              : undefined}
+          {@const ranged =
+            steady === undefined && (item.minAmount !== undefined || item.maxAmount !== undefined)}
+          {@const stackAmount = steady ?? item.alternativeAmounts?.[choice] ?? item.amount}
+          {@const region =
+            fluidRegion ??
+            (position?.iconSize ? [position.iconSize, position.iconSize] : undefined)}
+          {@const fluidColumns = Math.ceil((fluidRegion?.[0] ?? 0) / 16)}
+          {@const fluidHeight = fluidRegion
+            ? (position?.fluidLevels?.[choice] ?? fluidRegion[1])
+            : 0}
           {@const amount =
-            (nativeBackground || item.alternativeAmounts) && stackAmount === 1
+            ((nativeBackground || item.alternativeAmounts || steady !== undefined) &&
+              stackAmount === 1) ||
+            (stackAmount === 0 && entry.kind === 'fluid')
               ? undefined
               : stackAmount}
           <div
             class="special-good-cell"
             data-goods-id={item.goodsId}
-            class:fluid-cell={Boolean(fluidRegion)}
+            class:sized-cell={Boolean(region)}
             style:left={position ? `${position.pos[0] * RECIPE_UI_SCALE}px` : undefined}
             style:top={position ? `${position.pos[1] * RECIPE_UI_SCALE}px` : undefined}
-            style:--fluid-width={fluidRegion ? `${fluidRegion[0] * RECIPE_UI_SCALE}px` : undefined}
-            style:--fluid-height={fluidRegion ? `${fluidRegion[1] * RECIPE_UI_SCALE}px` : undefined}
+            style:--region-width={region ? `${region[0]! * RECIPE_UI_SCALE}px` : undefined}
+            style:--region-height={region ? `${region[1]! * RECIPE_UI_SCALE}px` : undefined}
           >
             <button
-              class:fluid-region={Boolean(fluidRegion)}
+              class:sized-region={Boolean(region)}
               class:ore-dictionary={Boolean(item.oreDictionaryId)}
               class="special-good"
               use:touch.action={{
@@ -351,11 +374,24 @@
                   />{/if}
                 <div class="special-slot-content">
                   {#if fluidRegion}
-                    <div class="fluid-tiles">
-                      {#each Array(Math.ceil(fluidRegion[1] / 16)).keys() as tile (tile)}
+                    <div
+                      class="fluid-tiles"
+                      class:from-top={position?.fromTop}
+                      style:height={`${fluidHeight * RECIPE_UI_SCALE}px`}
+                      style:grid-template-columns={`repeat(${fluidColumns}, ${16 * RECIPE_UI_SCALE}px)`}
+                    >
+                      {#each Array(Math.ceil(fluidHeight / 16) * fluidColumns).keys() as tile (tile)}
                         <ItemIcon {entry} size={16 * RECIPE_UI_SCALE} frame={false} unpadded />
                       {/each}
                     </div>
+                  {:else if position?.picture}
+                    {@const { sheet, index, count } = position.picture}
+                    <div
+                      class="picture"
+                      style:background-image={`url("${machineUiAsset(sheet)}")`}
+                      style:background-size={`${count * 100}% 100%`}
+                      style:background-position={`${(index / (count - 1)) * 100}% 0`}
+                    ></div>
                   {:else if oreIcon}
                     <CatalogVariantIcon
                       entry={oreIcon.browse}
@@ -365,17 +401,22 @@
                       frozen={touch.frozen(touchKey)}
                     />
                   {:else}
-                    <ItemIcon {entry} size={48} frame={false} />
+                    <ItemIcon
+                      {entry}
+                      size={position?.iconSize ? position.iconSize * RECIPE_UI_SCALE : 48}
+                      frame={false}
+                      unpadded={position?.iconSize !== undefined}
+                    />
                   {/if}
                 </div>
-                {#if showAmounts && !fluidRegion && (amount !== undefined || item.minAmount !== undefined || item.maxAmount !== undefined)}
+                {#if showAmounts && !fluidRegion && (amount !== undefined || ranged)}
                   <span
                     class="special-amount"
                     class:non-consumable={amount === 0 && entry.kind !== 'fluid'}
                     class:fluid-amount={entry.kind === 'fluid'}
                     >{amount === 0 && entry.kind !== 'fluid'
                       ? 'NC'
-                      : item.minAmount !== undefined || item.maxAmount !== undefined
+                      : ranged
                         ? `${item.minAmount ?? item.maxAmount}–${item.maxAmount ?? item.minAmount}`
                         : displaySpecialAmount(amount, entry.kind === 'fluid')}</span
                   >
@@ -508,9 +549,9 @@
     width: 48px;
     height: 48px;
   }
-  .positioned .fluid-cell {
-    width: var(--fluid-width);
-    height: var(--fluid-height);
+  .positioned .sized-cell {
+    width: var(--region-width);
+    height: var(--region-height);
   }
   .special-goods-grid.slotted {
     position: relative;
@@ -584,22 +625,36 @@
   .native-background .special-good:focus-visible {
     background: transparent;
   }
-  .fluid-region,
-  .fluid-region .special-slot {
-    width: var(--fluid-width);
-    height: var(--fluid-height);
+  .sized-region,
+  .sized-region .special-slot {
+    width: var(--region-width);
+    height: var(--region-height);
     min-width: 0;
     min-height: 0;
     flex-basis: auto;
   }
-  .fluid-region {
+  .sized-region {
     border: 0;
     flex: none;
   }
+  .sized-region .special-slot-content {
+    height: 100%;
+  }
+  .picture {
+    width: var(--region-width);
+    height: var(--region-height);
+  }
   .fluid-tiles {
-    width: var(--fluid-width);
-    height: var(--fluid-height);
+    display: grid;
+    width: var(--region-width);
     overflow: hidden;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+  }
+  .fluid-tiles.from-top {
+    top: 0;
+    bottom: auto;
   }
   .special-good:focus-visible {
     border-color: var(--color-border-strong);

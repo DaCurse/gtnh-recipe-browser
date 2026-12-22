@@ -36,6 +36,7 @@
     "profile:incremental": "node tools/profile-incremental.mjs",
     "verify-pack": "tsx tools/pack-builder/verify-cli.ts",
     "export": "tsx tools/data-export/export.ts",
+    "nei:review": "tsx tools/data-export/nei-reference.ts",
     "export:publish": "tsx tools/data-export/publish.ts",
     "fixture:browser-policy": "tsx tests/support/create-browser-policy-fixture.ts",
     "smoke:deploy": "node tests/deployment/deployment-smoke.mjs",
@@ -73,6 +74,7 @@
     "ui:nei-parity": "tsx tools/machine-ui-export/nei-parity.ts",
     "ui:nei-art": "node tools/machine-ui-export/nei-handler-art.mjs",
     "test:nei-parity": "node tests/browser/nei-parity.mjs",
+    "test:nei-pages": "node tests/browser/nei-pages.mjs",
     "ui:quest-frames": "tsx tools/questbook/frames-cli.ts"
   },
   "dependencies": {

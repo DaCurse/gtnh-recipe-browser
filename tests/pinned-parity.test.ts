@@ -173,7 +173,7 @@ describe.skipIf(!existsSync(fixturePath))('pinned ShadowTheAge recipe parity', (
     expect(formatCircuitConflicts(blast.gt!.circuitConflicts)).toBe(
       'Recipe conflicts on circuit #1',
     );
-    expect(formatGtMetadata(fuelValue)).toBe('Fuel value: 48 EU/L');
+    expect(formatGtMetadata(fuelValue)).toBe('Fuel Density: 48 EU/L');
   });
 
   it('matches fluid-container unions without including empty containers', () => {

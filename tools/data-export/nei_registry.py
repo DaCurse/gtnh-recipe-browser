@@ -33,6 +33,8 @@ SPECIAL_CATEGORY_HANDLERS = {
     "vending-trade": "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
     "worldgen-loot": "neicustomdiagram.diagramgroup.forge.worldgenloot",
     "gt-ore-processing": "neicustomdiagram.diagramgroup.gregtech.oreprocessing",
+    "gt-circuits": "neicustomdiagram.diagramgroup.gregtech.circuits",
+    "gt-lenses": "neicustomdiagram.diagramgroup.gregtech.lenses",
     "gt-material-tools": "neicustomdiagram.diagramgroup.gregtech.materialtools",
     "gt-material-parts": "neicustomdiagram.diagramgroup.gregtech.materialparts",
     "mob-info": "com.kuba6000.mobsinfo.nei.MobHandler",
@@ -237,6 +239,7 @@ def add_nei_registry(sidecar, registry):
     for recipe_type, owner in RECIPE_TYPE_HANDLERS.items():
         recipe_types.setdefault(owner, []).append(recipe_type)
     rows = []
+    looks = [(entry["class"], entry.get("tabName")) for entry in handlers]
     for entry in handlers:
         handler_id = ids[id(entry)]
         row = {
@@ -285,7 +288,10 @@ def add_nei_registry(sidecar, registry):
                 raise ValueError(f"Generic NEI category collision {category}")
             row["specialViewTypeId"] = category
             row["lookup"] = entry.get("lookup", "roles")
-            add_generic_pages(sidecar, row, entry["pages"], category)
+            # Tabs that look alike to the browser, such as the eight rocket tiers,
+            # cannot share one background picture. They list their own slots.
+            alike = looks.count((entry["class"], entry.get("tabName"))) > 1
+            add_generic_pages(sidecar, row, entry["pages"], category, alike)
         rows.append(row)
     sidecar["neiHandlers"] = rows
     sidecar["neiConfig"] = registry.get("config", {})
@@ -293,7 +299,24 @@ def add_nei_registry(sidecar, registry):
     sidecar["unlistedGoods"] = registry.get("unlistedGoods", [])
 
 
-def page_facts(record, page):
+def ore_material(goods_id):
+    """GregTech stores the material of an ore in the last three digits of its damage."""
+    if goods_id.startswith("i:gregtech:"):
+        return int(goods_id.split(":")[3]) % 1000
+    return goods_id
+
+
+def mob_name(title):
+    # Hardcore Ender Expansion bosses get a random first name at every start.
+    return re.sub(r"^\w+(?=, the )|\s", "", title)
+
+
+def plain_item(goods_id):
+    """An item's ID without the hash of its data."""
+    return ":".join(goods_id.split(":")[:4])
+
+
+def page_facts(record, page, item=str):
     """What a captured page prints about a record, or None for another record's page."""
     payload = record["payload"]
     texts = page["texts"]
@@ -303,23 +326,50 @@ def page_facts(record, page):
         if slot["alternatives"]
     ]
     if record["category"] == "gt-ore-vein":
-        # The four layers sit in one column. Veins may repeat a set of ores.
-        rows = {slot["y"]: goods for slot, goods in first if slot["x"] == 3}
+        # The four layers sit in one column, the vein's planets below them.
+        # NEI shows each ore in the stone of those planets, so veins that share
+        # their ores, height and weight still differ in planets.
+        rows = {slot["y"]: slot for slot, _ in first if slot["x"] == 3}
+        planets = {
+            goods_id for slot, goods in first if slot["y"] >= 130 for goods_id in goods
+        }
+        if planets != set(payload["dimensionGoodsIds"].values()):
+            return None
+        blocks = {}
         for layer in payload["layers"]:
             y = {"primary": 18, "secondary": 40, "between": 62, "sporadic": 84}[
                 layer["role"]
             ]
-            if layer.get("oreGoodsId") not in rows.get(y, ()):
+            drawn = [
+                stack["goodsId"] for stack in rows.get(y, {}).get("alternatives", [])
+            ]
+            forms = {ore_material(goods_id) for goods_id in layer["goodsIds"]}
+            if forms.isdisjoint(map(ore_material, drawn)):
                 return None
+            blocks[layer["role"]] = drawn
         printed = {text["text"].rstrip("*") for text in texts}
         height = f"{payload['minY']}-{payload['maxY']}"
         if height not in printed or str(payload["weight"]) not in printed:
             return None
-        return {"veinName": texts[0]["text"]}
-    if texts[0]["text"] != record["title"]:
+        return {"veinName": texts[0]["text"], "oreBlocks": blocks}
+    # Some mods never translate their entity. NEI falls back to its plain name.
+    names = [record["title"]]
+    if untranslated := re.fullmatch(r"entity\.(.+)\.name", record["title"]):
+        names = [untranslated.group(1), ".".join(record["id"].split("~")[2:])]
+    # A long name wraps onto lines that start with a space, even inside a word.
+    start = next(
+        (i for i, text in enumerate(texts) if text["text"].startswith("Mod: ")), 1
+    )
+    printed = mob_name("".join(text["text"] for text in texts[:start]))
+    title = next((name for name in names if mob_name(name) == printed), None)
+    if title is None:
         return None
-    drops = [goods for slot, goods in first if slot["role"] == "output"]
-    known = {output["goodsId"] for output in record["outputs"]}
+    drops = [
+        {item(goods_id) for goods_id in goods}
+        for slot, goods in first
+        if slot["role"] == "output"
+    ]
+    known = {item(output["goodsId"]) for output in record["outputs"]}
     if not all(goods & known for goods in drops) or known - set().union(*drops):
         return None
     end = next(i for i, text in enumerate(texts) if text["x"] < texts[0]["x"])
@@ -336,9 +386,10 @@ def page_facts(record, page):
             {"text": text["text"]}
             # The default ink follows the panel's own theme.
             | ({} if text.get("color") == 0x555555 else {"color": text["color"]})
-            for text in texts[1:end]
+            for text in texts[start:end]
         ],
         "order": drops,
+        "title": title,
     }
     if soul:
         # Spawners, vials and eggs that hold this mob, in the slot's own cycle.
@@ -360,23 +411,34 @@ def add_page_facts(records, handlers):
         for record in records if pages else ():
             if record["category"] != category:
                 continue
-            found = [facts for page in pages if (facts := page_facts(record, page))]
+            # Two captures may write the same item data in another order, so items
+            # that differ only in their data still identify a page.
+            for item in (str, plain_item):
+                found = [
+                    facts for page in pages if (facts := page_facts(record, page, item))
+                ]
+                if found:
+                    break
             if not found or any(facts != found[0] for facts in found):
                 missing += 1
                 continue
             facts = dict(found[0])
             if soul := facts.get("soulGoodsIds"):
                 record["goodsIds"] = sorted({*record["goodsIds"], *soul})
+            if title := facts.pop("title", None):
+                record["title"] = title
             if order := facts.pop("order", None):
                 # NEI keeps the order the mod registered the drops in, and shows
                 # identical drops twice. The table stores those once.
                 left = list(record["outputs"])
                 arranged = []
                 for goods in order:
-                    source = (
-                        left if any(d["goodsId"] in goods for d in left) else arranged
-                    )
-                    drop = next(d for d in source if d["goodsId"] in goods)
+
+                    def shows(drop, goods=goods, item=item):
+                        return item(drop["goodsId"]) in goods
+
+                    source = left if any(map(shows, left)) else arranged
+                    drop = next(filter(shows, source))
                     if source is left:
                         left.remove(drop)
                     arranged.append(dict(drop))
@@ -390,6 +452,8 @@ def record_goods(record):
     goods = set(record["goodsIds"])
     for side in ("inputs", "outputs"):
         goods.update(slot_goods(record.get(side) or []))
+    for blocks in record["payload"].get("oreBlocks", {}).values():
+        goods.update(blocks)
     return goods
 
 
@@ -403,15 +467,7 @@ def follow_native_order(records, handlers):
     for entry in handlers:
         category = special_category_for(entry)
         if category and len(entry.get("pages", [])) == entry.get("allRecipes"):
-            pages[category] = [
-                [
-                    {stack["goodsId"] for stack in slot["alternatives"]}
-                    for slot in page["slots"]
-                    if slot["alternatives"]
-                ]
-                for page in entry["pages"]
-                if not page.get("error")
-            ]
+            pages[category] = [page for page in entry["pages"] if not page.get("error")]
     places = {}
     for category, natives in pages.items():
         known = {
@@ -423,7 +479,12 @@ def follow_native_order(records, handlers):
         for index, goods in known.items():
             for goods_id in goods:
                 owners.setdefault(goods_id, set()).add(index)
-        for place, slots in enumerate(natives):
+        for place, page in enumerate(natives):
+            slots = [
+                {stack["goodsId"] for stack in slot["alternatives"]}
+                for slot in page["slots"]
+                if slot["alternatives"]
+            ]
             shown = set().union(*slots)
             shared = {}
             for goods_id in shown:
@@ -447,6 +508,7 @@ def follow_native_order(records, handlers):
                 for goods_id in goods:
                     order.setdefault(goods_id, slot)
             follow_slots(records[best], order)
+            follow_page(records[best], page, shown)
         missing = sum(index not in places for index in known)
         if missing:
             print(f"{category}: {missing} of {len(known)} records have no native page")
@@ -459,6 +521,48 @@ def follow_native_order(records, handlers):
         key=lambda i: (first[records[i]["category"]], places.get(i, last), i),
     )
     records[:] = [records[index] for index in order]
+
+
+def follow_page(record, page, shown):
+    """Copy what only the matching native page tells about a record."""
+    payload = record["payload"]
+    texts = [text["text"] for text in page.get("texts", [])]
+    if record["category"] == "loot-bag" and len(texts) > 1:
+        # "Also has loot from:" is followed by the group's own name.
+        payload["lootGroup"] = texts[1]
+    elif record["category"] == "gt-small-ore":
+        # The ore and the stone dust it drops follow the planets it generates on.
+        rows = {}
+        for slot in page["slots"]:
+            if slot["alternatives"]:
+                rows.setdefault(slot["y"], []).append(
+                    [stack["goodsId"] for stack in slot["alternatives"]]
+                )
+        payload["oreBlocks"] = rows[19][0]
+        payload["dropSlots"] = rows.get(53, [])
+    elif record["category"] == "vending-trade":
+        # NEI does not always list coins before items.
+        inputs = [
+            slot["alternatives"][0]["goodsId"]
+            for slot in page["slots"]
+            if slot["role"] == "input" and slot["alternatives"]
+        ]
+        listed = [
+            goods
+            for key in ("fromCurrency", "fromItems", "nonConsumedItems")
+            for goods in slot_goods(payload.get(key) or [])
+        ]
+        if inputs != listed:
+            payload["inputOrder"] = inputs
+    elif record["category"] == "meteor-ritual":
+        # NEI leaves out filler blocks that the meteor's radius never reaches.
+        for owner in (payload, record):
+            if owner.get("outputs"):
+                owner["outputs"] = [
+                    output
+                    for output in owner["outputs"]
+                    if output.get("role") != "filler" or output["goodsId"] in shown
+                ]
 
 
 def follow_slots(record, order):
@@ -478,7 +582,7 @@ def follow_slots(record, order):
         payload["memberSeeds"] = sorted(payload["memberSeeds"], key=place)
 
 
-def add_generic_pages(sidecar, handler, pages, category):
+def add_generic_pages(sidecar, handler, pages, category, own_slots=False):
     icon = f"service:{category}"
     sidecar["categories"].append(category)
     sidecar["serviceIconIds"].append(icon)
@@ -493,6 +597,10 @@ def add_generic_pages(sidecar, handler, pages, category):
     sidecar["specialViewTypes"].append(
         {"id": category, "label": handler["name"], "serviceIconId": icon}
     )
+    # A page leaves out the slots its recipe does not need.
+    places = own_slots and sorted(
+        {(slot["x"], slot["y"]) for page in pages for slot in page["slots"]}
+    )
     seen = {}
     for index, page in enumerate(pages):
         if page.get("error"):
@@ -503,7 +611,11 @@ def add_generic_pages(sidecar, handler, pages, category):
                 "x": source["x"],
                 "y": source["y"],
                 **(
-                    {"tank": True, "width": source["width"], "height": source["height"]}
+                    {
+                        key: source[key]
+                        for key in ("tank", "width", "height", "capacity", "fromTop")
+                        if key in source
+                    }
                     if source.get("tank")
                     else {}
                 ),
@@ -521,7 +633,7 @@ def add_generic_pages(sidecar, handler, pages, category):
         texts = [
             {
                 key: text[key]
-                for key in ("text", "x", "y", "color", "shadow")
+                for key in ("text", "x", "y", "color", "shadow", "scale", "small")
                 if key in text
             }
             for text in page.get("texts", [])
@@ -533,6 +645,8 @@ def add_generic_pages(sidecar, handler, pages, category):
             "height": page.get("height") or handler["height"],
             "slots": slots,
             "texts": texts,
+            **{key: page[key] for key in ("lines", "icons", "gauges") if page.get(key)},
+            **({"slotPositions": places} if own_slots else {}),
         }
         identity = repr(sorted(payload.items(), key=lambda item: item[0]))
         record_id = f"{category}:{hashlib.sha256(identity.encode()).hexdigest()[:20]}"

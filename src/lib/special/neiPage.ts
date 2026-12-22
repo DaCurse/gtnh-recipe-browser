@@ -1,3 +1,4 @@
+import researchIcons from './researchIcons.json';
 import type { ComponentProps, Snippet } from 'svelte';
 import type SpecialGoodsView from './SpecialGoods.svelte';
 import type { UiSlot } from '../recipes/machineUi';
@@ -8,6 +9,15 @@ export interface NeiPage {
   /** Background in the captured handler art, optionally only its top part. */
   artKey?: string;
   artHeight?: number;
+  /** Faint ink made for the light theme, drawn light instead. */
+  inkArt?: boolean;
+  /**
+   * Parts of the handler art and where this page draws them, for handlers that
+   * assemble their background from the recipe. Replaces the whole picture.
+   */
+  pieces?: Array<{ from: [number, number, number, number]; to: [number, number] }>;
+  /** A framed panel behind the page. */
+  panel?: { x: number; y: number; width: number; height: number };
   /** Background image of the page's own, in machine-ui assets. */
   background?: string;
   width: number;
@@ -26,7 +36,17 @@ export interface NeiPage {
       amounts: number[];
       /** Browser facts about the stack, such as its chance or ore dictionary. */
       goods?: SpecialGoods;
-    } & ({ tank: true; width: number; height: number } | { tank?: false })
+    } & (
+      | {
+          tank: true;
+          width: number;
+          height: number;
+          /** Amount that fills the tank. Without it the fluid covers the whole area. */
+          capacity?: number;
+          fromTop?: boolean;
+        }
+      | { tank?: false }
+    )
   >;
   texts: Array<{
     text: string;
@@ -35,6 +55,8 @@ export interface NeiPage {
     /** Ink of captured text. Other text uses the panel's own colors. */
     color?: number;
     shadow?: boolean;
+    /** Size of a label the handler shrinks. */
+    scale?: number;
     align?: 'center';
     /** NEI's narrow font, wrapped within the page. */
     small?: boolean;
@@ -46,14 +68,48 @@ export interface NeiPage {
     /** Replaced by a link to this quest when its questbook is available. */
     questId?: string;
   }>;
+  /** Lines between slots, such as the branches of a breeding tree. */
+  lines?: Array<{ points: [number, number, number, number]; color: number }>;
+  /** Power bars, filled from 0 to 1. */
+  gauges?: Array<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    level: number;
+    note: string;
+  }>;
+  /** Icons outside the slots, such as the research a recipe needs. */
+  icons?: Array<{
+    goodsId: string;
+    /** The game's own picture, when it draws one instead of the item. */
+    texture?: string;
+    x: number;
+    y: number;
+    size: number;
+    notes: string[];
+  }>;
+}
+
+/** Height of a tank's fluid. A tank that holds anything shows at least one pixel of it. */
+function fluidLevel(amount: number, capacity: number, height: number): number {
+  if (amount <= 0) return 0;
+  return Math.max(1, Math.min(height, Math.floor((amount * height) / capacity)));
 }
 
 export function nativeSlotPosition(
   slot: NeiPage['slots'][number],
-): UiSlot & { fluidRegion?: [number, number] } {
+): UiSlot & { fluidRegion?: [number, number]; fluidLevels?: number[]; fromTop?: boolean } {
   // NEI positions the sprite one pixel inside the slot. Tanks use their exact fill bounds.
   return slot.tank
-    ? { pos: [slot.x, slot.y], fluidRegion: [slot.width, slot.height] }
+    ? {
+        pos: [slot.x, slot.y],
+        fluidRegion: [slot.width, slot.height],
+        fluidLevels: slot.capacity
+          ? slot.amounts.map((amount) => fluidLevel(amount, slot.capacity!, slot.height))
+          : undefined,
+        fromTop: slot.fromTop,
+      }
     : { pos: [slot.x - 1, slot.y - 1] };
 }
 
@@ -62,9 +118,28 @@ export function nativeSlotGoods(slot: NeiPage['slots'][number]): SpecialGoods {
     slot.goods ?? {
       goodsId: slot.goodsIds[0]!,
       alternatives: slot.goodsIds.length > 1 ? slot.goodsIds : undefined,
-      alternativeAmounts: slot.amounts,
+      // NEI prints no number on an item stack of zero.
+      alternativeAmounts: slot.amounts.map((amount, index) =>
+        slot.goodsIds[index]?.startsWith('f:') ? amount : amount || 1,
+      ),
     }
   );
+}
+
+/** Icons behave like slots: they open their item and explain themselves in a tooltip. */
+export function nativeIcon(icon: NonNullable<NeiPage['icons']>[number]) {
+  const index = icon.texture ? researchIcons.icons.indexOf(icon.texture) : -1;
+  return {
+    goods: { goodsId: icon.goodsId, tooltipNotes: icon.notes } satisfies SpecialGoods,
+    position: {
+      pos: [icon.x, icon.y] as [number, number],
+      iconSize: icon.size,
+      picture:
+        index < 0
+          ? undefined
+          : { sheet: researchIcons.sheet, index, count: researchIcons.icons.length },
+    },
+  };
 }
 
 export type RenderSlots = Snippet<

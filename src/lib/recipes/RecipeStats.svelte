@@ -12,11 +12,11 @@
 
 <div class="recipe-stats meta" aria-label="Recipe details">
   {#if recipe.eu}<div title={`Total energy${recipe.euExact ? `: ${recipe.euExact}` : ''}`}>
-      Total: {recipe.euExact ?? recipe.eu}
+      {recipe.powerLabels?.total ?? 'Total'}: {recipe.euExact ?? recipe.eu}
     </div>{/if}
   {#if recipe.euPerTick}
     <div title={`Energy per tick${recipe.euPerTickExact ? `: ${recipe.euPerTickExact}` : ''}`}>
-      Usage: {recipe.euPerTickExact ?? recipe.euPerTick}
+      {recipe.powerLabels?.usage ?? 'Usage'}: {recipe.euPerTickExact ?? recipe.euPerTick}
       {#if recipe.voltage && !recipe.amperage}<span class="tier-brackets">
           (<span
             class={`voltage-label ${formats.map((format) => `fmt-${format}`).join(' ')}`}
@@ -56,6 +56,10 @@
   }
   .voltage-label {
     text-shadow: 1px 1px var(--black-a40);
+  }
+  /* The game prints this dark grey on a light page. */
+  .voltage-label.fmt-8 {
+    color: var(--color-text-muted);
   }
   .tier-brackets {
     white-space: nowrap;

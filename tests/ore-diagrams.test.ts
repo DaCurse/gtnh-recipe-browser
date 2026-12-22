@@ -9,6 +9,7 @@ import {
   oreDiagramMatches,
   oreLineRect,
   oreSceneBounds,
+  oreSlotSize,
   type OreDiagramIndex,
   type OreScene,
 } from '../src/lib/special/oreDiagram';
@@ -122,5 +123,10 @@ describe('native GTNH ore diagrams', () => {
       for (const path of scene.paths)
         expect(path.a[0] === path.b[0] || path.a[1] === path.b[1]).toBe(true);
     }
+  });
+  it('draws only the slots NEI enlarges as large ones', () => {
+    const size = (key: string) => oreSlotSize({ key, pos: [0, 0], size: 26, notes: [] });
+    expect(['raw-ore', 'recipe-output'].map(size)).toEqual([26, 26]);
+    expect(['recipe-output-3', 'turbine-blade', 'rotor'].map(size)).toEqual([18, 18, 18]);
   });
 });
