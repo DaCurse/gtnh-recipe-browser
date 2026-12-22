@@ -54,15 +54,20 @@ namespace Source
             Dictionary<string, PackConverter.ItemGroupBuilder> groups)
         {
             var references = ReadReferences(databasePath, VisitOreDictionaries);
+            var groupsByName = new Dictionary<string, (int order, PackConverter.ItemGroupBuilder group)>();
+            foreach (var candidate in groups.Values)
+                foreach (var name in candidate.oreDictNames)
+                    groupsByName.TryAdd(name, (groupsByName.Count, candidate));
             foreach (var name in references)
             {
                 var normalized = name.StartsWith("o:", StringComparison.Ordinal)
                     || name.StartsWith("g:", StringComparison.Ordinal) ? name[2..]
                     : name.StartsWith("od~", StringComparison.Ordinal) ? name[3..] : name;
-                var group = groups.Values.FirstOrDefault(candidate =>
-                    candidate.oreDictNames.Contains(normalized)
-                    || candidate.oreDictNames.Contains("o:" + normalized)
-                    || candidate.oreDictNames.Contains("g:" + normalized));
+                var group = new[] { normalized, "o:" + normalized, "g:" + normalized }
+                    .Where(groupsByName.ContainsKey)
+                    .Select(key => groupsByName[key])
+                    .OrderBy(match => match.order)
+                    .FirstOrDefault().group;
                 if (group == null)
                     throw new InvalidDataException("Special sidecar references unknown ore dictionary " + name);
                 group.touched = true;

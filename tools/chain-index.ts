@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readdir, readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises';
 import { resolve, dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -162,6 +163,14 @@ export async function ensureChainIndex(
     }),
   );
   return descriptor;
+}
+
+/** Every dataset in `public`, active or staged. */
+export async function stagedDatasets(root: string): Promise<string[]> {
+  const entries = await readdir(join(root, 'data'), { withFileTypes: true });
+  return entries
+    .filter((entry) => existsSync(join(root, 'data', entry.name, 'pack-manifest.json')))
+    .map((entry) => entry.name);
 }
 
 export async function pruneChainIndexes(

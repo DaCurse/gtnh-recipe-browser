@@ -2,7 +2,7 @@
 import { buildBlockColors } from '../block-colors';
 import { prunePublishedObjects } from './prune';
 import { publishCatalogOrder } from '../catalog-order';
-import { ensureChainIndex, pruneChainIndexes } from '../chain-index';
+import { ensureChainIndex, pruneChainIndexes, stagedDatasets } from '../chain-index';
 import {
   access,
   copyFile,
@@ -298,7 +298,9 @@ await writeFile(temporaryVersions, `${JSON.stringify(next, null, 2)}\n`, { flag:
 await rename(temporaryVersions, versionsPath);
 await pruneChainIndexes(
   resolve(publicData, '..'),
-  next.versions.map((version) => version.datasetId),
+  (await stagedDatasets(resolve(publicData, '..'))).filter(
+    (id) => !replacedDatasetIds.includes(id),
+  ),
 );
 for (const datasetId of replacedDatasetIds) {
   // A replacement release is immutable while staged, then the superseded

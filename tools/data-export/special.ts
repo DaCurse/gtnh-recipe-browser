@@ -162,6 +162,8 @@ export interface SpecialData {
   neiConfig?: Record<string, unknown>;
   /** GT recipes outside their map's default NEI category, by fingerprint. */
   gtRecipeCategories?: GtRecipeCategorySource[];
+  /** Goods on NEI pages that NEI's item panel does not list. */
+  unlistedGoods?: string[];
 }
 
 export interface NeiHandlerSource {
@@ -180,6 +182,7 @@ export interface NeiHandlerSource {
   maxRecipesPerPage: number;
   allRecipes: number;
   catalystGoodsIds: string[];
+  seedRecipeInputs?: string[];
   craftingRank?: number;
   usageRank?: number;
   iconGoodsId?: string;
@@ -188,6 +191,7 @@ export interface NeiHandlerSource {
   gtCategory?: string;
   recipeTypeIds?: string[];
   specialViewTypeId?: string;
+  recipesOnly?: boolean;
 }
 
 export interface GtRecipeCategorySource {
@@ -763,6 +767,13 @@ export function canonicalizeSpecialData(
     data.neiHandlers = neiHandlers(value.neiHandlers);
     data.neiConfig = cloneForJson(value.neiConfig ?? {}, 'neiConfig') as Record<string, unknown>;
     data.gtRecipeCategories = gtRecipeCategories(value.gtRecipeCategories ?? []);
+    if (value.unlistedGoods !== undefined) {
+      if (!Array.isArray(value.unlistedGoods))
+        throw new SpecialDataError('unlistedGoods must be an array');
+      data.unlistedGoods = value.unlistedGoods
+        .map((id, index) => requiredString(id, `unlistedGoods[${index}]`))
+        .sort();
+    }
   }
   const normalizedViews = viewTypes(value.specialViewTypes, iconIds);
   if (normalizedViews) data.specialViewTypes = normalizedViews;

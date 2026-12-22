@@ -38,17 +38,37 @@ const [
   questRequestsPath,
   processedDataPath,
   stagedDatasetId,
-] = process.argv.slice(2);
-const sourcePins = new Map([
-  ['2.8.0', 'c3ba07ccba1b772777f6fc57e53bb70c8547adb7'],
-  ['2.9.0-RC-2', '76e9d6c22ffdb317324a3baf562c05796663ad39'],
-  ['2.9.0', '79f9a03b5dd9e492d28998b9dee0ea1d1822a6b1'],
-  ['2.9.2', '9372f3afde6c7140ee27715c3e388587e8f7d6a4'],
-  ['2.9.1', 'adce6fe0a22d4bb7c7cb73cff2efe112440ee68d'],
-]);
-if (!questVersion || !modpackPath || !rendererPath || !sourcePins.has(questVersion))
+] = (() => {
+  const args = process.argv.slice(2);
+  // The export command keeps the release's own quest files next to its report.
+  if (args[1] !== '--export') return args;
+  const [version, , directory, datasetId] = args;
+  if (!directory || !datasetId) throw new Error('--export needs a run directory and a dataset ID');
+  const exported = join(directory, 'export');
+  return [
+    version,
+    exported,
+    undefined,
+    join(exported, 'browser-quest-items.json'),
+    join(exported, 'quest-item-requests.json'),
+    join(directory, 'processed/data.bin'),
+    datasetId,
+  ];
+})();
+const RENDERER_COMMIT = '81109f73cdeee72b26035d7937a170830a5074bf';
+const releases = JSON.parse(await readFile('tools/data-export/releases.json', 'utf8')) as Record<
+  string,
+  { sourceCommit: string }
+>;
+const sourceCommit =
+  questVersion === '2.8.0'
+    ? 'c3ba07ccba1b772777f6fc57e53bb70c8547adb7'
+    : releases[questVersion ?? '']?.sourceCommit;
+if (!questVersion || !modpackPath || !sourceCommit)
   throw new Error(
-    'Usage: npm run build:quests -- <version> <pinned modpack checkout> <BetterQuesting checkout> [report requests processed-data [staged-dataset-id]]',
+    'Usage: npm run build:quests -- <version> --export <run directory> <dataset-id>\n' +
+      '   or: npm run build:quests -- <version> <pinned modpack checkout> <BetterQuesting checkout> ' +
+      '[report requests processed-data [dataset-id]]',
   );
 if (Boolean(questReportPath) !== Boolean(questRequestsPath))
   throw new Error('Supply both the quest export report and its source requests');
@@ -61,14 +81,15 @@ const exportedItems =
     ? await exportedQuestItems(questReportPath, questRequestsPath, questVersion)
     : undefined;
 const publicRoot = resolve('public');
-const questRoot = join(modpackPath, 'config/betterquesting/DefaultQuests');
+// A staged questbook is written elsewhere, so the public one stays as it is.
+const outputRoot = resolve(process.env.QUESTBOOK_OUTPUT ?? 'public');
+const questFiles = join(modpackPath, rendererPath ? 'config/betterquesting' : 'betterquesting');
+const questRoot = join(questFiles, 'DefaultQuests');
 const commit = (path: string) =>
   execFileSync('git', ['-C', path, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-const sourceCommit = commit(modpackPath),
-  rendererCommit = commit(rendererPath);
-if (sourceCommit !== sourcePins.get(questVersion))
+if (rendererPath && commit(modpackPath) !== sourceCommit)
   throw new Error(`Expected the pinned GTNH ${questVersion} source commit`);
-if (rendererCommit !== '81109f73cdeee72b26035d7937a170830a5074bf')
+if (rendererPath && commit(rendererPath) !== RENDERER_COMMIT)
   throw new Error('Expected the pinned BetterQuesting renderer commit');
 if (stagedDatasetId && !/^[\w.-]+-v7-r[\da-f]+$/.test(stagedDatasetId))
   throw new Error('Invalid staged dataset ID');
@@ -126,7 +147,7 @@ for (const descriptor of manifest.goodsDetailShards) {
 }
 if (processedDataPath) {
   const data = await readFile(processedDataPath);
-  const atlas = await readFile(join(dirname(processedDataPath), 'atlas.webp'));
+  const atlas = await readFile(join(dirname(processedDataPath), 'atlas.png'));
   const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
   if (hash(data) !== manifest.source.dataSha256 || hash(atlas) !== manifest.source.atlasSha256)
     throw new Error('Processed NBT source does not match the selected recipe release');
@@ -322,37 +343,40 @@ for (const entry of variants.values()) {
     entry.icon = { ...entry.icon, url: './' + new URL(entry.icon.url).pathname.slice(1) };
   items.push({ ...entry, showNbt: Boolean(entry.nbt && entry.nbt !== '{}') });
 }
-const assets = join(publicRoot, 'quests/assets');
+const assets = join(outputRoot, 'quests/assets');
 await mkdir(assets, { recursive: true });
-const midnightRoot = join(modpackPath, 'config/betterquesting/resources/midnight');
+const midnightRoot = join(questFiles, 'resources/midnight');
 await writeQuestFrames(
   midnightRoot,
   assets,
   chapters.flatMap((chapter) => chapter.quests),
 );
-await copyFile(join(modpackPath, 'LICENSE'), join(assets, 'GTNH-Modpack-LICENSE.txt'));
-// Native checkbox cross and open-eye visibility control, from PresetIcon.
-const editorIcons = await readFile(
-  join(rendererPath, 'src/main/resources/assets/betterquesting/textures/gui/editor_icons.png'),
-);
-for (const [name, left, top, tint] of [
-  ['checkbox-cross.png', 160, 16, [1, 0, 0]],
-  ['secret-eye.png', 192, 80, [1, 1, 1]],
-] as const)
-  await sharp(editorIcons)
-    .extract({ left, top, width: 16, height: 16 })
-    .linear([...tint], [0, 0, 0])
-    .png()
-    .toFile(join(assets, name));
-await copyFile(join(rendererPath, 'LICENSE'), join(assets, 'BetterQuesting-LICENSE.txt'));
+// Renderer artwork and both licenses don't change between releases.
+if (rendererPath) {
+  await copyFile(join(modpackPath, 'LICENSE'), join(assets, 'GTNH-Modpack-LICENSE.txt'));
+  // Native checkbox cross and open-eye visibility control, from PresetIcon.
+  const editorIcons = await readFile(
+    join(rendererPath, 'src/main/resources/assets/betterquesting/textures/gui/editor_icons.png'),
+  );
+  for (const [name, left, top, tint] of [
+    ['checkbox-cross.png', 160, 16, [1, 0, 0]],
+    ['secret-eye.png', 192, 80, [1, 1, 1]],
+  ] as const)
+    await sharp(editorIcons)
+      .extract({ left, top, width: 16, height: 16 })
+      .linear([...tint], [0, 0, 0])
+      .png()
+      .toFile(join(assets, name));
+  await copyFile(join(rendererPath, 'LICENSE'), join(assets, 'BetterQuesting-LICENSE.txt'));
+}
 const images: Record<string, string> = {};
 const imageSource = 'midnight:textures/gui/guide-nh-pictures/guide-nh-image.png';
-const guide = await readFile(
-  join(modpackPath, 'config/betterquesting/resources', imageSource.replace(':', '/')),
-).catch((error: NodeJS.ErrnoException) => {
-  if (error.code !== 'ENOENT') throw error;
-  return undefined;
-});
+const guide = await readFile(join(questFiles, 'resources', imageSource.replace(':', '/'))).catch(
+  (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  },
+);
 if (guide) {
   const filename = `guide-nh-${createHash('sha256').update(guide).digest('hex').slice(0, 12)}.png`;
   await writeFile(join(assets, filename), guide);
@@ -362,18 +386,19 @@ const pack: QuestPack = {
   schemaVersion: 1,
   version: questVersion,
   sourceCommit,
-  rendererCommit,
+  rendererCommit: RENDERER_COMMIT,
   quests,
   chapters,
   items,
   images,
   navigationTargets,
 };
-await writeQuestLinks(pack, entries, sourceStacks, manifest.datasetId, publicRoot);
-if (questVersion === '2.9.0') await writeNavigationIcons(entries, publicRoot, manifest.datasetId);
+await writeQuestLinks(pack, entries, sourceStacks, manifest.datasetId, outputRoot);
+if (questVersion === '2.9.0' && outputRoot === publicRoot)
+  await writeNavigationIcons(entries, publicRoot, manifest.datasetId);
 const packed = gzipSync(encode(pack), { level: 9 });
 const sha256 = createHash('sha256').update(packed).digest('hex');
-await writeFile(join(publicRoot, 'quests', `${sha256}.mpk`), packed);
+await writeFile(join(outputRoot, 'quests', `${sha256}.mpk`), packed);
 const version: QuestVersion = {
   id: `quests-${questVersion}-${sha256.slice(0, 12)}`,
   version: questVersion,
@@ -385,7 +410,7 @@ const version: QuestVersion = {
   url: `./${sha256}.mpk`,
   encoding: 'gzip',
 };
-const versionPath = join(publicRoot, 'quests/versions.json');
+const versionPath = join(outputRoot, 'quests/versions.json');
 const previous = JSON.parse(await readFile(versionPath, 'utf8')) as QuestVersions;
 const retained = [...previous.versions.filter((row) => row.version !== questVersion), version].sort(
   (a, b) =>
@@ -397,9 +422,9 @@ await writeFile(
   JSON.stringify({ schemaVersion: 1, versions: retained } satisfies QuestVersions, null, 2) + '\n',
 );
 const retainedFiles = new Set(retained.map((row) => `${row.sha256}.mpk`));
-for (const filename of await readdir(join(publicRoot, 'quests')))
+for (const filename of await readdir(join(outputRoot, 'quests')))
   if (/^[a-f0-9]{64}\.mpk$/.test(filename) && !retainedFiles.has(filename))
-    await unlink(join(publicRoot, 'quests', filename));
+    await unlink(join(outputRoot, 'quests', filename));
 await mkdir('.pack-output', { recursive: true });
 await writeFile(
   `.pack-output/quest-unresolved-${questVersion}.json`,

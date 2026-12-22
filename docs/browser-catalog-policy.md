@@ -3,7 +3,7 @@
 ShadowTheAge’s processor intentionally filters configurable tools and other high-cardinality item families. That is
 a reasonable tradeoff for a production calculator, but it removes valid browseable objects and any recipe whose
 output is filtered. GTNH Recipe Browser therefore disables `ItemBanlist` only in the disposable processor copy used
-by `tools/data-export/process.ts`. The upstream submodule remains unchanged.
+by `tools/data-export/processing.ts`. The upstream submodule remains unchanged.
 
 The policy does not blindly publish every NEI state. `PackConverter` still retains only items touched by recipes,
 ore dictionaries, fluid containers, crafter metadata, or other exported relationships. Exact stable IDs, damage,
@@ -16,6 +16,14 @@ digit identify the host stone. The client collapses matching GT stacks with the 
 cycles their exact sprites, and labels the picker with host stones such as Stone, Moon, Mars, and Deepslate. It does
 not merge other mods' ores or infer families from ore-dictionary membership. Unknown block series, hidden
 natural/small metadata, and singletons remain exact rows until explicitly supported.
+
+## Unlisted goods
+
+Some handlers show goods that NEI's item list hides, such as most Applied Energistics facades. The dataset keeps them,
+with their icons and tooltips, but keeps them out of search and the item list. They appear on the pages that show them and
+open their own pages when clicked. `hideUnlistedGoods` applies this only to goods without ordinary recipes, a container
+or an ore dictionary. An item's aspect list doesn't count as a recipe, because nearly every item has one. The others
+follow the rules above.
 
 ## Atlas limits
 

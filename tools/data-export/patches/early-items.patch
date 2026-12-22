@@ -1,0 +1,54 @@
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/ExporterState.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/ExporterState.java
+@@ -5,8 +5,10 @@
+ import jakarta.persistence.EntityManager;
+ import net.minecraft.item.ItemStack;
+ 
++import java.util.AbstractMap;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.Map;
+ import java.util.function.BiConsumer;
+ 
+ /**
+@@ -29,6 +31,9 @@
+ 
+     private final List<ItemListener> itemListeners;
+ 
++    /** Items created before every listener was registered, or null once all are. */
++    private List<Map.Entry<Item, ItemStack>> earlyItems = new ArrayList<>();
++
+     // TODO do we want to add listeners on iteration through the vanilla crafting recipe list?
+ 
+     public ExporterState(EntityManager entityManager) {
+@@ -70,9 +75,20 @@
+ 
+     public void addItemListener(ItemListener listener) {
+         itemListeners.add(listener);
++        // The special adapters and other plugins' icons may have created items already.
++        new ArrayList<>(earlyItems)
++                .forEach(entry -> listener.accept(entry.getKey(), entry.getValue()));
++    }
++
++    /** Call once every plugin is initialized. */
++    public void finishItemListeners() {
++        earlyItems = null;
+     }
+ 
+     public void invokeItemListeners(Item item, ItemStack itemStack) {
++        if (earlyItems != null) {
++            earlyItems.add(new AbstractMap.SimpleImmutableEntry<>(item, itemStack.copy()));
++        }
+         itemListeners.forEach(listener -> listener.accept(item, itemStack));
+     }
+ }
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
+@@ -189,6 +189,7 @@
+         entityManager.persist(new Metadata(activePlugins.keySet()));
+ 
+         registry.initializePlugins();
++        exporterState.finishItemListeners();
+         registry.processPlugins();
+         registry.postProcessPlugins();
+ 

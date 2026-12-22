@@ -39,7 +39,7 @@ describe('unattended NESQL export overlay', () => {
     expect(source).toContain('StandardCopyOption.ATOMIC_MOVE');
     expect(source).toContain('writeStatus(Phase.COMPLETE');
     expect(source).toContain('writeStatus(Phase.FAILED');
-    expect(source).toContain('FMLCommonHandler.instance().exitJava(0, false)');
+    expect(source).toContain('ExportProgress.');
     expect(source).not.toContain('minecraft.shutdown()');
   });
 

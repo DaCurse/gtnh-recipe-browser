@@ -1,0 +1,351 @@
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
+index 881a3f8..41a2b6c 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
+@@ -13,19 +13,15 @@ import com.github.dcysteine.nesql.sql.Plugin;
+ import com.google.common.collect.ImmutableMap;
+ import cpw.mods.fml.relauncher.FMLInjectionData;
+ import jakarta.persistence.EntityManager;
+-import jakarta.persistence.EntityManagerFactory;
+-import jakarta.persistence.EntityTransaction;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.util.EnumChatFormatting;
+ import org.apache.commons.io.FileUtils;
+-import org.hibernate.jpa.HibernatePersistenceProvider;
+ 
+ import java.io.File;
+ import java.io.IOException;
+ import java.net.URI;
+ import java.nio.file.FileSystem;
+ import java.nio.file.FileSystems;
+-import java.util.HashMap;
+ import java.util.Map;
+ 
+ /** Exports recipes and other data to a file. */
+@@ -121,36 +117,10 @@ public final class Exporter {
+             return;
+         }
+ 
+-        Map<String, String> properties = new HashMap<>();
+-        properties.put("hibernate.connection.username", ConfigOptions.DATABASE_USER.get());
+-        properties.put("hibernate.connection.password", ConfigOptions.DATABASE_PASSWORD.get());
+-
+-        if (ConfigOptions.USE_POSTGRESQL.get()) {
+-            properties.put("hibernate.connection.driver_class", "org.postgresql.Driver");
+-            properties.put("hibernate.dialect", "org.hibernate.dialect.PostgreSQL10Dialect");
+-            properties.put(
+-                    "hibernate.connection.url",
+-                    String.format(
+-                            "jdbc:postgresql://localhost:%d/%s",
+-                            ConfigOptions.POSTGRESQL_PORT.get(), repositoryName));
+-        } else {
+-            // Append this to the path if we need cached tables.
+-            // Note: this seems to 3x or 4x the time needed to export.
+-            // This should drastically decrease NESQL server start-up time, at the cost of slightly
+-            // increasing query time.
+-            //+ ";hsqldb.default_table_type=CACHED"
+-            //
+-            // Append this if we need to use lobs (this will set min lob size to 1KB).
+-            //+ ";hsqldb.lob_compressed=true;hsqldb.lob_file_scale=1"
+-            properties.put(
+-                    "hibernate.connection.url",
+-                    "jdbc:hsqldb:file:" + databaseFile.getAbsolutePath());
+-        }
+-
+-        EntityManagerFactory entityManagerFactory =
+-                new HibernatePersistenceProvider()
+-                        .createEntityManagerFactory("NESQL", properties);
+-        EntityManager entityManager = entityManagerFactory.createEntityManager();
++        // The browser pipeline reads the table script, never the database, so the
++        // entities stay in memory instead of passing through Hibernate and HSQLDB.
++        BrowserTableStore store = new BrowserTableStore();
++        EntityManager entityManager = store.entityManager();
+ 
+         boolean renderingImages =
+                 ConfigOptions.RENDER_ICONS.get() || ConfigOptions.RENDER_MOBS.get();
+@@ -184,9 +154,6 @@ public final class Exporter {
+         activePlugins.keySet().forEach(
+                 plugin -> Logger.chatMessage("  " + EnumChatFormatting.YELLOW + plugin.getName()));
+         Logger.chatMessage(EnumChatFormatting.AQUA + "Exporting data...");
+-        EntityTransaction transaction = entityManager.getTransaction();
+-        transaction.begin();
+-
+         entityManager.persist(new Metadata(activePlugins.keySet()));
+ 
+         // Special adapters run before normal plugin processing.  They read the
+@@ -199,39 +166,32 @@ public final class Exporter {
+         registry.postProcessPlugins();
+ 
+         Logger.chatMessage(EnumChatFormatting.AQUA + "Data exported!");
+-        Logger.chatMessage(EnumChatFormatting.AQUA + "Committing database...");
+-        transaction.commit();
+-
+-        // SHUTDOWN is an HSQLDB command, so don't run it on PostgreSQL.
+-        if (!ConfigOptions.USE_POSTGRESQL.get()) {
+-            Logger.chatMessage(EnumChatFormatting.AQUA + "Compacting database...");
+-            entityManager.getTransaction().begin();
+-            entityManager.createNativeQuery("SHUTDOWN COMPACT").executeUpdate();
+-            // No need to commit the transaction; SHUTDOWN closes everything already.
++        Logger.chatMessage(EnumChatFormatting.AQUA + "Writing tables...");
++        ExportProgress.step("write-tables");
++        try {
++            store.write(new File(databaseFile.getPath() + ".script"));
++        } catch (IOException e) {
++            throw new RuntimeException("Cannot write exported tables", e);
+         }
+-
+-        entityManager.close();
+-        entityManagerFactory.close();
+-        Logger.chatMessage(EnumChatFormatting.AQUA + "Commit complete!");
++        Logger.chatMessage(EnumChatFormatting.AQUA + "Tables written!");
+ 
+         if (renderingImages) {
+             Logger.chatMessage(EnumChatFormatting.AQUA + "Waiting for rendering to finish...");
++            ExportProgress.step("finish-icons");
+             Logger.MOD.info("Remaining render jobs: " + RenderDispatcher.INSTANCE.getJobCount());
+             try {
+                 RenderDispatcher.INSTANCE.waitUntilJobsComplete();
+             } catch (InterruptedException wakeUp) {}
+             RenderDispatcher.INSTANCE.setRendererState(RenderDispatcher.RendererState.DESTROYING);
++            // The client thread stores the last icons while it tears the renderer down.
++            // Closing the archive before that loses them.
++            RenderDispatcher.INSTANCE.waitUntilDestroyed();
+             Logger.chatMessage(EnumChatFormatting.AQUA + "Rendering complete!");
+ 
+             try {
+                 imageZipFileSystem.close();
+             } catch (IOException e) {
+-                Logger.chatMessage(
+-                        EnumChatFormatting.RED
+-                                + String.format(
+-                                        "Caught exception trying to close image zip file:\n%s",
+-                                        imageZipFile.getPath()));
+-                e.printStackTrace();
++                throw new RuntimeException("Cannot close " + imageZipFile, e);
+             }
+         }
+         Logger.chatMessage(EnumChatFormatting.AQUA + "Export complete!");
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/BasePluginExporter.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/BasePluginExporter.java
+index 1d2e843..713848f 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/BasePluginExporter.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/BasePluginExporter.java
+@@ -3,7 +3,6 @@ package com.github.dcysteine.nesql.exporter.plugin.base;
+ import com.github.dcysteine.nesql.exporter.plugin.ExporterState;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginExporter;
+ import com.github.dcysteine.nesql.exporter.plugin.base.postprocessor.ItemGroupPostProcessor;
+-import com.github.dcysteine.nesql.exporter.plugin.base.postprocessor.RecipePostProcessor;
+ import com.github.dcysteine.nesql.sql.Plugin;
+ 
+ /** Base plugin which contains definitions for the basic tables, and logic that must be run. */
+@@ -16,6 +15,7 @@ public class BasePluginExporter extends PluginExporter {
+     @Override
+     public void postProcess() {
+         new ItemGroupPostProcessor(this).postProcess();
+-        new RecipePostProcessor(this).postProcess();
++        // Upstream also denormalises recipe inputs into two SQL search tables. The
++        // browser derives usage links from the input groups, so nothing reads them.
+     }
+ }
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/postprocessor/ItemGroupPostProcessor.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/postprocessor/ItemGroupPostProcessor.java
+index bca9a2b..919f386 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/postprocessor/ItemGroupPostProcessor.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/postprocessor/ItemGroupPostProcessor.java
+@@ -1,13 +1,15 @@
+ package com.github.dcysteine.nesql.exporter.plugin.base.postprocessor;
+ 
++import com.github.dcysteine.nesql.exporter.main.BrowserTableStore;
+ import com.github.dcysteine.nesql.exporter.main.Logger;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginExporter;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginHelper;
+ import com.github.dcysteine.nesql.exporter.plugin.base.factory.ItemGroupFactory;
+-import com.github.dcysteine.nesql.exporter.util.QueryUtil;
++import com.github.dcysteine.nesql.sql.base.item.ItemGroup;
+ import com.github.dcysteine.nesql.sql.base.item.ItemStack;
+ 
+ import java.util.HashSet;
++import java.util.List;
+ import java.util.Set;
+ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.stream.Collectors;
+@@ -19,13 +21,14 @@ public class ItemGroupPostProcessor extends PluginHelper {
+     }
+ 
+     public void postProcess() {
+-        long total = QueryUtil.countItemGroups(entityManager);
++        List<ItemGroup> itemGroups = BrowserTableStore.itemGroups(entityManager);
++        long total = itemGroups.size();
+         logger.info("Post-processing {} item groups...", total);
+ 
+         ItemGroupFactory itemGroupFactory = new ItemGroupFactory(exporter);
+         // Need to use AtomicInteger so that we can mutate it within a lambda.
+         AtomicInteger count = new AtomicInteger();
+-        QueryUtil.getItemGroups(entityManager).forEach(
++        itemGroups.forEach(
+                 itemGroup -> {
+                     Set<ItemStack> baseItemStacks =
+                             itemGroup.getItemStacks().stream()
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/registry/PluginRegistry.java b/src/main/java/com/github/dcysteine/nesql/exporter/registry/PluginRegistry.java
+index 6f90057..8df18fc 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/registry/PluginRegistry.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/registry/PluginRegistry.java
+@@ -1,5 +1,6 @@
+ package com.github.dcysteine.nesql.exporter.registry;
+ 
++import com.github.dcysteine.nesql.exporter.main.ExportProgress;
+ import com.github.dcysteine.nesql.exporter.plugin.ExporterState;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginExporter;
+ import com.github.dcysteine.nesql.exporter.plugin.avaritia.AvaritiaPluginExporter;
+@@ -81,10 +82,16 @@ public class PluginRegistry {
+     }
+ 
+     public void processPlugins() {
+-        activePlugins.values().forEach(PluginExporter::process);
++        activePlugins.forEach((plugin, exporter) -> {
++            ExportProgress.step("export " + plugin.getName());
++            exporter.process();
++        });
+     }
+ 
+     public void postProcessPlugins() {
+-        activePlugins.values().forEach(PluginExporter::postProcess);
++        activePlugins.forEach((plugin, exporter) -> {
++            ExportProgress.step("post-process " + plugin.getName());
++            exporter.postProcess();
++        });
+     }
+ }
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderDispatcher.java b/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderDispatcher.java
+index d3bb0b9..ef759b8 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderDispatcher.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/render/RenderDispatcher.java
+@@ -74,7 +74,7 @@ public enum RenderDispatcher {
+      * <p>In order to avoid concurrency issues, it must be the case that each state transition can
+      * only be performed by either the exporter thread or the client thread, and not both!
+      */
+-    private RendererState rendererState = RendererState.UNINITIALIZED;
++    private volatile RendererState rendererState = RendererState.UNINITIALIZED;
+ 
+     private final ConcurrentLinkedQueue<RenderJob> jobQueue = new ConcurrentLinkedQueue<>();
+ 
+@@ -116,6 +116,21 @@ public enum RenderDispatcher {
+         }
+     }
+ 
++    /** Returns once the client thread has stored every image and released its buffers. */
++    public void waitUntilDestroyed() {
++        while (rendererState == RendererState.DESTROYING) {
++            try {
++                Thread.sleep(50L);
++            } catch (InterruptedException wakeUp) {
++                Thread.currentThread().interrupt();
++                throw new IllegalStateException("Interrupted while images were stored", wakeUp);
++            }
++        }
++        if (rendererState != RendererState.UNINITIALIZED) {
++            throw new IllegalStateException("Renderer failed while storing images");
++        }
++    }
++
+     /**
+      * This method is kept unsynchronized since it runs on the render thread, and we want it to be
+      * fast. This should be safe.
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java b/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java
+index ce5a233..7c2e21d 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java
+@@ -2,6 +2,7 @@ package com.github.dcysteine.nesql.exporter.render;
+ 
+ import codechicken.lib.gui.GuiDraw;
+ import codechicken.nei.guihook.GuiContainerManager;
++import com.github.dcysteine.nesql.exporter.main.ExportProgress;
+ import com.github.dcysteine.nesql.exporter.main.Logger;
+ import com.github.dcysteine.nesql.exporter.main.config.ConfigOptions;
+ import cpw.mods.fml.common.eventhandler.EventPriority;
+@@ -20,14 +21,9 @@ import org.lwjgl.opengl.GL11;
+ import org.lwjgl.opengl.GL12;
+ import org.lwjgl.opengl.GL30;
+ 
+-import javax.imageio.ImageIO;
+ import java.awt.image.BufferedImage;
+-import java.io.IOException;
+-import java.io.OutputStream;
+ import java.nio.ByteBuffer;
+ import java.nio.file.FileSystem;
+-import java.nio.file.Files;
+-import java.nio.file.Path;
+ import java.util.Arrays;
+ import java.util.Optional;
+ import java.util.function.Consumer;
+@@ -37,7 +33,7 @@ public enum Renderer {
+     INSTANCE;
+ 
+     public static final String IMAGE_FILE_EXTENSION = ".png";
+-    private static final String IMAGE_FORMAT = "PNG";
++    private static final long FRAME_BUDGET_NANOS = 400_000_000L;
+ 
+     /** Enum which handles rendering different types / sizes of images. */
+     public enum RenderTarget {
+@@ -88,6 +84,7 @@ public enum Renderer {
+     }
+ 
+     private FileSystem imageZipFileSystem;
++    private BrowserIconWriter iconWriter;
+ 
+     // Used for intermittent logging.
+     private int loggingCounter;
+@@ -109,6 +106,7 @@ public enum Renderer {
+      */
+     private void initialize() {
+         RenderTarget.forEach(RenderTarget::initialize);
++        iconWriter = new BrowserIconWriter();
+ 
+         RenderDispatcher.INSTANCE.setRendererState(RenderDispatcher.RendererState.INITIALIZED);
+     }
+@@ -118,6 +116,7 @@ public enum Renderer {
+      */
+     private void destroy() {
+         RenderTarget.forEach(RenderTarget::destroy);
++        Logger.MOD.info("Stored {} rendered images", iconWriter.finish());
+ 
+         RenderDispatcher.INSTANCE.setRendererState(RenderDispatcher.RendererState.UNINITIALIZED);
+     }
+@@ -159,33 +158,21 @@ public enum Renderer {
+ 
+         setupRenderState();
+         try {
+-            for (int i = 0; i < ConfigOptions.RENDER_IMAGES_PER_TICK.get(); i++) {
++            // Draw for a fixed time instead of a fixed count: frames are otherwise idle.
++            long deadline = System.nanoTime() + FRAME_BUDGET_NANOS;
++            while (System.nanoTime() < deadline) {
+                 Optional<RenderJob> jobOptional = RenderDispatcher.INSTANCE.getJob();
+                 if (!jobOptional.isPresent()) {
+                     break;
+                 }
+ 
++                ExportProgress.tick();
+                 RenderJob job = jobOptional.get();
+                 RenderTarget target = job.getRenderTarget();
+                 bindAndClearBuffer(target);
+                 render(job);
+-                BufferedImage image = readImage(target);
+-
+-                Path outputPath = imageZipFileSystem.getPath(job.getImageFilePath());
+-                Path outputDir = outputPath.getParent();
+-                if (!Files.exists(outputDir)) {
+-                    try {
+-                        Files.createDirectories(outputPath.getParent());
+-                    } catch (IOException e) {
+-                        throw new RuntimeException(e);
+-                    }
+-                }
+-
+-                try (OutputStream os = Files.newOutputStream(outputPath)) {
+-                    ImageIO.write(image, IMAGE_FORMAT, os);
+-                } catch (IOException e) {
+-                    throw new RuntimeException(e);
+-                }
++                iconWriter.write(
++                        imageZipFileSystem.getPath(job.getImageFilePath()), readImage(target));
+             }
+         } finally {
+             teardownRenderState();

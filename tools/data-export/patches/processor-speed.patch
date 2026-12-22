@@ -1,0 +1,65 @@
+diff --git a/PackConverter.cs b/PackConverter.cs
+index 7595e15..b56cc45 100644
+--- a/PackConverter.cs
++++ b/PackConverter.cs
+@@ -71,6 +71,7 @@ namespace Source
+         {
+             public string iid;
+             public readonly List<string> oreDictNames = new List<string>();
++            private readonly HashSet<string> seenOreDictNames = new HashSet<string>();
+             public readonly List<RecipeInput<Item>> variants = new List<RecipeInput<Item>>();
+ 
+             public Item singleItem;
+@@ -89,6 +90,12 @@ namespace Source
+                 variants[0].goods.touched = true;
+             }
+ 
++            public void AddOreDictName(string name)
++            {
++                if (seenOreDictNames.Add(name))
++                    oreDictNames.Add(name);
++            }
++
+             public void MarkOreDictionaryItems()
+             {
+                 if (oreDictNames.Count == 0 || variants.Count == 0)
+@@ -308,11 +315,7 @@ namespace Source
+                 igroups[itemStack.ItemGroupId].variants.Add(new RecipeInput<Item> {goods = items[itemStack.ItemStacksItemId], amount = itemStack.ItemStacksStackSize});
+ 
+             foreach (var oreDict in generator.GetTableContents(oreDictionary))
+-            {
+-                var group = igroups[oreDict.ItemGroupId].baseItemGroup;
+-                if (!group.oreDictNames.Contains(oreDict.Name))
+-                    group.oreDictNames.Add(oreDict.Name);
+-            }
++                igroups[oreDict.ItemGroupId].baseItemGroup.AddOreDictName(oreDict.Name);
+ 
+             foreach (var (_, value) in igroups)
+                 value.variants.RemoveAll(x => x.goods == null);
+diff --git a/RecipeConflictsCalculator.cs b/RecipeConflictsCalculator.cs
+index 8e11ee3..119c674 100644
+--- a/RecipeConflictsCalculator.cs
++++ b/RecipeConflictsCalculator.cs
+@@ -29,16 +29,18 @@ public static class RecipeConflictsCalculator
+                 recipeInfos.Add((recipe, circuit, set));
+             }
+ 
+-            foreach (var (recipe, circuit, ingredients) in recipeInfos)
++            // Each iteration writes only to its own recipe.
++            Parallel.ForEach(recipeInfos, info =>
+             {
++                var (recipe, circuit, ingredients) = info;
+                 if (recipe.gtInfo == null)
+-                    continue;
++                    return;
+                 foreach (var (_, outherCircuit, otherIngredients) in recipeInfos)
+                 {
+                     if (outherCircuit != circuit && otherIngredients.IsSubsetOf(ingredients))
+                         recipe.gtInfo.circuitConflicts |= (1 << outherCircuit);
+                 }
+-            }
++            });
+         }
+     }
+ }
+\ No newline at end of file

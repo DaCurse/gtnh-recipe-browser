@@ -1,0 +1,91 @@
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/GregTechRecipeProcessor.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/GregTechRecipeProcessor.java
+@@ -42,6 +42,7 @@
+             logger.info("Processing {} GregTech recipes...", total);
+ 
+             int count = 0;
++            int alternativeFluids = 0;
+             for (GTRecipe recipe : recipes) {
+                 count++;
+ 
+@@ -51,8 +52,12 @@
+                     RecipeType recipeType = recipeTypeHandler.getRecipeType(GregTechRecipeMap, voltageTier);
+                     RecipeBuilder builder = new RecipeBuilder(exporter, recipeType);
+                     // TODO if we want to avoid skipping slots, esp. output slots, add null checks.
+-                    for (ItemStack input : recipe.mInputs) {
+-                        builder.addItemGroupInput(GregTechUtil.reverseUnify(input));
++                    for (int i = 0; i < recipe.mInputs.length; i++) {
++                        builder.addItemGroupInput(GregTechUtil.acceptedInputs(recipe, i));
++                    }
++                    // The browser format holds one fluid per slot.
++                    if (GregTechUtil.hasAlternativeFluids(recipe)) {
++                        alternativeFluids++;
+                     }
+                     for (FluidStack input : recipe.mFluidInputs) {
+                         builder.addFluidInput(input);
+@@ -90,6 +95,11 @@
+                 }
+             }
+ 
++            if (alternativeFluids > 0) {
++                logger.warn(
++                        "Exported only the first fluid of a slot for {} recipes of {}",
++                        alternativeFluids, GregTechRecipeMap.getName());
++            }
+             exporterState.flushEntityManager();
+             logger.info("Processed GregTech recipe map {} of {}", recipeMapCount, recipeMapTotal);
+         }
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/util/GregTechUtil.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/util/GregTechUtil.java
+@@ -1,8 +1,11 @@
+ package com.github.dcysteine.nesql.exporter.plugin.gregtech.util;
+ 
+ import gregtech.api.util.GTOreDictUnificator;
++import gregtech.api.util.GTRecipe;
+ import net.minecraft.item.ItemStack;
++import net.minecraftforge.fluids.FluidStack;
+ 
++import java.util.ArrayList;
+ import java.util.List;
+ 
+ public class GregTechUtil {
+@@ -19,4 +22,39 @@
+     public static List<ItemStack> reverseUnify(Object object) {
+         return GTOreDictUnificator.getNonUnifiedStacks(object);
+     }
++
++    /** Everything an input slot accepts, as GregTech's own NEI page lists it. */
++    public static List<ItemStack> acceptedInputs(GTRecipe recipe, int slot) {
++        Object accepted =
++                recipe instanceof GTRecipe.GTRecipe_WithAlt
++                        ? ((GTRecipe.GTRecipe_WithAlt) recipe).getAltRepresentativeInput(slot)
++                        : null;
++        if (!(accepted instanceof ItemStack[])) {
++            return reverseUnify(recipe.mInputs[slot]);
++        }
++        List<ItemStack> result = new ArrayList<>();
++        for (ItemStack alternative : (ItemStack[]) accepted) {
++            if (alternative == null) {
++                continue;
++            }
++            for (ItemStack stack : reverseUnify(alternative)) {
++                if (result.stream().noneMatch(known -> ItemStack.areItemStacksEqual(known, stack))) {
++                    result.add(stack);
++                }
++            }
++        }
++        return result;
++    }
++
++    public static boolean hasAlternativeFluids(GTRecipe recipe) {
++        if (recipe.mAltFluidInputs == null) {
++            return false;
++        }
++        for (FluidStack[] slot : recipe.mAltFluidInputs) {
++            if (slot != null && slot.length > 1) {
++                return true;
++            }
++        }
++        return false;
++    }
+ }

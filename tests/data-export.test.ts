@@ -228,19 +228,6 @@ describe('data export tooling', () => {
     expect(patch).not.toMatch(/\boreIron\b|\boreAnyIron\b/);
   });
 
-  it('bounds processor GC heap growth during full recipe remapping', async () => {
-    const processSource = await readFile(
-      join(process.cwd(), 'tools/data-export/process.ts'),
-      'utf8',
-    );
-
-    expect(processSource).toContain("DOTNET_GCHeapHardLimitPercent: '0x32'");
-    expect(processSource).toContain('...process.env');
-    expect(processSource).toContain("args.get('resume-processed') === 'true'");
-    expect(processSource).toContain("join(outputWorkDirectory, 'provenance.json')");
-    expect(processSource).not.toContain("join(finalPack, 'provenance.json')");
-  });
-
   it('publishes a new default while retaining other GTNH versions', () => {
     const existing: VersionsIndex = {
       schemaVersion: 1,

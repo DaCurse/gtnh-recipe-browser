@@ -28,120 +28,76 @@ Use the actual in-game labels and explanation text. For each new handler, verify
 Recipes and Usages independently, including native catalyst behavior. Check
 desktop and mobile layouts and run the full pack verification before activation.
 
-The optional `--nei-handlers true` UI snapshot captures the registered NEI tab
-icons, labels, dimensions, textures, slot coordinates and exact NBT alternatives
-for six Botania handlers. This mode joins a disposable local world and waits
-for the NEI item list before capturing slots. NEI uses that list to expand
-wildcard metadata into its real variants. The GTNH 2.9.0 client produced 165 Mana
-Infusion, 44 Petal Apothecary, 48 Runic Altar, 6 Pure Daisy, 11 Elven Trade and
-21 Botanical Brewery pages. Mana costs come from the cached Mana Infusion,
-Runic Altar and Brewery pages.
+The export captures these handlers itself; there is no separate step. The Petal Apothecary and Runic Altar append a
+finishing ingredient in the center slot. The capture records that slot separately, so conversion can treat the renamed
+"Any Seed" display stack as a requirement. Mana Infusion exposes alchemy and conjuration catalyst blocks through NEI's
+other slots and includes them in its Usages.
 
-The Petal Apothecary and Runic Altar append a finishing ingredient in the center
-slot. The snapshot records that slot separately so canonical goods conversion
-can treat the renamed “Any Seed” display stack as a requirement. Mana Infusion
-exposes alchemy and conjuration catalyst blocks through NEI's other slots and
-includes them in its native Usages matcher. The live exporter retains exact alternatives missing from the base NESQL catalogue, including Forestry bees with specific genomes.
-
-For the Pure Daisy preview, pass `--nei-snapshot <snapshot.json>` to
-`export:process` with the GTNH 2.9.0 export session. This adds the captured
-pages before processor retention so catalogue lookup can resolve the placed
-Water input. The panel uses `pureDaisyOverlay.png` from Botania 1.13.42-GTNH.
-When Forge links an input block to a registered fluid, the fluid also opens
-the same Usages record. The recipe slot preserves the block and its tooltip
-states that it needs to be placed.
-
-Pass `--capture-nei-handlers` to the direct export to collect and retain exact
-items and fluids from the native Botania, Blood Magic and Tinkers' recipe
-handlers and both GT material diagram generators. The orchestrator passes the
-capture to the processor automatically. Legacy UI captures import Pure Daisy
-only. Validate each game's live capture and compare the browser layouts against
-NEI, including the seed and Livingrock finishers, the casting fluid region and
-material diagrams with NBT-bearing tools.
+When Forge links an input block to a registered fluid, the fluid opens the same Usages record. The slot keeps the block,
+and its tooltip says that it needs to be placed.
 
 TConstruct 1.14.118 (RC2) and 1.14.123 expose casting and melting tanks through
 cached recipe draw elements. TConstruct 1.14.124 exposes them as NEI positioned
 stacks. The collector normalizes both APIs to the same fluid identity, amount
 and bounds.
 
-Regenerate the recipe backgrounds with
-`python tools/machine-ui-export/native-overlays.py --mods <pinned-client-mods>`.
-The extractor uses each handler's draw rectangle. The palette's flat panel
-colour is transparent so the browser's existing Shadow UI panel shows underneath.
-The source pixels match across the three pinned clients. The Elven Trade portal uses the first frame of Botania's animated block texture at the bounds drawn by NEI.
+`python tools/machine-ui-export/native-overlays.py --mods <pinned-client-mods>` regenerates Botania's mana bar. All other
+backgrounds are in the captured atlas, described in [`machine-recipe-ui.md`](machine-recipe-ui.md#captured-nei-pages).
 
-## Checking the ordered handler registry
+## Comparing a dataset with NEI
 
-Run the disposable client with `npm run ui:nei-parity -- --instance <client-instance> --output <fresh-directory>`.
-Check both `nei-parity.json` and `nei-registry.json` after the process exits. A zero exit code can accompany a capture error.
-Inspect `lookupUnmatched` and `lookupError` on each full handler. Check Fuel and Smelting against their actual direction lists.
-Sample-only handlers get their full pages from the existing recipe or special pipeline.
+Every export writes `nei-reference.json`: the tabs NEI opened for each sample in
+`tests/browser/nei-parity-samples.json`, in both directions, in the same game session that produced the dataset. The
+order of handlers with equal priority is settled in the export, so later exports of a release agree with it.
 
-With a registry-enabled dataset selected in the app URL, run
-`npm run test:nei-parity -- <app-url> <playwright-module> <capture-dir>/nei-parity.json <screenshot-dir>`.
-The check compares each sample's ordered tab names and first active tab in both directions.
-It excludes app-only tabs from the name comparison and saves 1440px and 390px views.
-Inspect the screenshots against the native capture for icon, slot, and text placement.
+Serve the staged dataset with `npm run dev:nei` or `npm run dev:nei:293`, then compare it:
 
-For the staged 2.9.2 preview run `npm run dev:nei` and use the printed URL.
-The public version index stays unchanged. Use the direct export's `nei-reference.json`
-as the third argument when available. It records the order in the JVM that built
-the pack. Equal-priority registrations can change across separate client launches.
-Append `--all-tabs` after the screenshot directory to save the first card of
-every browser tab at both widths. Use the zero-based position in `results.json`
-for browser images. Match native images by name and occurrence in the separate
-`nei-parity.json`, since positions may differ. Tall cards use the visible viewport.
-The automated comparison covers names, order and initial selection only.
-Run `python tests/test_nei_export.py` to check the directional sidecar mapping.
+```sh
+npm run test:nei-parity -- <app-url> <playwright-module> \
+  .export-work/runs/<version>/export/nei-reference.json <screenshot-dir> --all-tabs
+```
 
-### Staged previews
+The check compares names, order and the first tab of each list. App-only tabs, such as Quests, don't count. It saves
+desktop and 390px screenshots of the first page of every tab. `results.json` gives the position of each image.
 
-Both previews come from direct exports with the native handler capture. They
-are staged under `public/data` and are not in the public version index. Run
-`npm run dev:nei` for 2.9.2 and `npm run dev:nei:293` for 2.9.3. Pass each
-export's own `nei-reference.json` to the parity check.
+`npm run ui:nei-parity -- --instance <client-instance> --output <fresh-directory>` takes screenshots of the real NEI
+window for the same samples. It is only needed to check how a page looks after a handler changed.
 
-| Dataset                  | Recipes | Matching tab lists | First tab |
-| ------------------------ | ------- | ------------------ | --------- |
-| `2.9.2-v7-r73d3f4692a77` | 257,077 | 21 of 24           | 24 of 24  |
-| `2.9.3-v7-r489efb14dc44` | 256,137 | 22 of 24           | 24 of 24  |
+`cd tests && python -m unittest test_nei_export` checks the projection of captured pages.
+`tests/nei-layouts.test.ts` checks slots, tanks and words of the converted pages against captured pages in
+`tests/fixtures/nei-layouts-v1`.
 
-Each pack was built twice from the same export with identical output. Both
-packs passed pack verification. The twelve samples cover both directions.
-The checks cover tab names, order and the first tab. They don't check pixel
-equivalence or page counts. Shared tabs keep NEI's relative order in every
-list that doesn't match.
+### Results
 
-| Selection                           | Missing browser tabs                  | Evidence                                                                                                                                     |
-| ----------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seed recipes (both CropsNH samples) | Crop Gene Extractor, Scanner, LootBag | The GT frontends show seeds in extra slots. The packed production index doesn't link these outputs, or the bag's seed variant, to this crop. |
-| Copper Ore usages                   | Assembly Table                        | The native Assembly Table query returns two facade variants outside the matched page set.                                                    |
+Compared on 2026-12-22. Every list matches NEI: the same tabs, in the same order, with the same first tab. The numbers are
+tabs per list.
 
-In 2.9.3 only the plain growth-requirement seed sample is missing those three
-tabs. The block-below sample matches. Both crop pages draw soil and block-below
-requirements as item slots, with no text placeholders.
+| Sample                                      | 2.9.2 Recipes | 2.9.2 Usages | 2.9.3 Recipes | 2.9.3 Usages |
+| ------------------------------------------- | ------------: | -----------: | ------------: | -----------: |
+| Steel Ingot                                 |            17 |           27 |            17 |           27 |
+| CropsNH seed with a growth requirement      |             9 |            7 |             9 |            7 |
+| CropsNH seed with a block-below requirement |             9 |            5 |             9 |            5 |
+| Copper Ore                                  |             9 |           14 |             9 |           14 |
+| Sulfuric Acid                               |            12 |           19 |            12 |           19 |
+| Basic Macerator                             |             2 |            5 |             2 |            5 |
+| Manasteel Ingot                             |            11 |           19 |            11 |           19 |
+| Blank Slate                                 |             5 |            9 |             5 |            9 |
+| Iron Pickaxe Head                           |             2 |            3 |             2 |            3 |
+| Rotten Flesh                                |            14 |           28 |            14 |           28 |
+| Loot Bag                                    |             1 |            2 |             1 |            2 |
+| Programmed Circuit 1                        |             1 |           52 |             1 |           52 |
 
-The older `2.9.2-v7-r42478fe628e3` preview predates the CropsNH subsoil
-accessor fix. Replace or prune it before activating any of these previews.
+Known differences inside pages:
 
-The registry has no unlinked ordinary recipe types or populated GregTech
-handlers. This does not imply every page mapped. Check `nei-link-report.json`
-for ambiguous GT categories and `lookupUnmatched` for generic handlers.
-The ore host rule for Meteor Ritual follows Blood Magic 1.9.19
-`NEIMeteorRecipeHandler.matchItem`. The HTGR usage filter follows
-`HighTemperatureGasCooledReactorRecipeMapFrontend.itemInputsGetter`, which
-does not present HTGRLoader's programmed circuit as an input. The recipe
-itself keeps that circuit.
+- Items Containing Aspect: NEI fills one page with every item the player scanned. The dataset has one entry per item.
+  On Usages, where NEI has no such tab, an item's own aspects are an app-only tab.
+- Generator fuels: NEI draws the fluid, and the dataset stores the filled cell. The page shows the cell.
 
-### Remaining work
+### Pages without a native capture
 
-- Bespoke cards: about 11 `*SpecialCard.svelte` components remain. Move each
-  handler that has a native capture to `NeiHandlerPage.svelte`, or record why
-  its drawing can't be captured.
-- Legacy ordering: `SPECIAL_CATEGORY_ORDER` and `NEI_SPECIAL_PRIORITIES` in
-  `specialData.ts` still order special tabs. Keep them only as the labelled
-  fallback for datasets without a registry.
-- The missing tabs listed above.
-- Per-handler slot-mapping unit tests, and desktop and 390px screenshots of
-  every converted handler.
-- Activating a preview in the version index. That needs the user's approval.
+- Infernal Drops: the handler has one fixed page, opens it only for the Usages of a mob that can be infernal, and has no
+  list of all pages. The export reads the same drop tables, and `InfernalDropsLayout.svelte` follows the handler's
+  source.
+- Botania Floating Flowers: NEI answers only for one exact flower at a time and has no list of all pages. The export
+  asks for every floating flower. The page has no artwork besides its slots.
+- Multiblock Structure: both handlers draw a 3D scene that needs an open recipe window, so the pages have no background.

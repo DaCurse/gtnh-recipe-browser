@@ -19,7 +19,7 @@ and determines a single-block machine's tier from its **Voltage IN** line.
 Other tier labels such as Voltage OUT cannot lower its input limit. Deprecated
 catalysts remain excluded as in the original processor.
 
-The normal `export:process` pipeline creates `machine-crafters.json` before
+The export command creates `machine-crafters.json` before
 building a pack. `--machine-crafters <file>` is also accepted by `pack` and
 `verify-pack`. Canonical recipe types preserve missing candidates in
 `additionalCrafters`, including their role and voltage ceiling, while leaving

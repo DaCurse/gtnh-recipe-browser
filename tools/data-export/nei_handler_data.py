@@ -39,6 +39,9 @@ METADATA = (
     "consumesCast",
     "entryTitle",
     "entryTagline",
+    "entryKnowledge",
+    "entryInfoLabel",
+    "entryInfo",
 )
 
 

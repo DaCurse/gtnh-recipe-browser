@@ -51,7 +51,7 @@ Vitest is the unit-test framework. Add focused tests for decoder validation, sea
 
 ## Dataset Export Work
 
-Before preparing or publishing a GTNH dataset, read `docs/agent-data-export-runbook.md`. Keep both ShadowTheAge submodules read-only, use the documented native Windows or Linux dependencies, and run the documented disposable direct-export workflow rather than touching an existing player instance.
+Use `npm run export -- <version>` to create or update a GTNH dataset, and read `docs/agent-data-export-runbook.md` first. The command runs unattended: don't manage the game client, edit its output or repair a pack by hand. Fix the tool and run it again. Keep both ShadowTheAge submodules read-only and never touch an existing player instance.
 
 ## Commit & Pull Request Guidelines
 

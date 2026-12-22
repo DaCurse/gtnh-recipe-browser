@@ -15,6 +15,8 @@ import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
+import thaumcraft.api.research.ResearchCategories;
+import thaumcraft.common.lib.research.ResearchManager;
 
 /**
  * Opt-in controller for unattended exports from a disposable Minecraft client.
@@ -40,7 +42,11 @@ public final class ExportAutomationController {
   private static final int WORLD_FAILURE_GRACE_TICKS = 200;
   private static final int WORLD_JOIN_TIMEOUT_TICKS = 6_000;
   private static final int PLAYER_SETTLE_TICKS = 100;
-  private static final int THAUMCRAFT_SETTLE_TICKS = 600;
+  /** Research counts as arrived when its number stays the same this long. */
+  private static final int RESEARCH_SETTLE_TICKS = 60;
+  private static final int RESEARCH_TIMEOUT_TICKS = 1_200;
+  /** The client keeps ticking while NEI loads, so this phase needs its own limit. */
+  private static final int NEI_LOAD_TIMEOUT_TICKS = 12_000;
 
   private enum Phase {
     BOOTING,
@@ -60,6 +66,8 @@ public final class ExportAutomationController {
   private int ticks;
   private int playerTicks;
   private int preparedTicks;
+  private int research;
+  private int researchTicks;
   private boolean worldStarted;
   private boolean neiLoadRequested;
   private boolean playerPrepared;
@@ -86,6 +94,7 @@ public final class ExportAutomationController {
     if (!Boolean.parseBoolean(System.getProperty(ENABLED_PROPERTY, "false"))) return;
     ExportAutomationController controller = new ExportAutomationController();
     controller.writeStatus(Phase.BOOTING, "Waiting for the client main menu", null);
+    ExportProgress.watch(controller.statusFile);
     FMLCommonHandler.instance().bus().register(controller);
     Logger.MOD.info(
       "Unattended NESQL export controller installed; status: {}",
@@ -99,11 +108,13 @@ public final class ExportAutomationController {
     if (event.phase != TickEvent.Phase.END) return;
     if (phase == Phase.FAILED || phase == Phase.COMPLETE || exportStarted) return;
 
+    ExportProgress.tick();
     try {
       ticks++;
       if (minecraft.thePlayer == null) {
         if (!worldStarted && minecraft.theWorld == null && ticks >= WORLD_START_DELAY_TICKS) {
           worldStarted = true;
+          ExportProgress.step("world");
           writeStatus(Phase.STARTING_WORLD, "Creating disposable integrated world", null);
           WorldSettings settings = new WorldSettings(
             worldSeed,
@@ -132,13 +143,23 @@ public final class ExportAutomationController {
       playerTicks++;
       if (!neiLoadRequested && playerTicks >= PLAYER_SETTLE_TICKS) {
         neiLoadRequested = true;
+        ExportProgress.step("nei-items");
         writeStatus(Phase.LOADING_NEI, "Waiting for the complete NEI item registry", null);
+        RecipeOutputIndex.enable();
+        rebuildFacades();
         ItemList.loadItems();
       }
-      if (!neiLoadRequested || !ItemList.loadFinished || ItemList.items.isEmpty()) return;
+      if (!neiLoadRequested) return;
+      if (!ItemList.loadFinished || ItemList.items.isEmpty()) {
+        if (playerTicks > PLAYER_SETTLE_TICKS + NEI_LOAD_TIMEOUT_TICKS) {
+          throw new IllegalStateException("NEI did not finish loading its item list");
+        }
+        return;
+      }
 
       if (!playerPrepared) {
         playerPrepared = true;
+        ExportProgress.step("player");
         preparePlayer();
         writeStatus(
           Phase.PREPARING_PLAYER,
@@ -148,7 +169,12 @@ public final class ExportAutomationController {
         return;
       }
       preparedTicks++;
-      if (preparedTicks < THAUMCRAFT_SETTLE_TICKS) return;
+      if (!researchArrived()) {
+        if (preparedTicks > RESEARCH_TIMEOUT_TICKS) throw new IllegalStateException(
+          "Thaumcraft did not unlock its research"
+        );
+        return;
+      }
 
       // Handlers draw while their pages are recorded, so the NEI registry
       // capture needs the client thread. The exporter thread converts it.
@@ -158,7 +184,9 @@ public final class ExportAutomationController {
       ) {
         writeStatus(Phase.PREPARING_PLAYER, "Capturing the NEI handler registry", null);
         BrowserNeiRegistryCapture.captureClientThread();
+        ExportProgress.step("parity-reference");
         BrowserNeiParityExporter.writeSampleReference();
+        ExportProgress.step("settle");
         return;
       }
 
@@ -177,8 +205,42 @@ public final class ExportAutomationController {
     minecraft.thePlayer.sendChatMessage("/tc warp " + player + " set 0 TEMP");
   }
 
+  /** The integrated server handles the commands and syncs the result to the client. */
+  private boolean researchArrived() {
+    java.util.List<String> done = ResearchManager.getResearchForPlayerSafe(
+      minecraft.thePlayer.getCommandSenderName()
+    );
+    int now = done == null ? 0 : done.size();
+    researchTicks = now == research ? researchTicks + 1 : 0;
+    research = now;
+    return (
+      now >= ResearchCategories.researchCategories.size() && researchTicks >= RESEARCH_SETTLE_TICKS
+    );
+  }
+
+  /**
+   * AE2 scans every block for facades once. Any thread that asked for the list
+   * while mods were loading may have left an incomplete one behind.
+   */
+  private static void rebuildFacades() throws ReflectiveOperationException {
+    for (Object item : net.minecraft.item.Item.itemRegistry) {
+      if (!item.getClass().getName().equals("appeng.items.parts.ItemFacade")) continue;
+      java.lang.reflect.Field cache = item.getClass().getDeclaredField("subTypes");
+      cache.setAccessible(true);
+      cache.set(item, null);
+      java.util.List<?> facades = (java.util.List<?>) item
+        .getClass()
+        .getMethod("getFacades")
+        .invoke(item);
+      Logger.MOD.info("AE2 facades: {}", facades.size());
+      return;
+    }
+    throw new IllegalStateException("AE2 has no facade item");
+  }
+
   private void startExport() {
     exportStarted = true;
+    ExportProgress.step("special-data");
     writeStatus(Phase.EXPORTING, "Exporting " + ItemList.items.size() + " NEI items", null);
     Thread exportThread = new Thread(
       new Runnable() {
@@ -186,13 +248,15 @@ public final class ExportAutomationController {
         public void run() {
           try {
             new Exporter(true, repositoryName).exportReportException();
+            ExportProgress.step("validate");
             validateOutput();
+            ExportProgress.step("done");
             writeStatus(Phase.COMPLETE, "Export completed and outputs validated", null);
           } catch (Throwable error) {
             fail("Exporter failed", error);
             return;
           }
-          exitClient();
+          exitClient(0);
         }
       },
       "NESQL unattended export"
@@ -219,7 +283,7 @@ public final class ExportAutomationController {
   private synchronized void fail(String message, Throwable error) {
     Logger.MOD.error(message, error);
     writeStatus(Phase.FAILED, message, error);
-    exitClient();
+    exitClient(ExportProgress.EXIT_FAILED);
   }
 
   /**
@@ -227,8 +291,11 @@ public final class ExportAutomationController {
    * GTNH intercepts that method with an interactive SDL confirmation dialog,
    * which would leave an otherwise successful unattended export blocked.
    */
-  private void exitClient() {
-    FMLCommonHandler.instance().exitJava(0, false);
+  private void exitClient(int code) {
+    ExportProgress.finish();
+    // Outputs and status are on disk. Shutdown hooks of 300 mods are not worth
+    // waiting for, and some of them open dialogs.
+    FMLCommonHandler.instance().exitJava(code, true);
   }
 
   private synchronized void writeStatus(Phase nextPhase, String message, Throwable error) {
@@ -256,6 +323,9 @@ public final class ExportAutomationController {
       ",\n" +
       "  \"neiItemCount\": " +
       ItemList.items.size() +
+      ",\n" +
+      "  " +
+      ExportProgress.report() +
       ",\n" +
       "  \"message\": \"" +
       escape(message) +

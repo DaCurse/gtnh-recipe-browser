@@ -1,0 +1,323 @@
+import { existsSync } from 'node:fs';
+import {
+  copyFile,
+  cp,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { questItemReferences } from '../questbook/references';
+import { createLaunchPlan, launchRuntime, resolveRuntime } from './direct-runtime';
+import type { ExporterBuild } from './exporter-build';
+import type { Release } from './release';
+import { formatDuration } from './stages';
+import { capture, type Toolchain } from './toolchain';
+
+const REPOSITORY = 'browser-export';
+/** Exit codes set by ExportProgress.java. */
+const EXIT_REASONS: Record<number, string> = {
+  71: 'the export stopped making progress',
+  72: 'the exporter reported a failure',
+  73: 'the export command disappeared',
+};
+/** The client writes a heartbeat every two seconds, even while it is busy. */
+const HEARTBEAT_LIMIT_MS = 120_000;
+/** Mods load before the exporter can write its first heartbeat. */
+const FIRST_HEARTBEAT_LIMIT_MS = 10 * 60_000;
+/** Far above any healthy run; stalls are caught within minutes. */
+const RUN_LIMIT_MS = 60 * 60_000;
+
+/** Files kept from a run. The client itself is deleted afterwards. */
+export const EXPORT_FILES = [
+  'nesql-db.script',
+  'image.zip',
+  'browser-nei-special.json',
+  'browser-quest-items.json',
+  'native-nei-handlers.json',
+  'nei-reference.json',
+  'quest-item-requests.json',
+  'InfernalMobs.cfg',
+] as const;
+
+interface ExportProblem {
+  subject: string;
+  error: string;
+}
+
+interface AutomationStatus {
+  phase: string;
+  message?: string;
+  error?: string;
+  steps?: Array<{ step: string; milliseconds: number }>;
+  problems?: ExportProblem[];
+}
+
+interface Heartbeat {
+  step: string;
+  idleSeconds: number;
+  heapMegabytes: number;
+}
+
+export interface GameRun {
+  problems: ExportProblem[];
+  steps: Array<{ step: string; milliseconds: number }>;
+  attempts: number;
+}
+
+export interface ClientOptions {
+  release: Release;
+  exporter: ExporterBuild;
+  toolchain: Toolchain;
+  root: string;
+  cacheDirectory: string;
+  workDirectory: string;
+  /** Collected files go here. */
+  exportDirectory: string;
+  heap: string;
+  log: (message: string) => void;
+}
+
+async function readJson<T>(path: string): Promise<T | undefined> {
+  try {
+    return JSON.parse(await readFile(path, 'utf8')) as T;
+  } catch {
+    // Missing, or caught in the middle of an atomic replacement.
+    return undefined;
+  }
+}
+
+async function removeTree(path: string): Promise<void> {
+  // Virus scanners can briefly hold files the client just wrote.
+  await rm(path, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
+}
+
+/**
+ * Keep the quest files and their artwork. Both quest formats end up as the
+ * same folder of typed quest files.
+ */
+async function collectQuests(options: ClientOptions, gameDirectory: string): Promise<string> {
+  const source = join(gameDirectory, 'config/betterquesting');
+  const target = join(options.exportDirectory, 'betterquesting');
+  await mkdir(target);
+  await cp(join(source, 'resources'), join(target, 'resources'), { recursive: true });
+  const quests = join(target, 'DefaultQuests');
+  if (existsSync(join(source, 'DefaultQuests')))
+    await cp(join(source, 'DefaultQuests'), quests, { recursive: true });
+  else if (existsSync(join(source, 'DefaultQuests.json.gz')))
+    capture(options.toolchain, options.toolchain.python, [
+      join(options.root, 'tools/data-export/split_questbook.py'),
+      join(source, 'DefaultQuests.json.gz'),
+      quests,
+    ]);
+  else throw new Error('The client has neither a DefaultQuests folder nor DefaultQuests.json.gz');
+  return quests;
+}
+
+async function prepareClient(options: ClientOptions): Promise<string> {
+  const { release, exporter } = options;
+  const client = join(options.workDirectory, 'client');
+  const staging = `${client}.preparing`;
+  await removeTree(client);
+  await removeTree(staging);
+  await mkdir(staging, { recursive: true });
+  // The archive holds paths that differ only in case; -o lets the last one win on Windows.
+  capture(options.toolchain, 'unzip', ['-q', '-o', release.archive.path, '-d', staging]);
+  await rename(join(staging, release.root), client);
+  await removeTree(staging);
+  const game = join(client, '.minecraft');
+  const mods = join(game, 'mods');
+  const bugTorch = (await readdir(mods)).filter((name) => /^bugtorch-.*\.jar$/i.test(name));
+  for (const name of bugTorch) await rm(join(mods, name));
+  for (const jar of [exporter.mainJar, exporter.dependenciesJar])
+    await copyFile(jar, join(mods, basename(jar)));
+  return client;
+}
+
+function describe(status: AutomationStatus | undefined, exitCode: number | null | undefined) {
+  const reason = EXIT_REASONS[exitCode ?? -1] ?? `the client exited with code ${String(exitCode)}`;
+  return status?.error ? `${reason}: ${status.message}\n${status.error}` : reason;
+}
+
+async function attempt(
+  options: ClientOptions,
+  client: string,
+  jvmArguments: readonly string[],
+  number: number,
+): Promise<{ status: AutomationStatus } | { failure: string; step?: string }> {
+  const { toolchain, workDirectory } = options;
+  const statusDirectory = join(workDirectory, 'client-status');
+  const statusFile = join(statusDirectory, 'status.json');
+  const heartbeatFile = join(statusDirectory, 'heartbeat.json');
+  await removeTree(statusDirectory);
+  await mkdir(statusDirectory, { recursive: true });
+  await removeTree(join(client, '.minecraft/nesql'));
+  await removeTree(join(client, '.minecraft/saves/browser-export-world'));
+  for (const name of ['native-nei-handlers.json', 'nei-reference.json'])
+    await rm(join(options.exportDirectory, name), { force: true });
+  const runtime = await resolveRuntime({
+    root: client,
+    cacheDirectory: join(options.cacheDirectory, 'runtime'),
+    extractNatives: true,
+  });
+  runtime.jvmArgs.push(
+    '-Xms2G',
+    `-Xmx${options.heap}`,
+    '-XX:+UseParallelGC',
+    '-Djava.awt.headless=false',
+    '-Djava.net.preferIPv4Stack=true',
+    '-Dnesql.automation.enabled=true',
+    `-Dnesql.automation.repository=${REPOSITORY}`,
+    `-Dnesql.automation.status=${statusFile}`,
+    `-Dnesql.automation.parent=${process.pid}`,
+    ...jvmArguments,
+  );
+  const logFile = join(workDirectory, 'logs', `client-${number}.log`);
+  await mkdir(dirname(logFile), { recursive: true });
+  const abort = new AbortController();
+  const launch = launchRuntime(
+    createLaunchPlan(runtime, {
+      java: toolchain.java,
+      xvfbArgs: ['-a', '--server-args=-screen 0 1280x720x24'],
+      timeoutMs: RUN_LIMIT_MS,
+      logFile,
+    }),
+    { env: toolchain.environment, signal: abort.signal },
+  );
+  let exited = false;
+  const finished = launch.finally(() => {
+    exited = true;
+  });
+  // A rejected launch is reported by the await below, not as an unhandled rejection.
+  finished.catch(() => undefined);
+  const started = Date.now();
+  let step = '';
+  let lastBeat = started;
+  let killed: string | undefined;
+  while (!exited) {
+    await Promise.race([finished.catch(() => undefined), delay(2_000)]);
+    const beatTime = (await stat(heartbeatFile).catch(() => undefined))?.mtimeMs;
+    if (beatTime) lastBeat = Math.max(lastBeat, beatTime);
+    const beat = await readJson<Heartbeat>(heartbeatFile);
+    // Handlers report hundreds of steps; the log shows them as one.
+    const current = beat?.step.replace(/^handler .*/, 'nei-handlers') ?? '';
+    if (current && current !== step) {
+      step = current;
+      options.log(
+        `game: ${step} (${formatDuration(Date.now() - started)}, ${beat!.heapMegabytes} MB heap)`,
+      );
+    }
+    const silence = Date.now() - lastBeat;
+    if (
+      !killed &&
+      !exited &&
+      silence > (beatTime ? HEARTBEAT_LIMIT_MS : FIRST_HEARTBEAT_LIMIT_MS)
+    ) {
+      killed = `the client stopped responding ${beatTime ? `during "${beat?.step}"` : 'while loading mods'}`;
+      abort.abort();
+    }
+  }
+  const exit = await finished;
+  const status = await readJson<AutomationStatus>(statusFile);
+  if (!killed && exit.exitCode === 0 && status?.phase === 'complete') return { status };
+  const heartbeat = await readJson<Heartbeat>(heartbeatFile);
+  const threads = join(statusDirectory, 'stalled-threads.txt');
+  if (existsSync(threads))
+    await copyFile(threads, join(workDirectory, 'logs', `stalled-threads-${number}.txt`));
+  return {
+    failure:
+      `${killed ?? describe(status, exit.exitCode)}` +
+      `${heartbeat ? ` (last step: ${heartbeat.step})` : ''}; log: ${logFile}`,
+    step: heartbeat?.step,
+  };
+}
+
+/** Everything about the launch that changes what the client exports. */
+export function gameArguments(release: Release): string[] {
+  return [
+    `-Dnesql.special.gtnhVersion=${release.version}`,
+    ...release.compileMods
+      .filter((mod) => !mod.forcedCoordinate)
+      .map((mod) => `-Dnesql.special.mod.${mod.modId}=${mod.version}`),
+  ];
+}
+
+/**
+ * Start a fresh client, let it export itself, collect the files and delete it.
+ * A run that fails is repeated once. If it hung inside one NEI handler, the
+ * second attempt skips that handler's lookup and reports it as a problem.
+ */
+export async function runGame(options: ClientOptions): Promise<GameRun> {
+  const { exportDirectory, workDirectory } = options;
+  await removeTree(exportDirectory);
+  await mkdir(exportDirectory, { recursive: true });
+  options.log('game: unpacking a disposable client');
+  const client = await prepareClient(options);
+  const game = join(client, '.minecraft');
+  const assetCache = join(options.cacheDirectory, 'asset-director', options.release.archive.sha256);
+  const assets = join(game, 'assets/asset_director');
+  if (existsSync(assetCache)) await cp(assetCache, assets, { recursive: true });
+  const quests = await collectQuests(options, game);
+  const references = await questItemReferences(quests);
+  if (!references.length) throw new Error('The client contains no quest item references');
+  await writeFile(
+    join(exportDirectory, 'quest-item-requests.json'),
+    `${JSON.stringify({ schemaVersion: 1, version: options.release.version, references })}\n`,
+  );
+  const skipFile = join(workDirectory, 'skipped-lookups.txt');
+  await rm(skipFile, { force: true });
+  const jvmArguments = [
+    ...gameArguments(options.release),
+    `-Dnesql.botania.snapshot=${join(exportDirectory, 'native-nei-handlers.json')}`,
+    `-Dnesql.nei.reference=${join(exportDirectory, 'nei-reference.json')}`,
+    `-Dbrowser.nei.parity.samples=${join(options.root, 'tests/browser/nei-parity-samples.json')}`,
+    `-Dnesql.quest.root=${quests}`,
+  ];
+  const failures: string[] = [];
+  for (let number = 1; number <= 2; number++) {
+    const outcome = await attempt(options, client, jvmArguments, number);
+    // Downloads made by the client are worth keeping even when the export fails.
+    if (existsSync(assets) && !existsSync(assetCache)) {
+      await cp(assets, `${assetCache}.tmp`, {
+        recursive: true,
+        filter: (path) => !path.endsWith('.part'),
+      });
+      await rename(`${assetCache}.tmp`, assetCache);
+    }
+    if ('status' in outcome) {
+      const repository = join(game, 'nesql', REPOSITORY);
+      for (const name of [
+        'nesql-db.script',
+        'image.zip',
+        'browser-nei-special.json',
+        'browser-quest-items.json',
+      ])
+        await rename(join(repository, name), join(exportDirectory, name));
+      await copyFile(
+        join(game, 'config/InfernalMobs.cfg'),
+        join(exportDirectory, 'InfernalMobs.cfg'),
+      );
+      await removeTree(client);
+      return {
+        problems: outcome.status.problems ?? [],
+        steps: outcome.status.steps ?? [],
+        attempts: number,
+      };
+    }
+    failures.push(`Attempt ${number}: ${outcome.failure}`);
+    options.log(`game: attempt ${number} failed, ${outcome.failure.split('\n')[0]}`);
+    const hung = /^handler (.*)$/s.exec(outcome.step ?? '')?.[1];
+    if (hung) {
+      await writeFile(skipFile, `${hung}\n`);
+      if (!jvmArguments.some((value) => value.startsWith('-Dnesql.nei.skipLookupFile=')))
+        jvmArguments.push(`-Dnesql.nei.skipLookupFile=${skipFile}`);
+    }
+  }
+  await removeTree(client);
+  throw new Error(`The game export failed twice.\n${failures.join('\n')}`);
+}

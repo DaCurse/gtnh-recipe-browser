@@ -643,7 +643,9 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       payload.put("dropChance", number(call(crop, "getDropChance")));
       payload.put("creator", stringOrEmpty(callOrNull(crop, "getCreator")));
       payload.put("flavour", stringOrEmpty(callOrNull(crop, "getFlavourText")));
-      payload.put("likedBiomeTags", stringCollection(callOrNull(crop, "getLikedBiomeTags")));
+      List<String> likes = new ArrayList<>();
+      for (Object tag : list(callOrNull(crop, "getLikedBiomeTags"))) likes.add(String.valueOf(tag));
+      payload.put("likedBiomeTags", likes);
       // NEI asks for the cached form. This is semantically identical to
       // the uncached form, but avoids rebuilding the full soil/block
       // lists once for the payload and again while retaining goods IDs.
@@ -655,7 +657,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       addAllGoodsFromPayload(underBlocks, goods);
       payload.put(
         "requirements",
-        requirementDescriptions(callOrNull(crop, "getGrowthRequirements"))
+        requirementDescriptions(callOrNull(crop, "getGrowthRequirements"), "getDescriptionForNEI")
       );
       payload.put("drops", cropDrops(sink, crop));
       String slug = slug(cropId);
@@ -732,9 +734,11 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
     );
     int count = 0;
     for (Object mutation : mutations) {
+      // NEI leaves breeder-only mutations to the Crop Breeder tab.
+      if (machineOnly(mutation)) continue;
       Object output = call(mutation, "getOutput");
       String outputId = string(call(output, "getId"));
-      List<Object> parents = sortedObjects(call(mutation, "getParents"), "parent crop id");
+      List<Object> parents = list(call(mutation, "getParents"));
       List<Object> parentIds = new ArrayList<>();
       List<Object> parentSeeds = new ArrayList<>();
       List<String> goods = new ArrayList<>(cropGoods(sink, output));
@@ -769,7 +773,13 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       payload.put("underBlocks", catalysts);
       payload.put("blocksUnder", catalysts);
       payload.put("machineCatalysts", machineCatalysts);
-      payload.put("requirements", requirementDescriptions(callOrNull(mutation, "getRequirements")));
+      List<String> requirements = new ArrayList<>(
+        requirementDescriptions(callOrNull(mutation, "getRequirements"), "getDescription")
+      );
+      requirements.addAll(
+        requirementDescriptions(callOrNull(output, "getGrowthRequirements"), "getDescription")
+      );
+      payload.put("requirements", unique(requirements));
       payload.put(
         "machineDurationTicks",
         number(callOrNull(mutation, "getBreedingMachineRecipeDuration"))
@@ -792,6 +802,15 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       count++;
     }
     requireRecords("crop-breeding", count);
+  }
+
+  private static boolean machineOnly(Object mutation) {
+    for (Object requirement : list(callOrNull(mutation, "getRequirements"))) {
+      if (
+        requirement.getClass().getSimpleName().equals("MachineOnlyBreedingRequirement")
+      ) return true;
+    }
+    return false;
   }
 
   private static void exportOreVeins(NeiSpecialOverlay.Sink sink) throws Exception {
@@ -2097,6 +2116,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       double weight = rawWeight.doubleValue();
       Map<String, Object> drop = new LinkedHashMap<>();
       drop.put("goodsId", goodsId);
+      drop.put("amount", stack.stackSize);
       drop.put("weight", rawWeight);
       drop.put(
         "chance",
@@ -2104,7 +2124,11 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
       );
       result.add(drop);
     }
-    sortMaps(result, "goodsId");
+    // NEICropsNHCropHandler lists the likeliest drop first.
+    Collections.sort(
+      result,
+      Comparator.comparingDouble(drop -> -((Number) ((Map<?, ?>) drop).get("weight")).doubleValue())
+    );
     return result;
   }
 
@@ -2782,15 +2806,14 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
     }
   }
 
-  private static List<String> requirementDescriptions(Object value) {
+  /** The Crops page prints short texts, and Crop Breeding prints the full ones. */
+  private static List<String> requirementDescriptions(Object value, String method) {
     List<String> result = new ArrayList<>();
     for (Object requirement : list(value)) {
-      Object description = callOrNull(requirement, "getDescriptionForNEI");
-      if (description == null) description = callOrNull(requirement, "getDescription");
-      if (description == null) description = String.valueOf(requirement);
-      result.add(String.valueOf(description));
+      Object description = callOrNull(requirement, method);
+      // Breeder catalysts have no text. The page shows them as items.
+      if (description != null) result.add(String.valueOf(description));
     }
-    Collections.sort(result);
     return unique(result);
   }
 

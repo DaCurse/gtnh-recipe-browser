@@ -106,10 +106,25 @@ public final class BrowserNeiRegistryCapture {
     "neicustomdiagram.diagramgroup.gregtech.materialtools",
     "neicustomdiagram.diagramgroup.gregtech.materialparts",
   };
+  /**
+   * Mods whose sampled handlers keep every page: special records take their
+   * order, and the text and slots only NEI knows, from the native pages.
+   */
+  private static final String[] ALL_PAGES_PACKAGES = {
+    "WayofTime.alchemicalWizardry.",
+    "com.cubefury.vendingmachine.",
+    "com.gtnewhorizon.cropsnh.",
+    "com.kuba6000.mobsinfo.",
+    "eu.usrv.enhancedlootbags.",
+    "gtneioreplugin.",
+    "tconstruct.",
+    "vazkii.botania.",
+  };
   private static final int SAMPLE_PAGES = 3;
   private static final int MAX_ALTERNATIVES = 256;
   private static final int MAX_PAGES_PER_HANDLER = 20000;
   private static final long LOOKUP_BUDGET_NANOS = 120_000_000_000L;
+  private static final int LOOKUP_SAMPLE = 500;
 
   private static final class Slot {
 
@@ -171,6 +186,8 @@ public final class BrowserNeiRegistryCapture {
     final ItemStack icon;
     final List<PositionedStack> catalysts;
     final List<Page> pages = new ArrayList<>();
+    final List<ItemStack> seedRecipeInputs = new ArrayList<>();
+    final Map<ItemStack, List<ItemStack>> seedBags = new LinkedHashMap<>();
     int allRecipes = -1;
     boolean sampleOnly;
     IRecipeHandler craftingInstance;
@@ -184,6 +201,10 @@ public final class BrowserNeiRegistryCapture {
   }
 
   private static Map<String, Handler> captured;
+  /** Every stack NEI lists in its item panel. */
+  private static final java.util.Set<String> panel = new java.util.HashSet<>();
+  /** Goods drawn on pages that the item panel does not list, such as most facades. */
+  private static final java.util.TreeSet<String> unlisted = new java.util.TreeSet<>();
 
   private BrowserNeiRegistryCapture() {}
 
@@ -195,6 +216,14 @@ public final class BrowserNeiRegistryCapture {
 
   /** Must run on the client thread with a GL context. */
   public static synchronized void captureClientThread() throws Exception {
+    for (ItemStack stack : codechicken.nei.ItemList.items) panel.add(stackKey(stack));
+    for (List<? extends IRecipeHandler> registered : java.util.Arrays.asList(
+      GuiCraftingRecipe.serialCraftingHandlers,
+      GuiCraftingRecipe.craftinghandlers,
+      GuiUsageRecipe.serialUsageHandlers,
+      GuiUsageRecipe.usagehandlers
+    ))
+      settleOrder(registered);
     Map<String, Handler> handlers = new LinkedHashMap<>();
     register(handlers, GuiCraftingRecipe.serialCraftingHandlers, "crafting", true);
     register(handlers, GuiCraftingRecipe.craftinghandlers, "crafting", false);
@@ -211,24 +240,33 @@ public final class BrowserNeiRegistryCapture {
     minecraftFont.set(minecraft, recorder);
     try {
       List<ICraftingHandler> lists = recipeLists(handlers);
+      // Handlers whose own query hung the previous attempt, one key per line.
+      java.util.Set<String> withoutLookup = new java.util.HashSet<>();
+      String skipFile = System.getProperty("nesql.nei.skipLookupFile");
+      if (skipFile != null) withoutLookup.addAll(
+        java.nio.file.Files.readAllLines(java.nio.file.Paths.get(skipFile))
+      );
       for (ICraftingHandler all : lists) {
-        Handler handler = handlers.get(key(all));
+        String key = key(all);
+        Handler handler = handlers.get(key);
         if (handler == null) continue;
-        int count = all.numRecipes();
-        handler.allRecipes = count;
-        handler.sampleOnly = sampleOnly(all, handler.facts);
-        int limit = handler.sampleOnly
-          ? Math.min(count, SAMPLE_PAGES)
-          : Math.min(count, MAX_PAGES_PER_HANDLER);
-        for (int index = 0; index < limit; index++) {
-          handler.pages.add(page(all, index, recorder));
-        }
-        if (!handler.sampleOnly) nativeLookup(all, handler);
-        if (all.getClass().getName().equals("tconstruct.plugins.nei.RecipeHandlerToolMaterials")) {
-          captureToolUsages(handler, recorder);
+        ExportProgress.step("handler " + key);
+        // One broken handler must not cost the other 200. Whatever was read
+        // stays, and the report lists what is missing.
+        try {
+          captureHandler(all, handler, recorder, withoutLookup.contains(key));
+        } catch (Exception | LinkageError | StackOverflowError failure) {
+          recorder.stop();
+          handler.facts.addProperty("captureError", failure.toString());
+          ExportProgress.problem("NEI handler " + key, failure);
         }
         System.out.println(
-          "[BrowserNeiRegistryCapture] " + key(all) + ": " + handler.pages.size() + "/" + count
+          "[BrowserNeiRegistryCapture] " +
+            key +
+            ": " +
+            handler.pages.size() +
+            "/" +
+            handler.allRecipes
         );
       }
     } finally {
@@ -236,6 +274,84 @@ public final class BrowserNeiRegistryCapture {
       minecraftFont.set(minecraft, original);
     }
     captured = handlers;
+  }
+
+  private static void captureHandler(
+    ICraftingHandler all,
+    Handler handler,
+    Recorder recorder,
+    boolean skipLookup
+  ) throws Exception {
+    int count = all.numRecipes();
+    handler.allRecipes = count;
+    handler.sampleOnly = sampleOnly(all, handler.facts);
+    boolean few = handler.sampleOnly && !keepsAllPages(all);
+    int limit = Math.min(count, few ? SAMPLE_PAGES : MAX_PAGES_PER_HANDLER);
+    if (!captureFurnaceDump(all, handler, recorder)) {
+      for (int index = 0; index < limit; index++) handler.pages.add(page(all, index, recorder));
+      if (skipLookup) {
+        // The previous attempt hung inside this handler's own query.
+        handler.facts.addProperty("lookup", "roles");
+        ExportProgress.problem(
+          "NEI lookup " + key(all),
+          new IllegalStateException("Skipped after it stopped responding in the previous attempt")
+        );
+      } else if (!handler.sampleOnly) nativeLookup(all, handler);
+    }
+    String type = all.getClass().getName();
+    if (type.equals("buildcraft.compat.nei.RecipeHandlerAssemblyTable")) {
+      captureFacades(handler, recorder);
+    }
+    captureSeedQueries(handler);
+    if (type.equals("tconstruct.plugins.nei.RecipeHandlerToolMaterials")) {
+      captureToolUsages(handler, recorder);
+    }
+  }
+
+  /**
+   * NEI loads its plugins in parallel, so tabs of equal rank swap places from
+   * launch to launch. Handlers registered without a plugin always come first.
+   * Give the rest one lasting order: by plugin, then as the plugin added them.
+   */
+  private static void settleOrder(List<? extends IRecipeHandler> handlers) {
+    Map<String, List<String>> plugins = new java.util.HashMap<>();
+    for (Class<?> plugin : NEIClientConfig.pluginsList)
+      plugins.computeIfAbsent(jar(plugin), unused -> new ArrayList<>()).add(plugin.getName());
+    for (List<String> names : plugins.values()) java.util.Collections.sort(names);
+    plugins.remove(jar(NEIClientConfig.class));
+    Map<IRecipeHandler, String> owners = new IdentityHashMap<>();
+    for (IRecipeHandler handler : handlers) {
+      String owner = "";
+      int closest = -1;
+      String type = handler.getClass().getName();
+      for (String plugin : plugins.getOrDefault(jar(handler.getClass()), new ArrayList<>())) {
+        int shared = sharedPackages(plugin, type);
+        if (shared <= closest) continue;
+        closest = shared;
+        owner = plugin;
+      }
+      owners.put(handler, owner);
+    }
+    handlers.sort(java.util.Comparator.comparing(owners::get));
+  }
+
+  private static String jar(Class<?> type) {
+    java.net.URL url = type
+      .getClassLoader()
+      .getResource(type.getName().replace('.', '/') + ".class");
+    if (url == null) throw new IllegalStateException("No jar holds " + type.getName());
+    String location = url.toString();
+    int entry = location.indexOf("!/");
+    return entry < 0 ? "" : location.substring(0, entry);
+  }
+
+  private static int sharedPackages(String left, String right) {
+    String[] first = left.split("\\.");
+    String[] second = right.split("\\.");
+    int shared = 0;
+    while (shared < Math.min(first.length, second.length) && first[shared].equals(second[shared]))
+      shared++;
+    return shared;
   }
 
   /** Some handlers enumerate only their own transfer rectangle, even for the recipe list. */
@@ -266,6 +382,193 @@ public final class BrowserNeiRegistryCapture {
     return lists;
   }
 
+  // /recipeid dump supplies Et Futurum's fixed-layout recipes in one pass.
+  // Keep the native positions and cycling fuel example from the first page.
+  // Re-querying each stack rebuilds the entire furnace list per item.
+  private static boolean captureFurnaceDump(
+    ICraftingHandler all,
+    Handler handler,
+    Recorder recorder
+  ) {
+    String overlay = all.getOverlayIdentifier();
+    if (
+      !"etfuturum.blastfurnace".equals(overlay) && !"etfuturum.smoker".equals(overlay)
+    ) return false;
+    if (all.numRecipes() == 0 || all.numRecipes() > MAX_PAGES_PER_HANDLER) return false;
+    try {
+      Page template = page(all, 0, recorder);
+      if (
+        template.error != null || !template.texts.isEmpty() || template.slots.size() != 3
+      ) return false;
+      java.io.File file = new java.io.File("dumps/recipes/" + overlay + ".jsonl");
+      // The exporter compiles against an older NEI API than the game ships.
+      Object writer = Class.forName("codechicken.nei.recipe.RecipeJsonWriter")
+        .getDeclaredConstructor()
+        .newInstance();
+      java.lang.reflect.Method write = writer
+        .getClass()
+        .getDeclaredMethod("writeFile", java.io.File.class, List.class, Function.class);
+      write.setAccessible(true);
+      List<Integer> indices = new ArrayList<>();
+      for (int i = 0; i < all.numRecipes(); i++) indices.add(i);
+      Function<IRecipeHandler, List<Integer>> select = ignored -> indices;
+      write.invoke(writer, file, java.util.Collections.singletonList(all), select);
+      List<Page> pages = new ArrayList<>();
+      com.google.gson.JsonParser parser = new com.google.gson.JsonParser();
+      try (java.io.BufferedReader reader = java.nio.file.Files.newBufferedReader(file.toPath())) {
+        String line;
+        while ((line = reader.readLine()) != null) {
+          JsonObject row = parser.parse(line).getAsJsonObject();
+          Page result = new Page();
+          result.height = template.height;
+          for (int i = 0; i < 2; i++) {
+            JsonArray values = row.getAsJsonArray(i == 0 ? "ingredients" : "results");
+            if (values.size() != 1) throw new IllegalStateException(
+              "Unexpected furnace slot count"
+            );
+            JsonObject value = values.get(0).getAsJsonObject();
+            JsonArray options = value.getAsJsonArray("anyOf");
+            if (options == null) {
+              options = new JsonArray();
+              options.add(value);
+            }
+            List<ItemStack> items = new ArrayList<>();
+            for (com.google.gson.JsonElement option : options) {
+              JsonObject data = option.getAsJsonObject();
+              data.remove("name");
+              data.remove("chance");
+              if (value.has("Count")) data.add("Count", value.get("Count"));
+              ItemStack stack = codechicken.nei.recipe.StackInfo.loadFromNBT(
+                (net.minecraft.nbt.NBTTagCompound) codechicken.nei.util.NBTJson.toNbt(data)
+              );
+              if (stack == null) throw new IllegalStateException("Unresolved furnace stack");
+              items.add(stack);
+              (i == 0 ? result.usagesFor : result.recipesFor).put(stackKey(stack), stack);
+            }
+            Slot slot = template.slots.get(i);
+            result.slots.add(
+              new Slot(
+                slot.role,
+                new PositionedStack(items.toArray(new ItemStack[0]), slot.x, slot.y)
+              )
+            );
+          }
+          result.slots.add(template.slots.get(2));
+          pages.add(result);
+        }
+      }
+      if (pages.size() != indices.size()) throw new IllegalStateException("Incomplete NEI dump");
+      handler.pages.addAll(pages);
+      handler.facts.addProperty("lookup", "native");
+      handler.facts.addProperty("source", "RecipeJsonWriter");
+      System.out.println(
+        "[BrowserNeiRegistryCapture] RecipeJsonWriter " + overlay + " " + pages.size()
+      );
+      return true;
+    } catch (Exception | LinkageError failure) {
+      ExportProgress.problem("NEI recipe dump " + overlay, failure);
+      return false;
+    }
+  }
+
+  // BuildCraft creates the solid and hollow facade pages in loadUsageRecipes.
+  // They are absent from the Assembly Table's "all" response.
+  @SuppressWarnings("unchecked")
+  private static void captureFacades(Handler handler, Recorder recorder) throws Exception {
+    // buildcraft-compat 7.1.22 RecipeHandlerAssemblyTable.loadUsageRecipes
+    // walks the entire registry for each input. Invert that loop: instantiate
+    // its own CachedAssemblyTableRecipe once per valid facade and index the
+    // positioned alternatives. The handler's "all" path excludes IFacadeItem.
+    Class<?> owner = handler.usageInstance.getClass();
+    Class<?> view = Class.forName("buildcraft.api.recipes.IFlexibleRecipeViewable");
+    Class<?> facade = Class.forName("buildcraft.api.facades.IFacadeItem");
+    Class<?> cached = Class.forName(owner.getName() + "$CachedAssemblyTableRecipe");
+    java.lang.reflect.Constructor<?> create = cached.getDeclaredConstructor(owner, view);
+    create.setAccessible(true);
+    java.lang.reflect.Method valid = Class.forName(
+      "buildcraft.compat.nei.NEIIntegrationBC"
+    ).getDeclaredMethod("isValid", view);
+    valid.setAccessible(true);
+    java.lang.reflect.Method output = view.getMethod("getOutput");
+    java.lang.reflect.Method generate = cached.getMethod("generatePermutations");
+    generate.setAccessible(true);
+    Object table = Class.forName("buildcraft.api.recipes.BuildcraftRecipeRegistry")
+      .getField("assemblyTable")
+      .get(null);
+    Object recipes = Class.forName("buildcraft.api.recipes.IAssemblyRecipeManager")
+      .getMethod("getRecipes")
+      .invoke(table);
+    IRecipeHandler scratch = (IRecipeHandler) owner.getDeclaredConstructor().newInstance();
+    List<Object> active = (List<Object>) declared(scratch, "arecipes");
+    for (Object recipe : (Iterable<?>) recipes) {
+      if (!view.isInstance(recipe) || !Boolean.TRUE.equals(valid.invoke(null, recipe))) continue;
+      Object raw = output.invoke(recipe);
+      if (!(raw instanceof ItemStack) || !facade.isInstance(((ItemStack) raw).getItem())) continue;
+      Object instance = create.newInstance(scratch, recipe);
+      generate.invoke(instance);
+      active.clear();
+      active.add(instance);
+      Page page = page(scratch, 0, recorder);
+      if (page.error != null) throw new IllegalStateException(page.error);
+      for (Slot slot : page.slots) {
+        for (ItemStack stack : slot.items) {
+          if ("input".equals(slot.role)) page.usagesFor.put(stackKey(stack), stack);
+          if ("output".equals(slot.role)) page.recipesFor.put(stackKey(stack), stack);
+        }
+      }
+      handler.pages.add(page);
+    }
+  }
+
+  // Scanning recipes also open from their input seeds. Query the actual
+  // handlers so unrelated seeds and unregistered bags don't inherit tabs.
+  private static void captureSeedQueries(Handler handler) {
+    String map = handler.facts.has("gtRecipeMap")
+      ? handler.facts.get("gtRecipeMap").getAsString()
+      : "";
+    boolean bags = handler.facts
+      .get("class")
+      .getAsString()
+      .equals("eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler");
+    if (
+      !bags && !map.equals("cropsnh.recipes.cropGeneExtractor") && !map.equals("gt.recipe.scanner")
+    ) return;
+    if (!(handler.craftingInstance instanceof ICraftingHandler)) return;
+    ICraftingHandler source = (ICraftingHandler) handler.craftingInstance;
+    for (ItemStack seed : codechicken.nei.ItemList.items) {
+      if (
+        !"cropsnh:genericSeed".equals(Item.itemRegistry.getNameForObject(seed.getItem()))
+      ) continue;
+      IRecipeHandler found = source.getRecipeHandler("item", seed.copy());
+      if (found == null || found.numRecipes() == 0) continue;
+      if (bags) {
+        List<ItemStack> inputs = new ArrayList<>();
+        for (int i = 0; i < found.numRecipes(); i++) {
+          for (PositionedStack input : nonNull(found.getIngredientStacks(i))) {
+            if (input.item != null) inputs.add(input.item.copy());
+          }
+        }
+        handler.seedBags.put(seed.copy(), inputs);
+      } else if (handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler) {
+        IRecipeHandler usages = (
+          (codechicken.nei.recipe.IUsageHandler) handler.usageInstance
+        ).getUsageHandler("item", seed.copy());
+        if (
+          usages != null && usages.numRecipes() == found.numRecipes()
+        ) handler.seedRecipeInputs.add(seed.copy());
+      }
+    }
+    System.out.println(
+      "[BrowserNeiRegistryCapture] seed queries " +
+        map +
+        ": " +
+        handler.seedRecipeInputs.size() +
+        " machine, " +
+        handler.seedBags.size() +
+        " bag"
+    );
+  }
+
   // Tinkers' Tool Materials creates two pages for the actual tool part or
   // material queried. The stacks shown by "all" are only representatives.
   private static void captureToolUsages(Handler handler, Recorder recorder) {
@@ -276,6 +579,7 @@ public final class BrowserNeiRegistryCapture {
     for (Page page : handler.pages) indexed.addAll(page.usagesFor.keySet());
     for (ItemStack stack : codechicken.nei.ItemList.items) {
       String id = stackKey(stack);
+      ExportProgress.tick();
       if (!indexed.add(id)) continue;
       IRecipeHandler matched = source.getUsageHandler("item", stack.copy());
       if (matched == null) continue;
@@ -327,6 +631,14 @@ public final class BrowserNeiRegistryCapture {
       "|" +
       safe(handler::getRecipeTabName)
     );
+  }
+
+  private static boolean keepsAllPages(IRecipeHandler handler) {
+    if (SAMPLE_ONLY_DIAGRAMS[0].equals(handler.getOverlayIdentifier())) return true;
+    String type = handler.getClass().getName();
+    if (!SAMPLE_ONLY_CLASSES.contains(type)) return false;
+    for (String prefix : ALL_PAGES_PACKAGES) if (type.startsWith(prefix)) return true;
+    return false;
   }
 
   private static boolean sampleOnly(IRecipeHandler handler, JsonObject facts) {
@@ -392,6 +704,7 @@ public final class BrowserNeiRegistryCapture {
   }
 
   private static Page page(IRecipeHandler handler, int index, Recorder recorder) {
+    ExportProgress.tick();
     Page page = new Page();
     try {
       page.height = handler.getRecipeHeight(index);
@@ -425,7 +738,15 @@ public final class BrowserNeiRegistryCapture {
    * ({@code CachedRecipe.setIngredientPermutation} keeps the page's stack but
    * applies the query's damage and NBT), so each queried slot must be a subset
    * of the page's slot by exact stack, by item and damage, or by a wildcard
-   * damage on the page. Handlers that exceed the budget fall back to slot
+   * damage on the page.
+   *
+   * <p>Large handlers are first asked about {@link #LOOKUP_SAMPLE} stacks spread
+   * over the whole list. When every answer is exactly the pages that show the
+   * stack in that role, the remaining stacks follow the same rule. One
+   * different answer means every stack is asked. Each view is judged on its own:
+   * facades follow the rule as ingredients, and asking builds all pages again.
+   *
+   * <p>Handlers that exceed the budget fall back to slot
    * roles, recorded as {@code lookup: "roles"} so the difference stays visible.
    */
   private static void nativeLookup(IRecipeHandler all, Handler handler) {
@@ -440,26 +761,72 @@ public final class BrowserNeiRegistryCapture {
       for (Slot slot : handler.pages.get(index).slots)
         for (ItemStack item : slot.items) stacks.putIfAbsent(stackKey(item), item);
     }
+    Map<String, java.util.Set<Page>> made = new java.util.HashMap<>();
+    Map<String, java.util.Set<Page>> used = new java.util.HashMap<>();
+    for (Page page : handler.pages)
+      for (Slot slot : page.slots) {
+        Map<String, java.util.Set<Page>> shown = "input".equals(slot.role)
+          ? used
+          : "output".equals(slot.role)
+            ? made
+            : null;
+        if (shown != null) for (ItemStack item : slot.items)
+          shown.computeIfAbsent(stackKey(item), ignored -> new java.util.HashSet<>()).add(page);
+      }
+    List<Map.Entry<String, ItemStack>> entries = new ArrayList<>(stacks.entrySet());
+    boolean sampling = entries.size() > LOOKUP_SAMPLE * 2;
+    if (sampling) {
+      List<Map.Entry<String, ItemStack>> first = new ArrayList<>();
+      List<Map.Entry<String, ItemStack>> rest = new ArrayList<>();
+      int stride = entries.size() / LOOKUP_SAMPLE;
+      for (int index = 0; index < entries.size(); index++) (index % stride == 0 ? first : rest).add(
+        entries.get(index)
+      );
+      int sampled = first.size();
+      first.addAll(rest);
+      entries = first;
+      handler.facts.addProperty("lookupSample", sampled);
+    }
+    int sampleSize = sampling ? handler.facts.get("lookupSample").getAsInt() : 0;
+    boolean recipesFollow = sampling;
+    boolean usagesFollow = sampling;
     int unmatched = 0;
     int queries = 0;
     try {
-      for (Map.Entry<String, ItemStack> entry : stacks.entrySet()) {
+      for (Map.Entry<String, ItemStack> entry : entries) {
         if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
-        ItemStack query = entry.getValue().copy();
+        ExportProgress.tick();
+        String stack = entry.getKey();
+        java.util.Set<Page> makes = made.getOrDefault(stack, java.util.Collections.emptySet());
+        java.util.Set<Page> uses = used.getOrDefault(stack, java.util.Collections.emptySet());
+        boolean sampled = queries++ < sampleSize;
         if (handler.craftingInstance instanceof ICraftingHandler) {
-          IRecipeHandler result = ((ICraftingHandler) handler.craftingInstance).getRecipeHandler(
-            "item",
-            query
-          );
-          unmatched += assign(result, byLayout, entry, true, deadline);
+          if (recipesFollow && !sampled) {
+            for (Page page : makes) page.recipesFor.putIfAbsent(stack, entry.getValue());
+          } else {
+            IRecipeHandler result = ((ICraftingHandler) handler.craftingInstance).getRecipeHandler(
+              "item",
+              entry.getValue().copy()
+            );
+            java.util.Set<Page> found = new java.util.HashSet<>();
+            int unknown = assign(result, byLayout, entry, true, deadline, found);
+            unmatched += unknown;
+            recipesFollow &= unknown == 0 && found.equals(makes);
+          }
         }
         if (handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler) {
-          IRecipeHandler result = (
-            (codechicken.nei.recipe.IUsageHandler) handler.usageInstance
-          ).getUsageHandler("item", query.copy());
-          unmatched += assign(result, byLayout, entry, false, deadline);
+          if (usagesFollow && !sampled) {
+            for (Page page : uses) page.usagesFor.putIfAbsent(stack, entry.getValue());
+          } else {
+            IRecipeHandler result = (
+              (codechicken.nei.recipe.IUsageHandler) handler.usageInstance
+            ).getUsageHandler("item", entry.getValue().copy());
+            java.util.Set<Page> found = new java.util.HashSet<>();
+            int unknown = assign(result, byLayout, entry, false, deadline, found);
+            unmatched += unknown;
+            usagesFollow &= unknown == 0 && found.equals(uses);
+          }
         }
-        queries++;
       }
       handler.facts.addProperty("lookup", "native");
     } catch (Throwable error) {
@@ -469,8 +836,11 @@ public final class BrowserNeiRegistryCapture {
       }
       handler.facts.addProperty("lookup", "roles");
       handler.facts.addProperty("lookupError", error.toString());
+      ExportProgress.problem("NEI lookup " + key(all), error);
     }
     handler.facts.addProperty("lookupQueries", queries);
+    if (recipesFollow) handler.facts.addProperty("lookupSampledRecipes", true);
+    if (usagesFollow) handler.facts.addProperty("lookupSampledUsages", true);
     handler.facts.addProperty("lookupUnmatched", unmatched);
   }
 
@@ -479,7 +849,8 @@ public final class BrowserNeiRegistryCapture {
     Map<String, List<Signature>> byLayout,
     Map.Entry<String, ItemStack> stack,
     boolean recipes,
-    long deadline
+    long deadline,
+    java.util.Set<Page> assigned
   ) {
     if (result == null) return 0;
     int unmatched = 0;
@@ -496,6 +867,7 @@ public final class BrowserNeiRegistryCapture {
           )
         ) continue;
         found = true;
+        assigned.add(candidate.page);
         (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(
           stack.getKey(),
           stack.getValue()
@@ -723,6 +1095,22 @@ public final class BrowserNeiRegistryCapture {
       JsonObject entry = handler.facts;
       entry.addProperty("allRecipes", handler.allRecipes);
       entry.addProperty("sampleOnly", handler.sampleOnly);
+      if (!handler.seedRecipeInputs.isEmpty()) {
+        JsonArray seeds = new JsonArray();
+        for (ItemStack seed : handler.seedRecipeInputs)
+          seeds.add(new com.google.gson.JsonPrimitive(retain.apply(seed)));
+        entry.add("seedRecipeInputs", seeds);
+      }
+      if (!handler.seedBags.isEmpty()) {
+        JsonObject seedBags = new JsonObject();
+        for (Map.Entry<ItemStack, List<ItemStack>> pair : handler.seedBags.entrySet()) {
+          JsonArray inputs = new JsonArray();
+          for (ItemStack bag : pair.getValue())
+            inputs.add(new com.google.gson.JsonPrimitive(retain.apply(bag)));
+          seedBags.add(retain.apply(pair.getKey()), inputs);
+        }
+        entry.add("seedBags", seedBags);
+      }
       if (handler.icon != null) entry.add("icon", alternative(handler.icon, retain, retainFluid));
       JsonArray catalysts = new JsonArray();
       for (PositionedStack catalyst : handler.catalysts) {
@@ -740,6 +1128,9 @@ public final class BrowserNeiRegistryCapture {
       handlers.add(entry);
     }
     root.add("handlers", handlers);
+    JsonArray unlistedGoods = new JsonArray();
+    for (String id : unlisted) unlistedGoods.add(new com.google.gson.JsonPrimitive(id));
+    root.add("unlistedGoods", unlistedGoods);
     root.add("gtRecipeCategories", gtRecipeCategories(retain, retainFluid));
     return root;
   }
@@ -767,7 +1158,11 @@ public final class BrowserNeiRegistryCapture {
       JsonArray alternatives = new JsonArray();
       for (ItemStack item : slot.items) {
         JsonObject alternative = alternative(item, retain, retainFluid);
-        if (alternative != null) alternatives.add(alternative);
+        if (alternative == null) continue;
+        alternatives.add(alternative);
+        if (!alternative.has("fluid") && !panel.contains(stackKey(item))) unlisted.add(
+          alternative.get("goodsId").getAsString()
+        );
       }
       s.add("alternatives", alternatives);
       slots.add(s);

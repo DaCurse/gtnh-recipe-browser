@@ -43,6 +43,8 @@ import net.minecraft.world.WorldType;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import thaumcraft.common.lib.research.ResearchManager;
+import thaumcraft.common.lib.research.ScanManager;
 
 /**
  * Opt-in, read-only NEI handler ground-truth capture for a disposable GTNH client.
@@ -284,6 +286,11 @@ public final class BrowserNeiParityExporter {
       try {
         ItemStack stack = resolveSample(sample, captured);
         captured.add("stack", item(stack));
+        // Items Containing Aspect answers only for items the player has scanned.
+        ResearchManager.completeScannedObjectUnsaved(
+          Minecraft.getMinecraft().thePlayer.getCommandSenderName(),
+          "@" + ScanManager.generateItemHash(stack.getItem(), stack.getItemDamage())
+        );
         captured.addProperty(
           "fluidDisplay",
           String.valueOf(callOrNull(StackInfo.class, "isFluidDisplayItem", stack))

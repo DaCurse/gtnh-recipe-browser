@@ -297,9 +297,6 @@ describe('NEI special sidecar contract', () => {
     expect(patch).toContain('System.getProperty("nesql.special.mod.Roguelike", "1.6.6-GTNH")');
     expect(patch).toContain('System.getProperty("nesql.special.mod.TwilightForest", "2.7.36")');
     expect(patch).not.toContain('nesql-exporter@ShadowTheAge/');
-    const prepare = await readFile('tools/data-export/prepare.ts', 'utf8');
-    expect(prepare).toContain('nei-special-overlay.patch');
-    expect(prepare).toContain('specialOverlayPatchSha256');
   });
 
   it('pins and wires the maintained runtime adapter for every special category', async () => {
@@ -361,12 +358,6 @@ describe('NEI special sidecar contract', () => {
 
     const overlay = await readFile('tools/data-export/patches/nei-special-overlay.patch', 'utf8');
     expect(overlay).toContain('serviceIcon.put("goodsId", references.get(0))');
-
-    const prepare = await readFile('tools/data-export/prepare.ts', 'utf8');
-    expect(prepare).toContain('extractPinnedRuntimeJars');
-    expect(prepare).toContain('export-automation.patch');
-    expect(prepare).toContain('NeiSpecialOverlay$Adapter');
-    expect(prepare).toContain('exportAutomationPatchSha256');
   });
 
   it('keeps the maintained Java overlay hunk length synchronized', async () => {
@@ -439,40 +430,10 @@ describe('NEI special sidecar contract', () => {
     expect(javaSource).toContain('Files.deleteIfExists(temporary)');
   });
 
-  it('requires the sidecar for special exports and preserves the GT-tool sanity predicate', async () => {
-    const process = await readFile('tools/data-export/process.ts', 'utf8');
-    expect(process).toContain('NESQL export is missing ${sidecarPath}');
-    expect(process).toContain('await access(sidecarPath)');
-    expect(process).not.toContain('allow-missing-special');
-    expect(process).toContain("item.mod.toLowerCase() === 'gregtech'");
-    expect(process).toContain('validateCropsNhSeedReferences(specialData)');
-    expect(process).not.toContain('filter((item) => (item) =>');
-  });
-
-  it('fails preparation before archive or client mutation when the live provider is absent', async () => {
-    const prepare = await readFile('tools/data-export/prepare.ts', 'utf8');
-    const providerCheck = prepare.indexOf('const specialProviderSource = join(');
-    const archiveStat = prepare.indexOf('const archiveStat = await stat(archivePath);');
-    const instanceMutation = prepare.indexOf('await mkdir(workDirectory, { recursive: true });');
-    expect(providerCheck).toBeGreaterThan(-1);
-    expect(providerCheck).toBeLessThan(archiveStat);
-    expect(providerCheck).toBeLessThan(instanceMutation);
-    expect(prepare).toContain('the maintained live NEI special-data provider is missing');
-    expect(prepare).toContain('refusing to create a guaranteed-broken instance');
-    expect(prepare).toContain('implements NeiSpecialOverlay.Adapter');
-  });
-
-  it('builds the disposable exporter without leaving a Gradle daemon behind', async () => {
-    const prepare = await readFile('tools/data-export/prepare.ts', 'utf8');
-    expect(prepare).toContain(
-      "run('bash', ['./gradlew', '--no-daemon', 'build'], patchedExporter);",
-    );
-  });
-
   it('retains sidecar item/fluid and ore-dictionary references before projection', async () => {
     const retention = await readFile('tools/data-export/patches/SpecialRetention.cs', 'utf8');
     expect(retention).toContain('item.touched = true');
-    expect(retention).toContain('candidate.oreDictNames.Contains(normalized)');
+    expect(retention).toContain('groupsByName.ContainsKey');
     expect(retention).toContain('references unknown item');
     const patch = await readFile('tools/data-export/patches/special-retention.patch', 'utf8');
     expect(patch).toContain('SpecialRetention.Mark(generator.DatabasePath, items, fluids)');

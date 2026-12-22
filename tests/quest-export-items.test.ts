@@ -128,10 +128,14 @@ describe('questbook export inventory', () => {
       await configureUnattendedClient(root);
       const options = await readFile(join(root, 'options.txt'), 'utf8');
       expect(options).toBe(
-        'renderDistance:7\npauseOnLostFocus:false\nfullscreen:false\nsoundCategory_master:0.0\n',
+        'renderDistance:7\npauseOnLostFocus:false\nfullscreen:false\nsoundCategory_master:0.0\nenableVsync:false\nmaxFps:260\n',
       );
       await configureUnattendedClient(root);
       expect(await readFile(join(root, 'options.txt'), 'utf8')).toBe(options);
+      // An export of the item list on another thread would cut the facade scan short.
+      expect(
+        await readFile(join(root, 'config/AppliedEnergistics2/CustomRecipes.cfg'), 'utf8'),
+      ).toContain('exportItemNames=false');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

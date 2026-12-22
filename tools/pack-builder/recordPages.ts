@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { gzipSync, gunzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
+import { compressRecords } from './compressionCache';
 import { encode, decode } from '@msgpack/msgpack';
 import {
   assembleRecordPages,
@@ -17,7 +18,7 @@ import type { GeneratedPackManifest, ImmutableAsset, RecordPageFamily } from './
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const partitioned = (family: RecordPageFamily) =>
   family === 'goods-details' || family === 'ingredient-groups';
-const compressPage = (records: Uint8Array[]) => gzipSync(encode(records), { level: 9 });
+const compressPage = (records: Uint8Array[]) => compressRecords(encode(records));
 
 function collectionHeader(length: number, map = false): Uint8Array {
   if (length < 16) return Uint8Array.of((map ? 0x80 : 0x90) + length);
@@ -307,7 +308,7 @@ export async function buildRecordPages(
       .map(([hash, indexes]) => {
         const records = existingRecords.get(hash)!;
         const kept = [...indexes].sort((a, b) => a - b).map((index) => records[index]!);
-        const bytes = gzipSync(encode(kept), { level: 9 });
+        const bytes = compressRecords(encode(kept));
         return { hash, kept, bytes, saved: physical(hash).bytes - bytes.length };
       })
       .filter((candidate) => candidate.saved > 0)

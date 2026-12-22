@@ -4,6 +4,7 @@ import {
   copyFile,
   chmod,
   mkdir,
+  open,
   readdir,
   readFile,
   rename,
@@ -191,6 +192,7 @@ export interface RuntimeLaunchPlan extends RuntimeResolution {
   command: string[];
   timeoutMs?: number;
   statusFile?: string;
+  logFile?: string;
   hiddenArguments?: { file: string; values: string[] };
 }
 
@@ -217,6 +219,8 @@ export interface LaunchPlanOptions {
   windowless?: boolean;
   timeoutMs?: number;
   statusFile?: string;
+  /** Receives everything the client prints. Defaults to a file in the game folder. */
+  logFile?: string;
 }
 
 export interface LaunchOptions {
@@ -1290,6 +1294,7 @@ export function createLaunchPlan(
     ...resolution.gameArgs,
   ];
   const windowless = options.windowless ?? resolution.platform.name === 'windows';
+  const logFile = options.logFile ?? join(resolution.gameDirectory, 'client-output.log');
   const argumentFile = join(resolution.gameDirectory, `.nesql-launch-args-${process.pid}.json`);
   const command =
     resolution.platform.name === 'windows' && windowless
@@ -1303,11 +1308,17 @@ export function createLaunchPlan(
           '-ExecutionPolicy',
           'Bypass',
           '-File',
-          fileURLToPath(new URL('./launch-hidden.ps1', import.meta.url)),
+          fileURLToPath(new URL('./launch-client.ps1', import.meta.url)),
           '-Java',
           java,
           '-ArgumentFile',
           argumentFile,
+          '-LogFile',
+          logFile,
+          '-Directory',
+          resolution.gameDirectory,
+          '-ParentId',
+          String(process.pid),
         ]
       : useXvfb
         ? [xvfbRun, ...xvfbArgs, ...javaCommand]
@@ -1323,6 +1334,7 @@ export function createLaunchPlan(
     command,
     timeoutMs: options.timeoutMs,
     statusFile: options.statusFile,
+    logFile,
   };
 }
 
@@ -1352,12 +1364,15 @@ export async function launchRuntime(
   };
   await update(started);
   const { spawn } = await import('node:child_process');
+  const log = plan.hiddenArguments || !plan.logFile ? undefined : await open(plan.logFile, 'w');
   const child = spawn(plan.command[0]!, plan.command.slice(1), {
     cwd: plan.gameDirectory,
     env: { ...process.env, ...options.env },
-    stdio: 'inherit',
+    // Windows writes the log through launch-client.ps1; elsewhere the client inherits the file.
+    stdio: log ? ['ignore', log.fd, log.fd] : ['ignore', 'ignore', 'inherit'],
     windowsHide: true,
   });
+  await log?.close();
   const abortChild = () => {
     if (process.platform === 'win32' && plan.hiddenArguments && child.pid) {
       void execFile('taskkill.exe', ['/PID', String(child.pid), '/T', '/F']).catch(() =>

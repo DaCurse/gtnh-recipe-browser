@@ -13,6 +13,7 @@ import {
   specialGoodsIds,
   type SpecialData,
 } from '../data-export/special';
+import type { DecodedRepository } from './model';
 
 export { buildSpecialViewTypes } from '../data-export/special';
 
@@ -45,6 +46,36 @@ export const normalizeBrowserNeiSpecial = canonicalizeSpecialData;
 /** Canonical JSON bytes used for the immutable sidecar digest and revision. */
 export function canonicalSpecialDataJson(data: SpecialData): string {
   return serializeSpecialData(data);
+}
+
+const ASPECT_LIST = 'Item aspects';
+
+/**
+ * Keep goods out of search that NEI's item panel does not list and that only
+ * a NEI page shows, such as the thousands of facades. They stay reachable from
+ * those pages. The list of an item's aspects is stored as a recipe but does not
+ * count as one: nearly every item has it. Goods with recipes, containers or an ore dictionary keep the
+ * catalog policy in docs/browser-catalog-policy.md.
+ */
+export function hideUnlistedGoods(data: SpecialData, repository: DecodedRepository): number {
+  const unlisted = new Set(data.unlistedGoods);
+  if (!unlisted.size) return 0;
+  const connected = new Set(repository.oreDictionaries.flatMap((group) => group.itemIds));
+  const aspects = new Set(
+    repository.recipeTypes.filter((type) => type.name === ASPECT_LIST).map((type) => type.id),
+  );
+  const listings = new Set(
+    repository.recipes.filter((recipe) => aspects.has(recipe.recipeTypeId)).map(({ id }) => id),
+  );
+  let hidden = 0;
+  for (const item of repository.items) {
+    if (!item.searchable || !unlisted.has(item.id) || connected.has(item.id)) continue;
+    if (item.productionRecipeIds.length || item.container) continue;
+    if (item.usageRecipeIds.some((id) => !listings.has(id))) continue;
+    item.searchable = false;
+    hidden++;
+  }
+  return hidden;
 }
 
 /** Reject every sidecar goods reference absent from processed format-v5 goods. */

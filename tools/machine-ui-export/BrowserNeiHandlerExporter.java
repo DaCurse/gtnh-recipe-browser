@@ -213,6 +213,28 @@ public final class BrowserNeiHandlerExporter {
           String key = (String) entry.getClass().getMethod(property[0]).invoke(entry);
           recipe.addProperty(property[1], StatCollector.translateToLocal(key));
         }
+        Object knowledge = entry.getClass().getMethod("getKnowledgeType").invoke(entry);
+        recipe.addProperty(
+          "entryKnowledge",
+          StatCollector.translateToLocal(
+            (String) knowledge.getClass().getMethod("getUnlocalizedName").invoke(knowledge)
+          ).replaceAll("&[0-9a-fklmnor]", "")
+        );
+        // The handler looks its extra info up by stack and says so when there is none.
+        String entryInfo =
+          "botania.nei.quickInfo:" +
+          Class.forName("vazkii.botania.api.lexicon.LexiconRecipeMappings")
+            .getMethod("stackToString", ItemStack.class)
+            .invoke(null, output.item);
+        boolean known = StatCollector.canTranslate(entryInfo);
+        if (known) recipe.addProperty(
+          "entryInfoLabel",
+          StatCollector.translateToLocal("botania.nei.lexicaSeparator")
+        );
+        recipe.addProperty(
+          "entryInfo",
+          StatCollector.translateToLocal(known ? entryInfo : "botania.nei.lexicaNoInfo")
+        );
       }
       if (!alchemyRecipes.isEmpty()) {
         copyInt(nativePage, recipe, "lp", "lifePoints");

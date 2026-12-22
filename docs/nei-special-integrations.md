@@ -32,23 +32,25 @@ item by its GregTech vending-machine unlocalized name.
 
 ## Shared presentation
 
-Ordinary recipes and special handlers use the same `.nei-panel` shell, Shadow
-UI text palette, `SlotSurface` textures, frameless item sprites and quantity
-placement. `SpecialGoods` retains ranges, weights, Fortune summaries,
-ore-dictionary choices and bounded pagination; native handler coordinates can
-be supplied through its `positions` prop. Active special tabs use the same
-icon ruler treatment as machine tabs.
-Ruler captions use the Minecraft font at its native 9px size. Counts stay in
-tab hover titles and the direction totals rather than floating over icons.
-When a direction has no ordinary recipes, it opens the first available
-special tab after its native index is ready. Filtering a category to zero
-matches does not trigger that fallback.
+Every handler draws through one path. `NeiHandlerPage.svelte` renders a `NeiPage`: a background, slots, tanks, grids and
+lines of text at the handler's own coordinates, at 8/3 of the game's size. Phones scroll the page sideways instead of
+shrinking it. A page comes from one of three places:
 
-Special-tab priorities follow GTNH 2.9.0's `config/NEI/handlerordering.csv`:
-Ore Processing −1000, unconfigured/default handlers 0, Enhanced LootBags 99,
-World-Generation Loot 100, and Vending Machine 101. As in NEI, lower values
-come first. Ties retain the exported relative order; the config does not
-define a unique order among zero-priority handlers.
+- Captured pages (`nei-*` records) are used as the export recorded them.
+- Semantic records, such as crops, veins, mobs, Botania and Blood Magic, are turned into a page by `nativePages.ts`. It
+  has one short function per handler with the coordinates from that handler's source.
+- Ore processing, material parts, material tools, circuits, lenses and world-generation loot are NEI Custom Diagram
+  scenes, drawn by `OreProcessingDiagram.svelte`.
+
+Text appears only where NEI draws it. Facts the browser knows and NEI doesn't print, such as mana costs, are in the
+tooltip of the slot they belong to.
+
+`nativeInk.ts` holds the text colors. The export runs with the light GUI, while the pack's players see the dark theme,
+which recolors text by handler. The table comes from capturing the same pages with both. The same file lists the values
+that the resource pack prints muted, such as `Max health: 20.0`.
+
+The handler registry in the dataset gives tab order, names and icons. Only datasets without a registry use the order
+from GTNH 2.9.0's `config/NEI/handlerordering.csv` in `specialData.ts`, and the page says so.
 
 `recipeViewCount` combines ordinary counts with enabled special-category
 counts for the Recipes/Usages direction. Machine usages remain independent.
@@ -67,16 +69,17 @@ starting at (104,16). The
 [mutation pool handler](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHMutationPoolHandler.java)
 uses nine columns with 18px spacing.
 
-`SpecialNeiStage` renders the cropped Shadow UI 5.47 `breeding2`, `breeding4`
+`nativePages.ts` uses the cropped Shadow UI 5.47 `breeding2`, `breeding4`
 and `cropList` backgrounds. Run
 `npm run ui:special-backgrounds -- <Shadow.UI.v5.47.zip>` to reproduce them.
 These three small PNGs inherit the resource pack attribution and license in
 `assets/source/machine-ui`; their source crop is exactly the handler's
-`drawBackground` rectangle, (5,11,166,87) or (5,11,166,85). Browser slot
-coordinates subtract one from sprite coordinates to include the slot rim.
-Unknown/oversized layouts retain all goods in the shared slot-grid fallback.
-Additional machine catalysts and requirements remain visible below the native
-diagram. Soil alternatives share one native slot and cycle as in NEI.
+`drawBackground` rectangle, (5,11,166,87) or (5,11,166,85). Soil alternatives
+share one native slot and cycle as in NEI. Requirements and liked biomes are
+one line each, squeezed to the page width like the handler does. The Crops page
+prints a requirement's short text (`getDescriptionForNEI`) and the breeding page
+its full text (`getDescription`). Mutations that only the Crop Breeder can make
+have no Crop Breeding page.
 
 ## Native ore processing
 

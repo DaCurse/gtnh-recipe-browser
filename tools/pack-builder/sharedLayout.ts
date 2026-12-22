@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
+import { compressRecords } from './compressionCache';
 import { encode } from '@msgpack/msgpack';
 import type { DecodedRecipe, DecodedRecipeType, DecodedRepository } from './model';
 import type { SpecialData, SpecialRecord } from './special';
@@ -370,7 +370,7 @@ export function groupSharedRecords<T extends SharedRecord>(
 }
 
 function sharedMessagePackBytes(value: unknown): number {
-  return gzipSync(encode(value), { level: 9 }).byteLength;
+  return compressRecords(encode(value)).byteLength;
 }
 
 function partitionPrefixesForRecords<T extends SharedRecord>(

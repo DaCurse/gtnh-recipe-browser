@@ -175,12 +175,12 @@ arguments, and main class. It does not depend on a locally installed launcher.
 The reviewed version profile pins only the official archive URL, byte size, and
 SHA-256; runtime components continue to come from that signed-off archive shape.
 
-`direct-export.ts` composes archive verification, disposable exporter
-preparation, headless client launch, in-client automation, and deterministic pack
-processing. The JVM launcher and the in-client controller write distinct atomic
-status files. The orchestrator requires both a successful JVM exit and an
-explicit `complete` controller phase, preventing a legacy Forge bootstrap error
-with exit code zero from being accepted as an export.
+`export.ts` is the whole export as one command. `stages.ts` records the inputs
+and outputs of each step, so a repeated command continues instead of starting
+over. `client.ts` runs the game: it needs a clean JVM exit, an explicit
+`complete` status and every output file before it accepts an export.
+`processing.ts` derives the browser pack and compares it with the last recorded
+export.
 
 The exporter overlay remains source-controlled outside both read-only
 submodules. `RuntimeSpecialAdapter.java` reads the pinned live mod registries;

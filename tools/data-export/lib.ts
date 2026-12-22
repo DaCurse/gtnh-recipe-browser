@@ -4,42 +4,6 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
-export interface ExportSession {
-  schemaVersion: 1;
-  gtnhVersion: string;
-  createdAt: string;
-  workDirectory: string;
-  instanceDirectory: string;
-  archive: {
-    path: string;
-    bytes: number;
-    sha256: string;
-  };
-  exporter: {
-    repository: string;
-    commit: string;
-    patchSha256: string;
-    /** Maintained NEI-special overlay applied only to the disposable exporter copy. */
-    specialOverlayPatchSha256?: string;
-    /** Opt-in unattended-client controller patch applied only to that copy. */
-    exportAutomationPatchSha256?: string;
-    mobInfoPatchSha256?: string;
-    mainJar: string;
-    mainJarSha256: string;
-    dependenciesJar: string;
-    dependenciesJarSha256: string;
-  };
-  processor: {
-    repository: string;
-    commit: string;
-    patchSha256: string;
-  };
-  toolchains: {
-    java: string;
-    dotnetSdk: string;
-  };
-}
-
 export interface VersionsIndexEntry {
   datasetId: string;
   gtnhVersion: string;
@@ -145,19 +109,6 @@ export function combinedRevision(data: Uint8Array, atlas: Uint8Array): string {
   return createHash('sha256').update(data).update(atlas).digest('hex').slice(0, 12);
 }
 
-export async function findFiles(root: string, filename: string): Promise<string[]> {
-  const matches: string[] = [];
-  const visit = async (directory: string) => {
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) await visit(path);
-      else if (entry.isFile() && entry.name === filename) matches.push(path);
-    }
-  };
-  await visit(root);
-  return matches.sort();
-}
-
 export async function assertPathMissing(path: string, label: string): Promise<void> {
   try {
     await stat(path);
@@ -181,13 +132,6 @@ export function assertImmutableManifestBytes(
       `Dataset ${datasetId} already has different immutable manifest bytes; publish a new dataset ID`,
     );
   }
-}
-
-export async function readExportSession(path: string): Promise<ExportSession> {
-  const session = JSON.parse(await readFile(path, 'utf8')) as ExportSession;
-  if (session.schemaVersion !== 1)
-    throw new Error(`Unsupported export session ${session.schemaVersion}`);
-  return session;
 }
 
 export async function validateCombinedTooltipSchema(

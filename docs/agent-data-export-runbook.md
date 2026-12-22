@@ -1,7 +1,18 @@
-# Agent runbook: direct GTNH dataset exports
+# Agent runbook: GTNH dataset exports
 
-Use [`exporting-current-data.md`](exporting-current-data.md) for the operator command. This file records the checks
-that must remain true as new GTNH profiles are added.
+Run `npm run export -- <version>` and wait for it to finish. [`exporting-current-data.md`](exporting-current-data.md)
+describes the command. Then continue with the staged dataset.
+
+## Rules for agents
+
+- Don't start, watch or close a game client yourself. The command owns it, detects a hang within four minutes,
+  retries once and ends the client if the command itself is stopped.
+- Don't edit files in `.export-work/runs`, and don't correct a generated pack by hand. Fix the exporter, a patch or a
+  projection script and run the command again. It repeats only what that change affects.
+- Don't raise a limit to get past a failure. `report.json` names the failed step and the missing data.
+- Pass `--accept-losses` only after you confirmed in the game's own files that the release removed those recipes, and
+  say so in the commit message.
+- Only one export runs at a time. A second one is refused.
 
 ## Invariants
 
@@ -16,20 +27,36 @@ that must remain true as new GTNH profiles are added.
   value is a secondary index, split that index into its own record family; do not change the trie to accommodate it.
 - Run `npm run quality` before committing a release.
 
-## Profile and overlay
+## Game export
 
-Each profile pins the official GTNH archive URL, size, SHA-256, and version. A future profile must be independently
-verified before it is added; an existing profile must never be silently retargeted.
+`tools/data-export/client.ts` runs the client. The Java side lives in `overlay/` and `patches/`, applied to a disposable
+copy of the exporter:
 
-Use `--version 2.9.3` for the compressed BetterQuesting release. The direct
-export expands `config/betterquesting/DefaultQuests.json.gz` under the
-disposable work directory. Both the request inventory and the Java stack
-resolver read that same projection. The archive and in-game quest source stay
-unchanged. The official client has 3,798 quests, 46 chapters and 3,926
-placements. Run `python tests/test_quest_archive.py` for the signed UUID,
-ordering and overwrite checks.
+- `ExportAutomationController` creates the world, waits for NEI, runs the exporter and exits.
+- `ExportProgress` writes a heartbeat every two seconds with the current step. It ends the client after four minutes
+  without progress and saves the stack of every thread. It also ends the client when the export command is gone.
+- `BrowserTableStore` replaces the exporter's SQL database. It keeps rows in memory and writes the same table script.
+- `BrowserIconWriter` compresses icons on other threads and writes them straight to the archive.
+- `BrowserNeiRegistryCapture` reads every NEI handler. Each handler is isolated: a failure is recorded as a problem.
+  A handler that hangs is skipped for lookups on the retry.
+- `RecipeOutputIndex` and `AspectRecipeScanMixin` hand Thaumcraft only the crafting recipes that make the item it asks
+  about. Without them it reads every recipe of the pack once per item, which takes over two minutes.
+- `client-options.ts` turns off everything in the client that could wait, ask or run in the background, such as
+  Applied Energistics' item list export.
 
-Apply the exporter overlay and processor patches only to disposable copies. The supported direct-export profiles and their runtime mod pins live in [direct-export.ts](../tools/data-export/direct-export.ts).
+Three things in the game depend on timing. The export settles each of them, so don't work around them later:
+
+- NEI loads its plugins in parallel, so handlers of equal priority come in a different order at each launch.
+  `settleOrder` sorts them by plugin before anything is recorded: handlers without a plugin first, then by plugin class.
+- Applied Energistics scans for facades once, and an interrupted scan leaves a short list. `rebuildFacades` repeats
+  the scan and fails the export when it finds none.
+- Thaumcraft sends the player's research after the world opens. `researchArrived` waits until it is complete and stable.
+
+The special adapters create items before the exporter's plugins listen for them. `early-items.patch` replays those items
+to the plugins, so they get aspects like the rest.
+
+Special records come in the order NEI shows their pages. `follow_native_order` in `nei_registry.py` matches them by the
+goods on each page and prints the records that have no page.
 
 For GregTech ore pages, the source of truth is the embedded GTNEIOrePlugin in
 GT5-Unofficial, not an old standalone checkout. Its four-layer vein model,
@@ -68,82 +95,20 @@ the game's exact canonical IDs (including NBT and wildcard resolutions).
 The native exporter and quest pack importer log references to deleted quests and
 omit only those dangling prerequisites and chapter placements.
 
-Windows uses native x64 libraries, semicolon-separated classpaths and no Xvfb.
-Run build preparation with JDK 21 and the .NET 8 SDK on PATH. Keep all client,
-Gradle project and game saves inside the disposable export workspace. Linux/WSL
-remains supported with the same inventory and validation rules.
-
-`ExportAutomationController` creates a flat creative integrated world, waits for a populated NEI registry, grants the
-static Thaumcraft research/aspects required by the export, clears warp, runs the exporter, validates the database,
-image archive, and sidecar, then exits the JVM itself. Require distinct atomic launcher/controller/orchestrator
-status files and an explicit controller `complete` phase.
-
-Pass `--capture-nei-handlers` for the native recipe and GT material diagram
-collectors. The same client retains their items and fluids and the orchestrator
-hands the snapshot to the processor. See [the NEI checklist](nei-tab-checklist.md)
-for the directional lookups and rendering checks.
-
 The processor's format-v5 `singleblocks` array contains only one display
-representative per tier. `export:process` also recovers the full catalyst list
+representative per tier. The `sidecar` step also recovers the full catalyst list
 from the original database, passes `machine-crafters.json` into both builds and
 verification, and includes it in provenance and the immutable revision. Never
 derive complete machine capabilities from those representatives alone; see
 [`machine-crafters.md`](machine-crafters.md).
 
-Processing must:
+## Shared layout and reuse
 
-1. validate the combined tooltip schema and image-path audit;
-2. apply the browser retention, named-ore, and special-retention patches to a disposable processor copy;
-3. decode format-v5 output and enforce the item/recipe/tool/tooltip sanity thresholds;
-4. build the format-7 pack twice and compare directory digests; it requires the persistent published shared layout
-   and passes the same reuse list to both builds;
-5. verify all asset hashes, special shards, shard limits, and sprite samples; and
-6. write provenance containing source, patch, processed-data, and deterministic-pack hashes.
+The command builds the layout from the datasets in `public/data`, extends it with the new records and checks it against
+each of them. Never-activated previews of the same version don't take part, because the new dataset replaces them. Pages
+are reused from this version's active dataset and the release before it.
 
-If processed files are complete but a later step fails, `--resume-processed true` may resume that exact workspace
-after the cause is corrected. Never resume after changing a patch or against incomplete files.
-
-## Shared format workflow
-
-For a format-7 release, construct the initial layout from the union of the nearby datasets, or extend the last
-published layout with `--existing-layout`:
-
-```sh
-npm run shared-layout -- \
-  --data <older-processed-data.bin> --data <newer-processed-data.bin> \
-  --special-data <older-browser-nei-special.json> \
-  --special-data <newer-browser-nei-special.json> \
-  --output .export-work/shared-layout.json
-```
-
-Pass that layout to processing with `--layout <layout.json>`, or to the pack builder with the same option. The
-processor decodes the unchanged format-v5 source export and the builder emits the canonical format-7,
-dataset-independent MessagePack payloads and full-SHA object names. The raw sidecar is
-consumed as an input and is not published because its records are already present in the special shards. The verifier
-checks manifest membership, the full object SHA, schema/kind, logical ID, the manifest's published prefix map,
-recipe type or special category, sorted record IDs, reference counts, and the singleton marker; a payload does not
-need to claim a dataset ID. The publisher compares that prefix map against every already-published format-7
-manifest, so a release cannot accidentally rebuild or rebalance the persistent trie.
-
-When processing a later export, pass prior local build directories and/or published dataset directories as a
-comma-separated `--reuse-packs` list. Local build directories are read from `<pack>/assets/sha256`; published
-directories are read from their manifest's physical page URLs in the global `public/assets/sha256` store. The same
-resolved list is passed to both deterministic builds, and only complete record pages are reused:
-
-```sh
-npm run export:process -- \
-  --session .export-work/2.9.1-direct/export-session.json \
-  --work-dir .export-work/2.9.1-direct \
-  --layout tools/pack-builder/layouts/2.9.0.json \
-  --reuse-packs public/data/2.9.0-v7-ra1cc5062aef3
-```
-
-Do not include the output directory in its own reuse list. Reuse preserves page-level physical bytes while each
-manifest remains a complete, independently selectable format-7 dataset; the logical prefix layout remains the
-lineage contract and is still checked by the publisher.
-
-The analysis command compares actual packs at record level and evaluates both persistent union hash-prefix and
-record-aware CDC simulations:
+The analysis command compares packs at record level:
 
 ```sh
 npm run analyze:pack-reuse -- --left <older-pack> --right <newer-pack> \
@@ -151,10 +116,8 @@ npm run analyze:pack-reuse -- --left <older-pack> --right <newer-pack> \
   --markdown .export-work/pack-reuse.md
 ```
 
-Use its object counts and incremental-byte results to choose targets. CDC boundaries must remain between complete
-records, but independently computed CDC layouts do not preserve a stable logical shard map across datasets; the persistent trie preserves that map. See [`architecture.md`](architecture.md) for the persistent-layout invariants.
-Compare intrinsic item identity separately from generated search/relation metadata;
-numeric NEI indexes and tooltip changes are not changes to item identity.
+See [`architecture.md`](architecture.md) for the persistent-layout invariants. Numeric NEI indexes and tooltip changes
+are not changes to item identity.
 
 Shells read `public/versions-v7.json` and accept only format 7. The temporary v6 bridge
 and old `versions.json` were retired after worker takeover was established. Keep the takeover hook
@@ -170,10 +133,11 @@ dataset-asset network requests on warm reload. Warm reload must read each bootst
 
 ## Release gate
 
-Stage the verified pack, deploy it, run `smoke:deploy --all-assets` against the deployed origin, and only then run
-`export:publish --mode activate`. For format 7, staging publishes the manifest under `public/data/<dataset-id>/`
-and copies each immutable object once into `public/assets/sha256/`; it does not duplicate an `assets/` tree per
-dataset. Existing global objects are accepted only when their bytes match the requested SHA. The version index keeps
-one revision per GTNH version and retains the 2.8.0 benchmark. After staging or activation, the publisher removes
-global objects that are not referenced by any published v7 manifest or registered companion. Do not call a revision released until the
-deployed-origin fetch succeeds.
+Staging is as far as an agent goes on its own. Activating a dataset and pushing to `master` publish it, so ask first.
+Then follow "Preview and release" in [`exporting-current-data.md`](exporting-current-data.md#preview-and-release).
+
+Staging publishes the manifest under `public/data/<dataset-id>/` and copies each immutable object once into
+`public/assets/sha256/`. An existing object is accepted only when its bytes match the requested SHA. The version index
+keeps one revision per GTNH version and retains the 2.8.0 benchmark. Staging replaces previews of the same version that
+were never public, and removes objects that no published manifest or registered companion uses. Don't call a revision
+released until `smoke:deploy` succeeds on the deployed site.

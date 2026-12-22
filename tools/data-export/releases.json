@@ -1,0 +1,32 @@
+{
+  "2.9.0-RC-2": {
+    "url": "https://downloads.gtnewhorizons.com/Multi_mc_downloads/betas/GT_New_Horizons_2.9.0-RC-2_Java_17-26.zip",
+    "bytes": 729259090,
+    "sha256": "0c7da79f4ac1982c8a7dbfdcc1f1af6cf96ac5cb345a1c3387fb090d974b0a8d",
+    "sourceCommit": "76e9d6c22ffdb317324a3baf562c05796663ad39"
+  },
+  "2.9.0": {
+    "url": "https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.0_Java_17-26.zip",
+    "bytes": 747848389,
+    "sha256": "6d0ebe7e6be18fb74b4fc920916cc5710e142a3f885072d324da05244d398b16",
+    "sourceCommit": "79f9a03b5dd9e492d28998b9dee0ea1d1822a6b1"
+  },
+  "2.9.1": {
+    "url": "https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.1_Java_17-26.zip",
+    "bytes": 753304930,
+    "sha256": "998875d413ed5d9b16fed9992844b61dcb82e819a15ea56e4eb868f68ea98327",
+    "sourceCommit": "adce6fe0a22d4bb7c7cb73cff2efe112440ee68d"
+  },
+  "2.9.2": {
+    "url": "https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.2_Java_17-26.zip",
+    "bytes": 753694402,
+    "sha256": "29b7df378d66c31eac220ddc1aa490e9c826f57c7b8538bece718e1957ae2997",
+    "sourceCommit": "9372f3afde6c7140ee27715c3e388587e8f7d6a4"
+  },
+  "2.9.3": {
+    "url": "https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.3_Java_17-26.zip",
+    "bytes": 754596395,
+    "sha256": "dab0362d995f99834b8a08ab97a5de416cb28e091acab49fd4defc2ac84581a1",
+    "sourceCommit": "3d40134d616edcde87d4d42d434e2b7d0617fdeb"
+  }
+}

@@ -3,7 +3,7 @@ import { specialGroupMatchesItem } from '../../src/lib/special/specialMatching';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, stat, writeFile, readdir, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { compressRecords } from './compressionCache';
 import { decode, encode } from '@msgpack/msgpack';
 import { buildSharedIcons } from './sharedIcons';
 import { decodeFormat5 } from './decoder';
@@ -28,6 +28,7 @@ import type {
 import {
   buildSpecialViewTypes,
   canonicalSpecialDataJson,
+  hideUnlistedGoods,
   normalizeBrowserNeiSpecial,
   parseBrowserNeiSpecial,
   specialGoodsForDirection,
@@ -103,7 +104,7 @@ function sanitize(value: string): string {
 }
 
 function gzipMessagePack(value: unknown): Buffer {
-  return gzipSync(encode(value), { level: 9 });
+  return compressRecords(encode(value));
 }
 
 function uniqueShards(
@@ -1018,15 +1019,32 @@ async function buildSharedCatalogAssets(
   );
   const capabilities = propagateOreMachineCapabilities(directCapabilities, allGroups);
   const cropMembers = new Map<string, string[]>();
-  const lookupCounts = (lookupIds: string[]) =>
-    Object.fromEntries(
-      (catalog.specialViewTypes ?? [])
-        .map((view) => [
-          view.id,
-          lookupIds.filter((id) => specialLookupMatchesView(id, view.id)).length,
-        ])
-        .filter(([, count]) => Number(count) > 0),
+  // Matching depends on the prefix before the record ID. Resolve each
+  // prefix once, instead of scanning 100+ views for every item/lookup pair.
+  const viewIdsByPrefix = new Map<string, string[]>();
+  const lookupCounts = (lookupIds: string[]) => {
+    const counts = new Map<string, number>();
+    for (const id of lookupIds) {
+      const end = id.indexOf(':', 'special:'.length);
+      const prefix = end < 0 ? id : id.slice(0, end + 1);
+      let views = viewIdsByPrefix.get(prefix);
+      if (!views) {
+        views = (catalog.specialViewTypes ?? [])
+          .filter((view) => specialLookupMatchesView(id, view.id))
+          .map((view) => view.id);
+        viewIdsByPrefix.set(prefix, views);
+      }
+      for (const key of views) counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    // Byte-for-byte identical property order is part of the pack format.
+    return Object.fromEntries(
+      counts.size < 2
+        ? counts
+        : (catalog.specialViewTypes ?? [])
+            .filter((view) => counts.has(view.id))
+            .map((view) => [view.id, counts.get(view.id)!]),
     );
+  };
   for (const value of goods) {
     if (
       value.kind !== 'item' ||
@@ -1262,6 +1280,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   if (specialData) {
     specialData = repairSpecialServiceIcons(specialData, originalRepository);
     specialData = expandGtOreSpecialData(specialData, originalRepository);
+    hideUnlistedGoods(specialData, originalRepository);
     const repositoryGoodsIds = new Set([
       ...originalRepository.items.map((entry) => entry.id),
       ...originalRepository.fluids.map((entry) => entry.id),

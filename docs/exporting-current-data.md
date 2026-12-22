@@ -1,52 +1,81 @@
 # Exporting a GTNH dataset
 
-There is one supported release path. It launches a fresh GTNH client directly from the reviewed archive, runs the
-unchanged format-v5 source exporter, processes the private NESQL output, builds the format-7 browser pack twice, and
-verifies every result.
-Both `gtnh@ShadowTheAge/` and `nesql-exporter@ShadowTheAge/` remain pinned, read-only submodules.
+One command turns an official GTNH release into a checked, staged dataset:
+
+```sh
+npm run export -- 2.9.3
+```
+
+It downloads the client, runs it without a visible window, reads the game's data, builds the browser pack and the
+questbook, checks them and stages the pack under `public/data`. It doesn't change the public version index unless you
+pass `--activate`. Nobody has to watch it, choose files or fix output by hand.
+
+On a 4-core-plus-8 laptop with 16 GB of memory a full run takes about 14 minutes, 8 of them in the game. A change to
+the NEI projection scripts or the pack builder needs no new game run.
+
+If a run fails, fix the cause and run the same command again. Finished steps are reused while their inputs and outputs
+are unchanged, so it continues from the step that failed.
+
+| Step        | Repeats when                                                         |
+| ----------- | -------------------------------------------------------------------- |
+| `game`      | The client archive, exporter code or game arguments change           |
+| `sidecar`   | The game output or the NEI projection scripts change                 |
+| `processor` | The tables, icons, retained goods or processor patches change        |
+| `pack`      | Any earlier output, the pack builder or the published lineage change |
+| `stage`     | The pack changes                                                     |
+| `questbook` | The game output, the dataset or the questbook builder changes        |
+
+Run `npm run export -- --help` for the options. A normal export needs none of them.
 
 ## Requirements
 
-Native Windows is supported with MSYS2 `bash`, `patch`, `unzip`, Python, JDK 21,
-and the .NET 8 SDK on PATH. The launcher selects Windows natives and the Windows
-classpath separator automatically; Xvfb is only used on Linux. Keep Java 26 out
-of this build's PATH: the pinned Gradle version runs on JDK 21.
-Windows launches through `launch-hidden.ps1` by default: it hides only windows
-owned by the renderer JVM, suppresses console windows, streams logs, and returns
-the JVM's actual exit code. The OpenGL context still exists. Use `--windowed` for
-interactive debugging. Preparation and launch both disable pause-on-lost-focus
-in the disposable client's options, so Alt+Tab or hiding cannot pause automation.
-When using a private .NET installation on Windows, set `DOTNET_ROOT` and
-`DOTNET_ROOT_X64` to that same installation so the processor's app host can find
-its runtime.
-The default launcher and automation timeouts are 90 minutes to accommodate the
-full Windows export, including database post-processing. Both remain configurable
-with the direct-export timeout options.
+- JDK 21, the .NET 8 SDK, Python 3.10 or newer, and Git. On Windows, Git also supplies `bash`, `patch` and `unzip`.
+  The command finds them in their normal places and says what is missing. `PATH` doesn't need editing. A private
+  .NET SDK can live in `.export-work/toolchains/dotnet`.
+- The two submodules: `git submodule update --init --recursive`.
+- 8 GB of free disk space and at least 3 GB of free memory. The client uses up to 6 GB.
 
-The current 2.9.0 profile uses the official runnable client ZIP at
-`https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.9.0_Java_17-26.zip`,
-747,848,389 bytes, SHA-256 `6d0ebe7e6be18fb74b4fc920916cc5710e142a3f885072d324da05244d398b16`.
-The default direct-export profile is 2.9.2. The 2.9.1, 2.9.0 and 2.9.0-RC-2 profiles are also pinned.
+Linux needs `xvfb-run` for the client. Windows starts the client on a private desktop, so no window appears.
 
-The preparation/launch boundary inventories every native quest stack. The game
-loads exact typed NBT using BetterQuesting's decoder, retains rewards, choices,
-requirements and icons through the existing NESQL factories, and expands wildcard
-metadata using the populated NEI registry. `browser-quest-items.json` records every
-source path and resolved canonical goods ID. Invalid registry references are
-explicitly marked unavailable instead of assigned substitute assets.
-Processing checks complete request coverage and rejects any resolved item lost
-by retention. The request/report digests are recorded in release provenance.
+## Output
 
-After staging the verified recipe pack, build the separate quest dataset with
-the native resolution report. Pass the staged dataset ID to build before activation.
-Omit it to use the recipe pack already in the version index.
+Everything is in `.export-work/runs/<version>/`, which Git ignores:
 
-```sh
-npm run build:quests -- <version> <modpack-checkout> <betterquesting-checkout> \
-  <game-dir>/nesql/browser-export/browser-quest-items.json \
-  <export-work-dir>/quest-item-requests.json \
-  <export-work-dir>/processed/data.bin [<staged-dataset-id>]
-```
+- `report.json`: result, failed step, problems, lost data and the duration of every step
+- `logs/`: the command, client, processor and staging logs
+- `export/`: the raw game data
+- `processed/`, `sidecar/`, `pack/` and `questbook/`: results of the later steps
+
+`report.json` lists every problem the game reported, such as an NEI handler that threw an exception. One broken handler
+doesn't stop the export. Its page is missing, the problem is listed, and the checks below decide whether that matters.
+
+## Checks
+
+A dataset is staged only when all of these pass:
+
+- Every quest stack was resolved or marked unavailable by the game, and every resolved one is in the dataset.
+- Every item has its own icon, and tooltips kept their lines and colors.
+- Item, recipe and tool counts are plausible.
+- No recipe type or NEI page has lost records since the last recorded export, or since the public dataset when there is
+  no record. The counts live in `tools/data-export/summaries/`. The same release may differ by 1%, a new release by
+  25%. Look at the listed losses before using `--accept-losses`.
+- `verify-pack` accepts the hashes, layout, references and 100 sprites.
+- After a change to the pack builder, two builds of the same input are identical.
+
+## New releases
+
+A version that isn't in `tools/data-export/releases.json` is looked up on the official download server. The command
+records its archive's size and SHA-256 there; commit that change. Later runs reject an archive that differs.
+
+The exporter is compiled against the mods in that release's own archive. Every mod class and member it uses is
+checked before the client starts, so an incompatible mod update fails within two minutes and is named in the error.
+
+## Questbook
+
+The export reads both quest formats and keeps them as one folder of quest files, with their artwork, in
+`export/betterquesting`. The `questbook` step builds the quest dataset and its item links from that folder and the
+staged recipe pack. The result stays in the run directory, where the preview server finds it. The site has one
+questbook per release, tied to the public dataset, so `public/quests` only changes with `--activate`.
 
 The builder verifies the processed database and atlas against the recipe
 manifest's source hashes before using raw NBT for semantic navigation and exact
@@ -83,104 +112,20 @@ ore dictionary can show its valid configured base item without offering that
 empty group as a chooser. The inventory rules and audit command are
 documented in `docs/questbook-export-shopping-list.md`.
 
-If preparation completed but launch preflight failed, `--prepared-session
-<work-dir>/export-session.json` can retry that disposable preparation. Its archive,
-version and workspace must still match, and an existing NESQL output repository
-is rejected. This does not resume or overwrite an incomplete game export.
+## Preview and release
 
-On Linux/WSL use native Node.js/npm, `bash`, `patch`, `unzip`, JDK 8, JDK 17, JDK 21, and the .NET 8 SDK. Initialize
-the submodules before an export:
+`npm run dev:nei` serves the staged 2.9.2 dataset and `npm run dev:nei:293` the staged 2.9.3 dataset. Neither changes
+the version index. Compare them with NEI as described in [`nei-tab-checklist.md`](nei-tab-checklist.md).
 
-```sh
-git submodule update --init --recursive
-```
-
-Raw NESQL output and all intermediate work stay under ignored `.export-work/`. Never point the command at an existing
-player installation.
-
-## Run
-
-For 2.9.0, the profile in `tools/data-export/direct-export.ts` pins the official
-MultiMC client URL, byte size and SHA-256. Supply the matching downloaded client
-with `--archive <path>` if it is stored elsewhere. The GitHub configuration-only
-ZIP is not a runnable client.
+To make the staged dataset the public one for its version:
 
 ```sh
-npm run export:direct -- \
-  --version 2.9.0 \
-  --capture-nei-handlers \
-  --shared-layout tools/pack-builder/layouts/2.9.0.json \
-  --reuse-packs public/data/2.8.0-v7-r6d351536 \
-  --java /usr/lib/jvm/java-21-openjdk/bin/java
+npm run export -- <version> --activate
 ```
 
-The profile pins the reviewed archive location, byte size, and SHA-256. A local archive can be supplied with
-`--archive <file>`; it is still verified before use. The orchestrator resolves the archive's component metadata,
-libraries, natives, assets, and launch arguments, starts the client hidden on Windows or under Xvfb on Linux, creates the deterministic creative
-world, waits for NEI, grants static Thaumcraft state, runs the exporter, and waits for the controller's explicit
-`complete` state. It then invokes processing automatically.
-
-The client writes separate launcher, controller, and orchestrator status files under
-`.export-work/direct-export-cache/status/`. A zero JVM exit is not sufficient: the controller must report completion
-and processing must write `process-result.json`.
-
-## Verify and release
-
-Processing validates the combined tooltip schema, required special-data categories, every goods/ore-dictionary/icon
-reference, the browser retention policy, deterministic format-7 pack bytes, hashes, shard limits, and sprite samples. The
-sidecar digest participates in the generated revision, but the raw sidecar is not copied into the browser pack: its
-records are already present in the shared special shards. Verify a generated pack explicitly when diagnosing a run:
-
-```sh
-npm run verify-pack -- \
-  --pack .export-work/2.9.0-direct/pack \
-  --atlas .export-work/2.9.0-direct/processed/atlas.webp \
-  --data .export-work/2.9.0-direct/processed/data.bin \
-  --layout .export-work/2.9.0-direct/shared-layout.json
-```
-
-Format-7 logical catalog, recipe, and special descriptors reconstruct from record-page segments; only record pages
-and icon sheets are physical assets. A local build's physical objects are verified from its `assets/sha256/` directory. Add
-`--special-data <browser-nei-special.json>` with `--data <processed-data.bin>` when you also want the verifier to check the recorded
-normalized input digest, including repaired service icons and generated ore aliases.
-For a staged global object store, pass `--asset-directory public/assets/sha256`.
-
-To reuse frozen record pages from previous releases, pass a comma-separated list to processing. Build directories use
-their local `assets/sha256` store; published dataset directories use the manifest and resolve pages from the global
-`public/assets/sha256` store:
-
-```sh
-npm run export:process -- \
-  --session .export-work/2.9.1-direct/export-session.json \
-  --work-dir .export-work/2.9.1-direct \
-  --layout tools/pack-builder/layouts/2.9.0.json \
-  --reuse-packs public/data/2.9.0-v7-ra1cc5062aef3
-```
-
-Processing append-only extends the supplied published layout with the processed records and writes
-`shared-layout.json` beside the pack. It uses that same resolved layout and reuse list for both deterministic builds. The source exporter remains format5; `--reuse-packs`
-only affects format-7 record-page construction.
-For changed item-detail and ingredient-group partitions that fit on one page,
-the packer can replace a reused page plus delta. It does so when the reduction
-in cold-download bytes covers the extra transfer for a cached version upgrade.
-
-The canonical pack directory contains only `pack-manifest.json` and its local
-`assets/sha256/` object source. Run provenance stays beside the pack in the
-ignored work directory and is not part of the browser dataset. Publishing
-accepts only format 7, copies only the manifest into the dataset directory, and
-places immutable physical objects in the global SHA-256 store. Generated
-dataset IDs include `v7`; the publisher rejects replacing a different manifest
-at an existing immutable dataset URL.
-
-Stage the immutable format-7 manifest and its physical objects first:
-
-```sh
-npm run export:publish -- \
-  --pack .export-work/2.9.0-direct/pack \
-  --mode stage
-```
-
-Deploy the staged tree, verify the deployed origin before changing the index, and fetch every asset:
+Nothing is exported again when the inputs are unchanged. The command writes the questbook to `public/quests`, adds the
+dataset to `versions-v7.json` and raises the rollout epoch, which moves returning users to it once. Run
+`npm run quality`, commit and push. After the deployment, fetch every asset from the public site:
 
 ```sh
 npm run smoke:deploy -- \
@@ -190,25 +135,9 @@ npm run smoke:deploy -- \
   --require-special
 ```
 
-Only after that succeeds, activate the already staged bytes:
-
-```sh
-npm run export:publish -- \
-  --pack .export-work/2.9.0-direct/pack \
-  --mode activate \
-  --rollout-epoch <new-positive-epoch>
-```
-
-Use a rollout epoch greater than the current `versions-v7.json` epoch. It targets the
-activated dataset once for returning users; subsequent deliberate version choices persist.
-Run `npm run quality` before committing the index change. The 2.9.x packs use the persistent shared layout. The original 2.8.0 pack remains supported.
-
 Staging and activation garbage-collect global SHA objects not referenced by
 any published format-7 manifest or registered companion, so replaced or abandoned builds do not remain
 in the deployed object pool.
-
-The former interactive/launcher-assisted export procedure is retired; its implementation history is preserved in
-Git commits rather than duplicated in this runbook.
 
 The publisher now generates and verifies the manifest-bound Recipe Finder chain
 index before staging/activating a dataset. Existing matching, verified graph
