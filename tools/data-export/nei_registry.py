@@ -330,13 +330,17 @@ def page_facts(record, page, item=str):
         }
         if planets != set(payload["dimensionGoodsIds"].values()):
             return None
+        # A name too long for one line moves the layers down.
+        primary = next(i for i, text in enumerate(texts) if text["text"] == "Primary")
+        wrapped = texts[primary]["y"] - 18
         blocks = {}
         for layer in payload["layers"]:
             y = {"primary": 18, "secondary": 40, "between": 62, "sporadic": 84}[
                 layer["role"]
             ]
             drawn = [
-                stack["goodsId"] for stack in rows.get(y, {}).get("alternatives", [])
+                stack["goodsId"]
+                for stack in rows.get(y + wrapped, {}).get("alternatives", [])
             ]
             forms = {ore_material(goods_id) for goods_id in layer["goodsIds"]}
             if forms.isdisjoint(map(ore_material, drawn)):
@@ -346,7 +350,8 @@ def page_facts(record, page, item=str):
         height = f"{payload['minY']}-{payload['maxY']}"
         if height not in printed or str(payload["weight"]) not in printed:
             return None
-        return {"veinName": texts[0]["text"], "oreBlocks": blocks}
+        name = " ".join(text["text"] for text in texts[:primary])
+        return {"veinName": name, "oreBlocks": blocks}
     # Some mods never translate their entity. NEI falls back to its plain name.
     names = [record["title"]]
     if untranslated := re.fullmatch(r"entity\.(.+)\.name", record["title"]):
@@ -533,8 +538,10 @@ def follow_page(record, page, shown):
                 rows.setdefault(slot["y"], []).append(
                     [stack["goodsId"] for stack in slot["alternatives"]]
                 )
-        payload["oreBlocks"] = rows[19][0]
-        payload["dropSlots"] = rows.get(53, [])
+        # A name that wraps moves everything below it down.
+        top = min(rows)
+        payload["oreBlocks"] = rows[top][0]
+        payload["dropSlots"] = rows.get(top + 34, [])
     elif record["category"] == "vending-trade":
         # NEI does not always list coins before items.
         inputs = [

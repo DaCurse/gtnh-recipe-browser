@@ -11,7 +11,7 @@ const USAGE = `List the NEI tabs nobody has compared with the game yet.
 
   npm run nei:review -- <version> [--save]
 
-Compare each listed tab first: npm run test:nei-pages (docs/nei-tab-checklist.md).
+Compare each listed tab first (docs/nei-tab-checklist.md).
 
   --save   Keep the game's pictures of the listed tabs in docs/nei-reference
            and mark those tabs as compared
@@ -124,7 +124,8 @@ async function save(root: string, exportDirectory: string, tabs: TabToReview[]):
         (candidate) =>
           candidate.class === picture.class &&
           candidate.tabName === picture.tabName &&
-          candidate.overlayIdentifier === picture.overlayIdentifier,
+          candidate.overlayIdentifier === picture.overlayIdentifier &&
+          candidate.handlerId === picture.handlerId,
       );
       if (!handler || picture.error || !wanted.has(tabId(handler))) return;
       const image = await sharp(join(exportDirectory, 'nei-pages', picture.file))

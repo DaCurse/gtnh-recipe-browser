@@ -102,6 +102,8 @@ class NeiExportTest(unittest.TestCase):
             return f"i:gregtech:gt.blockores{block}:{damage}"
 
         def vein(name, weight, planet="moon"):
+            lines = name.split("\n")
+            wrapped = 5 * (len(lines) - 1)
             payload = dict(
                 layers=[{"role": "primary", "goodsIds": ["raw", ore(2, 57)]}],
                 dimensionGoodsIds={"World": planet},
@@ -110,15 +112,21 @@ class NeiExportTest(unittest.TestCase):
                 weight=weight,
             )
             page = {
-                "slots": [slot("output", 3, 18, ore(6, 4057)), slot("input", 3, 130, planet)],
+                "slots": [
+                    slot("output", 3, 18 + wrapped, ore(6, 4057)),
+                    slot("input", 3, 130, planet),
+                ],
                 "texts": words(
-                    (name, 13, 3, 0), ("20-50*", 39, 110, 0), (str(weight), 136, 110, 0)
+                    *((line, 13, 3 + 10 * row, 0) for row, line in enumerate(lines)),
+                    ("Primary", 21, 18 + wrapped, 0),
+                    ("20-50*", 39, 110, 0),
+                    (str(weight), 136, 110, 0),
                 ),
             }
             return {"category": "gt-ore-vein", "payload": payload}, page
 
         tin, tin_page = vein("Tin Vein", 5)
-        rich, rich_page = vein("Rich Tin Vein", 9)
+        rich, rich_page = vein("Rich Tin\nVein", 9)
         far, far_page = vein("Far Tin Vein", 5, "mars")
         boss = {
             "category": "mob-info",
@@ -165,7 +173,10 @@ class NeiExportTest(unittest.TestCase):
                     "class": "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat",
                     "pages": [rich_page, far_page, tin_page],
                 },
-                {"class": "com.kuba6000.mobsinfo.nei.MobHandler", "pages": [mob_page, boss_page]},
+                {
+                    "class": "com.kuba6000.mobsinfo.nei.MobHandler",
+                    "pages": [mob_page, boss_page],
+                },
             ],
         )
         self.assertEqual(tin["payload"]["veinName"], "Tin Vein")
@@ -201,14 +212,14 @@ class NeiExportTest(unittest.TestCase):
                 "specialViewTypes",
             )
         }
-        handler = dict(
-            {"class": "nasa"}, id="n", name="NASA", lookup="roles"
-        )
+        handler = dict({"class": "nasa"}, id="n", name="NASA", lookup="roles")
 
         def stack(item):
             return [{"goodsId": item, "amount": 40}]
 
-        tank = dict(role="output", x=1, y=2, tank=True, width=16, height=40, capacity=80)
+        tank = dict(
+            role="output", x=1, y=2, tank=True, width=16, height=40, capacity=80
+        )
         gauge = dict(x=0, y=0, width=8, height=60, level=0.5, note="100 RF")
         pages = [
             {
@@ -254,7 +265,10 @@ class NeiExportTest(unittest.TestCase):
                     "class": "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler",
                     "allRecipes": 1,
                     "pages": [
-                        {"slots": slots("input", "log", "coin") + slots("output", "gem")}
+                        {
+                            "slots": slots("input", "log", "coin")
+                            + slots("output", "gem")
+                        }
                     ],
                 },
                 {
@@ -263,7 +277,10 @@ class NeiExportTest(unittest.TestCase):
                     "pages": [
                         {
                             "slots": slots("input", "bag"),
-                            "texts": [{"text": "Also has loot from:"}, {"text": "Junk"}],
+                            "texts": [
+                                {"text": "Also has loot from:"},
+                                {"text": "Junk"},
+                            ],
                         }
                     ],
                 },

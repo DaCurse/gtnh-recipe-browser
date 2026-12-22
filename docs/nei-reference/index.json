@@ -1576,6 +1576,25 @@
     }
    ]
   },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT1|§9NASA Workbench": {
+   "layouts": [
+    "b43c98de93c5515f"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b79a6ddf1052d782.webp"
+    },
+    {
+     "page": 1,
+     "picture": "ecaae764b14d2426.webp"
+    },
+    {
+     "page": 3,
+     "picture": "140ca26e87803467.webp"
+    }
+   ]
+  },
   "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT2|NASA Workbench": {
    "layouts": [
     "caa48c645cf34d73"
@@ -1588,6 +1607,25 @@
     {
      "page": 3,
      "picture": "49e469a604e9e87b.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT2|§9NASA Workbench": {
+   "layouts": [
+    "caa48c645cf34d73"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e9bcb9c6d894eff5.webp"
+    },
+    {
+     "page": 1,
+     "picture": "cf499023741a05d7.webp"
+    },
+    {
+     "page": 3,
+     "picture": "7e6857ba61811fd3.webp"
     }
    ]
   },
@@ -1610,6 +1648,21 @@
     }
    ]
   },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT3|§9NASA Workbench": {
+   "layouts": [
+    "949405dbf662a544"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "ffc3e64808861b68.webp"
+    },
+    {
+     "page": 3,
+     "picture": "6f0991e435791a54.webp"
+    }
+   ]
+  },
   "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT4|NASA Workbench": {
    "layouts": [
     "2b8d6144b2948e35"
@@ -1629,6 +1682,21 @@
     }
    ]
   },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT4|§9NASA Workbench": {
+   "layouts": [
+    "2b8d6144b2948e35"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0c0cf6f8ad1e82b9.webp"
+    },
+    {
+     "page": 3,
+     "picture": "d3d7bdcf64d76ae5.webp"
+    }
+   ]
+  },
   "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT5|NASA Workbench": {
    "layouts": [
     "b5720fe10fe86573"
@@ -1641,6 +1709,21 @@
     {
      "page": 3,
      "picture": "e6cf98e4df3cbcfe.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT5|§9NASA Workbench": {
+   "layouts": [
+    "b5720fe10fe86573"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "2694d7eba29f7de7.webp"
+    },
+    {
+     "page": 3,
+     "picture": "1596e8c4fe3f3bfd.webp"
     }
    ]
   },
@@ -1659,6 +1742,21 @@
     }
    ]
   },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT6|§9NASA Workbench": {
+   "layouts": [
+    "cba903388aac3607"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "e0e877b2433ab037.webp"
+    },
+    {
+     "page": 3,
+     "picture": "6ee0fa867e63a621.webp"
+    }
+   ]
+  },
   "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT7|NASA Workbench": {
    "layouts": [
     "1208368367a4ae52"
@@ -1674,6 +1772,25 @@
     }
    ]
   },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT7|§9NASA Workbench": {
+   "layouts": [
+    "1208368367a4ae52"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "6418beb339f2dee6.webp"
+    },
+    {
+     "page": 1,
+     "picture": "ad7ac732a4c38138.webp"
+    },
+    {
+     "page": 3,
+     "picture": "ecd7898e003f91eb.webp"
+    }
+   ]
+  },
   "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT8|NASA Workbench": {
    "layouts": [
     "2dc35ef320f21fea"
@@ -1686,6 +1803,165 @@
     {
      "page": 3,
      "picture": "03fb02f2d8e1c9a7.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galacticraft.rocketT8|§9NASA Workbench": {
+   "layouts": [
+    "2dc35ef320f21fea"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d1a9f316302897e0.webp"
+    },
+    {
+     "page": 3,
+     "picture": "31692fd8b3d29e82.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT1RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "b43c98de93c5515f"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "435f7352a89784f0.webp"
+    },
+    {
+     "page": 2,
+     "picture": "ee3f3f3f020f3c35.webp"
+    },
+    {
+     "page": 3,
+     "picture": "20b34a23e3d71ce9.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT2RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "caa48c645cf34d73"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "5516857e5dffa720.webp"
+    },
+    {
+     "page": 1,
+     "picture": "ccfb30b7aa70ec01.webp"
+    },
+    {
+     "page": 3,
+     "picture": "00c4f370212789c4.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT3RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "949405dbf662a544"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "c425b99b33391550.webp"
+    },
+    {
+     "page": 2,
+     "picture": "f84a793f994788cd.webp"
+    },
+    {
+     "page": 3,
+     "picture": "c4df33d2bf2a4e7f.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT4RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "2b8d6144b2948e35"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "0b8352aeaea654e9.webp"
+    },
+    {
+     "page": 3,
+     "picture": "75919e9f6f188c40.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT5RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "b5720fe10fe86573"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "cfca2d9749ed0fed.webp"
+    },
+    {
+     "page": 3,
+     "picture": "afaf472814e1bc64.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT6RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "cba903388aac3607"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "478a9e491d076c9c.webp"
+    },
+    {
+     "page": 1,
+     "picture": "d687f2f4c9b7c35c.webp"
+    },
+    {
+     "page": 3,
+     "picture": "8d541a8c867d576e.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT7RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "1208368367a4ae52"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d15a7acdd36b3b05.webp"
+    },
+    {
+     "page": 1,
+     "picture": "bb667a953b169db2.webp"
+    },
+    {
+     "page": 3,
+     "picture": "31a3ec5da533d308.webp"
+    }
+   ]
+  },
+  "galaxyspace.core.nei.RocketRecipeHandler|galaxyspace.core.nei.rocket.RocketT8RecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "2dc35ef320f21fea"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "61b640a3f687ed64.webp"
+    },
+    {
+     "page": 1,
+     "picture": "a228c333abf425d9.webp"
+    },
+    {
+     "page": 3,
+     "picture": "5a7eeea887dcadce.webp"
     }
    ]
   },
@@ -2478,12 +2754,13 @@
   },
   "gregtech.nei.GTNEIDefaultHandler|gt.recipe.fog_exotic|Heliofusion Exoticizer": {
    "layouts": [
+    "a96a17be779edc4a",
     "ed448d0107834fd9"
    ],
    "pages": [
     {
      "page": 0,
-     "picture": "355887f0ae4dd3a7.webp"
+     "picture": "6a06256ef441982a.webp"
     }
    ]
   },
@@ -2726,6 +3003,17 @@
     {
      "page": 0,
      "picture": "aa7ceab9b4600977.webp"
+    }
+   ]
+  },
+  "gregtech.nei.GTNEIDefaultHandler|gt.recipe.magicfuels|Magic Energy Absorber Fuels": {
+   "layouts": [
+    "a96a17be779edc4a"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "736e206f975234ea.webp"
     }
    ]
   },
@@ -3877,6 +4165,21 @@
     }
    ]
   },
+  "micdoodle8.mods.galacticraft.core.nei.BuggyRecipeHandler|micdoodle8.mods.galacticraft.core.nei.BuggyRecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "90acfd0caa859f93"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "d4fece15139433d6.webp"
+    },
+    {
+     "page": 3,
+     "picture": "c7c5ad22eb14ec14.webp"
+    }
+   ]
+  },
   "micdoodle8.mods.galacticraft.planets.asteroids.nei.AstroMinerRecipeHandler|galacticraft.astroMiner|§9NASA Workbench": {
    "layouts": [
     "ed97fdf1bc1fa4ce"
@@ -3885,6 +4188,17 @@
     {
      "page": 0,
      "picture": "634850d1173741b4.webp"
+    }
+   ]
+  },
+  "micdoodle8.mods.galacticraft.planets.asteroids.nei.AstroMinerRecipeHandler|micdoodle8.mods.galacticraft.planets.asteroids.nei.AstroMinerRecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "ed97fdf1bc1fa4ce"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "b6460206a55ec05f.webp"
     }
    ]
   },
@@ -3900,6 +4214,21 @@
     {
      "page": 2,
      "picture": "abef73744188ecd4.webp"
+    }
+   ]
+  },
+  "micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|§9NASA Workbench": {
+   "layouts": [
+    "bc02868939276300"
+   ],
+   "pages": [
+    {
+     "page": 0,
+     "picture": "874130281a95c83c.webp"
+    },
+    {
+     "page": 2,
+     "picture": "88a3e4563862bc02.webp"
     }
    ]
   },
@@ -4134,93 +4463,99 @@
   },
   "tconstruct.plugins.nei.RecipeHandlerAlloying|tconstruct.plugins.nei.RecipeHandlerAlloying|Smeltery Alloying": {
    "layouts": [
+    "5d77658bdee50dc5",
     "95fe2a81c3630096"
    ],
    "pages": [
     {
      "page": 0,
-     "picture": "70082a9be3747a8d.webp"
+     "picture": "0eba7b6749630e89.webp"
     },
     {
      "page": 3,
-     "picture": "6105a59d03580acc.webp"
+     "picture": "8673b1ce68e8ed37.webp"
     },
     {
      "page": 7,
-     "picture": "b05a2a05c2cfa4c1.webp"
+     "picture": "01198770b3736dee.webp"
     }
    ]
   },
   "tconstruct.plugins.nei.RecipeHandlerCastingBasin|tconstruct.plugins.nei.RecipeHandlerCastingBasin|Casting Basin": {
    "layouts": [
+    "831b27602b0c6215",
     "9d0817e17e573c18"
    ],
    "pages": [
     {
      "page": 0,
-     "picture": "246b848398541113.webp"
+     "picture": "e3fd98f128af6719.webp"
     },
     {
      "page": 3,
-     "picture": "ac54ffae109962ba.webp"
+     "picture": "87aa0921301d9c9e.webp"
     },
     {
      "page": 15,
-     "picture": "07e4b406fe776843.webp"
+     "picture": "176516f665c80c41.webp"
     }
    ]
   },
   "tconstruct.plugins.nei.RecipeHandlerCastingTable|tconstruct.plugins.nei.RecipeHandlerCastingTable|Casting Table": {
    "layouts": [
+    "1b12542f36af7bb9",
     "7f5473566411f137"
    ],
    "pages": [
     {
      "page": 0,
-     "picture": "908b4358719a0b2f.webp"
+     "picture": "94113c3e23493e4c.webp"
     },
     {
      "page": 1,
-     "picture": "0fa84a23d9a42a62.webp"
+     "picture": "191d7f3d8e3fac1b.webp"
     },
     {
-     "page": 1086,
-     "picture": "7bb53e1ec2fefa26.webp"
+     "page": 1087,
+     "picture": "551935b5788b7865.webp"
     }
    ]
   },
   "tconstruct.plugins.nei.RecipeHandlerDryingRack|tconstruct.plugins.nei.RecipeHandlerDryingRack|Drying Rack": {
    "layouts": [
+    "941928b02d03e566",
     "ec948e1a95775673"
    ],
    "pages": [
     {
      "page": 0,
-     "picture": "29dfde2a78772f2e.webp"
+     "picture": "17155116002a266e.webp"
     },
     {
      "page": 9,
-     "picture": "afbcb31ed8e635ee.webp"
+     "picture": "df579e23f3592115.webp"
     }
    ]
   },
   "tconstruct.plugins.nei.RecipeHandlerMelting|tconstruct.plugins.nei.RecipeHandlerMelting|Smeltery Melting": {
    "layouts": [
-    "5ba65052cedbdb3b"
+    "5ba65052cedbdb3b",
+    "b89b34c4be9e348a"
    ],
    "pages": [
     {
      "page": 0,
-     "picture": "3b37be0e103e3c07.webp"
+     "picture": "85fba93d0800d142.webp"
     },
     {
-     "page": 717,
-     "picture": "eccebc0523b37ff6.webp"
+     "page": 718,
+     "picture": "3ecf6f8d526f5be5.webp"
     }
    ]
   },
   "tconstruct.plugins.nei.RecipeHandlerToolMaterials|tconstruct.plugins.nei.RecipeHandlerToolMaterials|Tool Materials": {
    "layouts": [
+    "80b69e638358103e",
     "8f1699934a2c7ea5"
    ],
    "pages": [
@@ -4229,8 +4564,8 @@
      "picture": "9f04c1031531cc07.webp"
     },
     {
-     "page": 60,
-     "picture": "342e0e0b15cd9901.webp"
+     "page": 52,
+     "picture": "705b4f1a77342d55.webp"
     },
     {
      "page": 363,

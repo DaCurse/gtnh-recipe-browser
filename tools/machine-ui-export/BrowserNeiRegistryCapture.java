@@ -492,6 +492,13 @@ public final class BrowserNeiRegistryCapture {
     for (Handler registered : handlers.values()) {
       if (!(registered.craftingInstance instanceof ICraftingHandler)) continue;
       ICraftingHandler source = (ICraftingHandler) registered.craftingInstance;
+      if (!listed.contains(key(source))) {
+        ICraftingHandler older = olderList(source);
+        if (older != null) {
+          lists.add(older);
+          continue;
+        }
+      }
       String overlay = source.getOverlayIdentifier();
       if (
         !"etfuturum.blastfurnace".equals(overlay) &&
@@ -503,6 +510,38 @@ public final class BrowserNeiRegistryCapture {
       if (transfer != null && transfer.numRecipes() > 0) lists.add(transfer);
     }
     return lists;
+  }
+
+  /** Handlers that learned to answer "all" in 2.9.0. */
+  private static ICraftingHandler olderList(ICraftingHandler source) {
+    String type = source.getClass().getName();
+    if (type.equals("galaxyspace.core.nei.RocketRecipeHandler")) {
+      String tier = source.getHandlerId().replaceAll("\\D+", "");
+      ICraftingHandler rockets = source.getRecipeHandler("galacticraft.rocketT" + tier);
+      return rockets != null && rockets.numRecipes() > 0 ? rockets : null;
+    }
+    if (!type.equals(BEE_TREE)) return null;
+    // Every mutation makes one species, so one drone per species lists them all.
+    ICraftingHandler trees = null;
+    try {
+      for (ItemStack bee : codechicken.nei.ItemList.items) {
+        if (
+          !"Forestry:beeDroneGE".equals(Item.itemRegistry.getNameForObject(bee.getItem()))
+        ) continue;
+        ICraftingHandler found = source.getRecipeHandler("item", bee.copy());
+        if (found == null || found.numRecipes() == 0) continue;
+        if (trees == null) trees = found;
+        else pagesOf(trees).addAll(pagesOf(found));
+      }
+    } catch (Exception failure) {
+      ExportProgress.problem("NEI handler " + key(source), failure);
+    }
+    return trees;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<Object> pagesOf(IRecipeHandler handler) throws Exception {
+    return (List<Object>) declared(handler, "arecipes");
   }
 
   // /recipeid dump supplies Et Futurum's fixed-layout recipes in one pass.
@@ -753,12 +792,16 @@ public final class BrowserNeiRegistryCapture {
     }
   }
 
-  /** NEI keys handlers by object; class + overlay ID + tab name is stable across runs. */
+  /**
+   * NEI keys handlers by object; class + overlay ID + tab name is stable across runs.
+   * Before 2.9.0, GalaxySpace's rocket tabs shared all three and differed in handler ID.
+   */
   private static String key(IRecipeHandler handler) {
+    String overlay = handler.getOverlayIdentifier();
     return (
       handler.getClass().getName() +
       "|" +
-      handler.getOverlayIdentifier() +
+      (overlay == null ? safe(handler::getHandlerId) : overlay) +
       "|" +
       safe(handler::getRecipeTabName)
     );
@@ -898,6 +941,20 @@ public final class BrowserNeiRegistryCapture {
       if (tanks != null) for (Object tank : tanks) {
         if (tank == null) continue;
         java.awt.Rectangle bounds = (java.awt.Rectangle) declared(tank, "position");
+        if (type.startsWith("tconstruct.plugins.nei.")) {
+          // Until TConstruct 1.14.123. Later versions list their tanks as NEI slots.
+          FluidStack fluid = (FluidStack) declared(tank, "fluid");
+          if (fluid == null || fluid.getFluid() == null) continue;
+          int capacity = ((Number) declared(tank, "capacity")).intValue();
+          Slot slot = new Slot(
+            bounds.x + bounds.width / 2 < 83 ? "input" : "output",
+            bounds,
+            fluid.amount < capacity ? capacity : 0
+          );
+          hold(slot, fluid);
+          page.slots.add(slot);
+          continue;
+        }
         Object several = declared(tank, "tanks");
         Object[] held =
           several instanceof Object[]
@@ -1325,6 +1382,18 @@ public final class BrowserNeiRegistryCapture {
         false
       );
       this.delegate = delegate;
+      // Angelica before 2.2.43 measures all text with the newest renderer's widths,
+      // and a new renderer has none. Without this every letter is 0 wide.
+      try {
+        Field widths = field(FontRenderer.class, "charWidth", "field_78286_d");
+        int[] known = (int[]) widths.get(delegate);
+        System.arraycopy(known, 0, (int[]) widths.get(this), 0, known.length);
+      } catch (ReflectiveOperationException error) {
+        throw new IllegalStateException("Unreadable letter widths", error);
+      }
+      if (delegate.getStringWidth("Width") <= 0) throw new IllegalStateException(
+        "The game measures text as 0 wide"
+      );
     }
 
     void start(List<Text> texts) {
