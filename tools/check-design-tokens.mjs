@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Keeps colors in src/styles/tokens.css. Fails when a stylesheet, Svelte <style> block,
 // inline style or SVG paint attribute writes a hex, rgb() or hsl() color literal, or when
-// a custom property is read that nothing defines.
+// a custom property is read that nothing defines, or when a palette color is no longer used.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +68,8 @@ function lineOf(text, index) {
 const defined = new Set();
 const references = [];
 const violations = [];
+/** Colors of the palette, below the tokens that give them a meaning. */
+const palette = [];
 
 for (const path of walk(sourceRoot)) {
   const text = readFileSync(path, 'utf8');
@@ -77,7 +79,13 @@ for (const path of walk(sourceRoot)) {
     for (const match of css.matchAll(reference)) {
       references.push({ path, line: lineOf(text, start + match.index), name: match[1] });
     }
-    if (path === tokensFile) continue;
+    if (path === tokensFile) {
+      const start = css.indexOf('/* Palette */');
+      if (start < 0) throw new Error('src/styles/tokens.css has no "Palette" section');
+      for (const match of css.slice(start).matchAll(definition))
+        palette.push({ name: match[1], line: lineOf(css, start + match.index) });
+      continue;
+    }
     for (const color of colorLiterals(css, inline)) {
       violations.push(
         `${relative(root, path)}:${lineOf(text, start + color.index)}: color ${color.text.startsWith('#') ? color.text : `${color.text}()`} belongs in src/styles/tokens.css`,
@@ -89,6 +97,13 @@ for (const path of walk(sourceRoot)) {
 for (const { path, line, name } of references) {
   if (!defined.has(name)) {
     violations.push(`${relative(root, path)}:${line}: ${name} is not defined`);
+  }
+}
+
+const used = new Set(references.map(({ name }) => name));
+for (const { name, line } of palette) {
+  if (!used.has(name)) {
+    violations.push(`${relative(root, tokensFile)}:${line}: ${name} is unused; remove it`);
   }
 }
 

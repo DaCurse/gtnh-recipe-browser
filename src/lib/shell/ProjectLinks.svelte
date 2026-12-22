@@ -21,3 +21,38 @@
     Thanks to ShadowTheAge
   </a>
 </nav>
+
+<style>
+  .project-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: var(--text-sm);
+  }
+  .project-links a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--neutral-69);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .project-links a:hover,
+  .project-links a:focus-visible {
+    color: var(--neutral-92);
+    text-decoration: underline;
+  }
+  .project-links svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    fill: currentColor;
+  }
+  .project-links img {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    image-rendering: pixelated;
+  }
+</style>

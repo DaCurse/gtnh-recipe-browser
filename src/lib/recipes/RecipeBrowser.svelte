@@ -643,4 +643,78 @@
     max-width: 100%;
     height: auto;
   }
+  .view-tabs {
+    max-width: 1020px;
+    margin: 29px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .view-tabs button {
+    flex: 0 0 auto;
+  }
+  .view-tabs .category-export {
+    margin-left: auto;
+  }
+  /* A quiet line about what the page shows. */
+  .pane-note {
+    max-width: 1020px;
+    margin: 8px auto 0;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+  .pane-note button {
+    border: 0;
+    color: var(--color-selected);
+    font-size: inherit;
+    line-height: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .pane-toolbar {
+    max-width: 1020px;
+    margin: 0 auto 8px;
+  }
+  .pane-toolbar > small {
+    display: block;
+    min-height: 16px;
+    margin: 8px 2px 0;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+    line-height: 16px;
+  }
+  .pane-progress {
+    height: 6px;
+    margin-top: 6px;
+  }
+  .recipe-list.ore-diagrams {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ore-card-width)), 1fr));
+    justify-items: center;
+  }
+  .recipe-list.ore-diagrams > :global(.special-card) {
+    justify-self: center;
+  }
+  .recipe-list.ore-diagrams > .recipe-pagination {
+    grid-column: 1/-1;
+  }
+  .recipe-loading {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .recipe-pagination {
+    grid-column: 1/-1;
+    margin-top: 10px;
+  }
+  @media (max-width: 800px) {
+    .view-tabs {
+      margin-top: 20px;
+      position: sticky;
+      top: -12px;
+      z-index: 3;
+      background-color: var(--color-surface-deep);
+      background-image: var(--page-background);
+    }
+  }
 </style>

@@ -109,4 +109,71 @@
     justify-items: center;
     gap: 4px;
   }
+  .item-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 1020px;
+    margin: auto;
+  }
+  .item-overview {
+    width: min(720px, calc(100% - 88px));
+    min-width: 0;
+  }
+  .item-head.compact :global(.minecraft-tooltip) {
+    padding-top: 4px;
+    padding-bottom: 5px;
+  }
+  .item-head.compact :global(.tooltip-header) {
+    line-height: 1.15;
+  }
+  .item-head.compact :global(.tooltip-debug) {
+    line-height: 12px;
+  }
+  .item-head.compact :global(.tooltip-text) {
+    margin-top: 0;
+  }
+  .item-head.compact :global(.tooltip-text .minecraft-line) {
+    min-height: 1.15em;
+  }
+  .item-head.compact :global(.tooltip-mod) {
+    margin-top: 1px;
+    line-height: 1.1;
+  }
+  .ore-members {
+    max-width: 1020px;
+    margin: 17px auto 0;
+  }
+  .ore-members > p {
+    margin: 0 0 7px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+  .ore-members > div {
+    display: flex;
+    gap: 3px;
+    overflow-x: auto;
+    padding: 2px 0 8px;
+    scrollbar-color: var(--neutral-43) transparent;
+  }
+  .ore-members button {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .ore-members button:hover {
+    filter: brightness(1.14);
+  }
+  @media (max-width: 800px) {
+    .item-head {
+      gap: 12px;
+    }
+    .item-overview {
+      width: calc(100% - 84px);
+    }
+  }
 </style>

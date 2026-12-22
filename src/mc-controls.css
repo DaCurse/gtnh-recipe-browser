@@ -138,16 +138,6 @@
   :root .mc-theme :is(button, a).mc-button {
     min-height: 44px;
   }
-  :root .mc-theme .mc-button.version {
-    min-width: 0;
-  }
-  :root .mc-theme .type-row {
-    top: 40px;
-  }
-  :root .mc-theme :is(.view-tabs, .type-row) {
-    background-color: var(--color-surface-deep);
-    background-image: var(--page-background);
-  }
 }
 
 /* A paginated catalogue spans the grid; long counts must not widen its tracks. */
@@ -172,20 +162,15 @@
   :root .mc-theme .primary-nav .mc-button {
     width: 40px;
     min-width: 40px;
-    min-height: 40px;
     padding: 3px;
   }
   :root .mc-theme .mc-button.version {
-    min-height: 40px;
     padding: 3px 16px 3px 5px;
   }
   :root .mc-theme .mc-button.version .version-title {
     font:
       400 14px/20px Minecraft,
       monospace;
-    gap: 3px;
-  }
-  .primary-nav {
     gap: 3px;
   }
 }
@@ -200,11 +185,6 @@
       monospace;
     white-space: normal;
   }
-  :root .mc-theme .view-tabs .mc-button > span {
-    font:
-      400 12px/16px Minecraft,
-      monospace;
-  }
 }
 
 @media (min-width: 360px) and (max-width: 600px) {
@@ -216,10 +196,6 @@
     font:
       400 12px/18px Minecraft,
       monospace;
-  }
-  .primary-nav img {
-    width: 16px;
-    height: 16px;
   }
 }
 
