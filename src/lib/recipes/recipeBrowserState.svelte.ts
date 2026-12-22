@@ -370,7 +370,7 @@ export class RecipeBrowserState {
               ...(tab.catalyst ? { catalyst: true } : {}),
             };
       }),
-      // Recipes that no NEI handler shows in this direction stay reachable, labelled app-only.
+      // Recipes that no NEI handler shows in this direction stay reachable after its tabs.
       ...[...recipeCounts.keys()]
         .filter((key) => {
           const handler = registry.handler(key);

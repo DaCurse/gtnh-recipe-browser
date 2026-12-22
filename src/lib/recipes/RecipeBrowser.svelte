@@ -396,9 +396,7 @@
           >
         {/if}
       </span>
-      <small class:single-word={!/\s/.test(tab.label)}
-        >{tab.label}{tab.appOnly ? ' (app only)' : ''}</small
-      >
+      <small class:single-word={!/\s/.test(tab.label)}>{tab.label}</small>
     </button>
   {/each}
 </div>
