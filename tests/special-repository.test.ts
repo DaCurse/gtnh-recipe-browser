@@ -15,7 +15,6 @@ import {
 } from '../src/lib/dataset/storage';
 import { sharedPrefixLayoutFingerprint } from '../tools/pack-builder/sharedLayout';
 import { buildRecordPages } from '../tools/pack-builder/recordPages';
-import { recordPageSelections } from '../src/lib/dataset/recordPages';
 
 const temporaryPacks: string[] = [];
 
@@ -377,7 +376,7 @@ describe('canonical DatasetRepository special shards', () => {
     vi.stubGlobal('document', { baseURI: baseUrl });
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === `${baseUrl}versions-v7.json`) {
+      if (url === `${baseUrl}versions-v8.json`) {
         return response(
           url,
           JSON.stringify({
@@ -505,38 +504,13 @@ describe('canonical DatasetRepository special shards', () => {
     ).rejects.toMatchObject({ name: 'AbortError' });
     expect(fetchMock).toHaveBeenCalled();
 
-    // A version switch can borrow decoded sidecar data from the active
-    // repository. Remove the physical source assets to make sure this test is
-    // exercising in-memory reuse rather than the SHA-keyed browser cache.
-    const specialSegments = recordPageSelections(
-      specialDescriptor as typeof specialDescriptor & { segments?: string },
-    );
-    const specialPageUrls = new Set(
-      specialSegments.map(
-        ([index]) => new URL(recordPages[index]!.url, `${baseUrl}packs/manifest.json`).href,
-      ),
-    );
-    await removeDataset(datasetId);
-    fetchMock.mockClear();
-    const switched = await DatasetRepository.load(datasetId, undefined, repository);
-    await expect(switched.specialFor(goodsId, 'recipes', 'meteor-ritual')).resolves.toHaveLength(1);
-    const assetUrls = new Set(
-      assetValues.map(
-        (value) =>
-          new URL(`../../assets/sha256/${value.sha256}`, `${baseUrl}packs/manifest.json`).href,
-      ),
-    );
-    expect(fetchMock.mock.calls.some(([input]) => assetUrls.has(String(input)))).toBe(false);
-    expect(fetchMock.mock.calls.some(([input]) => specialPageUrls.has(String(input)))).toBe(false);
-    expect(await getDataset(datasetId)).toMatchObject({ assetHashes: [] });
-
     // A rollout outage must retain the active dataset and leave the epoch pending.
-    await switched.activate();
+    await repository.activate();
     const rolloutId = 'fixture-rc';
     let targetAvailable = false;
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
-      if (url === `${baseUrl}versions-v7.json`) {
+      if (url === `${baseUrl}versions-v8.json`) {
         return response(
           url,
           JSON.stringify({
@@ -571,22 +545,20 @@ describe('canonical DatasetRepository special shards', () => {
       }
       return originalFetch(input);
     });
-    const deferred = await DatasetRepository.load(datasetId, undefined, switched, true);
+    const deferred = await DatasetRepository.load(datasetId, undefined, true);
     expect(deferred.datasetId).toBe(datasetId);
     await deferred.activate();
     expect(await getCachedMetadata('dataset-rollout-epoch')).toBeNull();
     expect(await getDataset(datasetId)).toMatchObject({ active: true });
     expect(await getDataset(rolloutId)).toBeNull();
     targetAvailable = true;
-    const migrated = await DatasetRepository.load(datasetId, undefined, switched, true);
+    const migrated = await DatasetRepository.load(datasetId, undefined, true);
     expect(migrated.datasetId).toBe(rolloutId);
     expect(await getCachedMetadata('dataset-rollout-epoch')).toBeNull();
     await migrated.activate();
     expect(await getCachedMetadata('dataset-rollout-epoch')).toMatchObject({ value: 2 });
     const manual = await DatasetRepository.load(datasetId);
     await manual.activate();
-    expect((await DatasetRepository.load(datasetId, undefined, manual, true)).datasetId).toBe(
-      datasetId,
-    );
+    expect((await DatasetRepository.load(datasetId, undefined, true)).datasetId).toBe(datasetId);
   });
 });

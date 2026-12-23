@@ -5,11 +5,9 @@ import {
   cachePreparedSearch,
   getPreparedCatalog,
   getPreparedSearch,
-  preparedCatalogKey,
   type PreparedCatalog,
 } from '../src/lib/catalog/preparedCatalogCache';
 import { cacheRuntimeData, removeDataset, saveDataset } from '../src/lib/dataset/storage';
-import type { DatasetManifest } from '../src/lib/dataset/datasetSchema';
 import type { DatasetState } from '../src/lib/types';
 
 const datasetId = 'prepared-fixture';
@@ -87,18 +85,5 @@ describe('prepared catalog projections', () => {
     // Background persistence must not recreate data after the user removes its dataset.
     await cachePreparedCatalog(datasetId, key, prepared);
     expect(await getPreparedCatalog(datasetId, key)).toBeNull();
-  });
-
-  it('invalidates projections for changed manifests and asset bases', () => {
-    const manifest = {
-      datasetId,
-      revision: '1',
-      catalogAssets: [{ sha256: 'old' }],
-    } as unknown as DatasetManifest;
-    const original = preparedCatalogKey(manifest, 'https://example.test/a/manifest.json');
-    expect(
-      preparedCatalogKey({ ...manifest, revision: '2' }, 'https://example.test/a/manifest.json'),
-    ).not.toBe(original);
-    expect(preparedCatalogKey(manifest, 'https://example.test/b/manifest.json')).not.toBe(original);
   });
 });

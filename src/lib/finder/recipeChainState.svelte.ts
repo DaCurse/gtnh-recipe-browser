@@ -153,21 +153,7 @@ export class RecipeChainState {
             this.expanding = false;
           });
       };
-      void repository
-        .chainIndex(controller.signal)
-        .then(({ bytes, manifestSha256 }) => {
-          if (controller.signal.aborted) return;
-          worker.postMessage(
-            { type: 'init', datasetId: repository.datasetId, manifestSha256, bytes: bytes.buffer },
-            [bytes.buffer],
-          );
-        })
-        .catch((error: unknown) => {
-          if (controller.signal.aborted) return;
-          this.error = error instanceof Error ? error.message : String(error);
-          this.loading = false;
-          this.expanding = false;
-        });
+      worker.postMessage({ type: 'init', ...repository.location });
       return () => {
         controller.abort();
         this.resolveController?.abort();

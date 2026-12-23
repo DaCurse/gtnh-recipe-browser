@@ -1,6 +1,5 @@
 import { openDB, type IDBPTransaction } from 'idb';
 import type { DatasetState, DatasetStorageReport, DatasetStorageUsage } from '../types';
-import { CURRENT_DATASET_CACHE_VERSION } from './datasetVersions';
 
 const DB_NAME = 'gtnh-recipe-browser';
 const DATASET_STORE = 'datasets';
@@ -259,6 +258,13 @@ export async function removeDataset(datasetId: string): Promise<void> {
   await transaction.done;
 }
 
+async function clearRuntimeCache(datasetId: string): Promise<void> {
+  const transaction = (await database()).transaction(RUNTIME_STORE, 'readwrite');
+  for (const key of await transaction.store.index('datasetId').getAllKeys(datasetId))
+    await transaction.store.delete(key);
+  await transaction.done;
+}
+
 /**
  * Remove candidate blobs which no longer belong to any installed dataset.
  *
@@ -300,6 +306,7 @@ export async function migrateObsoleteDatasetStates(
   if (obsoleteStates.length === 0) return;
   for (const obsolete of obsoleteStates) {
     if (obsolete.datasetId !== replacementDatasetId) await removeDataset(obsolete.datasetId);
+    else await clearRuntimeCache(obsolete.datasetId);
   }
   // Only blobs owned by those obsolete rows are migration candidates. An
   // unrelated version or another in-flight load must not lose its bytes.
@@ -347,7 +354,6 @@ export async function recordDatasetAssets(
   if (added)
     await datasets.put({
       ...dataset,
-      cacheVersion: CURRENT_DATASET_CACHE_VERSION,
       status: dataset.status === 'catalog' ? 'partial' : dataset.status,
       storedBytes: dataset.storedBytes + addedBytes,
       assetHashes: [...hashes],

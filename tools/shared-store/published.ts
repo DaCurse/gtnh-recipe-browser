@@ -1,11 +1,20 @@
-/** Reads the format-7 datasets in `public/`, which are the source of this experiment. */
-import { readFile, readdir } from 'node:fs/promises';
+/** Reads the format-7 datasets in `public/`, which the shared store is built from. */
+import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { decode } from '@msgpack/msgpack';
 import sharp from 'sharp';
 import type { GeneratedPackManifest, ImmutableAsset } from '../pack-builder/manifest';
 import { readLogicalAsset } from '../pack-builder/recordPages';
-import type { IconPixels } from './iconCodec';
+import { SHEET_PIXELS, type CatalogOrder } from '../../src/lib/dataset/store/storeFormat';
+
+/** Pixels in memory order (RGBA), with transparent ones as 0. */
+export type IconPixels = Uint32Array<ArrayBuffer>;
+
+export interface IconPlace {
+  sheetId: string;
+  index: number;
+}
 
 export type Shard = Record<string, unknown>;
 
@@ -15,12 +24,9 @@ export class PublishedDataset {
     private readonly assets: string,
   ) {}
 
-  static async open(publicDirectory: string, version: string): Promise<PublishedDataset> {
-    const data = join(publicDirectory, 'data');
-    const name = (await readdir(data)).find((entry) => entry.startsWith(`${version}-v7-`));
-    if (!name) throw new Error(`No published dataset of ${version}`);
+  static async open(publicDirectory: string, datasetId: string): Promise<PublishedDataset> {
     const manifest = JSON.parse(
-      await readFile(join(data, name, 'pack-manifest.json'), 'utf8'),
+      await readFile(join(publicDirectory, 'data', datasetId, 'pack-manifest.json'), 'utf8'),
     ) as GeneratedPackManifest;
     return new PublishedDataset(manifest, join(publicDirectory, 'assets', 'sha256'));
   }
@@ -40,29 +46,78 @@ export class PublishedDataset {
     return result;
   }
 
-  /** All cells of an icon sheet, with transparent pixels as 0. */
-  async sheet(asset: { url: string; columns: number }): Promise<IconPixels[]> {
-    const { data, info } = await sharp(await readFile(join(this.assets, basename(asset.url))))
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    const { columns } = asset;
-    const size = info.width / columns;
-    const pixels = new Uint32Array(
-      data.buffer.slice(data.byteOffset, data.byteOffset + data.length),
+  async goods(): Promise<Array<{ id: string; name: string; icon: IconPlace | null }>> {
+    const shards = await this.shards(
+      this.manifest.catalogAssets.filter(({ role }) => role === 'goods'),
     );
-    return Array.from({ length: columns * columns }, (_, index) => {
-      const icon = new Uint32Array(size * size);
-      const start = Math.floor(index / columns) * size * info.width + (index % columns) * size;
-      for (let row = 0; row < size; row++)
-        icon.set(
-          pixels.subarray(start + row * info.width, start + row * info.width + size),
-          row * size,
-        );
-      for (let p = 0; p < icon.length; p++) if (!(icon[p]! >>> 24)) icon[p] = 0;
-      return icon;
-    });
+    return shards.flatMap(({ goods }) => goods as Array<{ id: string; name: string; icon: null }>);
   }
+
+  /** All cells of an icon sheet. */
+  async sheet({ url, columns }: { url: string; columns: number }): Promise<IconPixels[]> {
+    return readIconSheet(join(this.assets, basename(url)), columns);
+  }
+
+  get iconSize(): number {
+    const columns = new Set(this.manifest.iconSheets.map((sheet) => sheet.columns));
+    if (columns.size !== 1) throw new Error('Icon sizes differ in one dataset');
+    return SHEET_PIXELS / [...columns][0]!;
+  }
+}
+
+/** All cells of a square sheet. */
+export async function readIconSheet(file: string, columns: number): Promise<IconPixels[]> {
+  const { data, info } = await sharp(file)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  if (info.width !== SHEET_PIXELS || info.height !== SHEET_PIXELS)
+    throw new Error(`${basename(file)} has an unexpected size`);
+  const size = info.width / columns;
+  const pixels = new Uint32Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+  return Array.from({ length: columns ** 2 }, (_, index) => {
+    const icon = new Uint32Array(size * size);
+    const start = Math.floor(index / columns) * size * info.width + (index % columns) * size;
+    for (let row = 0; row < size; row++)
+      icon.set(
+        pixels.subarray(start + row * info.width, start + row * info.width + size),
+        row * size,
+      );
+    for (let pixel = 0; pixel < icon.length; pixel++) if (!(icon[pixel]! >>> 24)) icon[pixel] = 0;
+    return icon;
+  });
+}
+
+export async function publishedOrder(
+  publicDirectory: string,
+  { manifest }: PublishedDataset,
+): Promise<CatalogOrder | undefined> {
+  const { releases } = JSON.parse(
+    await readFile('src/lib/generated/catalog-order.json', 'utf8'),
+  ) as { releases: Record<string, { sha256: string } | undefined> };
+  const release = releases[manifest.datasetId];
+  if (!release) return undefined;
+  const bytes = await readFile(join(publicDirectory, 'assets', 'sha256', release.sha256));
+  const { registryIds, subtypes } = JSON.parse(gunzipSync(bytes).toString('utf8')) as {
+    registryIds: Record<string, number>;
+    subtypes?: string[];
+  };
+  return { registryIds: Object.entries(registryIds), ...(subtypes && { subtypes }) };
+}
+
+/** `sheet:cell` with the full hash of the sheet, for a published icon reference. */
+export function iconCells({ manifest }: PublishedDataset) {
+  const sheets = new Map(
+    manifest.iconSheets.flatMap(({ id, sha256 }) => [
+      [id, sha256],
+      [sha256.slice(0, 16), sha256],
+    ]),
+  );
+  return (icon: IconPlace) => {
+    const sheet = sheets.get(icon.sheetId);
+    if (!sheet) throw new Error(`Unknown icon sheet ${icon.sheetId}`);
+    return `${sheet}:${icon.index}`;
+  };
 }
 
 /** Order by the parts of an ID, with numbers by value, so related items are neighbors. */

@@ -3,6 +3,7 @@ import {
   RecipeChainGraph,
   validateChainGraph,
   type ChainGraph,
+  type ChainIndex,
   type ChainRecipe,
 } from '../src/lib/finder/recipeChain';
 import { finderUrl, itemListUrl } from '../src/lib/shell/navigation';
@@ -12,7 +13,7 @@ function fixture(
   recipes: Array<[number[], number[], number[]?]>,
   groups: ChainGraph['groups'] = [],
 ) {
-  const graph: ChainGraph = {
+  const graph: ChainIndex = {
     schemaVersion: 1,
     datasetId: 'release',
     manifestSha256: 'hash',
@@ -295,7 +296,7 @@ describe('recipe chain reachability', () => {
 
 describe('recipe graph validation and navigation', () => {
   it('rejects cross-release identity, invalid node references, and nested groups', () => {
-    const graph: ChainGraph = {
+    const graph: ChainIndex = {
       schemaVersion: 1,
       datasetId: 'release',
       manifestSha256: 'hash',

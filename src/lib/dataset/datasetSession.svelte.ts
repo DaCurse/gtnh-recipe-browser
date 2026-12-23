@@ -78,7 +78,6 @@ export class DatasetSession {
     const superseded = () => sequence !== this.sequence;
     const started = performance.now();
     const elapsed = () => Math.round(performance.now() - started);
-    const previous = this.repository;
     this.repository = null;
     this.status = 'loading';
     this.version = gtnhVersion;
@@ -94,7 +93,6 @@ export class DatasetSession {
           this.progress = percent;
           this.stage = stage;
         },
-        previous ?? undefined,
         datasetId === undefined,
       );
       if (superseded()) return false;

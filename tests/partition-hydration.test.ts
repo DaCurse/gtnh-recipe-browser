@@ -24,7 +24,6 @@ function partition(kind: 'groups' | 'details') {
   Object.assign(repository, {
     manifest: {
       formatVersion: 7,
-      goodsDetailShards: [{ id: 'details', prefix: '' }],
       ingredientGroupShards: [{ id: 'groups', prefix: '' }],
     },
     entriesById: entries,
@@ -33,7 +32,7 @@ function partition(kind: 'groups' | 'details') {
     additionalMachineCapabilities: new Map(),
     ingredientGroups: new Map(kind === 'groups' ? ids.map((id) => [id, { id, itemIds: [] }]) : []),
     hydratedGroups: new Set(),
-    detailShard: vi.fn(async () => new Map((await gate).map((record) => [record.id, record]))),
+    source: { details: async () => new Map((await gate).map((record) => [record.id, record])) },
     groupShard: vi.fn(() => gate),
   });
   return { repository, ids, entries, release };

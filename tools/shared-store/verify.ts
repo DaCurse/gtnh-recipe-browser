@@ -1,21 +1,33 @@
 /**
  * Proves that a store holds exactly the published datasets.
  *
- *   npx tsx tools/shared-store/verify.ts <store> <version> [data|icons]
+ *   npx tsx tools/shared-store/verify.ts <store> [version]
  *
  * Every shard is rebuilt from the store, encoded again and compared with the
- * SHA-256 in the published manifest. The pixels of every icon are
- * compared by SHA-256 as well.
+ * SHA-256 in the published manifest. Every icon has the published pixels, or
+ * for an item that moves, those of the same item in another version.
  */
 import { encode } from '@msgpack/msgpack';
-import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { sharedPartitionPrefix } from '../pack-builder/sharedLayout';
+import {
+  MOVING_PART,
+  type DetailsPart,
+  type MovingItem,
+  type StartPart,
+  type StoreVersion,
+} from '../../src/lib/dataset/store/storeFormat';
+import type { StoreReader } from '../../src/lib/dataset/store/storeReader';
 import type { ImmutableAsset } from '../pack-builder/manifest';
-import { goodsMasks, groupMask, recipeMask } from './buildParts';
-import { iconCells, type IconLibrary } from './buildIcons';
-import { PublishedDataset, type Shard } from './published';
+import { sharedPartitionPrefix } from '../pack-builder/sharedLayout';
+import { LineIcons } from './icons';
+import { chainsPart, goodsMasks, groupMask, recipeMask, storedManifest } from './partValues';
+import {
+  iconCells,
+  publishedOrder,
+  PublishedDataset,
+  type IconPlace,
+  type Shard,
+} from './published';
 import {
   byId,
   mapIcons,
@@ -24,21 +36,19 @@ import {
   restoreTooltips,
   tooltipId,
 } from './shardTransform';
-import { ICONS_PER_PACK, type DetailsPart } from './storeFormat';
-import { openStore } from './openStore';
-import type { StoreReader } from './storeReader';
+import { pixelHash } from './stills';
+import { openStore, sha256, storedVersions } from './storeFiles';
 
 type Row = Record<string, unknown> & { id: string };
-const pixelHash = (icon: Uint32Array) => createHash('sha256').update(icon).digest('base64');
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-async function readNumbers(file: string, version: string) {
-  const { versions } = JSON.parse(await readFile(file, 'utf8')) as IconLibrary;
-  const { numbers, stills } = versions.find((entry) => entry.version === version)!;
-  return { numbers, stills, versions: versions.map((entry) => entry.version) };
+interface IconUse {
+  icon: number;
+  cell: string;
+  goodsId: string | undefined;
 }
 
-async function verifyData(dataset: PublishedDataset, reader: StoreReader, numbersFile: string) {
+/** Returns every use of an icon together with its published `sheet:cell`. */
+async function verifyData(dataset: PublishedDataset, reader: StoreReader): Promise<IconUse[]> {
   const { manifest } = dataset;
   let shards = 0;
   let bytes = 0;
@@ -48,19 +58,18 @@ async function verifyData(dataset: PublishedDataset, reader: StoreReader, number
     shards++;
     bytes += encoded.length;
   };
-  const start = await reader.start();
+  const start = (await reader.part('start')) as StartPart;
 
   // An icon number replaces a place on a sheet, so the original place comes from the source.
-  const { numbers, stills } = await readNumbers(numbersFile, manifest.gtnhVersion);
+  const uses: IconUse[] = [];
   const cellOf = iconCells(dataset);
   const withPlaces = (stored: unknown, source: unknown): unknown => {
-    const places: Array<{ sheetId: string; index: number }> = [];
-    mapIcons(source, (place) => places.push(place as (typeof places)[number]));
+    const places: IconPlace[] = [];
+    mapIcons(source, (place) => places.push(place as IconPlace));
     let next = 0;
     return mapIcons(stored, (icon, goodsId) => {
       const place = places[next++]!;
-      if ((stills[goodsId!] ?? numbers[cellOf(place)]) !== icon)
-        throw new Error('An icon number differs');
+      uses.push({ icon: icon as number, cell: cellOf(place), goodsId });
       return place;
     });
   };
@@ -157,114 +166,83 @@ async function verifyData(dataset: PublishedDataset, reader: StoreReader, number
     manifest.recipeShards.length +
     manifest.specialDataShards.length;
   if (shards !== expected) throw new Error(`Checked ${shards} of ${expected} shards`);
+  const order = reader.has('order') ? await reader.part('order') : undefined;
+  if (JSON.stringify(order) !== JSON.stringify(await publishedOrder('public', dataset)))
+    throw new Error('The order of the item list differs');
+  if (JSON.stringify(await reader.part('chains')) !== JSON.stringify(await chainsPart(dataset)))
+    throw new Error('The recipe chain data differs');
+  if (JSON.stringify(reader.version.manifest) !== JSON.stringify(storedManifest(dataset)))
+    throw new Error('The manifest differs');
   console.log(
     `${manifest.gtnhVersion}: all ${shards} shards identical (${(bytes / 1e6).toFixed(0)} MB of records)`,
   );
+  return uses;
 }
 
-async function verifyIcons(dataset: PublishedDataset, reader: StoreReader, numbersFile: string) {
-  const { numbers, stills, versions } = await readNumbers(
-    numbersFile,
-    dataset.manifest.gtnhVersion,
-  );
-  // A moving item may show a picture from any version of the line, also a later one.
-  const datasets = await Promise.all(
-    (Object.keys(stills).length ? versions : [dataset.manifest.gtnhVersion]).map((version) =>
-      PublishedDataset.open('public', version),
-    ),
-  );
-  const sheets = new Map(
-    datasets.flatMap(({ manifest }) => manifest.iconSheets.map((sheet) => [sheet.sha256, sheet])),
-  );
-  const cells = new Map<string, Array<[index: number, icon: number]>>();
-  for (const [cell, icon] of Object.entries(numbers)) {
-    const [sheet, index] = cell.split(':') as [string, string];
-    const list = cells.get(sheet);
-    if (list) list.push([Number(index), icon]);
-    else cells.set(sheet, [[Number(index), icon]]);
+/** The pixels of the wanted `sheet:cell`s. */
+async function publishedPictures(dataset: PublishedDataset, wanted: ReadonlySet<string>) {
+  const pictures = new Map<string, string>();
+  for (const sheet of dataset.manifest.iconSheets) {
+    const icons = await dataset.sheet(sheet);
+    icons.forEach((icon, index) => {
+      const cell = `${sheet.sha256}:${index}`;
+      if (wanted.has(cell)) pictures.set(cell, pixelHash(icon));
+    });
   }
-  const needed = new Set(Object.values(numbers));
+  return pictures;
+}
+
+async function verifyIcons(
+  store: string,
+  reader: StoreReader,
+  dataset: PublishedDataset,
+  uses: readonly IconUse[],
+  line: readonly StoreVersion[],
+) {
   const stored = new Map<number, string>();
-  for (const [line, { first, count }] of reader.version.icons.entries())
-    for (let start = 0; start < count; start += ICONS_PER_PACK) {
-      const inPack = Array.from({ length: ICONS_PER_PACK }, (_, index) => first + start + index);
-      if (!inPack.some((icon) => needed.has(icon))) continue;
-      const icons = await reader.readIconPack(line, start / ICONS_PER_PACK);
-      icons.forEach((icon, index) => stored.set(first + start + index, pixelHash(icon)));
-    }
-  let checked = 0;
-  for (const sheet of sheets.values()) {
-    const wanted = cells.get(sheet.sha256);
-    if (!wanted) continue;
-    const pixels = await dataset.sheet(sheet);
-    for (const [index, icon] of wanted) {
-      if (stored.get(icon) !== pixelHash(pixels[index]!))
-        throw new Error(`Icon ${icon} differs from ${sheet.sha256}:${index}`);
-      checked++;
-    }
+  const icons = new LineIcons(reader.version.iconSize, store, reader.version.sheets);
+  await icons.read((icon, pixels) => stored.set(icon, pixelHash(pixels)));
+  const published = await publishedPictures(dataset, new Set(uses.map(({ cell }) => cell)));
+  const stills = new Map<string, string>();
+  for (const { icon, cell, goodsId } of uses) {
+    const picture = stored.get(icon);
+    if (picture === undefined) throw new Error(`Icon ${icon} is on no sheet of this version`);
+    if (picture === published.get(cell)) continue;
+    if (goodsId === undefined) throw new Error(`Icon ${icon} differs from ${cell}`);
+    stills.set(goodsId, picture);
   }
-  if (checked !== Object.keys(numbers).length) throw new Error('Some icons were not checked');
-  const missing = new Set(
-    (await reader.start()).goods.map(({ id }) => id).filter((id) => stills[id] !== undefined),
-  );
-  const shown = missing.size;
-  for (const source of missing.size ? datasets : []) {
+  const { moving } = (await reader.part(MOVING_PART)) as { moving: MovingItem[] };
+  const known = new Set(moving.map(({ id }) => id));
+  for (const id of stills.keys())
+    if (!known.has(id)) throw new Error(`${id} does not move and shows another picture`);
+  const missing = new Map(stills);
+  for (const { manifest } of missing.size ? line : []) {
+    const source = await PublishedDataset.open('public', manifest.datasetId);
     const cellOf = iconCells(source);
-    const assets = source.manifest.catalogAssets.filter(({ role }) => role === 'goods');
-    for (const shard of await source.shards(assets))
-      for (const { id, icon } of shard.goods as Array<{ id: string; icon: never }>)
-        if (missing.has(id) && icon && numbers[cellOf(icon)] === stills[id]) missing.delete(id);
+    const cells = new Map<string, string>();
+    for (const { id, icon } of await source.goods())
+      if (icon && missing.has(id)) cells.set(id, cellOf(icon));
+    const pictures = await publishedPictures(source, new Set(cells.values()));
+    for (const [id, cell] of cells) if (pictures.get(cell) === missing.get(id)) missing.delete(id);
   }
   if (missing.size) throw new Error(`${missing.size} pictures are not of their item`);
-  if (shown) console.log(`${shown} moving items show themselves as captured in another version`);
-  console.log(`${dataset.manifest.gtnhVersion}: all ${checked} icons identical`);
-}
-
-/** What a browser must get from the same store. */
-async function writeHashes(store: string, reader: StoreReader) {
-  const parts: Record<string, string> = {};
-  for (const { key } of reader.version.parts)
-    if (key && !/^(?:ids|packs):/.test(key)) parts[key] = sha256(encode(await reader.part(key)));
-  const icons: string[][] = [];
-  for (const [line, { count }] of reader.version.icons.entries()) {
-    icons.push([]);
-    for (let pack = 0; pack * ICONS_PER_PACK < count; pack++) {
-      const hash = createHash('sha256');
-      for (const icon of await reader.readIconPack(line, pack)) hash.update(icon);
-      icons[line]!.push(hash.digest('hex'));
-    }
-  }
-  const file = join(store, 'work', `${reader.version.version}.hashes.json`);
-  await writeFile(file, JSON.stringify({ parts, icons }));
-}
-
-/** Craftable items from all over the version, for the speed test in a browser. */
-async function writeSampleItems(store: string, dataset: PublishedDataset) {
-  const items: Array<{ id: string; prefix: string }> = [];
-  const { goodsDetailShards, gtnhVersion } = dataset.manifest;
-  for (let index = 3; index < goodsDetailShards.length; index += 17) {
-    const { goods } = await dataset.shard(goodsDetailShards[index]!);
-    const craftable = (goods as Row[]).filter(
-      ({ productionShards, listRefs }) =>
-        productionShards || (listRefs as Record<string, string> | undefined)?.productionShards,
-    );
-    const item = craftable[Math.floor((craftable.length * ((index * 37) % 100)) / 100)];
-    if (item) items.push({ id: item.id, prefix: goodsDetailShards[index]!.prefix });
-  }
-  await writeFile(join(store, 'work', `${gtnhVersion}.items.json`), JSON.stringify(items));
+  console.log(
+    `${reader.version.manifest.gtnhVersion}: all icons identical, ${stills.size} of them captured in another version`,
+  );
 }
 
 if (process.argv[1] && join(process.argv[1]) === import.meta.filename) {
-  const [store, version, only] = process.argv.slice(2);
-  if (!store || !version) throw new Error('Usage: verify.ts <store> <version> [data|icons]');
-  const { reader, close } = await openStore(store, version);
-  const dataset = await PublishedDataset.open('public', version);
-  const numbersFile = join(store, 'work', `icons-${reader.version.line[0]}.json`);
-  if (only !== 'icons') {
-    await verifyData(dataset, reader, numbersFile);
-    await writeHashes(store, reader);
-    await writeSampleItems(store, dataset);
+  const [store, name] = process.argv.slice(2);
+  if (!store) throw new Error('Usage: verify.ts <store> [version]');
+  const stored = (await storedVersions(store)).map(({ version }) => version);
+  const checked = stored.filter((version) => !name || version.manifest.gtnhVersion === name);
+  if (!checked.length) throw new Error(`The store has no version ${name}`);
+  for (const version of checked) {
+    const { reader, close } = openStore(store, version);
+    const dataset = await PublishedDataset.open('public', version.manifest.datasetId);
+    const uses = await verifyData(dataset, reader);
+    const line = stored.filter((other) => other.line[0] === version.line[0]);
+    await verifyIcons(store, reader, dataset, uses, line);
+    await close();
   }
-  if (only !== 'data') await verifyIcons(dataset, reader, numbersFile);
-  await close();
 }

@@ -11,6 +11,8 @@ export interface VersionsIndex {
 
 export interface DatasetAsset {
   segments?: RecordPageSelection[] | string;
+  /** Where the asset starts in a larger file. */
+  offset?: number;
   oversizedSingleton?: boolean;
   id: string;
   url: string;
@@ -297,6 +299,12 @@ export interface PackedCatalogRecipeRemaps {
   logicalId: string;
   obsoleteRecipeRemaps: Record<string, string>;
 }
+
+export type PackedCatalogMetadata =
+  | PackedCatalogCore
+  | PackedCatalogRecipeTypes
+  | PackedCatalogRecipeRemaps
+  | PackedCatalogSpecialMetadata;
 
 export interface PackedCatalogSpecialMetadata {
   schemaVersion: 6;

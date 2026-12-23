@@ -154,7 +154,7 @@ export class DatasetManagerState {
       const installer =
         repository?.datasetId === version.datasetId
           ? repository
-          : await DatasetRepository.load(version.datasetId, undefined, repository ?? undefined);
+          : await DatasetRepository.load(version.datasetId);
       controller.signal.throwIfAborted();
       const remainingBytes = await installer.uncachedOfflineBytes();
       const estimate = await estimateStorage();

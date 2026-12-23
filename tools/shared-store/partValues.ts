@@ -1,14 +1,15 @@
-/** Turns one published version into uncompressed parts. Runs as its own process. */
-import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { iconCells, type IconLibrary, type VersionIcons } from './buildIcons';
-import { dropCalculatedIds } from './calculatedIds';
-import { encodeColumns, type GoodsTable } from './columns';
-import { PublishedDataset, type Shard } from './published';
-import { groupSimilarRecords } from './recordOrder';
+/** The values of every part of one published version. */
+import type { GoodsTable } from '../../src/lib/dataset/store/columns';
+import type { DatasetManifest } from '../../src/lib/dataset/datasetSchema';
+import {
+  DETAILS_PER_PART,
+  type CatalogOrder,
+  type ChainsPart,
+} from '../../src/lib/dataset/store/storeFormat';
+import { chainGraph } from '../chain-index';
+import type { IconPlace, PublishedDataset, Shard } from './published';
 import { joinMasks, nameMask, type SearchMask } from './searchMasks';
 import { inlineRelations, inlineSpecial, mapIcons } from './shardTransform';
-import { DETAILS_PER_PART } from './storeFormat';
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -49,24 +50,66 @@ export function goodsMasks(goods: ReadonlyArray<Record<string, unknown>>): Map<s
   );
 }
 
-async function* versionParts(
+/** Descriptors without the place of their records in the format 7 files. */
+const withoutPlaces = (assets: ReadonlyArray<object>) =>
+  assets.map((asset) =>
+    Object.fromEntries(
+      Object.entries(asset).filter(
+        ([key]) => !['segments', 'sha256', 'url', 'bytes'].includes(key),
+      ),
+    ),
+  );
+
+export function storedManifest({ manifest }: PublishedDataset): DatasetManifest {
+  return {
+    ...manifest,
+    recordPages: [],
+    iconSheets: [],
+    catalogAssets: withoutPlaces(manifest.catalogAssets),
+    goodsDetailShards: withoutPlaces(manifest.goodsDetailShards),
+    ingredientGroupShards: withoutPlaces(manifest.ingredientGroupShards),
+    recipeShards: withoutPlaces(manifest.recipeShards),
+    specialDataShards: withoutPlaces(manifest.specialDataShards),
+  } as unknown as DatasetManifest;
+}
+
+export async function chainsPart(dataset: PublishedDataset): Promise<ChainsPart> {
+  const { ids, groups, recipes, shards } = await chainGraph(dataset.manifest, (asset) =>
+    dataset.shard(asset),
+  );
+  const names = (nodes: readonly number[]) => nodes.map((node) => ids[node]!);
+  const part: ChainsPart = {
+    groups: groups.map(([id, members]) => ({ id: ids[id]!, members: names(members) })),
+    shards: shards.map(() => []),
+  };
+  for (const [shard, , inputs, outputs, tools] of recipes)
+    part.shards[shard]!.push({
+      inputs: names(inputs),
+      outputs: names(outputs),
+      tools: names(tools),
+    });
+  return part;
+}
+
+interface PartOptions {
+  goods: GoodsTable;
+  iconNumber: (place: IconPlace, goodsId: string | undefined) => number;
+  /** The registry IDs that sort the item list. Older exports don't have them. */
+  order?: CatalogOrder;
+}
+
+export async function* partValues(
   dataset: PublishedDataset,
-  goodsTable: GoodsTable,
-  { numbers, stills }: VersionIcons,
+  { goods: goodsTable, iconNumber, order }: PartOptions,
 ): AsyncGenerator<[key: string, value: unknown]> {
   const { manifest } = dataset;
-  const cellOf = iconCells(dataset);
   const number = (id: string) => goodsTable.numbers.get(id)!;
   const byNumber = (left: { id: string }, right: { id: string }) =>
     number(left.id) - number(right.id);
   const numberIcons = (value: unknown) =>
-    mapIcons(value, (place, goodsId) => {
-      const still = goodsId === undefined ? undefined : stills[goodsId];
-      const icon = still ?? numbers[cellOf(place as { sheetId: string; index: number })];
-      if (icon === undefined) throw new Error('An icon is not in the library');
-      return icon;
-    });
+    mapIcons(value, (place, goodsId) => iconNumber(place as IconPlace, goodsId));
 
+  if (order) yield ['order', order];
   const catalog = async (role: string) =>
     dataset.shards(manifest.catalogAssets.filter((asset) => asset.role === role));
   const tooltips = new Map(
@@ -78,14 +121,6 @@ async function* versionParts(
   const metadata = [];
   for (const role of ['core', 'recipeTypes', 'recipeRemaps', 'specialMetadata'])
     metadata.push(...(await catalog(role)));
-  const descriptors = (assets: ReadonlyArray<object>) =>
-    assets.map((asset) =>
-      Object.fromEntries(
-        Object.entries(asset).filter(
-          ([key]) => !['segments', 'sha256', 'url', 'bytes'].includes(key),
-        ),
-      ),
-    );
   yield [
     'start',
     {
@@ -102,16 +137,6 @@ async function* versionParts(
             : shard,
         ),
       ),
-      manifest: {
-        ...manifest,
-        recordPages: [],
-        iconSheets: [],
-        catalogAssets: descriptors(manifest.catalogAssets),
-        goodsDetailShards: descriptors(manifest.goodsDetailShards),
-        ingredientGroupShards: descriptors(manifest.ingredientGroupShards),
-        recipeShards: descriptors(manifest.recipeShards),
-        specialDataShards: descriptors(manifest.specialDataShards),
-      },
     },
   ];
 
@@ -167,28 +192,5 @@ async function* versionParts(
   }
   for (const asset of manifest.specialDataShards)
     yield [asset.logicalId, inlineSpecial(await dataset.shard(asset))];
+  yield ['chains', await chainsPart(dataset)];
 }
-
-/** Arguments: public directory, version, goods file, icon library, output path. */
-async function main([publicDirectory, version, goodsFile, iconFile, output]: string[]) {
-  const dataset = await PublishedDataset.open(publicDirectory!, version!);
-  const ids = JSON.parse(await readFile(goodsFile!, 'utf8')) as string[];
-  const goods: GoodsTable = { ids, numbers: new Map(ids.map((id, index) => [id, index])) };
-  const library = JSON.parse(await readFile(iconFile!, 'utf8')) as IconLibrary;
-  const icons = library.versions.find((entry) => entry.version === version)!;
-  const parts: Array<[string, number]> = [];
-  const chunks: Uint8Array[] = [];
-  for await (const [key, value] of versionParts(dataset, goods, icons)) {
-    const bytes = encodeColumns(
-      [dropCalculatedIds(groupSimilarRecords(value, goods.numbers))],
-      goods,
-    );
-    parts.push([key, bytes.length]);
-    chunks.push(bytes);
-  }
-  await writeFile(`${output}.columns`, Buffer.concat(chunks));
-  await writeFile(`${output}.json`, JSON.stringify(parts));
-}
-
-if (process.argv[1] && join(process.argv[1]) === import.meta.filename)
-  await main(process.argv.slice(2));

@@ -8,13 +8,16 @@ export type ChainRecipe = [
   tools: number[],
 ];
 export interface ChainGraph {
-  schemaVersion: 1;
-  datasetId: string;
-  manifestSha256: string;
   ids: string[];
   groups: Array<[number, number[]]>;
   shards: string[];
   recipes: ChainRecipe[];
+}
+/** The graph of a format 7 dataset. */
+export interface ChainIndex extends ChainGraph {
+  schemaVersion: 1;
+  datasetId: string;
+  manifestSha256: string;
 }
 export interface ChainReference {
   shardId: string;
@@ -41,8 +44,8 @@ export function validateChainGraph(
   value: unknown,
   datasetId: string,
   manifestSha256: string,
-): ChainGraph {
-  const graph = value as ChainGraph;
+): ChainIndex {
+  const graph = value as ChainIndex;
   if (
     !graph ||
     graph.schemaVersion !== 1 ||

@@ -3,6 +3,7 @@ import { decompress, fetchVerified } from '../dataset/datasetAssets';
 import { catalogRegistryKey } from './catalogOrder';
 import type { CatalogEntry } from '../types';
 import type { DatasetAsset, DatasetManifest } from '../dataset/datasetSchema';
+import type { CatalogOrder } from '../dataset/store/storeFormat';
 
 interface OrderIndex {
   schemaVersion: number;
@@ -29,14 +30,13 @@ export function catalogOrderAsset(
     : undefined;
 }
 
-export async function applyCatalogOrder(
-  entries: CatalogEntry[],
+export async function readCatalogOrder(
   manifest: DatasetManifest,
   manifestUrl: string,
   readAsset?: (asset: DatasetAsset) => Promise<Uint8Array>,
-): Promise<void> {
+): Promise<CatalogOrder | undefined> {
   const asset = catalogOrderAsset(manifest, manifestUrl);
-  if (!asset) return;
+  if (!asset) return undefined;
   const bytes = await (readAsset ? readAsset(asset) : fetchVerified(asset, manifestUrl));
   const index = JSON.parse(new TextDecoder().decode(await decompress(bytes))) as OrderIndex;
   if (
@@ -48,11 +48,19 @@ export async function applyCatalogOrder(
   ) {
     throw new Error('Catalogue ordering index does not match this dataset');
   }
-  const subtypes = index.subtypes && new Set(index.subtypes);
+  return { registryIds: Object.entries(index.registryIds), subtypes: index.subtypes };
+}
+
+export function applyCatalogOrder(
+  entries: CatalogEntry[],
+  { registryIds, subtypes }: CatalogOrder,
+): void {
+  const numericIds = new Map(registryIds);
+  const withSubtypes = subtypes && new Set(subtypes);
   for (const entry of entries) {
     const key = catalogRegistryKey(entry.id);
-    const numericId = index.registryIds[key];
+    const numericId = numericIds.get(key);
     if (numericId !== undefined) entry.numericId = numericId;
-    if (subtypes && entry.kind === 'item') entry.hasSubtypes = subtypes.has(key);
+    if (withSubtypes && entry.kind === 'item') entry.hasSubtypes = withSubtypes.has(key);
   }
 }

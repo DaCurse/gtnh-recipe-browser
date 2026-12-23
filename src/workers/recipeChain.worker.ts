@@ -1,13 +1,13 @@
 /// <reference lib="webworker" />
-import { decode } from '@msgpack/msgpack';
-import { RecipeChainGraph, validateChainGraph } from '../lib/finder/recipeChain';
+import { openDatasetSource, type DatasetDescription } from '../lib/dataset/datasetSource';
+import { RecipeChainGraph } from '../lib/finder/recipeChain';
 
 let graph: RecipeChainGraph | undefined;
 let generation = 0;
 let pending: AbortController | undefined;
 self.onmessage = (
   event: MessageEvent<
-    | { type: 'init'; datasetId: string; manifestSha256: string; bytes: ArrayBuffer }
+    | { type: 'init'; datasetId: string; description: DatasetDescription; url: string }
     | {
         type: 'search';
         id: number;
@@ -27,11 +27,9 @@ self.onmessage = (
   if (request.type === 'init') {
     graph = undefined;
     void (async () => {
-      const stream = new Blob([request.bytes])
-        .stream()
-        .pipeThrough(new DecompressionStream('gzip'));
-      const raw = new Uint8Array(await new Response(stream).arrayBuffer());
-      const value = validateChainGraph(decode(raw), request.datasetId, request.manifestSha256);
+      const { description, url, datasetId } = request;
+      const source = await openDatasetSource(description, url, datasetId);
+      const value = await source.chainGraph();
       if (current !== generation) return;
       graph = new RecipeChainGraph(value);
       self.postMessage({ type: 'ready', recipes: value.recipes.length });

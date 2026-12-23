@@ -1,15 +1,14 @@
-import { prepareBootstrapCatalog } from '../lib/catalog/catalogBootstrap';
-import type { DatasetManifest } from '../lib/dataset/datasetSchema';
+import { openDatasetSource, type DatasetDescription } from '../lib/dataset/datasetSource';
 
 self.onmessage = async (
-  event: MessageEvent<{ manifest: DatasetManifest; manifestUrl: string }>,
+  event: MessageEvent<{ description: DatasetDescription; url: string; datasetId: string }>,
 ) => {
   self.onmessage = null;
   try {
-    const prepared = await prepareBootstrapCatalog(
-      event.data.manifest,
-      event.data.manifestUrl,
-      (percent, stage) => self.postMessage({ type: 'progress', percent, stage }),
+    const { description, url, datasetId } = event.data;
+    const source = await openDatasetSource(description, url, datasetId);
+    const prepared = await source.buildCatalog((percent, stage) =>
+      self.postMessage({ type: 'progress', percent, stage }),
     );
     const groups = [...prepared.resolved.ingredientGroups];
     self.postMessage({

@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
 import { compareCatalogOrder } from '../src/lib/catalog/catalogOrder';
-import { applyCatalogOrder, catalogOrderAsset } from '../src/lib/catalog/catalogOrderIndex';
+import {
+  applyCatalogOrder,
+  readCatalogOrder,
+  catalogOrderAsset,
+} from '../src/lib/catalog/catalogOrderIndex';
 import { markSubtypes } from '../src/lib/catalog/itemSubtypes';
 import { buildCatalogBrowseEntries } from '../src/lib/catalog/catalogVariants';
 import { buildCatalogOrder } from '../tools/catalog-order';
@@ -92,7 +96,10 @@ describe('numeric catalogue order', () => {
       { ...entry('i:fixture:snowball:0', 1), internalName: 'snowball' },
       { ...entry('i:fixture:paper:5', 2, 5), internalName: 'paper' },
     ];
-    await applyCatalogOrder(items, manifest, 'https://example.test/data/x/pack-manifest.json');
+    applyCatalogOrder(
+      items,
+      (await readCatalogOrder(manifest, 'https://example.test/data/x/pack-manifest.json'))!,
+    );
     markSubtypes(items);
     expect(items.map(({ hasSubtypes }) => hasSubtypes)).toEqual([true, false]);
   });
@@ -111,14 +118,14 @@ describe('numeric catalogue order', () => {
     );
     fetchAsset.mockResolvedValue(bytes);
     const items = [entry('i:minecraft:dirt:0', 999), entry('i:minecraft:stone:0', 999)];
-    await applyCatalogOrder(items, manifest, url);
+    applyCatalogOrder(items, (await readCatalogOrder(manifest, url))!);
     expect(items.sort(compareCatalogOrder).map((item) => [item.id, item.numericId])).toEqual([
       ['i:minecraft:stone:0', 1],
       ['i:minecraft:dirt:0', 3],
     ]);
     expect(asset.url).toBe(`https://example.test/browser/assets/sha256/${asset.sha256}`);
     await expect(
-      applyCatalogOrder(items, { ...manifest, source: { dataSha256: 'wrong' } }, url),
+      readCatalogOrder({ ...manifest, source: { dataSha256: 'wrong' } }, url),
     ).rejects.toThrow('does not match');
   });
 });

@@ -41,7 +41,8 @@
     "@noble/hashes": "^2.2.0",
     "idb": "^8.0.3",
     "posthog-js": "^1.444.0",
-    "svelte": "^5.35.5"
+    "svelte": "^5.35.5",
+    "zstddec": "^0.3.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -63,7 +64,6 @@
     "typescript-eslint": "^8.65.0",
     "vite": "^7.0.4",
     "vite-plugin-pwa": "^1.0.1",
-    "vitest": "^3.2.4",
-    "zstddec": "^0.3.4"
+    "vitest": "^3.2.4"
   }
 }

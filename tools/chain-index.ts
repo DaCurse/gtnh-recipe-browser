@@ -6,7 +6,11 @@ import { gzipSync } from 'node:zlib';
 import { decode, encode } from '@msgpack/msgpack';
 import { readLogicalAsset } from './pack-builder/recordPages';
 import { expandRelations } from '../src/lib/dataset/packedRelations';
-import { validateChainGraph, type ChainGraph } from '../src/lib/finder/recipeChain';
+import {
+  validateChainGraph,
+  type ChainGraph,
+  type ChainIndex,
+} from '../src/lib/finder/recipeChain';
 import type {
   PackedRecipe,
   PackedIngredientGroupsShard,
@@ -30,30 +34,11 @@ interface ChainIndexes {
 }
 const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 
-export async function ensureChainIndex(
-  root: string,
+/** Which goods every recipe uses and makes. */
+export async function chainGraph(
   manifest: GeneratedPackManifest,
-): Promise<ChainDescriptor> {
-  const path = join(root, 'recipe-chain-index.json');
-  let registry: ChainIndexes;
-  try {
-    registry = JSON.parse(await readFile(path, 'utf8'));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    registry = { schemaVersion: 1, indexes: {} };
-  }
-  if (registry.schemaVersion !== 1 || !registry.indexes)
-    throw new Error('Invalid chain index registry');
-  const cached = registry.indexes[manifest.datasetId];
-  if (cached?.manifestSha256 === digest(JSON.stringify(manifest))) {
-    try {
-      const bytes = await readFile(resolve(root, cached.url));
-      if (bytes.length === cached.bytes && digest(bytes) === cached.sha256) return cached;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-  }
-  const manifestSha256 = digest(JSON.stringify(manifest));
+  read: (asset: ImmutableAsset) => Promise<unknown>,
+): Promise<ChainGraph> {
   const ids: string[] = [];
   const byId = new Map<string, number>();
   const add = (id: string) => {
@@ -65,8 +50,6 @@ export async function ensureChainIndex(
     }
     return index;
   };
-  const read = async (asset: ImmutableAsset) =>
-    decode(await readLogicalAsset(asset, manifest, join(root, 'assets/sha256')));
   for (const asset of manifest.catalogAssets.filter((asset) => asset.role === 'goods')) {
     const value = (await read(asset)) as PackedCatalogGoods;
     for (const goods of value.goods) add(goods.id);
@@ -123,13 +106,43 @@ export async function ensureChainIndex(
     });
   }
   if (seen.size !== manifest.totals.recipes) throw new Error('Incomplete chain index');
-  const graph: ChainGraph = {
+  return { ids, groups, shards: manifest.recipeShards.map((asset) => asset.id), recipes };
+}
+
+export async function ensureChainIndex(
+  root: string,
+  manifest: GeneratedPackManifest,
+): Promise<ChainDescriptor> {
+  const path = join(root, 'recipe-chain-index.json');
+  let registry: ChainIndexes;
+  try {
+    registry = JSON.parse(await readFile(path, 'utf8'));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    registry = { schemaVersion: 1, indexes: {} };
+  }
+  if (registry.schemaVersion !== 1 || !registry.indexes)
+    throw new Error('Invalid chain index registry');
+  const cached = registry.indexes[manifest.datasetId];
+  if (cached?.manifestSha256 === digest(JSON.stringify(manifest))) {
+    try {
+      const bytes = await readFile(resolve(root, cached.url));
+      if (bytes.length === cached.bytes && digest(bytes) === cached.sha256) return cached;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
+  const manifestSha256 = digest(JSON.stringify(manifest));
+  const { ids, groups, shards, recipes } = await chainGraph(manifest, async (asset) =>
+    decode(await readLogicalAsset(asset, manifest, join(root, 'assets/sha256'))),
+  );
+  const graph: ChainIndex = {
     schemaVersion: 1,
     datasetId: manifest.datasetId,
     manifestSha256,
     ids,
     groups,
-    shards: manifest.recipeShards.map((asset) => asset.id),
+    shards,
     recipes,
   };
   validateChainGraph(graph, manifest.datasetId, manifestSha256);

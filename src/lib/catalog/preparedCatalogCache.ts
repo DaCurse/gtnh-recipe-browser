@@ -1,14 +1,12 @@
-import { catalogOrderAsset } from './catalogOrderIndex';
 import type { CatalogSearchDocument } from '../search/catalogSearch';
 import type { materializeCatalog } from './catalogMaterialization';
 import type {
-  DatasetManifest,
   PackedCatalog,
   PackedRecipeType,
   PackedOreDictionary,
   PackedIngredientGroup,
 } from '../dataset/datasetSchema';
-import { assetDigest } from '../dataset/integrity';
+import type { DatasetSource } from '../dataset/datasetSource';
 import { mapProgressively } from '../progressive';
 import { cacheRuntimeData, getRuntimeCache } from '../dataset/storage';
 import type { CatalogBrowseEntry, CatalogEntry } from '../types';
@@ -53,8 +51,8 @@ function decodeJson<T>(value: ArrayBuffer): T {
 }
 
 // Bump when materialization, variant grouping, or search normalization changes.
-export function preparedCatalogKey(manifest: DatasetManifest, manifestUrl: string): string {
-  return `prepared-v8:${assetDigest(new TextEncoder().encode(JSON.stringify([manifestUrl, manifest, catalogOrderAsset(manifest, manifestUrl)?.sha256])))}`;
+export function preparedCatalogKey({ catalogKey }: Pick<DatasetSource, 'catalogKey'>): string {
+  return `prepared-v8:${catalogKey}`;
 }
 
 /** Small JSON records avoid huge, blocking native structured-clone operations on slow devices. */

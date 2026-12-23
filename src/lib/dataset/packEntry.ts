@@ -1,14 +1,13 @@
 import { readCatalogAsset, unpackBootstrapGood } from '../catalog/catalogBootstrap';
 import { materializeCatalog } from '../catalog/catalogMaterialization';
 import type { CatalogEntry } from '../types';
-import { decodeAssetPayload, fetchJsonNetworkFirst, fetchVerified } from './datasetAssets';
+import { decodeAssetPayload, fetchVerified } from './datasetAssets';
 import type {
   DatasetAsset,
   DatasetManifest,
   PackedGoods,
   PackedIngredientGroup,
   PackedOreDictionary,
-  VersionsIndex,
 } from './datasetSchema';
 import {
   applyGoodsDetail,
@@ -16,28 +15,15 @@ import {
   decodeIngredientGroups,
   descriptorForStableId,
 } from './entryShards';
-import { validateDatasetManifest } from './validateDatasetManifest';
 
-export async function readComparisonEntry(
-  index: { value: VersionsIndex; url: string },
-  datasetId: string,
+/** One entry of a format 7 dataset, read without its item list. */
+export async function readPackEntry(
+  manifest: DatasetManifest,
+  url: string,
   id: string,
   report: (percent: number) => void,
   signal: AbortSignal,
 ): Promise<CatalogEntry | undefined> {
-  const version = index.value.versions.find((candidate) => candidate.datasetId === datasetId);
-  if (!version) throw new Error('Comparison dataset is unavailable');
-  report(8);
-  const manifestUrl = new URL(version.packManifestUrl, index.url).href;
-  const { value: manifest, url } = await fetchJsonNetworkFirst<DatasetManifest>(
-    manifestUrl,
-    `manifest:${manifestUrl}`,
-    0,
-  );
-  signal.throwIfAborted();
-  validateDatasetManifest(manifest, datasetId);
-  report(15);
-
   const goodsAssets = manifest.catalogAssets.filter(
     (asset): asset is DatasetManifest['catalogAssets'][number] & { prefix: string } =>
       asset.role === 'goods' && typeof asset.prefix === 'string',
@@ -76,7 +62,7 @@ export async function readComparisonEntry(
       manifest,
       url,
       {
-        datasetId,
+        datasetId: manifest.datasetId,
         goods,
         recipeTypes: [],
         oreDictionaries: group && group.kind !== 'itemGroup' ? [group] : [],

@@ -1,12 +1,24 @@
 import type { VersionsIndex } from './datasetSchema';
 import type { DatasetState, DatasetVersion, ManagedDataset } from '../types';
 
-/** Bumped for format-7 bootstrap/detail/group ownership and generic v6 migration. */
-export const CURRENT_DATASET_CACHE_VERSION = 3;
+/** Rows of datasets in the shared store. */
+export const CURRENT_DATASET_CACHE_VERSION = 4;
+/** Rows of format 7 datasets, which stay usable offline. */
+export const PACK_DATASET_CACHE_VERSION = 3;
 
 /** Old browser rows predate explicit cache-format bookkeeping. */
 export function isLegacyDatasetState(state: Pick<DatasetState, 'cacheVersion'>): boolean {
-  return state.cacheVersion !== CURRENT_DATASET_CACHE_VERSION;
+  return (
+    state.cacheVersion !== CURRENT_DATASET_CACHE_VERSION &&
+    state.cacheVersion !== PACK_DATASET_CACHE_VERSION
+  );
+}
+
+/** A complete offline copy in format 7 stays in use until the visitor updates it. */
+export function isOfflinePack(
+  state: Pick<DatasetState, 'cacheVersion' | 'status'> | undefined,
+): boolean {
+  return state?.cacheVersion === PACK_DATASET_CACHE_VERSION && state.status === 'complete';
 }
 
 /**
@@ -119,7 +131,9 @@ export function reconcileDatasetVersions(
       version,
       state,
       stale: Boolean(state && !publishedIds.has(version.datasetId)),
-      newRevisionAvailable: publishedReplacement?.datasetId === version.datasetId,
+      newRevisionAvailable:
+        publishedReplacement?.datasetId === version.datasetId ||
+        (isOfflinePack(state) && !version.packManifestUrl.endsWith('pack-manifest.json')),
     };
   });
 }

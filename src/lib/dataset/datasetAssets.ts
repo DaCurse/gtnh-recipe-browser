@@ -147,9 +147,25 @@ async function fetchPhysicalVerified(
 
   abortIfNeeded(signal);
   if (!asset.url) throw new Error(`${asset.id}: physical asset has no URL`);
-  const response = await fetch(new URL(asset.url, manifestUrl), { signal });
+  const url = new URL(asset.url, manifestUrl);
+  const { offset } = asset;
+  // Browsers handle ranges of one file one at a time if they may keep them, so they may not.
+  const response = await fetch(
+    url,
+    offset === undefined
+      ? { signal }
+      : {
+          signal,
+          cache: 'no-store',
+          headers: { Range: `bytes=${offset}-${offset + asset.bytes - 1}` },
+        },
+  );
   if (!response.ok) throw new Error(`Unable to download ${asset.id}: HTTP ${response.status}`);
-  const bytes = await readResponseBytes(response, asset, onProgress, signal);
+  // A server without support for ranges sends the whole file.
+  const bytes =
+    offset !== undefined && response.status !== 206
+      ? new Uint8Array(await response.arrayBuffer()).slice(offset, offset + asset.bytes)
+      : await readResponseBytes(response, asset, onProgress, signal);
   await verifyAssetBytesAsync(asset, bytes);
   abortIfNeeded(signal);
   await cacheAsset(asset.sha256, bytes);

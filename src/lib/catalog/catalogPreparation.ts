@@ -1,4 +1,4 @@
-import type { DatasetManifest } from '../dataset/datasetSchema';
+import type { DatasetSource, LoadReport } from '../dataset/datasetSource';
 import type { PreparedCatalog } from './preparedCatalogCache';
 import type { CatalogBrowseEntry, CatalogEntry } from '../types';
 import { yieldToBrowser } from '../dataset/datasetAssets';
@@ -44,14 +44,10 @@ export async function catalogIndexes(prepared: PreparedCatalog): Promise<Prepare
 
 /** The dataset owns this job; switching views must never cancel it. */
 export async function prepareCatalog(
-  manifest: DatasetManifest,
-  manifestUrl: string,
-  report: (percent: number, stage: string) => void,
+  source: DatasetSource,
+  report: LoadReport,
 ): Promise<PreparedCatalog> {
-  if (typeof Worker === 'undefined') {
-    const { prepareBootstrapCatalog } = await import('./catalogBootstrap');
-    return prepareBootstrapCatalog(manifest, manifestUrl, report);
-  }
+  if (typeof Worker === 'undefined') return source.buildCatalog(report);
   return new Promise((resolve, reject) => {
     const worker = new Worker(
       new URL('../../workers/catalogBootstrap.worker.ts', import.meta.url),
@@ -119,6 +115,7 @@ export async function prepareCatalog(
         fail(error);
       }
     };
-    worker.postMessage({ manifest, manifestUrl });
+    const { description, url, manifest } = source;
+    worker.postMessage({ description, url, datasetId: manifest.datasetId });
   });
 }

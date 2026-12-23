@@ -1,12 +1,10 @@
-import { validateDatasetManifest } from './validateDatasetManifest';
-import { catalogOrderAsset } from '../catalog/catalogOrderIndex';
 import {
   meteorOreMaterial,
   meteorProducesMaterial,
   specialGoodsForDirection,
   specialGroupMatchesItem,
 } from '../special/specialMatching';
-import { physicalDescriptorsFor, sharedPrefixIsPublished } from './datasetLayout';
+import { sharedPrefixIsPublished } from './datasetLayout';
 import { ingredientGroupPreview } from '../catalog/catalogMaterialization';
 import { matchesRecipeConstraints, type RecipeConstraints } from '../finder/recipeFinder';
 import {
@@ -22,12 +20,8 @@ import {
   preparedCatalogKey,
   type PreparedCatalog,
 } from '../catalog/preparedCatalogCache';
-import {
-  decodeAssetPayload,
-  fetchJsonNetworkFirst,
-  fetchVerified,
-  yieldToBrowser,
-} from './datasetAssets';
+import { fetchJsonNetworkFirst, fetchVerified, yieldToBrowser } from './datasetAssets';
+import { openDatasetSource, type DatasetDescription, type DatasetSource } from './datasetSource';
 import type {
   DatasetAsset,
   DatasetManifest,
@@ -36,22 +30,12 @@ import type {
   PackedOreDictionary,
   PackedRecipe,
   PackedRecipeType,
-  PackedShard,
   PackedSpecialRecord,
-  PackedSpecialShard,
   VersionsIndex,
 } from './datasetSchema';
 import { ingredientMatchesEntry } from '../items/oreDictionary';
-import { verifyAssetBytesAsync } from './integrity';
 import type { ChainReference } from '../finder/recipeChain';
-import {
-  applyGoodsDetail,
-  decodeGoodsDetails,
-  decodeIngredientGroups,
-  descriptorForStableId,
-} from './entryShards';
-import { recordPageSelections } from './recordPages';
-import { specialShardRecords } from './packedSpecial';
+import { applyGoodsDetail, descriptorForStableId } from './entryShards';
 import { installOfflineAssets } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
@@ -66,18 +50,14 @@ import { buildCatalogSearchDocuments, type CatalogSearchDocument } from '../sear
 import {
   activateDataset,
   cacheMetadata,
-  cacheRuntimeData,
-  getRuntimeCache,
   getCachedMetadata,
   cachedAssetSizes,
   getDataset,
   listDatasets,
   migrateObsoleteDatasetStates,
-  recordDatasetAssets,
   saveDataset,
 } from './storage';
 import type {
-  AssetDescriptor,
   CatalogBrowseEntry,
   CatalogEntry,
   DatasetState,
@@ -89,8 +69,8 @@ import type {
 import type { SpecialRecord, SpecialViewType } from '../special/specialData';
 import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
-  CURRENT_DATASET_CACHE_VERSION,
   isLegacyDatasetState,
+  isOfflinePack,
   preferredDatasetId,
   startupDatasetSelection,
   replacementDatasetActive,
@@ -146,28 +126,6 @@ function uniqueAssetHashes(assets: readonly DatasetAsset[]): Set<string> {
   return new Set(assets.map((asset) => asset.sha256));
 }
 
-function physicalHashesForLogicalAssets(
-  assets: readonly DatasetAsset[],
-  recordPages: readonly DatasetAsset[],
-): Set<string> {
-  const physicalPages = new Map(recordPages.map((asset, index) => [index, asset]));
-  const result = new Set<string>();
-  for (const asset of assets) {
-    if (asset.segments) {
-      for (const [pageIndex] of recordPageSelections(asset)) {
-        const page = physicalPages.get(pageIndex);
-        if (!page) {
-          throw new Error(
-            `${asset.id}: record page index ${String(pageIndex)} is absent from the manifest`,
-          );
-        }
-        result.add(page.sha256);
-      }
-    }
-  }
-  return result;
-}
-
 function abortError(): DOMException {
   return new DOMException('Operation was cancelled', 'AbortError');
 }
@@ -203,11 +161,29 @@ export interface RecipeLoadProgress {
   batch: Recipe[];
 }
 
+const indexUrl = (name: string) => new URL(`./${name}`, document.baseURI).href;
+
+/** The list of versions that an app before the shared store saved on this device. */
+async function savedPackIndex(): Promise<{ value: VersionsIndex; url: string } | null> {
+  return getCachedMetadata<VersionsIndex>(`versions:${indexUrl('versions-v7.json')}`);
+}
+
+async function savedVersionsIndex(): Promise<{ value: VersionsIndex; url: string } | null> {
+  const url = indexUrl('versions-v8.json');
+  return (await getCachedMetadata<VersionsIndex>(`versions:${url}`)) ?? savedPackIndex();
+}
+
 async function loadVersionsIndex(
   cachedWaitMs?: number,
 ): Promise<{ value: VersionsIndex; url: string }> {
-  const v7Url = new URL('./versions-v7.json', document.baseURI).href;
-  return fetchJsonNetworkFirst<VersionsIndex>(v7Url, `versions:${v7Url}`, cachedWaitMs);
+  const url = indexUrl('versions-v8.json');
+  try {
+    return await fetchJsonNetworkFirst<VersionsIndex>(url, `versions:${url}`, cachedWaitMs);
+  } catch (error) {
+    const saved = await savedPackIndex();
+    if (saved) return saved;
+    throw error;
+  }
 }
 
 type RecipeShardDescriptor = DatasetManifest['recipeShards'][number];
@@ -289,7 +265,6 @@ export class DatasetRepository {
     icon: CatalogEntry['icon'] | null;
   }>;
   private readonly manifest: DatasetManifest;
-  private readonly manifestUrl: string;
   private readonly goodsIds: Set<string>;
   private readonly types: Map<string, PackedRecipeType>;
   private readonly additionalMachineCapabilities: Map<
@@ -300,36 +275,24 @@ export class DatasetRepository {
   private readonly entriesById: Map<string, CatalogEntry>;
   private readonly goodsDetails = new Map<string, PackedGoodsDetail>();
   private readonly hydratedGroups = new Set<string>();
-  private readonly detailShards = new Map<
-    string,
-    Promise<ReadonlyMap<string, PackedGoodsDetail>>
-  >();
   private readonly groupShards = new Map<
-    string,
-    Promise<Array<PackedOreDictionary | PackedIngredientGroup>>
-  >();
-  private readonly reusableDetailShards = new Map<
-    string,
-    Promise<ReadonlyMap<string, PackedGoodsDetail>>
-  >();
-  private readonly reusableGroupShards = new Map<
     string,
     Promise<Array<PackedOreDictionary | PackedIngredientGroup>>
   >();
   private readonly shards = new Map<string, Promise<PackedRecipe[]>>();
   private readonly specialShards = new Map<string, Promise<PackedSpecialRecord[]>>();
-  /** Loaded shard promises borrowed from the repository being replaced. */
-  private readonly reusableRecipeShards = new Map<string, Promise<PackedRecipe[]>>();
-  private readonly reusableSpecialShards = new Map<string, Promise<PackedSpecialRecord[]>>();
+  private get assets(): readonly DatasetAsset[] {
+    return this.source.assets;
+  }
 
-  private get assets(): DatasetAsset[] {
-    return [
-      ...this.manifest.recordPages,
-      ...this.manifest.iconSheets,
-      ...[catalogOrderAsset(this.manifest, this.manifestUrl)].filter(
-        (asset): asset is DatasetAsset => asset !== undefined,
-      ),
-    ];
+  private get manifestUrl(): string {
+    return this.source.url;
+  }
+
+  /** What a worker needs to read this dataset itself. */
+  get location(): { description: DatasetDescription; url: string; datasetId: string } {
+    const { description, url } = this.source;
+    return { description, url, datasetId: this.datasetId };
   }
 
   get restoredFromPreparedCache(): boolean {
@@ -363,15 +326,13 @@ export class DatasetRepository {
   }
 
   private constructor(
-    manifest: DatasetManifest,
-    manifestUrl: string,
+    private readonly source: DatasetSource,
     runtimeCacheKey: string,
     prepared: PreparedCatalog,
     indexes: PreparedCatalogIndexes,
-    reuseFrom?: DatasetRepository,
   ) {
+    const { manifest } = source;
     this.manifest = manifest;
-    this.manifestUrl = manifestUrl;
     this.datasetId = manifest.datasetId;
     this.gtnhVersion = manifest.gtnhVersion;
     this.revision = manifest.revision;
@@ -393,46 +354,6 @@ export class DatasetRepository {
     this.entriesById = indexes.entriesById;
     this.browseEntries = indexes.browseEntries;
     this.browseEntriesById = indexes.browseById;
-    for (const descriptor of manifest.goodsDetailShards ?? []) {
-      const source = reuseFrom?.manifest.goodsDetailShards?.find(
-        (candidate) =>
-          candidate.sha256 === descriptor.sha256 && candidate.logicalId === descriptor.logicalId,
-      );
-      const pending = source && reuseFrom?.detailShards.get(source.id);
-      if (pending) this.reusableDetailShards.set(descriptor.sha256, pending);
-    }
-    for (const descriptor of manifest.ingredientGroupShards ?? []) {
-      const source = reuseFrom?.manifest.ingredientGroupShards?.find(
-        (candidate) =>
-          candidate.sha256 === descriptor.sha256 && candidate.logicalId === descriptor.logicalId,
-      );
-      const pending = source && reuseFrom?.groupShards.get(source.id);
-      if (pending) this.reusableGroupShards.set(descriptor.sha256, pending);
-    }
-    for (const descriptor of manifest.recipeShards) {
-      const sourceDescriptor = reuseFrom?.manifest.recipeShards.find(
-        (candidate) =>
-          candidate.sha256 === descriptor.sha256 &&
-          candidate.id === descriptor.id &&
-          candidate.logicalId === descriptor.logicalId &&
-          candidate.recipeTypeId === descriptor.recipeTypeId &&
-          candidate.prefix === descriptor.prefix,
-      );
-      const sourceShard = sourceDescriptor && reuseFrom?.shards.get(sourceDescriptor.id);
-      if (sourceShard) this.reusableRecipeShards.set(descriptor.sha256, sourceShard);
-    }
-    for (const descriptor of manifest.specialDataShards) {
-      const sourceDescriptor = reuseFrom?.manifest.specialDataShards.find(
-        (candidate) =>
-          candidate.sha256 === descriptor.sha256 &&
-          candidate.id === descriptor.id &&
-          candidate.logicalId === descriptor.logicalId &&
-          candidate.specialViewTypeId === descriptor.specialViewTypeId &&
-          candidate.prefix === descriptor.prefix,
-      );
-      const sourceShard = sourceDescriptor && reuseFrom?.specialShards.get(sourceDescriptor.id);
-      if (sourceShard) this.reusableSpecialShards.set(descriptor.sha256, sourceShard);
-    }
     this.neiRegistry = new NeiHandlerRegistry(prepared.neiHandlers, prepared.neiSettings);
     this.specialViewTypes = (prepared.specialViewTypes ?? []).map((viewType, order) => ({
       ...viewType,
@@ -478,18 +399,15 @@ export class DatasetRepository {
   static async load(
     datasetId?: string,
     onProgress?: (progress: DatasetLoadProgress) => void,
-    /** The active repository, whose already-decoded immutable data may be borrowed. */
-    reuseFrom?: DatasetRepository,
     startup = false,
   ): Promise<DatasetRepository> {
     try {
-      return await DatasetRepository.loadSelected(datasetId, onProgress, reuseFrom, startup);
+      return await DatasetRepository.loadSelected(datasetId, onProgress, startup);
     } catch (error) {
       if (!startup) throw error;
       const installed = await listDatasets();
       const active = installed.find((state) => state.active && !isLegacyDatasetState(state));
-      const indexUrl = new URL('./versions-v7.json', document.baseURI).href;
-      const index = await getCachedMetadata<VersionsIndex>(`versions:${indexUrl}`);
+      const index = await savedVersionsIndex();
       const epoch = await getCachedMetadata<number>('dataset-rollout-epoch');
       const selection =
         index && startupDatasetSelection(index.value, installed, datasetId, epoch?.value);
@@ -500,8 +418,8 @@ export class DatasetRepository {
         selection.datasetId !== index?.value.rollout?.targetDatasetId
       )
         throw error;
-      // Keep the usable v7 cache when a rollout bootstrap is unavailable. Retry the epoch next startup.
-      return DatasetRepository.loadSelected(active.datasetId, onProgress, reuseFrom, false, false);
+      // Keep the usable saved version when a rollout bootstrap is unavailable. Retry the epoch next startup.
+      return DatasetRepository.loadSelected(active.datasetId, onProgress, false, false);
     }
   }
 
@@ -514,17 +432,26 @@ export class DatasetRepository {
     signal: AbortSignal,
   ): Promise<CatalogEntry | undefined> {
     if (datasetId === active.datasetId) return active.entryFor(id, signal);
-    const [{ readComparisonEntry }, index] = await withAbort(
-      Promise.all([import('./datasetComparison'), loadVersionsIndex(150)]),
+    const { value: index, url: indexUrl } = await withAbort(loadVersionsIndex(150), signal);
+    const version = index.versions.find((candidate) => candidate.datasetId === datasetId);
+    if (!version) throw new Error('Comparison dataset is unavailable');
+    report(8);
+    const source = await withAbort(
+      DatasetRepository.openSource(new URL(version.packManifestUrl, indexUrl).href, datasetId),
       signal,
     );
-    return withAbort(readComparisonEntry(index, datasetId, id, report, signal), signal);
+    report(15);
+    return withAbort(source.entry(id, report, signal), signal);
+  }
+
+  private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {
+    const description = await fetchJsonNetworkFirst<DatasetDescription>(url, `manifest:${url}`, 0);
+    return openDatasetSource(description.value, description.url, datasetId);
   }
 
   private static async loadSelected(
     datasetId?: string,
     onProgress?: (progress: DatasetLoadProgress) => void,
-    reuseFrom?: DatasetRepository,
     startup = false,
     acknowledgeChoice = true,
   ): Promise<DatasetRepository> {
@@ -568,29 +495,24 @@ export class DatasetRepository {
         !dataset.datasetId.includes('-v6-'),
     );
     const selected =
-      published ??
-      (installedSelection
-        ? {
+      published && !isOfflinePack(installedSelection)
+        ? published
+        : installedSelection && {
             datasetId: installedSelection.datasetId,
             gtnhVersion: installedSelection.gtnhVersion,
             revision: installedSelection.revision,
             packManifestUrl: installedSelection.manifestUrl,
-          }
-        : undefined);
+          };
     if (!selected) throw new Error('No published GTNH datasets are available');
     progressContext.gtnhVersion = selected.gtnhVersion;
     report(5, 'Opening this version');
     const manifestUrl = new URL(selected.packManifestUrl, versionsResult.url).href;
     report(8, 'Opening this version');
-    const manifestResult = await fetchJsonNetworkFirst<DatasetManifest>(
-      manifestUrl,
-      `manifest:${manifestUrl}`,
-      0,
-    );
-    const manifest = manifestResult.value;
-    validateDatasetManifest(manifest, selected.datasetId);
+    const source = await DatasetRepository.openSource(manifestUrl, selected.datasetId);
+    const { manifest } = source;
     const legacyStates = installed.filter(
-      (state) => isLegacyDatasetState(state) && state.gtnhVersion === manifest.gtnhVersion,
+      (state) =>
+        state.gtnhVersion === manifest.gtnhVersion && state.cacheVersion !== source.cacheVersion,
     );
     const sameVersionStates = installed.filter(
       (state) =>
@@ -602,28 +524,21 @@ export class DatasetRepository {
       ).values(),
     ];
     report(12, 'Opening saved items');
-    const cacheKey = preparedCatalogKey(manifest, manifestResult.url);
+    const cacheKey = preparedCatalogKey(source);
     let prepared = await getPreparedCatalog(manifest.datasetId, cacheKey);
     const wasCached = Boolean(prepared);
     let needsCache = !prepared;
-    if (!prepared) prepared = await prepareCatalog(manifest, manifestResult.url, report);
+    if (!prepared) prepared = await prepareCatalog(source, report);
     report(94, 'Preparing items');
     let repository: DatasetRepository;
     const create = async (data: PreparedCatalog) =>
-      new DatasetRepository(
-        manifest,
-        manifestResult.url,
-        cacheKey,
-        data,
-        await catalogIndexes(data),
-        reuseFrom,
-      );
+      new DatasetRepository(source, cacheKey, data, await catalogIndexes(data));
     try {
       repository = await create(prepared);
     } catch (error) {
       if (!wasCached) throw error;
       // A damaged prepared cache is disposable; immutable source pages remain verified.
-      prepared = await prepareCatalog(manifest, manifestResult.url, report);
+      prepared = await prepareCatalog(source, report);
       needsCache = true;
       repository = await create(prepared);
     }
@@ -647,10 +562,7 @@ export class DatasetRepository {
       if (cachedSizes.get(asset.sha256) === asset.bytes) assetHashes.add(asset.sha256);
     }
     const allAssets = repository.assets;
-    const catalogHashes = physicalHashesForLogicalAssets(
-      manifest.catalogAssets,
-      manifest.recordPages,
-    );
+    const { catalogHashes } = source;
     const storedBytes = uniqueAssetBytes(allAssets, assetHashes);
     const complete = [...uniqueAssetHashes(allAssets)].every((hash) => assetHashes.has(hash));
     await saveDataset({
@@ -658,8 +570,8 @@ export class DatasetRepository {
       gtnhVersion: manifest.gtnhVersion,
       revision: manifest.revision,
       displayName: manifest.displayName,
-      manifestUrl: manifestResult.url,
-      cacheVersion: CURRENT_DATASET_CACHE_VERSION,
+      manifestUrl: source.url,
+      cacheVersion: source.cacheVersion,
       status: complete
         ? 'complete'
         : allAssets.some(
@@ -673,6 +585,10 @@ export class DatasetRepository {
       assetHashes: [...assetHashes],
       updatedAt: Date.now(),
     });
+    if (obsoleteStates.length > 0) {
+      report(97, 'Updating saved data');
+      await migrateObsoleteDatasetStates(manifest.datasetId, obsoleteStates);
+    }
     if (repository.preparedCatalog) {
       void cachePreparedCatalog(
         repository.datasetId,
@@ -680,10 +596,6 @@ export class DatasetRepository {
         repository.preparedCatalog,
       ).catch((error: unknown) => console.warn('Unable to cache prepared items', error));
       repository.preparedCatalog = undefined;
-    }
-    if (obsoleteStates.length > 0) {
-      report(97, 'Updating saved data');
-      await migrateObsoleteDatasetStates(manifest.datasetId, obsoleteStates);
     }
     repository.pendingRolloutEpoch = selection.rolloutEpoch;
     report(100, 'Ready');
@@ -714,87 +626,12 @@ export class DatasetRepository {
     }
   }
 
-  private async readDecodedShard<T>(
-    descriptor: DatasetAsset,
-    validate: (value: unknown) => T,
-  ): Promise<T> {
-    const key = `decoded-v1:${descriptor.sha256}`;
-    const cached = await getRuntimeCache<unknown>(this.datasetId, key);
-    if (cached !== null) {
-      try {
-        return validate(cached);
-      } catch {
-        /* Rebuild a corrupt projection from verified bytes. */
-      }
-    }
-    const bytes = await fetchVerified(
-      descriptor,
-      this.manifestUrl,
-      undefined,
-      undefined,
-      this.manifest,
-    );
-    await this.recordAsset(descriptor);
-    const raw = await decodeAssetPayload(descriptor, bytes);
-    await yieldToBrowser();
-    const value = validate(raw);
-    void cacheRuntimeData(this.datasetId, key, raw);
-    return value;
-  }
-
-  private async loadGoodsDetailShard(
-    descriptor: NonNullable<DatasetManifest['goodsDetailShards']>[number],
-  ): Promise<ReadonlyMap<string, PackedGoodsDetail>> {
-    return this.readDecodedShard(descriptor, (raw) => {
-      return decodeGoodsDetails(
-        raw,
-        descriptor,
-        (id) =>
-          this.goodsIds.has(id) &&
-          descriptorForStableId(this.manifest.goodsDetailShards, 'goods', id)?.id === descriptor.id,
-      );
-    });
-  }
-
-  private async loadIngredientGroupShard(
-    descriptor: NonNullable<DatasetManifest['ingredientGroupShards']>[number],
-  ): Promise<Array<PackedOreDictionary | PackedIngredientGroup>> {
-    return this.readDecodedShard(descriptor, (raw) => {
-      return decodeIngredientGroups(
-        raw,
-        descriptor,
-        (id, itemIds) =>
-          this.entriesById.has(id) &&
-          itemIds.every((memberId) => this.goodsIds.has(memberId)) &&
-          descriptorForStableId(this.manifest.ingredientGroupShards, 'oreDictionaries', id)?.id ===
-            descriptor.id,
-      );
-    });
-  }
-
-  private detailShard(
-    descriptor: NonNullable<DatasetManifest['goodsDetailShards']>[number],
-  ): Promise<ReadonlyMap<string, PackedGoodsDetail>> {
-    let pending = this.detailShards.get(descriptor.id);
-    if (pending) return pending;
-    const reusable = this.reusableDetailShards.get(descriptor.sha256);
-    pending = reusable
-      ? reusable.catch(() => this.loadGoodsDetailShard(descriptor))
-      : this.loadGoodsDetailShard(descriptor);
-    this.detailShards.set(descriptor.id, pending);
-    void pending.catch(() => this.detailShards.delete(descriptor.id));
-    return pending;
-  }
-
   private groupShard(
     descriptor: NonNullable<DatasetManifest['ingredientGroupShards']>[number],
   ): Promise<Array<PackedOreDictionary | PackedIngredientGroup>> {
     let pending = this.groupShards.get(descriptor.id);
     if (pending) return pending;
-    const reusable = this.reusableGroupShards.get(descriptor.sha256);
-    pending = reusable
-      ? reusable.catch(() => this.loadIngredientGroupShard(descriptor))
-      : this.loadIngredientGroupShard(descriptor);
+    pending = this.source.groups(descriptor);
     this.groupShards.set(descriptor.id, pending);
     void pending.catch(() => this.groupShards.delete(descriptor.id));
     return pending;
@@ -834,19 +671,13 @@ export class DatasetRepository {
   private async loadEntry(id: string, signal?: AbortSignal): Promise<CatalogEntry | undefined> {
     if (signal?.aborted) throw new DOMException('Operation was cancelled', 'AbortError');
     const entry = this.entriesById.get(id);
-    if (!entry || this.manifest.formatVersion !== 7) return entry;
+    if (!entry) return undefined;
     if (this.goodsIds.has(id)) {
       if (!this.goodsDetails.has(id)) {
-        const descriptor = descriptorForStableId(
-          this.manifest.goodsDetailShards ?? [],
-          'goods',
-          id,
-        );
-        if (!descriptor) throw new Error(`No goods-detail partition contains ${id}`);
-        const details = await withAbort(this.detailShard(descriptor), signal);
+        const details = await withAbort(this.source.details(id), signal);
         if (this.goodsDetails.has(id)) return this.entriesById.get(id);
         const detail = details.get(id);
-        if (!detail) throw new Error(`${descriptor.id}: missing goods detail ${id}`);
+        if (!detail) throw new Error(`Missing details of ${id}`);
         this.goodsDetails.set(detail.id, detail);
         const target = entry;
         this.entriesById.set(detail.id, applyGoodsDetail(target, detail));
@@ -899,10 +730,7 @@ export class DatasetRepository {
     const current = await getDataset(this.datasetId);
     const assets = this.assets;
     const totalBytes = uniqueAssetBytes(assets);
-    const catalogHashes = physicalHashesForLogicalAssets(
-      this.manifest.catalogAssets,
-      this.manifest.recordPages,
-    );
+    const { catalogHashes } = this.source;
     const completed = new Set<string>();
     const cachedSizes = await cachedAssetSizes();
     for (const asset of assets) {
@@ -918,7 +746,7 @@ export class DatasetRepository {
         revision: this.revision,
         displayName: this.displayName,
         manifestUrl: this.manifestUrl,
-        cacheVersion: CURRENT_DATASET_CACHE_VERSION,
+        cacheVersion: this.source.cacheVersion,
         status: complete
           ? 'complete'
           : assets.some((asset) => !catalogHashes.has(asset.sha256) && hashes.has(asset.sha256))
@@ -944,13 +772,6 @@ export class DatasetRepository {
       onProgress,
     });
     return (await getDataset(this.datasetId))!;
-  }
-
-  private async recordAsset(asset: DatasetAsset): Promise<void> {
-    await recordDatasetAssets(
-      this.datasetId,
-      physicalDescriptorsFor(asset, this.manifest.recordPages),
-    );
   }
 
   private validateRecipeRecords(
@@ -990,39 +811,14 @@ export class DatasetRepository {
     return recipes;
   }
 
-  private async loadRecipeShard(descriptor: RecipeShardDescriptor): Promise<PackedRecipe[]> {
-    return this.readDecodedShard(descriptor, (raw) => {
-      const shard = raw as PackedShard;
-      if (
-        shard.schemaVersion !== 5 ||
-        shard.kind !== 'recipeShard' ||
-        shard.logicalId !== descriptor.id ||
-        shard.logicalId !== descriptor.logicalId ||
-        shard.recipeTypeId !== descriptor.recipeTypeId ||
-        shard.prefix !== descriptor.prefix
-      )
-        throw new Error(`${descriptor.id}: shared recipe shard identity mismatch`);
-      return this.validateRecipeRecords(descriptor, shard.recipes);
-    });
-  }
-
   private loadShard(id: string): Promise<PackedRecipe[]> {
     let pending = this.shards.get(id);
     if (pending) return pending;
     const descriptor = this.manifest.recipeShards.find((shard) => shard.id === id);
     if (!descriptor) throw new Error(`Unknown recipe shard ${id}`);
-    const reusable = this.reusableRecipeShards.get(descriptor.sha256);
-    pending = reusable
-      ? (async () => {
-          try {
-            const recipes = this.validateRecipeRecords(descriptor, await reusable);
-            await this.recordAsset(descriptor);
-            return recipes;
-          } catch {
-            return this.loadRecipeShard(descriptor);
-          }
-        })()
-      : this.loadRecipeShard(descriptor);
+    pending = this.source
+      .recipes(descriptor)
+      .then((recipes) => this.validateRecipeRecords(descriptor, recipes));
     this.shards.set(id, pending);
     void pending.catch(() => this.shards.delete(id));
     return pending;
@@ -1092,42 +888,14 @@ export class DatasetRepository {
     return records;
   }
 
-  private async loadSpecialShard(
-    descriptor: SpecialShardDescriptor,
-  ): Promise<PackedSpecialRecord[]> {
-    return this.readDecodedShard(descriptor, (raw) => {
-      const shard = raw as PackedSpecialShard;
-      if (
-        (shard.schemaVersion !== 5 && shard.schemaVersion !== 6) ||
-        shard.kind !== 'special' ||
-        shard.logicalId !== descriptor.id ||
-        shard.logicalId !== descriptor.logicalId ||
-        shard.specialViewTypeId !== descriptor.specialViewTypeId ||
-        shard.prefix !== descriptor.prefix
-      ) {
-        throw new Error(`${descriptor.id}: special-data identity mismatch`);
-      }
-      return this.validateSpecialRecords(descriptor, specialShardRecords(shard));
-    });
-  }
-
   private loadSpecialShardById(id: string): Promise<PackedSpecialRecord[]> {
     let pending = this.specialShards.get(id);
     if (pending) return pending;
     const descriptor = this.manifest.specialDataShards.find((shard) => shard.id === id);
     if (!descriptor) throw new Error(`Unknown special-data shard ${id}`);
-    const reusable = this.reusableSpecialShards.get(descriptor.sha256);
-    pending = reusable
-      ? (async () => {
-          try {
-            const records = this.validateSpecialRecords(descriptor, await reusable);
-            await this.recordAsset(descriptor);
-            return records;
-          } catch {
-            return this.loadSpecialShard(descriptor);
-          }
-        })()
-      : this.loadSpecialShard(descriptor);
+    pending = this.source
+      .special(descriptor)
+      .then((records) => this.validateSpecialRecords(descriptor, records));
     this.specialShards.set(id, pending);
     void pending.catch(() => this.specialShards.delete(id));
     return pending;
@@ -1325,53 +1093,6 @@ export class DatasetRepository {
       onProgress,
       signal,
     );
-  }
-
-  /** Optional, verified application projection; loaded only when the chain tool is used. */
-  async chainIndex(
-    signal?: AbortSignal,
-  ): Promise<{ bytes: Uint8Array<ArrayBuffer>; manifestSha256: string }> {
-    const registryUrl = new URL('./recipe-chain-index.json', document.baseURI).href;
-    const registry = await withAbort(
-      fetchJsonNetworkFirst<{
-        schemaVersion: number;
-        indexes: Record<string, AssetDescriptor & { manifestSha256: string }>;
-      }>(registryUrl, `chain-index:${registryUrl}`, 150),
-      signal,
-    );
-    const asset = registry.value.indexes?.[this.datasetId];
-    if (
-      registry.value.schemaVersion !== 1 ||
-      !asset ||
-      !/^[a-f0-9]{64}$/.test(asset.manifestSha256)
-    ) {
-      throw new Error('A matching recipe chain index is not available for this dataset');
-    }
-    const manifestBytes = new TextEncoder().encode(JSON.stringify(this.manifest));
-    await verifyAssetBytesAsync(
-      { id: 'Chain source manifest', bytes: manifestBytes.length, sha256: asset.manifestSha256 },
-      manifestBytes,
-    );
-    const manifestSha256 = asset.manifestSha256;
-    const key = `chain-index-v1:${asset.sha256}`;
-    const cached = await getRuntimeCache<Uint8Array>(this.datasetId, key);
-    if (cached instanceof Uint8Array) {
-      try {
-        await verifyAssetBytesAsync(asset, cached);
-        if (signal?.aborted) throw new DOMException('Search cancelled', 'AbortError');
-        return { bytes: Uint8Array.from(cached), manifestSha256 };
-      } catch (error) {
-        if (signal?.aborted) throw error;
-      }
-    }
-    const response = await fetch(new URL(asset.url, registry.url), { signal });
-    if (!response.ok) throw new Error(`Unable to load recipe chain index: HTTP ${response.status}`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    await verifyAssetBytesAsync(asset, bytes);
-    if (signal?.aborted) throw new DOMException('Search cancelled', 'AbortError');
-    // Finish the IndexedDB clone before the caller transfers this buffer to a worker.
-    await cacheRuntimeData(this.datasetId, key, bytes);
-    return { bytes, manifestSha256 };
   }
 
   async chainRecipes(references: ChainReference[], signal?: AbortSignal): Promise<Recipe[]> {

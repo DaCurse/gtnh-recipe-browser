@@ -1,4 +1,4 @@
-import { applyCatalogOrder } from './catalogOrderIndex';
+import { applyCatalogOrder, readCatalogOrder } from './catalogOrderIndex';
 import { markSubtypes } from './itemSubtypes';
 import {
   decodeAssetPayload,
@@ -12,16 +12,14 @@ import { materializeCatalog } from './catalogMaterialization';
 import { buildCatalogBrowseEntries } from './catalogVariants';
 import type { PreparedCatalog } from './preparedCatalogCache';
 import type { CatalogEntry } from '../types';
+import type { CatalogOrder } from '../dataset/store/storeFormat';
 import type {
   DatasetAsset,
   DatasetManifest,
   PackedCatalog,
-  PackedCatalogCore,
   PackedCatalogGoods,
   PackedCatalogGoodsSearch,
-  PackedCatalogRecipeRemaps,
-  PackedCatalogRecipeTypes,
-  PackedCatalogSpecialMetadata,
+  PackedCatalogMetadata,
   PackedGoods,
 } from '../dataset/datasetSchema';
 
@@ -51,10 +49,20 @@ export async function prepareBootstrapCatalog(
   report: (percent: number, stage: string) => void,
   readAsset?: (asset: DatasetAsset) => Promise<Uint8Array>,
 ): Promise<PreparedCatalog> {
-  const { catalog } = await loadCatalogBootstrap(manifest, manifestUrl, report, readAsset);
+  const catalog = await loadCatalogBootstrap(manifest, manifestUrl, report, readAsset);
   report(92, 'Preparing items');
+  const order = await readCatalogOrder(manifest, manifestUrl, readAsset);
+  return prepareCatalogEntries(manifest, manifestUrl, catalog, order);
+}
+
+export function prepareCatalogEntries(
+  manifest: DatasetManifest,
+  manifestUrl: string,
+  catalog: PackedCatalog,
+  order?: CatalogOrder,
+): PreparedCatalog {
   const resolved = materializeCatalog(manifest, manifestUrl, catalog, false);
-  await applyCatalogOrder(resolved.entries, manifest, manifestUrl, readAsset);
+  if (order) applyCatalogOrder(resolved.entries, order);
   markSubtypes(resolved.entries);
   clearBootstrapRelations(resolved.entries);
   const browse = buildCatalogBrowseEntries(resolved.entries);
@@ -78,13 +86,7 @@ export async function prepareBootstrapCatalog(
   };
 }
 
-type DecodedBootstrapAsset =
-  | PackedCatalogCore
-  | PackedCatalogGoods
-  | PackedCatalogGoodsSearch
-  | PackedCatalogRecipeTypes
-  | PackedCatalogRecipeRemaps
-  | PackedCatalogSpecialMetadata;
+type DecodedBootstrapAsset = PackedCatalogGoods | PackedCatalogGoodsSearch | PackedCatalogMetadata;
 
 export async function readCatalogAsset(
   manifest: DatasetManifest,
@@ -140,7 +142,7 @@ async function loadCatalogBootstrap(
   manifestUrl: string,
   report: (percent: number, stage: string) => void,
   readAsset?: (asset: DatasetAsset) => Promise<Uint8Array>,
-): Promise<{ catalog: PackedCatalog }> {
+): Promise<PackedCatalog> {
   if (manifest.catalogAssets.length === 0) throw new Error('Pack manifest has no bootstrap assets');
   const assetsToDecode = manifest.catalogAssets;
   const pages = [
@@ -177,15 +179,6 @@ async function loadCatalogBootstrap(
     ({ completed, total }) =>
       report(71 + Math.round((completed / Math.max(1, total)) * 20), 'Preparing search'),
   );
-  const exactlyOne = (kind: DecodedBootstrapAsset['kind']): DecodedBootstrapAsset => {
-    const values = decoded.filter((value) => value.kind === kind);
-    if (values.length !== 1) throw new Error(`Bootstrap requires exactly one ${kind} asset`);
-    return values[0]!;
-  };
-  const core = exactlyOne('core') as PackedCatalogCore;
-  const recipeTypes = exactlyOne('recipeTypes') as PackedCatalogRecipeTypes;
-  const recipeRemaps = exactlyOne('recipeRemaps') as PackedCatalogRecipeRemaps;
-  const specialMetadata = exactlyOne('specialMetadata') as PackedCatalogSpecialMetadata;
   const goodsAssets = decoded.filter(
     (value): value is PackedCatalogGoods => value.kind === 'goods',
   );
@@ -205,19 +198,42 @@ async function loadCatalogBootstrap(
       unpackBootstrapGood(value, tooltips.get(value.tooltipId ?? '') ?? null),
     ),
   );
+  return assembleCatalog(
+    manifest.datasetId,
+    goods,
+    decoded.filter(
+      (value): value is PackedCatalogMetadata =>
+        value.kind !== 'goods' && value.kind !== 'goodsSearch',
+    ),
+  );
+}
+
+export function assembleCatalog(
+  datasetId: string,
+  goods: PackedGoods[],
+  metadata: readonly PackedCatalogMetadata[],
+): PackedCatalog {
+  const exactlyOne = <Kind extends PackedCatalogMetadata['kind']>(kind: Kind) => {
+    const values = metadata.filter(
+      (value): value is Extract<PackedCatalogMetadata, { kind: Kind }> => value.kind === kind,
+    );
+    if (values.length !== 1) throw new Error(`Bootstrap requires exactly one ${kind} asset`);
+    return values[0]!;
+  };
+  const core = exactlyOne('core');
+  const { specialViewTypes, specialServiceIcons, neiHandlers, neiSettings } =
+    exactlyOne('specialMetadata');
   return {
-    catalog: {
-      datasetId: manifest.datasetId,
-      goods,
-      recipeTypes: recipeTypes.recipeTypes,
-      oreDictionaries: [],
-      ingredientGroups: core.ingredientGroups ?? [],
-      serviceItemIds: core.serviceItemIds,
-      obsoleteRecipeRemaps: recipeRemaps.obsoleteRecipeRemaps,
-      specialViewTypes: specialMetadata.specialViewTypes,
-      specialServiceIcons: specialMetadata.specialServiceIcons,
-      neiHandlers: specialMetadata.neiHandlers,
-      neiSettings: specialMetadata.neiSettings,
-    },
+    datasetId,
+    goods,
+    recipeTypes: exactlyOne('recipeTypes').recipeTypes,
+    oreDictionaries: [],
+    ingredientGroups: core.ingredientGroups ?? [],
+    serviceItemIds: core.serviceItemIds,
+    obsoleteRecipeRemaps: exactlyOne('recipeRemaps').obsoleteRecipeRemaps,
+    specialViewTypes,
+    specialServiceIcons,
+    neiHandlers,
+    neiSettings,
   };
 }

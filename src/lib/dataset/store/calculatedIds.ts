@@ -232,11 +232,8 @@ export function dropCalculatedIds(part: unknown): unknown {
   );
 }
 
-/** With `shown`, only the records it accepts are returned. That saves calculating the other IDs. */
-export function restoreCalculatedIds(part: unknown, shown?: (record: Row) => boolean): unknown {
+export function restoreCalculatedIds(part: unknown): unknown {
   return mapRecords(part, (records, list) =>
-    (shown ? records.filter(shown) : records).map((record) =>
-      'id' in record ? record : { id: calculate(list, record), ...record },
-    ),
+    records.map((record) => ('id' in record ? record : { id: calculate(list, record), ...record })),
   );
 }

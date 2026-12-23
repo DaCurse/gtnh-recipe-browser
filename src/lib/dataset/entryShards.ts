@@ -42,17 +42,25 @@ export function decodeGoodsDetails(
       throw new Error(`${descriptor.id}: invalid goods-detail membership ${detail.id}`);
     }
   }
-  const numericIds = new Map(
-    (value.goodsMetadata ?? []).map((record) => [record.id, record.numericId]),
+  return completeGoodsDetails(
+    only ? value.goods.filter((record) => record.id === only) : value.goods,
+    value.goodsTooltips,
+    value.lists,
+    value.goodsMetadata,
   );
-  const tooltips = new Map(
-    (value.goodsTooltips ?? []).map((record) => [record.id, record.formats]),
-  );
+}
+
+/** Adds what the stored records leave out. */
+export function completeGoodsDetails(
+  goods: readonly PackedGoodsDetail[],
+  goodsTooltips: PackedGoodsDetailsShard['goodsTooltips'] = [],
+  lists: PackedGoodsDetailsShard['lists'] = [],
+  goodsMetadata: PackedGoodsDetailsShard['goodsMetadata'] = [],
+): ReadonlyMap<string, PackedGoodsDetail> {
+  const numericIds = new Map(goodsMetadata.map((record) => [record.id, record.numericId]));
+  const tooltips = new Map(goodsTooltips.map((record) => [record.id, record.formats]));
   return new Map(
-    expandRelations(
-      only ? value.goods.filter((record) => record.id === only) : value.goods,
-      value.lists,
-    ).map((record) => [
+    expandRelations(goods, lists).map((record) => [
       record.id,
       {
         ...record,
