@@ -86,14 +86,12 @@ describe('NEI special browser presentation', () => {
     );
   });
 
-  it('labels machine tabs and keeps variant metadata separators stable', async () => {
+  it('labels machine tabs', async () => {
     const browser = await readFile('src/lib/recipes/RecipeBrowser.svelte', 'utf8');
-    const variants = await readFile('src/lib/catalog/VariantPicker.svelte', 'utf8');
     expect(browser).toContain('class="machine-tab"');
     expect(browser).toContain('class:single-word={!/\\s/.test(tab.label)}');
     expect(browser).toContain('aria-label={tab.label}');
     expect(browser).toContain('recipeTabKey(recipe) === browserState.type');
-    expect(variants).toMatch(/\.filter\(Boolean\)\s*\.join\(' · '\)/);
   });
 
   it('keeps the all-category export beside the direction tabs', async () => {

@@ -9,7 +9,6 @@ import {
   canonicalVariantNbt,
   deduplicateVariantMembers,
   resolveCatalogVariant,
-  variantNbtLabel,
 } from '../src/lib/catalog/catalogVariants';
 import { describeGtOreVariant } from '../src/lib/catalog/gtOreVariants';
 import type { CatalogEntry } from '../src/lib/types';
@@ -124,12 +123,9 @@ describe('catalog variant families', () => {
     });
 
     expect(canonicalVariantNbt(scannedA.nbt)).toBe(canonicalVariantNbt(scannedB.nbt));
-    expect(variantNbtLabel(unscanned)).toBe('Analyzed · Stats not recorded');
-    expect(variantNbtLabel(scannedA)).toBe('Analyzed · Growth · Gain · Resistance');
     const variants = deduplicateVariantMembers([unscanned, scannedB, scannedA]);
     expect(variants).toHaveLength(1);
-    expect(variants[0]?.entry.id).toBe(scannedA.id);
-    expect(variants[0]?.duplicateCount).toBe(3);
+    expect(variants[0]?.id).toBe(scannedA.id);
 
     const levelTen = entry({
       id: 'rubyne-level-ten',

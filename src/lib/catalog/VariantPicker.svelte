@@ -4,7 +4,7 @@
   import MinecraftText from '../ui/MinecraftText.svelte';
   import SearchField from '../ui/SearchField.svelte';
   import Window from '../ui/Window.svelte';
-  import { deduplicateVariantMembers, variantNbtLabel } from './catalogVariants';
+  import { deduplicateVariantMembers } from './catalogVariants';
   import { minecraftHtmlPlainText } from '../ui/minecraftText';
   import { normalize } from '../search/searchNormalization';
   import type { CatalogBrowseEntry, CatalogEntry } from '../types';
@@ -71,23 +71,14 @@
     </p>
   </div>
   <div class="variant-list">
-    {#each visible as variant (variant.entry.id)}
-      {@const entry = variant.entry}
-      {@const variantMeta = [
-        group.variantLabels?.[entry.id]
-          ? `${group.variantLabels[entry.id]} · ${entry.mod}`
-          : entry.mod,
-        variantNbtLabel(entry),
-        variant.duplicateCount > 1 ? `${variant.duplicateCount} identical` : undefined,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+    {#each visible as entry (entry.id)}
+      {@const label = group.variantLabels?.[entry.id]}
       <button class="variant-row" onclick={() => select(entry.id)}>
         <ItemIcon {entry} size={52} />
         <span>
           <strong><MinecraftText raw={entry.rawName} fallback={entry.name} /></strong>
           <em><MinecraftText raw={entry.rawTooltip} fallback={entry.tooltip} /></em>
-          <small>{variantMeta}</small>
+          {#if label}<em>{label}</em>{/if}
         </span>
       </button>
     {:else}
@@ -143,7 +134,6 @@
   }
   .variant-row > span,
   .variant-row strong,
-  .variant-row small,
   .variant-row em {
     display: block;
     min-width: 0;
@@ -154,19 +144,12 @@
     text-shadow: 2px 2px var(--mc-text-shadow);
     overflow-wrap: anywhere;
   }
-  .variant-row small {
-    margin-top: 3px;
-    color: var(--color-text-subtle);
-    font: 400 var(--text-sm) / 16px var(--font-sans);
-    overflow-wrap: anywhere;
-  }
   .variant-row em {
-    max-height: 48px;
-    margin-top: 2px;
+    max-height: 60px;
     overflow: hidden;
-    color: var(--color-text-muted);
-    font: 400 var(--text-sm) / 16px var(--font-sans);
-    font-style: normal;
+    color: var(--mc-7);
+    font: 400 14px/20px var(--font-pixel);
+    text-shadow: 1px 1px var(--mc-text-shadow);
   }
   .variant-row em :global(.minecraft-line) {
     overflow: hidden;

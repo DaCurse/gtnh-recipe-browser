@@ -62,39 +62,6 @@ export function canonicalVariantNbt(value: string | null | undefined): string | 
   return `{${fields.join(',')}}`;
 }
 
-function nbtFieldMap(value: string | null | undefined): Map<string, string> {
-  const canonical = canonicalVariantNbt(value);
-  if (!canonical) return new Map();
-  return new Map(
-    splitNbtFields(canonical.slice(1, -1)).flatMap((field) => {
-      const separator = field.indexOf(':');
-      return separator > 0
-        ? [[field.slice(0, separator).trim(), field.slice(separator + 1).trim()] as const]
-        : [];
-    }),
-  );
-}
-
-/** Short, human-readable state for CropsNH stacks whose tooltip omits NBT stats. */
-export function variantNbtLabel(entry: Pick<CatalogEntry, 'mod' | 'nbt'>): string | undefined {
-  if (entry.mod.toLocaleLowerCase() !== 'cropsnh') return undefined;
-  const fields = nbtFieldMap(entry.nbt);
-  if (!fields.has('crop')) return undefined;
-  const stats = [
-    ['gr', 'Growth'],
-    ['ga', 'Gain'],
-    ['re', 'Resistance'],
-  ]
-    .filter(([key]) => fields.has(key))
-    .map(([, label]) => label);
-  return `${fields.has('scan') ? 'Analyzed' : 'Unanalyzed'} · ${stats.length > 0 ? stats.join(' · ') : 'Stats not recorded'}`;
-}
-
-export interface DeduplicatedVariant {
-  entry: CatalogEntry;
-  duplicateCount: number;
-}
-
 function duplicateVariantKey(entry: CatalogEntry): string | undefined {
   const nbt = entry.variantNbtKey ?? canonicalVariantNbt(entry.nbt ?? undefined);
   if (!nbt) return undefined;
@@ -147,7 +114,7 @@ function cropsNhVisibleVariantKey(entry: CatalogEntry): string | undefined {
 }
 
 /** Collapse only serialized-NBT duplicates; all semantically different stacks remain. */
-export function deduplicateVariantMembers(entries: readonly CatalogEntry[]): DeduplicatedVariant[] {
+export function deduplicateVariantMembers(entries: readonly CatalogEntry[]): CatalogEntry[] {
   const groups = new Map<string, { firstIndex: number; entries: CatalogEntry[] }>();
   entries.forEach((entry, index) => {
     const key = cropsNhVisibleVariantKey(entry) ?? duplicateVariantKey(entry) ?? `unique:${index}`;
@@ -157,13 +124,13 @@ export function deduplicateVariantMembers(entries: readonly CatalogEntry[]): Ded
   });
   return [...groups.values()]
     .sort((left, right) => left.firstIndex - right.firstIndex)
-    .map((group) => ({
-      entry: [...group.entries].sort(
-        (left, right) =>
-          variantRichness(right) - variantRichness(left) || left.id.localeCompare(right.id),
-      )[0]!,
-      duplicateCount: group.entries.length,
-    }));
+    .map(
+      (group) =>
+        group.entries.sort(
+          (left, right) =>
+            variantRichness(right) - variantRichness(left) || left.id.localeCompare(right.id),
+        )[0]!,
+    );
 }
 
 function variantFamily(entry: CatalogEntry): VariantFamily | null {
