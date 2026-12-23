@@ -230,8 +230,8 @@ dataset-asset network requests on warm reload. Warm reload must read each bootst
 does the same with a production build, which is what visitors will get. Both use `http://localhost:5192` and leave the
 version index alone. Compare a new dataset with NEI as described in [`nei-tab-checklist.md`](nei-tab-checklist.md).
 
-To check the production build on a phone, forward the port through an HTTPS tunnel. The service worker and offline
-downloads need HTTPS. Neither command reports analytics.
+Add `-- --lan` to open it from a phone on the same network. The service worker and offline downloads need HTTPS, so
+check those through an HTTPS tunnel. Neither command reports analytics.
 
 To make the staged dataset the public one for its version:
 
