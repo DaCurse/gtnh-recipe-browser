@@ -1,0 +1,11 @@
+{
+  "datasetId": "2.9.0-RC-2-v7-r4b3d8b410679",
+  "baseManifestSha256": "168cdc137455197c28dcbbe40e3083c9f21f33453b1e4d221b2235993b380288",
+  "sourceDataSha256": "8ceae24feec0fe919309b0cab47c794fc55b4a3a0591c8adf23ca0dc29f78252",
+  "assets": [
+    {
+      "sha256": "37e398dd3992bac3e5ef357acd4cd38477a25b7b50165099c24803714671fd1b",
+      "bytes": 94939
+    }
+  ]
+}
