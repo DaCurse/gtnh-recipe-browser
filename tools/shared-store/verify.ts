@@ -164,7 +164,7 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
     throw new Error('The order of the item list differs');
   if (JSON.stringify(await reader.part('chains')) !== JSON.stringify(await chainsPart(dataset)))
     throw new Error('The recipe chain data differs');
-  if (JSON.stringify(reader.version.manifest) !== JSON.stringify(storedManifest(dataset)))
+  if (JSON.stringify(reader.version.manifest) !== JSON.stringify(await storedManifest(dataset)))
     throw new Error('The manifest differs');
   console.log(
     `${manifest.gtnhVersion}: all ${shards} shards identical (${(bytes / 1e6).toFixed(0)} MB of records)`,

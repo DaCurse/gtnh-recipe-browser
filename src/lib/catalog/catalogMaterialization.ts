@@ -3,7 +3,7 @@ import { minecraftHtmlPlainText } from '../ui/minecraftText';
 import { productionFallbackDictionary } from '../items/oreDictionary';
 import {
   propagateOreMachineCapabilities,
-  recipeTypeMachineCapabilities,
+  machineCapabilitiesByCrafter,
 } from '../recipes/recipePresentation';
 import type {
   DatasetManifest,
@@ -99,19 +99,9 @@ export function materializeCatalog(
     shardIds.push(shard.id);
     shardsByRecipeType.set(shard.recipeTypeId, shardIds);
   }
-  const directCapabilities = new Map<string, NonNullable<CatalogEntry['machineCapabilities']>>();
-  for (const type of includeRelations ? catalog.recipeTypes : []) {
-    for (const machine of recipeTypeMachineCapabilities(type)) {
-      const capabilities = directCapabilities.get(machine.id) ?? [];
-      capabilities.push({
-        recipeTypeId: type.id,
-        recipeTypeName: type.name,
-        recipeShards: shardsByRecipeType.get(type.id) ?? [],
-        maxVoltageTier: machine.maxVoltageTier,
-      });
-      directCapabilities.set(machine.id, capabilities);
-    }
-  }
+  const directCapabilities = machineCapabilitiesByCrafter(
+    includeRelations ? catalog.recipeTypes : [],
+  );
   const capabilitiesByMachine = propagateOreMachineCapabilities(directCapabilities, [
     ...catalog.oreDictionaries,
     ...anonymousGroups,

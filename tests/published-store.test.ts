@@ -26,6 +26,20 @@ describe('published dataset store', () => {
     }
   });
 
+  it('counts every recipe of each version', () => {
+    for (const { version, name } of stored) {
+      const { recipeCounts, recipeShards } = version.manifest;
+      const expected: Record<string, number> = {};
+      for (const { recipeTypeId, recipeCount } of recipeShards)
+        expected[recipeTypeId] = (expected[recipeTypeId] ?? 0) + recipeCount;
+      const counted = Object.entries(recipeCounts!).map(([typeId, rows]) => [
+        typeId,
+        rows.reduce((total, [count]) => total + count, 0),
+      ]);
+      expect(Object.fromEntries(counted), name).toEqual(expected);
+    }
+  });
+
   it('knows the colors of every icon, for the color search', () => {
     const staged = stagedVersions(index, stored);
     const { sheets, profiles } = blockColors as {

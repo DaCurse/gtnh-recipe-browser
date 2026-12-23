@@ -74,7 +74,6 @@ describe('recipe presentation parity', () => {
             {
               recipeTypeId: 'crafting',
               recipeTypeName: 'Crafting',
-              recipeShards: ['crafting-0'],
             },
           ],
         ],
@@ -87,7 +86,7 @@ describe('recipe presentation parity', () => {
 
     expect(capabilities.get('machine:alternate')?.[0].recipeTypeId).toBe('crafting');
     expect(capabilities.get('machine:third')?.[0].recipeTypeId).toBe('crafting');
-    expect(capabilities.get('o:craftingTable')?.[0].recipeShards).toEqual(['crafting-0']);
+    expect(capabilities.get('o:craftingTable')?.[0].recipeTypeId).toBe('crafting');
   });
 
   it('preserves unrestricted multiblock voltage after MessagePack serialization', () => {
@@ -104,7 +103,6 @@ describe('recipe presentation parity', () => {
             {
               recipeTypeId: 'tower',
               recipeTypeName: 'Tower',
-              recipeShards: ['tower'],
               maxVoltageTier: 0,
             },
           ],
@@ -115,7 +113,6 @@ describe('recipe presentation parity', () => {
             {
               recipeTypeId: 'tower',
               recipeTypeName: 'Tower',
-              recipeShards: ['tower'],
               maxVoltageTier: null,
             },
           ],

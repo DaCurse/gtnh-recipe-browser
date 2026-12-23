@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ItemTouch, openItemActions } from '../items/itemTouch.svelte';
+  import { ItemTouch } from '../items/itemTouch.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { oreCycle } from '../items/oreCycle';
@@ -166,13 +166,8 @@
             use:touch.action={{
               key: `machine:${index}`,
               entry,
-              activate: (item) => navigate(item.id, 'machineUsages'),
-              hold: (item) =>
-                openItemActions(
-                  item,
-                  (id, view) => navigate(id, view === 'usages' ? 'machineUsages' : view),
-                  'Machine Usages',
-                ),
+              activate: (item) => navigate(item.id, 'usages'),
+              navigate,
               notes: label.notes,
               clearHover: () => (tooltip = undefined),
             }}
@@ -185,7 +180,7 @@
             onpointerleave={() => (tooltip = undefined)}
             onfocus={(event) => show(event, entry, label.notes, true)}
             onblur={() => (tooltip = undefined)}
-            onclick={() => navigate(label.id, 'machineUsages')}
+            onclick={() => navigate(label.id, 'usages')}
             oncontextmenu={(event) => {
               event.preventDefault();
               navigate(label.id, 'recipes');
@@ -205,7 +200,7 @@
     {y}
     notes={tooltip.notes}
     action={tooltip.machine
-      ? 'Click: Machine usages · Right-click: Recipes'
+      ? 'Click: Usages · Right-click: Recipes'
       : 'Left-click: Recipes · Right-click: Usages'}
   />
 {/if}

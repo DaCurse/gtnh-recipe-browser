@@ -1012,12 +1012,7 @@ async function buildSharedCatalogAssets(
     if (!values.includes(shard)) values.push(shard);
     shardsByRecipeType.set(descriptor.recipeTypeId, values);
   }
-  const directCapabilities = machineCapabilitiesByCrafter(
-    catalog.recipeTypes,
-    [...shardsByRecipeType].flatMap(([recipeTypeId, ids]) =>
-      ids.map((id) => ({ id, recipeTypeId })),
-    ),
-  );
+  const directCapabilities = machineCapabilitiesByCrafter(catalog.recipeTypes);
   const capabilities = propagateOreMachineCapabilities(directCapabilities, allGroups);
   const cropMembers = new Map<string, string[]>();
   // Matching depends on the prefix before the record ID. Resolve each

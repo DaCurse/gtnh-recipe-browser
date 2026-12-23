@@ -111,7 +111,7 @@
     crafterModalOpen = true;
   }
 
-  function inspectCrafter(id: string, view: 'recipes' | 'machineUsages') {
+  function inspectCrafter(id: string, view: RecipeView) {
     crafterModalOpen = false;
     navigate(id, view);
   }
@@ -151,7 +151,7 @@
           onclick={openCrafterModal}
           oncontextmenu={(event) => {
             event.preventDefault();
-            navigate(crafter.id, 'machineUsages');
+            navigate(crafter.id, 'usages');
           }}
         >
           <ItemIcon entry={crafter} size={40} frame={false} />
@@ -216,7 +216,7 @@
     entry={crafter}
     x={tooltipX}
     y={tooltipY}
-    action="Click: Machines · Right-click: Machine usages"
+    action="Click: Machines · Right-click: Usages"
   />
 {/if}
 
@@ -234,7 +234,7 @@
         current={option.id === recipe.crafterId}
         actions={[
           { label: 'Recipes', run: () => inspectCrafter(option.id, 'recipes') },
-          { label: 'Machine usages', run: () => inspectCrafter(option.id, 'machineUsages') },
+          { label: 'Usages', run: () => inspectCrafter(option.id, 'usages') },
         ]}
       />
     {:else}

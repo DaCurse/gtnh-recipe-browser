@@ -82,7 +82,7 @@ export class QuestLinksRepository implements SpecialRepository, QuestPreviewRepo
     await pending;
   }
   countFor(id: string, view: RecipeView): number {
-    return view === 'machineUsages' ? 0 : (this.relations.get(id)?.[view].length ?? 0);
+    return this.relations.get(id)?.[view].length ?? 0;
   }
   private async records(
     ids: readonly string[],
@@ -112,12 +112,11 @@ export class QuestLinksRepository implements SpecialRepository, QuestPreviewRepo
     });
   }
   async specialFor(id: string, view: RecipeView): Promise<SpecialRecord[]> {
-    if (view === 'machineUsages') return [];
     await this.prepare(id);
     return this.records(this.relations.get(id)?.[view] ?? [], view, this.relations.get(id));
   }
   async specialForAll(view: RecipeView): Promise<SpecialRecord[]> {
-    return view === 'machineUsages' ? [] : this.records(this.data.all[view], view);
+    return this.records(this.data.all[view], view);
   }
 }
 

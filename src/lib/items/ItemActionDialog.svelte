@@ -11,13 +11,11 @@
     navigate,
     close,
     opener,
-    usageLabel = 'Usages',
   }: {
     entry: CatalogEntry;
     navigate: (id: string, view: 'recipes' | 'usages') => void;
     close: () => void;
     opener?: HTMLElement;
-    usageLabel?: string;
   } = $props();
   const detail = useCatalogEntry(() => entry.id, true);
   function choose(view: 'recipes' | 'usages') {
@@ -46,7 +44,7 @@
   />
   <div class="actions">
     <button class="mc-button" onclick={() => choose('recipes')}>Recipes</button>
-    <button class="mc-button" onclick={() => choose('usages')}>{usageLabel}</button>
+    <button class="mc-button" onclick={() => choose('usages')}>Usages</button>
   </div>
 </Window>
 

@@ -108,7 +108,7 @@ try {
   await page.locator('.manager [aria-label="Close"]').click();
   const furnace = new URL(base);
   furnace.searchParams.set('item', 'i:gregtech:gt.blockmachines:262');
-  furnace.searchParams.set('view', 'machine-usages');
+  furnace.searchParams.set('view', 'usages');
   await page.goto(furnace.href);
   await page.locator('.recipe-list article.card').first().waitFor({ timeout: 45_000 });
   await page.waitForFunction(() => !document.querySelector('.recipe-loading, .pane-progress > *'));

@@ -46,7 +46,6 @@ export const itemTouchState = $state<{
     entry: CatalogEntry;
     navigate: (id: string, view: ItemView) => void;
     opener?: HTMLElement;
-    usageLabel: string;
   };
   tutorial: { opened: boolean; held: boolean };
 }>({ tutorial: { opened: false, held: false } });
@@ -79,13 +78,12 @@ export function clearItemTouch(): void {
 export function openItemActions(
   entry: CatalogEntry,
   navigate: (id: string, view: ItemView) => void,
-  usageLabel = 'Usages',
 ): void {
   const opener =
     itemTouchState.session?.node ??
     (document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
   clearItemTouch();
-  itemTouchState.menu = { entry, navigate, opener, usageLabel };
+  itemTouchState.menu = { entry, navigate, opener };
 }
 
 /** One active touch inspection across all item surfaces, with per-feature destinations. */

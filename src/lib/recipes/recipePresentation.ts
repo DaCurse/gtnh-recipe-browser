@@ -133,14 +133,7 @@ export function recipeTypeMachineCapabilities(
 
 export function machineCapabilitiesByCrafter(
   types: ReadonlyArray<RecipeTypeCrafterReferences & { id: string; name: string }>,
-  shards: ReadonlyArray<{ id: string; recipeTypeId: string }>,
 ): Map<string, MachineRecipeCapability[]> {
-  const shardIds = new Map<string, string[]>();
-  for (const shard of shards) {
-    const ids = shardIds.get(shard.recipeTypeId) ?? [];
-    ids.push(shard.id);
-    shardIds.set(shard.recipeTypeId, ids);
-  }
   const result = new Map<string, MachineRecipeCapability[]>();
   for (const type of types)
     for (const machine of recipeTypeMachineCapabilities(type)) {
@@ -148,7 +141,6 @@ export function machineCapabilitiesByCrafter(
       values.push({
         recipeTypeId: type.id,
         recipeTypeName: type.name,
-        recipeShards: [...(shardIds.get(type.id) ?? [])].sort(),
         maxVoltageTier: machine.maxVoltageTier,
       });
       result.set(machine.id, values);
@@ -176,10 +168,7 @@ export function propagateOreMachineCapabilities(
   const propagated = new Map<string, MachineRecipeCapability[]>(
     [...directCapabilities].map(([id, capabilities]) => [
       id,
-      capabilities.map((capability) => ({
-        ...capability,
-        recipeShards: [...capability.recipeShards],
-      })),
+      capabilities.map((capability) => ({ ...capability })),
     ]),
   );
   const merge = (id: string, incoming: readonly MachineRecipeCapability[]): boolean => {
@@ -190,7 +179,7 @@ export function propagateOreMachineCapabilities(
         (candidate) => candidate.recipeTypeId === capability.recipeTypeId,
       );
       if (!existing) {
-        current.push({ ...capability, recipeShards: [...capability.recipeShards] });
+        current.push({ ...capability });
         changed = true;
       } else if (
         existing.maxVoltageTier != null &&

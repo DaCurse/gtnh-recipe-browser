@@ -38,13 +38,10 @@ describe('complete machine crafter lists', () => {
     expect(
       addRecipeTypeCrafters(complete, candidates, new Set(candidates.map((value) => value.id))),
     ).toEqual(complete);
-    const capabilities = machineCapabilitiesByCrafter(
-      [complete],
-      [{ id: 'furnace-shard', recipeTypeId: type.id }],
-    );
+    const capabilities = machineCapabilitiesByCrafter([complete]);
     expect(capabilities.get(candidates[0]!.id)?.[0]).toMatchObject({
+      recipeTypeId: type.id,
       maxVoltageTier: 0,
-      recipeShards: ['furnace-shard'],
     });
     expect(capabilities.get(candidates[1]!.id)?.[0]?.maxVoltageTier).toBe(0);
     const advanced = capabilities.get(candidates[2]!.id)![0]!;

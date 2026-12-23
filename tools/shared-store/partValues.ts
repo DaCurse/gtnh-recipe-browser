@@ -1,6 +1,6 @@
 /** The values of every part of one version. */
 import type { GoodsTable } from '../../src/lib/dataset/store/columns';
-import type { DatasetManifest } from '../../src/lib/dataset/datasetSchema';
+import type { DatasetManifest, RecipeCount } from '../../src/lib/dataset/datasetSchema';
 import {
   DETAILS_PER_PART,
   type CatalogOrder,
@@ -60,7 +60,29 @@ const withoutPlaces = (assets: ReadonlyArray<object>) =>
     ),
   );
 
-export function storedManifest({ manifest }: PackDataset): DatasetManifest {
+/** `DatasetManifest.recipeCounts` */
+async function recipeCounts<T extends { recipeTypeId: string }>(
+  shards: readonly T[],
+  read: (shard: T) => Promise<unknown>,
+): Promise<Record<string, RecipeCount[]>> {
+  const counts: Record<string, RecipeCount[]> = {};
+  for (const shard of shards) {
+    const rows = (counts[shard.recipeTypeId] ??= []);
+    const { recipes } = (await read(shard)) as {
+      recipes: Array<{ neiHandlerId?: string; gt?: { voltageTier?: number } | null }>;
+    };
+    for (const { neiHandlerId = null, gt } of recipes) {
+      const tier = gt?.voltageTier ?? null;
+      const row = rows.find((other) => other[1] === neiHandlerId && other[2] === tier);
+      if (row) row[0]++;
+      else rows.push([1, neiHandlerId, tier]);
+    }
+  }
+  return counts;
+}
+
+export async function storedManifest(dataset: PackDataset): Promise<DatasetManifest> {
+  const { manifest } = dataset;
   return {
     ...manifest,
     recordPages: [],
@@ -70,6 +92,7 @@ export function storedManifest({ manifest }: PackDataset): DatasetManifest {
     ingredientGroupShards: withoutPlaces(manifest.ingredientGroupShards),
     recipeShards: withoutPlaces(manifest.recipeShards),
     specialDataShards: withoutPlaces(manifest.specialDataShards),
+    recipeCounts: await recipeCounts(manifest.recipeShards, (shard) => dataset.shard(shard)),
   } as unknown as DatasetManifest;
 }
 

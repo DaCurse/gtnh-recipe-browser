@@ -12,7 +12,7 @@ import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
 const BROWSER_EXPORT_SCHEMA_VERSION = 1 as const;
 
 type BrowserExportKind = 'recipes' | 'special';
-type BrowserExportScope = 'pane' | 'machine' | 'special-global';
+type BrowserExportScope = 'pane' | 'special-global';
 
 interface BrowserExportDataset {
   datasetId: string;
@@ -262,12 +262,6 @@ function sanitizeExportFilename(value: string): string {
   return normalized || 'export';
 }
 
-const RECIPE_VIEW_FILENAME: Record<RecipeView, string> = {
-  recipes: 'recipes',
-  usages: 'usages',
-  machineUsages: 'machine-usages',
-};
-
 export function browserExportFilename(value: BrowserExportEnvelope): string {
   if (value.scope === 'special-global') {
     const view = sanitizeExportFilename(value.specialViewType?.id ?? 'special');
@@ -281,7 +275,7 @@ export function browserExportFilename(value: BrowserExportEnvelope): string {
   const view =
     value.kind === 'special'
       ? sanitizeExportFilename(value.specialViewType?.id ?? 'special')
-      : RECIPE_VIEW_FILENAME[value.view];
+      : value.view;
   return `gtnh-${recipeSubject}-${view}.json`;
 }
 

@@ -45,6 +45,7 @@ import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation
 import {
   machineCanProcessVoltage,
   machineCapabilitiesByCrafter,
+  recipeTypeIconId,
   propagateOreMachineCapabilities,
 } from '../recipes/recipePresentation';
 import { mapProgressively } from '../progressive';
@@ -181,6 +182,20 @@ type SpecialShardDescriptor = DatasetManifest['specialDataShards'][number];
 const offlineAssetLoads = new Map<string, Promise<readonly DatasetAsset[]>>();
 
 const CROP_SEED = 'i:cropsnh:genericSeed:';
+
+/** Recipes that one tab lists: those of its recipe types, up to a voltage tier. */
+interface RecipeList {
+  /** The recipes' tab key (`recipeTabKey`). */
+  key: string;
+  typeIds: readonly string[];
+  /** Highest voltage tier by recipe type. No entry means no limit. */
+  limits?: ReadonlyMap<string, number | null | undefined>;
+}
+
+export interface MachineList extends RecipeList {
+  iconId?: string;
+  count: number;
+}
 
 export class DatasetRepository {
   readonly entries: CatalogEntry[];
@@ -326,7 +341,6 @@ export class DatasetRepository {
         multiblocks: [],
         defaultCrafter: null,
       })),
-      manifest.recipeShards,
     );
     this.ingredientGroups = resolved.ingredientGroups;
     this.entriesById = indexes.entriesById;
@@ -901,7 +915,6 @@ export class DatasetRepository {
   }
 
   private specialRecordIds(entryId: string, view: RecipeView): Set<string> | null {
-    if (view === 'machineUsages') return null;
     const detail = this.goodsDetails.get(entryId);
     const group = this.ingredientGroups.get(entryId);
     const ids =
@@ -1012,7 +1025,6 @@ export class DatasetRepository {
     }) => void,
     signal?: AbortSignal,
   ): Promise<SpecialRecord[]> {
-    if (view === 'machineUsages') return [];
     await this.entryFor(entryId, signal);
     const fallbackId =
       view === 'recipes' ? this.goodsDetails.get(entryId)?.productionOreDictionaryId : undefined;
@@ -1187,19 +1199,15 @@ export class DatasetRepository {
     if (!isGoods && !selectedGroup) return [];
     const catalogEntry = this.entriesById.get(entryId);
     const lazyDetail = this.goodsDetails.get(entryId);
-    const machineCapabilities = catalogEntry?.machineCapabilities ?? [];
-    const baseShards =
-      view === 'machineUsages'
-        ? [...new Set(machineCapabilities.flatMap((capability) => capability.recipeShards))]
-        : selectedGroup
-          ? view === 'recipes'
-            ? (catalogEntry?.productionShards ?? [])
-            : (catalogEntry?.usageShards ?? [])
-          : view === 'recipes'
-            ? ((fallbackId
-                ? this.ingredientGroups.get(fallbackId)?.productionShards
-                : catalogEntry?.productionShards) ?? [])
-            : (catalogEntry?.usageShards ?? []);
+    const baseShards = selectedGroup
+      ? view === 'recipes'
+        ? (catalogEntry?.productionShards ?? [])
+        : (catalogEntry?.usageShards ?? [])
+      : view === 'recipes'
+        ? ((fallbackId
+            ? this.ingredientGroups.get(fallbackId)?.productionShards
+            : catalogEntry?.productionShards) ?? [])
+        : (catalogEntry?.usageShards ?? []);
     const selectedMembers = selectedGroup
       ? new Set(selectedGroup.itemIds)
       : new Set(
@@ -1213,7 +1221,7 @@ export class DatasetRepository {
     const breederOutputs = new Set<string>();
     const seedInputTypes = new Set<string>();
     const shards = new Set(baseShards);
-    if (matchMode === 'nei' && this.neiRegistry.available && view !== 'machineUsages') {
+    if (matchMode === 'nei' && this.neiRegistry.available) {
       // GTNEIDefaultHandler expands fluid containers. Ordinary crafting
       // handlers receive the fluid display itself, not every filled cell.
       if (catalogEntry?.kind === 'fluid') {
@@ -1263,14 +1271,6 @@ export class DatasetRepository {
       )
         return true;
       if (breederMatch(recipe)) return true;
-      if (view === 'machineUsages') {
-        const capability = machineCapabilities.find(
-          (candidate) => candidate.recipeTypeId === recipe.recipeTypeId,
-        );
-        return (
-          capability !== undefined && machineCanProcessVoltage(capability, recipe.gt?.voltageTier)
-        );
-      }
       if (
         matchMode === 'nei' &&
         view === 'usages' &&
@@ -1303,7 +1303,8 @@ export class DatasetRepository {
           );
         // Only the matching side can decide whether a recipe belongs to this item.
         const groupIds = new Set(
-          (view === 'machineUsages' ? [] : recipes.filter((recipe) => !directMatch(recipe)))
+          recipes
+            .filter((recipe) => !directMatch(recipe))
             .flatMap(matchingIngredients)
             .filter((io) => io.kind === 'oreDict' || io.kind === 'itemGroup')
             .map((io) => io.goodsId),
@@ -1312,14 +1313,7 @@ export class DatasetRepository {
         const matched = recipes.filter(matches);
         return matched;
       },
-      (recipe) => {
-        if (
-          view === 'machineUsages' &&
-          isGoods &&
-          recipe.crafters?.some((crafter) => crafter.id === entryId)
-        )
-          recipe.crafterId = entryId;
-      },
+      undefined,
       onProgress,
       signal,
     );
@@ -1336,45 +1330,75 @@ export class DatasetRepository {
     return recipe;
   }
 
-  private handlerShards(handlerId: string) {
-    const typeIds = new Set(this.neiRegistry.handler(handlerId)?.recipeTypeIds);
-    return this.manifest.recipeShards.filter((shard) => typeIds.has(shard.recipeTypeId));
-  }
-
-  /** How many recipes NEI lists under one handler, without loading them. */
-  handlerRecipeCount(handlerId: string): number {
-    return this.handlerShards(handlerId).reduce((total, shard) => total + shard.recipeCount, 0);
-  }
-
   /**
-   * The recipes NEI lists under one handler: what its Usages tab shows for
-   * a catalyst (`TemplateRecipeHandler.getUsageAndCatalystHandler`). Loading
-   * stops after the shard that reaches the limit.
+   * What a machine runs, one list per tab. NEI answers a machine's Usages with the handler's
+   * whole list, up to the machine's tier (`GTNEIDefaultHandler.getUsageAndCatalystHandler`).
+   * Without NEI's registry, every recipe type of the machine has a list.
    */
-  async recipesForHandler(
-    handlerId: string,
-    limit: number,
+  machineLists(machine: CatalogEntry): MachineList[] {
+    const capabilities = machine.machineCapabilities ?? [];
+    const limits = new Map(
+      capabilities.map(({ recipeTypeId, maxVoltageTier }) => [recipeTypeId, maxVoltageTier]),
+    );
+    const typeIds = new Map<string, readonly string[]>();
+    if (this.neiRegistry.available)
+      for (const id of machine.members ?? [machine.id])
+        for (const handler of this.neiRegistry.catalystHandlers(id, 'usages'))
+          typeIds.set(handler.id, handler.recipeTypeIds);
+    else
+      for (const { recipeTypeId, recipeTypeName: name } of capabilities)
+        typeIds.set(name, [...(typeIds.get(name) ?? []), recipeTypeId]);
+    return [...typeIds]
+      .map(([key, ids]) => {
+        const list = { key, typeIds: ids, limits };
+        const type = this.types.get(ids[0] ?? '');
+        return { ...list, iconId: type && recipeTypeIconId(type), count: this.countListed(list) };
+      })
+      .filter(({ count }) => count > 0);
+  }
+
+  private isListed(
+    { key, limits }: RecipeList,
+    typeId: string,
+    neiHandlerId: string | undefined,
+    voltageTier: number | undefined,
+  ): boolean {
+    const tab = this.neiRegistry.available
+      ? this.neiRegistry.handlerForRecipe({ neiHandlerId, typeId })?.id
+      : this.types.get(typeId)?.name;
+    return (
+      tab === key && machineCanProcessVoltage({ maxVoltageTier: limits?.get(typeId) }, voltageTier)
+    );
+  }
+
+  private countListed(list: RecipeList): number {
+    let total = 0;
+    for (const typeId of list.typeIds)
+      for (const [count, handler, tier] of this.manifest.recipeCounts?.[typeId] ?? [])
+        if (this.isListed(list, typeId, handler ?? undefined, tier ?? undefined)) total += count;
+    return total;
+  }
+
+  /** The recipes of a list, shown on the given machine if it can be chosen for them. */
+  async recipesInList(
+    list: RecipeList,
+    machineId?: string,
     onProgress?: (progress: RecipeLoadProgress) => void,
     signal?: AbortSignal,
   ): Promise<Recipe[]> {
-    const shardIds: string[] = [];
-    let count = 0;
-    for (const shard of this.handlerShards(handlerId)) {
-      if (count >= limit) break;
-      shardIds.push(shard.id);
-      count += shard.recipeCount;
-    }
+    const typeIds = new Set(list.typeIds);
     return this.displayRecipes(
-      shardIds,
+      this.manifest.recipeShards
+        .filter((shard) => typeIds.has(shard.recipeTypeId))
+        .map((shard) => shard.id),
       (recipes) =>
-        recipes.filter(
-          (recipe) =>
-            this.neiRegistry.handlerForRecipe({
-              neiHandlerId: recipe.neiHandlerId,
-              typeId: recipe.recipeTypeId,
-            })?.id === handlerId,
+        recipes.filter((recipe) =>
+          this.isListed(list, recipe.recipeTypeId, recipe.neiHandlerId, recipe.gt?.voltageTier),
         ),
-      undefined,
+      (recipe) => {
+        if (machineId && recipe.crafters?.some((crafter) => crafter.id === machineId))
+          recipe.crafterId = machineId;
+      },
       onProgress,
       signal,
     );

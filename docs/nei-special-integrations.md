@@ -28,14 +28,17 @@ positions, at 8/3 of the game's size. Phones scroll it sideways.
 
 **Counts**
 
-- `recipeViewCount` adds ordinary and special counts per direction. Machine usages are separate.
+- `recipeViewCount` adds ordinary and special counts per direction.
 - The special count stays when recipes load, and an item's counts stay when a tab for the whole game opens.
 - Final counts replace estimates per dataset, item, direction and tab.
 - A tab that turns out to be empty after a full load is removed, and the page returns to the ordinary recipes.
 
-**Usages of a machine or table.** NEI answers with the handler's whole list, which can be over 50,000 recipes. The
-browser shows the full count, loads the list when its tab opens, and stops at 5,000 with a note. The filter covers what
-is loaded. Machine Usages lists everything.
+**Usages of a machine or table.** NEI answers with the handler's whole list, up to the machine's tier. The list loads
+when its tab opens. `machineLists` in `dataset.ts` says which lists a machine has:
+
+- Which tabs: the catalysts in the handler registry. For 2.8.0, the recipe types of the machine.
+- Which tier: [`machine-crafters.json`](machine-crafters.md).
+- How many recipes: `recipeCounts`, which is stored with each version.
 
 **Which item opens which page**
 

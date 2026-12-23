@@ -50,14 +50,9 @@ export function itemListUrl(currentUrl: string | URL): URL {
   return url;
 }
 
-export function recipeViewUrlValue(view: RecipeView): string {
-  return view === 'machineUsages' ? 'machine-usages' : view;
-}
-
+/** Older links open what a machine runs as `machine-usages`. Usages include it now. */
 export function recipeViewFromUrl(value: string | null): RecipeView {
-  if (value === 'usages') return 'usages';
-  if (value === 'machine-usages') return 'machineUsages';
-  return 'recipes';
+  return value === 'usages' || value === 'machine-usages' ? 'usages' : 'recipes';
 }
 
 function specialTypeFromUrl(value: string | null): string {

@@ -1,13 +1,12 @@
 import type { MinecraftTextLine } from './ui/minecraftText';
 
 type Kind = 'item' | 'fluid' | 'oreDict' | 'itemGroup';
-export type RecipeView = 'recipes' | 'usages' | 'machineUsages';
+export type RecipeView = 'recipes' | 'usages';
 export type SpecialScope = 'item' | 'all';
 
 export interface MachineRecipeCapability {
   recipeTypeId: string;
   recipeTypeName: string;
-  recipeShards: string[];
   maxVoltageTier?: number | null;
 }
 

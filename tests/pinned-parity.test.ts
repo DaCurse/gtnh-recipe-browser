@@ -40,7 +40,7 @@ describe.skipIf(!existsSync(fixturePath))('pinned ShadowTheAge recipe parity', (
     );
   });
 
-  it('propagates crafting machine usage through craftingTableWood', () => {
+  it('propagates crafting machines through craftingTableWood', () => {
     const crafting = recipeType('Crafting (Shaped)');
     const craftingTables = repository.oreDictionaries.find(
       (dictionary) => dictionary.id === 'o:craftingTableWood',
@@ -55,7 +55,6 @@ describe.skipIf(!existsSync(fixturePath))('pinned ShadowTheAge recipe parity', (
             {
               recipeTypeId: crafting.id,
               recipeTypeName: crafting.name,
-              recipeShards: ['crafting-shaped'],
             },
           ],
         ],

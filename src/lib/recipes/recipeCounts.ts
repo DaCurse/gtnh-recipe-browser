@@ -8,7 +8,6 @@ export function recipeViewCount(
   ordinaryCount?: number,
   extraCount = 0,
 ): number | undefined {
-  if (view === 'machineUsages') return ordinaryCount;
   const ordinary = ordinaryCount ?? (view === 'recipes' ? entry.productionCount : entry.usageCount);
   const categories = view === 'recipes' ? entry.specialProductionCounts : entry.specialUsageCounts;
   const special = categories

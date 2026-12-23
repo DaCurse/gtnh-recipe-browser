@@ -113,16 +113,19 @@ async function checkTotals() {
   await page.close();
 }
 
-/** A crafting table opens tens of thousands of recipes. Only the open tab loads, up to a limit. */
+/** A crafting table opens tens of thousands of recipes. Only the open tab loads. */
 async function checkCatalyst() {
   const page = await newPage(390);
   await page.goto(itemUrl('i:minecraft:crafting_table:0', 'usages'));
   const summary = page.locator('.pane-toolbar small');
-  await summary
-    .filter({ hasText: /This tab lists [\d,]+\s+of\s+[\d,]+\s+recipes/ })
-    .waitFor(TIMEOUT);
-  await page.locator('.machine-tab[aria-label^="Shapeless Crafting"]').first().click();
-  await summary.filter({ hasText: /^[\d,]+ usages$/ }).waitFor(TIMEOUT);
+  // The tab knows its number before its list loads.
+  for (const name of ['Shaped Crafting', 'Shapeless Crafting']) {
+    const tab = page.getByTitle(new RegExp(`^${name}.*\\(\\d{4,}\\)$`));
+    await tab.click(TIMEOUT);
+    const [, count] = (await tab.getAttribute('title')).match(/\((\d+)\)$/);
+    const shown = Number(count).toLocaleString('en-US');
+    await summary.filter({ hasText: `${shown} usages` }).waitFor({ timeout: 90_000 });
+  }
   await page.locator('.recipe-list article.card').first().waitFor(TIMEOUT);
   await page.close();
 }
@@ -135,7 +138,7 @@ try {
     }),
   );
   console.log(
-    `${PAGES.length} page designs, item sprites, tooltips, tab totals, catalyst lists and phone width passed.`,
+    `${PAGES.length} page designs, item sprites, tooltips, tab totals, machine lists and phone width passed.`,
   );
 } finally {
   await browser.close();

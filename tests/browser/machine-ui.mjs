@@ -199,13 +199,14 @@ try {
   }
   const tower = new URL(machineUrl);
   tower.searchParams.set('item', 'i:gregtech:gt.blockmachines:1126');
-  tower.searchParams.set('view', 'machine-usages');
+  tower.searchParams.set('view', 'usages');
   await page.goto(tower.href);
+  await page.locator('.machine-tab[aria-label="Distillation Tower"]').click({ timeout: 45_000 });
   await page
     .locator('[data-machine-map="gt.recipe.distillationtower"]')
     .first()
     .waitFor({ timeout: 45_000 });
-  assert.match(await page.locator('.view-tabs').innerText(), /Machine Usages\s+[1-9]/);
+  assert.match(await page.locator('.view-tabs').innerText(), /Usages\s+[1-9]/);
   assert(
     await page
       .locator('.recipe-list article')
@@ -215,8 +216,9 @@ try {
   );
   const harmony = new URL(machineUrl);
   harmony.searchParams.set('item', 'i:gregtech:gt.blockmachines:15410');
-  harmony.searchParams.set('view', 'machine-usages');
+  harmony.searchParams.set('view', 'usages');
   await page.goto(harmony.href);
+  await page.locator('.machine-tab[aria-label="Eye of Harmony"]').click({ timeout: 45_000 });
   const harmonyCard = page.locator('.recipe-list article').first();
   await harmonyCard.waitFor({ timeout: 45_000 });
   assert(
@@ -251,8 +253,11 @@ try {
   await page.mouse.move(0, 0);
   const reactor = new URL(machineUrl);
   reactor.searchParams.set('item', 'i:gregtech:gt.blockmachines:12791');
-  reactor.searchParams.set('view', 'machine-usages');
+  reactor.searchParams.set('view', 'usages');
   await page.goto(reactor.href);
+  await page
+    .locator('.machine-tab[aria-label="High Temperature Gas Reactor"]')
+    .click({ timeout: 45_000 });
   const reactorCanvas = page
     .locator('[data-machine-map="kubatech.htgrrecipes"] .machine-canvas')
     .first();
@@ -325,6 +330,7 @@ try {
     'UI atlas must decode successfully offline',
   );
   await page.goto(harmony.href);
+  await page.locator('.machine-tab[aria-label="Eye of Harmony"]').click({ timeout: 45_000 });
   const offlineOutput = page
     .locator('.recipe-list article')
     .first()

@@ -135,8 +135,7 @@
   const recipeSearchTotal = $derived(browserState.recipeSearchTotal);
   const recipePageCount = $derived(browserState.recipePageCount);
   const recipeSearchPending = $derived(browserState.recipeSearchPending);
-  const modeLabel = $derived(browserState.modeLabel);
-  const modeTitle = $derived(modeLabel[0]!.toUpperCase() + modeLabel.slice(1));
+  const modeTitle = $derived(mode[0]!.toUpperCase() + mode.slice(1));
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
   const recipeCount = (view: RecipeView) => browserState.recipeCount(view);
@@ -166,7 +165,7 @@
   const paneQuery = $derived(
     browserState.showingSpecial ? browserState.specialQuery : browserState.recipeQuery,
   );
-  const exportTitle = $derived(`Export ${modeLabel}`);
+  const exportTitle = $derived(`Export ${mode}`);
   /** What can be saved from here, from the narrowest to everything. */
   const exportChoices = $derived.by(() => {
     const special = browserState.showingSpecial;
@@ -211,8 +210,8 @@
         });
       choices.push({
         name: 'Everything',
-        note: `All ${modeLabel} for ${selected.name}`,
-        count: browserState.allRecipes.length,
+        note: `All ${mode} for ${selected.name}`,
+        count: browserState.recipeTotal,
         // With a single tab, the file says which one it holds.
         target: recipeTabs.length > 1 ? 'category' : 'pane',
         choice: 'all',
@@ -278,17 +277,12 @@
           return;
         }
 
-        const records = recipeRecordsForExport(
-          repository,
-          browserState.allRecipes,
-          null,
-          '',
-          false,
-        );
+        // Loading can take a while, and another item can be opened meanwhile.
+        const source = { repository, selected, view: mode };
+        const recipes = await browserState.everyRecipe();
+        const records = recipeRecordsForExport(source.repository, recipes, null, '', false);
         const value = createRecipeExport({
-          repository,
-          selected,
-          view: mode,
+          ...source,
           scope: 'pane',
           recipeType: null,
           records,
@@ -351,17 +345,6 @@
   <button class="mc-button" class:active={mode === 'usages'} onclick={() => setMode('usages')}>
     Usages {#if recipeCount('usages') !== undefined}<span>{recipeCount('usages')}</span>{/if}
   </button>
-  {#if selected.machineCapabilities?.length}
-    <button
-      class="mc-button"
-      class:active={mode === 'machineUsages'}
-      onclick={() => setMode('machineUsages')}
-    >
-      Machine Usages
-      {#if recipeCount('machineUsages') !== undefined}<span>{recipeCount('machineUsages')}</span
-        >{/if}
-    </button>
-  {/if}
   {#if related.length > 0 || browserState.showingSpecial}
     <button
       class="mc-button icon-button category-export"
@@ -476,8 +459,8 @@
     {:else}
       <SearchField
         bind:value={() => browserState.recipeQuery, updateRecipeQuery}
-        placeholder={`Filter ${modeLabel}`}
-        label={`Filter ${modeLabel}`}
+        placeholder={`Filter ${mode}`}
+        label={`Filter ${mode}`}
         clearLabel="Clear filter"
       />
       {@render matchCount(
@@ -487,12 +470,8 @@
         browserState.recipeTotalShards
           ? (100 * browserState.recipeLoadedShards) / browserState.recipeTotalShards
           : undefined,
-        recipeSearchTotal === 1 ? modeLabel.slice(0, -1) : modeLabel,
+        recipeSearchTotal === 1 ? mode.slice(0, -1) : mode,
       )}
-      {#if browserState.catalystListTotal}<small
-          >This tab lists {browserState.loadedCatalystCount.toLocaleString()} of {browserState.catalystListTotal.toLocaleString()}
-          recipes. Open an item to see all of its recipes.</small
-        >{/if}
     {/if}
   </div>
 {/if}
@@ -513,7 +492,7 @@
       retry={retryItem}
     />
   {:else if itemDataLoading || browserState.itemDataLoading}
-    <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
+    <div class="recipe-loading"><LoadingProgress title={`Loading ${mode}…`} /></div>
   {:else if browserState.showingSpecial && browserState.specialLoading && browserState.specialRecords.length === 0}
     <div class="recipe-loading">
       <LoadingProgress
@@ -577,11 +556,11 @@
       </div>
     {/if}
   {:else if browserState.recipePreparing}
-    <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
+    <div class="recipe-loading"><LoadingProgress title={`Loading ${mode}…`} /></div>
   {:else if browserState.recipeLoading && visibleRecipes.length === 0}
     <div class="recipe-loading">
       <LoadingProgress
-        title={`Loading ${modeLabel}…`}
+        title={`Loading ${mode}…`}
         progress={browserState.recipeTotalShards
           ? (100 * browserState.recipeLoadedShards) / browserState.recipeTotalShards
           : undefined}
@@ -596,18 +575,14 @@
       retry={() => browserState.refresh()}
     />
   {:else if (recipeSearchPending && browserState.answeredQuery === undefined) || (!tabs.length && !questLinksReady)}
-    <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
+    <div class="recipe-loading"><LoadingProgress title={`Loading ${mode}…`} /></div>
   {:else if visibleRecipes.length === 0}
     {#if browserState.recipeFilter}
-      <EmptyState title={`No ${modeLabel} match`} text="Try fewer words or clear the filter." />
+      <EmptyState title={`No ${mode} match`} text="Try fewer words or clear the filter." />
     {:else}
       <EmptyState
-        title={`No ${modeLabel}`}
-        text={mode === 'recipes'
-          ? 'Nothing makes this item.'
-          : mode === 'usages'
-            ? 'Nothing uses this item.'
-            : 'This machine has no recipes.'}
+        title={`No ${mode}`}
+        text={mode === 'recipes' ? 'Nothing makes this item.' : 'Nothing uses this item.'}
       />
     {/if}
   {:else}

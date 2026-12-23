@@ -62,6 +62,7 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
         searchMask: [0, 0, 0, 0],
         inputs: [io(id(names[index]!), 0)],
         outputs: [io(id(name), 1)],
+        gt: { voltageTier: index % 2 },
         note: `A long note that every version has in common, about ${name}. `.repeat(20),
       })),
     },
@@ -81,7 +82,7 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
     ],
     goodsDetailShards: [asset('details', { prefix: '' })],
     ingredientGroupShards: [],
-    recipeShards: [asset('recipes', { recipeCount: names.length - 1 })],
+    recipeShards: [asset('recipes', { recipeTypeId: 'type', recipeCount: names.length - 1 })],
     specialDataShards: [],
     totals: { recipes: names.length - 1 },
     iconSheets: [{ id: 'sheet', sha256: sheet, columns: 1024 / SIZE }],
@@ -204,6 +205,19 @@ describe('adding versions to a store', () => {
     // Without its last version, the store has nothing of it left.
     await removeVersions(store, () => true);
     expect((await readdir(store, { recursive: true })).sort()).toEqual(['icons']);
+  });
+
+  it('counts recipes by machine tier', async () => {
+    const { version } = await addVersion(
+      dataset('1.0', 'a', ['iron', 'gold', 'tin', 'lead']),
+      store,
+    );
+    expect(version.manifest.recipeCounts).toEqual({
+      type: [
+        [2, null, 0],
+        [1, null, 1],
+      ],
+    });
   });
 
   it('stores no picture again that only the renderer changed', async () => {

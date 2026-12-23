@@ -337,7 +337,7 @@ export async function addVersion(dataset: PackDataset, store: string): Promise<S
 
     const version: StoreVersion = {
       storeVersion: STORE_VERSION,
-      manifest: storedManifest(dataset),
+      manifest: await storedManifest(dataset),
       line: [...previous, lineName],
       files,
       parts,

@@ -6,7 +6,6 @@ import {
   recipeFilterFromUrl,
   recipeFilterUrl,
   recipeViewFromUrl,
-  recipeViewUrlValue,
   routeFromUrl,
   specialNavigationFromUrl,
   specialNavigationUrl,
@@ -71,10 +70,9 @@ describe('item-list navigation', () => {
 });
 
 describe('recipe-view navigation', () => {
-  it('round-trips every supported view through the URL representation', () => {
-    expect(recipeViewFromUrl(recipeViewUrlValue('recipes'))).toBe('recipes');
-    expect(recipeViewFromUrl(recipeViewUrlValue('usages'))).toBe('usages');
-    expect(recipeViewFromUrl(recipeViewUrlValue('machineUsages'))).toBe('machineUsages');
+  it('opens Usages for older links to what a machine runs', () => {
+    expect(recipeViewFromUrl('usages')).toBe('usages');
+    expect(recipeViewFromUrl('machine-usages')).toBe('usages');
   });
 
   it('falls back to recipes for missing or unknown URL values', () => {

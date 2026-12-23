@@ -75,6 +75,9 @@ interface SpecialDataShardAsset extends DatasetAsset {
   oversizedSingleton?: boolean;
 }
 
+/** How many recipes share an NEI handler ID and a voltage tier. Either can be missing. */
+export type RecipeCount = [count: number, neiHandlerId: string | null, voltageTier: number | null];
+
 export interface DatasetManifest {
   source?: { dataSha256: string };
   formatVersion: 7;
@@ -86,6 +89,8 @@ export interface DatasetManifest {
   goodsDetailShards: GoodsDetailShardAsset[];
   ingredientGroupShards: IngredientGroupShardAsset[];
   recipeShards: RecipeShardAsset[];
+  /** By recipe type. They tell how long a machine's list is before it loads. */
+  recipeCounts?: Record<string, RecipeCount[]>;
   iconSheets: IconSheetAsset[];
   specialDataShards: SpecialDataShardAsset[];
   recordPages: DatasetAsset[];

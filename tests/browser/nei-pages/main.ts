@@ -161,7 +161,7 @@ async function show(
     records.clear();
     list = view
       ? repository.specialForAll('recipes', view)
-      : repository.recipesForHandler(handler.id, Infinity);
+      : repository.recipesInList({ key: handler.id, typeIds: handler.recipeTypeIds });
     records.set(handler.id, list);
   }
   let best: { record: SpecialRecord | Recipe; value: number } | undefined;

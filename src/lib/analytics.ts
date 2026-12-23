@@ -121,9 +121,7 @@ export function analyticsUrl(value: string): string {
     else if (url.searchParams.get('page') === 'finder') {
       params.set('page', 'finder');
       if (url.searchParams.get('finder-mode') === 'chain') params.set('finder-mode', 'chain');
-    } else if (
-      ['recipes', 'usages', 'machine-usages'].includes(url.searchParams.get('view') ?? '')
-    ) {
+    } else if (['recipes', 'usages'].includes(url.searchParams.get('view') ?? '')) {
       params.set('view', url.searchParams.get('view')!);
     }
     url.search = params.toString();

@@ -239,7 +239,7 @@ try {
   await closePreview();
   await hold(page.locator('.diagram-machine').first());
   await actionDialog.waitFor();
-  await actionDialog.getByRole('button', { name: 'Machine Usages', exact: true }).waitFor();
+  await actionDialog.getByRole('button', { name: 'Usages', exact: true }).waitFor();
   await actionDialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   await route({ page: 'finder' });

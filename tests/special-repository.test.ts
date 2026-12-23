@@ -164,9 +164,7 @@ describe('canonical DatasetRepository special shards', () => {
           usageShards: ['recipe-root'],
           productionCount: 1,
           usageCount: 1,
-          machineCapabilities: [
-            { recipeTypeId, recipeTypeName: 'Fixture machine', recipeShards: ['recipe-root'] },
-          ],
+          machineCapabilities: [{ recipeTypeId, recipeTypeName: 'Fixture machine' }],
           specialProductionShards: ['special-meteor-ritual-root'],
           specialUsageShards: ['special-meteor-ritual-root'],
           specialProductionLookupIds: ['shared:recipes'],
@@ -471,7 +469,9 @@ describe('canonical DatasetRepository special shards', () => {
     expect((await repository.recipesFor(goodsId, 'recipes'))[0]?.inputs[0]?.alternatives).toEqual([
       goodsId,
     ]);
-    expect(await repository.recipesFor(goodsId, 'machineUsages')).toHaveLength(1);
+    const [list] = repository.machineLists((await repository.entryFor(goodsId))!);
+    expect(list).toMatchObject({ key: 'Fixture machine', count: 1 });
+    expect(await repository.recipesInList(list!, goodsId)).toHaveLength(1);
     expect((await repository.entryFor('o:fixture'))?.members).toEqual([goodsId]);
     expect(repository.entries.find((entry) => entry.id === 'o:fixture')?.members).toBeUndefined();
     const installed = await repository.installOffline();

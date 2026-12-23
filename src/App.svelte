@@ -27,7 +27,6 @@
     finderUrl,
     itemListUrl,
     recipeFilterUrl,
-    recipeViewUrlValue,
     routeFromUrl,
     specialNavigationUrl,
     type Route,
@@ -206,7 +205,7 @@
     recipeQuery = '';
     const url = itemListUrl(location.href);
     url.searchParams.set('item', id);
-    url.searchParams.set('view', recipeViewUrlValue(view));
+    url.searchParams.set('view', view);
     history.pushState(null, '', url);
   }
 
@@ -215,7 +214,7 @@
     showSpecial('', 'item');
     recipeQuery = '';
     const url = specialNavigationUrl(recipeFilterUrl(location.href, ''), '');
-    url.searchParams.set('view', recipeViewUrlValue(mode));
+    url.searchParams.set('view', mode);
     replaceUrl(url);
   }
 
@@ -251,13 +250,13 @@
           loaded.entries.find((entry) => entry.searchable !== false) ?? loaded.entries[0]!
         ).id;
       }
-      if (!detailsOpen || mode === 'machineUsages') showSpecial('', 'item');
+      if (!detailsOpen) showSpecial('', 'item');
       if (!detailsOpen) recipeQuery = '';
       let url = new URL(location.href);
       url.searchParams.set('version', loaded.datasetId);
       if (detailsOpen) {
         url.searchParams.set('item', selectedId);
-        url.searchParams.set('view', recipeViewUrlValue(mode));
+        url.searchParams.set('view', mode);
       } else for (const key of ['item', 'view', 'recipe-filter']) url.searchParams.delete(key);
       url = specialNavigationUrl(url, specialType, specialScope);
       replaceUrl(url);
