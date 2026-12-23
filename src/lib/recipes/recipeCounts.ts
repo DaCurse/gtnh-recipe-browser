@@ -6,7 +6,7 @@ export function recipeViewCount(
   entry: CatalogEntry,
   view: RecipeView,
   ordinaryCount?: number,
-  nativeOreCount = 0,
+  extraCount = 0,
 ): number | undefined {
   if (view === 'machineUsages') return ordinaryCount;
   const ordinary = ordinaryCount ?? (view === 'recipes' ? entry.productionCount : entry.usageCount);
@@ -17,7 +17,7 @@ export function recipeViewCount(
         0,
       )
     : ((view === 'recipes' ? entry.specialProductionCount : entry.specialUsageCount) ?? 0);
-  const totalSpecial = special + nativeOreCount;
+  const totalSpecial = special + extraCount;
   return ordinary === undefined
     ? totalSpecial > 0
       ? totalSpecial

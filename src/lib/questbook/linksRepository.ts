@@ -5,6 +5,7 @@ import type { CatalogEntry, RecipeView } from '../types';
 import type { SpecialRecord, SpecialRepository, SpecialViewType } from '../special/specialData';
 import type { Quest } from './types';
 import type {
+  QuestGoods,
   QuestItemRelations,
   QuestLinksData,
   QuestLinksVersions,
@@ -14,29 +15,50 @@ import { plainQuestText } from './text';
 
 export class QuestLinksRepository implements SpecialRepository, QuestPreviewRepository {
   readonly quests: ReadonlyMap<string, Quest>;
-  readonly items: ReadonlyMap<string, CatalogEntry>;
+  readonly items: Map<string, CatalogEntry>;
   readonly specialViewTypes: SpecialViewType[];
   private readonly relations = new Map<string, QuestItemRelations>();
   private readonly loads = new Map<string, Promise<void>>();
+  private goods?: Promise<QuestGoods>;
+  private targets: Record<string, string> = {};
   constructor(
     readonly data: QuestLinksData,
     private readonly indexUrl: string,
   ) {
     this.quests = new Map(data.quests.map((quest) => [quest.id, quest]));
-    this.items = new Map(
-      data.items.map((entry) => [
-        entry.id,
-        {
-          ...entry,
-          icon: entry.icon
-            ? { ...entry.icon, url: new URL(entry.icon.url, new URL('../', indexUrl)).href }
-            : undefined,
-        },
-      ]),
-    );
+    this.items = new Map();
+    this.addItems(data.items);
     this.specialViewTypes = [
       { id: 'quests', label: 'Quests', category: 'quest', iconId: data.bookId, order: 110 },
     ];
+  }
+  private addItems(entries: readonly CatalogEntry[]): void {
+    const root = new URL('../', this.indexUrl);
+    for (const entry of entries)
+      this.items.set(entry.id, {
+        ...entry,
+        icon: entry.icon ? { ...entry.icon, url: new URL(entry.icon.url, root).href } : undefined,
+      });
+  }
+  /** The listed item to open for a stack only the questbook has. */
+  destination(id: string): string {
+    return this.targets[id] ?? id;
+  }
+  private async loadGoods(): Promise<QuestGoods | undefined> {
+    const descriptor = this.data.goods;
+    if (!descriptor) return undefined;
+    this.goods ??= fetchVerified(descriptor, this.indexUrl).then(async (bytes) => {
+      const goods = decode(await decompress(bytes)) as QuestGoods;
+      this.addItems(goods.items);
+      this.targets = goods.targets;
+      return goods;
+    });
+    try {
+      return await this.goods;
+    } catch (error) {
+      this.goods = undefined;
+      throw error;
+    }
   }
   get version(): string {
     return this.data.version;
@@ -62,11 +84,12 @@ export class QuestLinksRepository implements SpecialRepository, QuestPreviewRepo
   countFor(id: string, view: RecipeView): number {
     return view === 'machineUsages' ? 0 : (this.relations.get(id)?.[view].length ?? 0);
   }
-  private records(
+  private async records(
     ids: readonly string[],
     view: RecipeView,
     relations?: QuestItemRelations,
-  ): SpecialRecord[] {
+  ): Promise<SpecialRecord[]> {
+    const goods = await this.loadGoods();
     return ids.map((id) => {
       const quest = this.quests.get(id);
       if (!quest) throw new Error(`Unknown linked quest ${id}`);
@@ -75,12 +98,15 @@ export class QuestLinksRepository implements SpecialRepository, QuestPreviewRepo
         id: `quest:${id}`,
         category: 'quest',
         title: plainQuestText(quest.name),
-        subtitle: chapters.map((chapter) => plainQuestText(chapter.name)).join(' · '),
+        subtitle: [
+          ...chapters.map((chapter) => plainQuestText(chapter.name)),
+          ...(quest.secret ? ['Secret quest'] : []),
+        ].join(' · '),
         searchText: plainQuestText(
           [quest.name, ...chapters.map((chapter) => chapter.name)].join(' '),
         ),
-        inputs: relations?.goods?.[id]?.usages ?? [],
-        outputs: relations?.goods?.[id]?.recipes ?? [],
+        inputs: goods?.quests[id]?.needs ?? relations?.goods?.[id]?.usages ?? [],
+        outputs: goods?.quests[id]?.gives ?? relations?.goods?.[id]?.recipes ?? [],
         payload: { questId: id, view },
       };
     });

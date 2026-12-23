@@ -130,3 +130,38 @@ describe('the colors NEI draws page text in', () => {
     expect(mutedValue('nei-fuel', 'Time: 1')).toEqual(['Time: 1']);
   });
 });
+
+describe('quest pages', () => {
+  const goods = (count: number, name: string) =>
+    Array.from({ length: count }, (_, index) => ({ goodsId: `i:${name}:${index}`, amount: 1 }));
+  const quest = (needs: number, gives: number): SpecialRecord => ({
+    id: 'quest:a',
+    category: 'quest',
+    title: 'A',
+    inputs: goods(needs, 'need'),
+    outputs: goods(gives, 'give'),
+    payload: { questId: 'a', view: 'usages' },
+  });
+  it('puts needs and rewards where BetterQuesting draws them, after the quest itself', () => {
+    // Captured from 2.9.0: "Sticks 'n Stones" has its inputs from x 3 and rewards from x 111.
+    const drawn = drawnSlots(quest(5, 4)).map(([x, y, id]) => [Math.round(x), Math.round(y), id]);
+    expect(drawn).toEqual([
+      [2, 28, 'i:need:0'],
+      [20, 28, 'i:need:1'],
+      [38, 28, 'i:need:2'],
+      [56, 28, 'i:need:3'],
+      [2, 46, 'i:need:4'],
+      [110, 28, 'i:give:0'],
+      [128, 28, 'i:give:1'],
+      [146, 28, 'i:give:2'],
+      [92, 46, 'i:give:3'],
+    ]);
+  });
+  it('adds rows for quests the game cuts off', () => {
+    expect(nativePage(quest(16, 15), resolve)!.height).toBe(105);
+    const page = nativePage(quest(17, 1), resolve)!;
+    expect(page.height).toBe(123);
+    expect(page.pieces!.map(({ to }) => to[1])).toEqual([0, 100, 118]);
+    expect(page.slots).toHaveLength(18);
+  });
+});

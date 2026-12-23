@@ -51,6 +51,7 @@ describe('NEI special browser presentation', () => {
 
   it('keeps the unreliable ore-processing view disabled', () => {
     expect(isSpecialViewEnabled('gt-ore-processing')).toBe(false);
+    expect(isSpecialViewEnabled('nei-bq_quest')).toBe(false);
     expect(isSpecialViewEnabled('crop-output')).toBe(true);
   });
 

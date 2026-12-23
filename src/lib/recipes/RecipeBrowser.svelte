@@ -543,8 +543,8 @@
         {record}
         handler={specialHandler}
         viewType={specialTypes.find((tab) => tab.id === browserState.specialType)}
-        resolve={(id) => entryById.get(id)}
-        {navigate}
+        resolve={(id) => entryById.get(id) ?? questLinks?.items.get(id)}
+        navigate={(id, view) => navigate(questLinks?.destination(id) ?? id, view)}
         {questLinks}
         questLinksLoading={!questLinksReady}
         openQuest={(id) => {

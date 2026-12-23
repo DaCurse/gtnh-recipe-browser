@@ -33,8 +33,10 @@ try {
   await page.locator('.quest-name-link').first().hover();
   await page.locator('.quest-tooltip').waitFor();
   assert.equal(await page.getByText(/Rewards this item/).count(), 0);
-  await page.locator('.linked-quest .quest-linked-goods .atlas-sprite').first().waitFor();
-  assert.match(await page.locator('.linked-quest .special-amount').first().innerText(), /^[0-9]+$/);
+  const questPage = page.locator('.special-card .stage').first();
+  await questPage.locator('.special-good .atlas-sprite').first().waitFor();
+  assert.match(await questPage.locator('.special-amount').first().innerText(), /^[0-9]+$/);
+  assert.equal(await page.locator('.special-tab[aria-label="BetterQuesting"]').count(), 0);
   await linked.hover();
   await page.locator('.quest-tooltip').waitFor();
   await page.locator('.quest-tooltip .task-count').waitFor();
@@ -83,7 +85,7 @@ try {
     .click();
   await page.locator('.special-tab[aria-label="Quests"]').waitFor();
   await page.locator('.special-tab[aria-label="Quests"]').click();
-  await page.locator('.linked-quest').first().waitFor();
+  await page.locator('.quest-name-link').first().waitFor();
   if (screenshots) await page.screenshot({ path: `${screenshots}/quest-usages-tab.png` });
   const orQuest = new URL(base);
   orQuest.search = 'page=quests&chapter=q7&quest=q136';

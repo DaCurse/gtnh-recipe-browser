@@ -11,7 +11,15 @@ export interface QuestPreviewRepository {
 export interface QuestItemRelations {
   recipes: string[];
   usages: string[];
+  /** Only this item's stacks. Links from before `QuestGoods` have nothing else to show. */
   goods?: Record<string, { recipes: SpecialGoods[]; usages: SpecialGoods[] }>;
+}
+/** What every quest needs and gives, loaded when a Quests tab opens. */
+export interface QuestGoods {
+  quests: Record<string, { needs: SpecialGoods[]; gives: SpecialGoods[] }>;
+  /** Stacks the recipe dataset doesn't list, and the listed item each one opens. */
+  items: CatalogEntry[];
+  targets: Record<string, string>;
 }
 export interface QuestLinksData {
   schemaVersion: 1;
@@ -22,6 +30,7 @@ export interface QuestLinksData {
   items: CatalogEntry[];
   chapters: Record<string, { id: string; name: string }[]>;
   buckets: Record<string, AssetDescriptor>;
+  goods?: AssetDescriptor;
   all: QuestItemRelations;
 }
 export interface QuestLinksVersions {

@@ -11,7 +11,8 @@ import type {
   QuestLinksVersions,
   QuestItemRelations,
 } from '../src/lib/questbook/linksTypes';
-import { questItemRelations } from '../tools/questbook/links';
+import { questGoods, questItemRelations } from '../tools/questbook/links';
+import type { SpecialGoods } from '../src/lib/special/specialData';
 import type { CatalogEntry } from '../src/lib/types';
 import type { Quest, QuestPack } from '../src/lib/questbook/types';
 
@@ -87,13 +88,43 @@ describe('native quest matching', () => {
     expect(relations.get('iron')?.recipes).toEqual(['iron-only']);
     expect(relations.get('steel')?.recipes).toEqual([]);
     expect(relations.get('o:hammers')?.recipes).toEqual(['iron-only']);
-    expect(relations.get('iron')?.goods?.['iron-only'].recipes).toEqual([
-      { ...good, tooltipNotes: ['Choice reward'] },
-    ]);
-    expect(relations.get('steel')?.goods?.any.usages).toEqual([{ ...good, goodsId: 'steel' }]);
-    expect(relations.get('o:hammers')?.goods?.['iron-only'].recipes).toEqual(
-      relations.get('iron')?.goods?.['iron-only'].recipes,
-    );
+  });
+  it('lists everything a quest needs and gives, with the notes of the game', () => {
+    const section = (type: string, ...items: SpecialGoods[]) => ({
+      type,
+      title: '',
+      items,
+      lines: [],
+      quests: [],
+    });
+    const dirt = { goodsId: 'i:minecraft:dirt:0', amount: 8 };
+    const book = { goodsId: 'quest-item:book', amount: 1 };
+    const unused = { id: 'quest-item:icon', name: 'Icon' };
+    const pack = {
+      quests: [
+        {
+          id: 'first',
+          tasks: [
+            section('retrieval', dirt),
+            section('optional_retrieval', dirt),
+            section('hunt', dirt),
+          ],
+          rewards: [section('item', dirt), section('choice', book)],
+        },
+      ],
+      items: [{ id: book.goodsId, name: 'Book' }, { id: dirt.goodsId, name: 'Dirt' }, unused],
+      navigationTargets: { [book.goodsId]: 'i:minecraft:book:0', [unused.id]: 'i:other' },
+    } as unknown as QuestPack;
+    expect(questGoods(pack)).toEqual({
+      quests: {
+        first: {
+          needs: [dirt, { ...dirt, tooltipNotes: ['§8§oOptional Task'] }],
+          gives: [dirt, { ...book, tooltipNotes: ['§8§oChoice Reward'] }],
+        },
+      },
+      items: [{ id: book.goodsId, name: 'Book' }],
+      targets: { [book.goodsId]: 'i:minecraft:book:0' },
+    });
   });
   it('uses named compound fields, unordered lists and compatible numeric tag widths', () => {
     expect(

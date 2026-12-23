@@ -22,6 +22,7 @@
   import MobInfoHeader from './MobInfoHeader.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import SlotSurface from '../ui/SlotSurface.svelte';
+  import { fadeOverflow } from '../ui/fadeOverflow';
   import { mutedValue, nativeInk } from './nativeInk';
   import { nativePage } from './nativePages';
   import { nativeIcon, nativeSlotGoods, nativeSlotPosition } from './neiPage';
@@ -55,6 +56,10 @@
   const crops: Record<string, number[]> = art.handlers;
   const page = $derived(nativePage(record, resolve));
   const crop = $derived(page?.artKey ? crops[page.artKey] : undefined);
+  const linkedQuest = $derived(page?.quest ? questLinks?.quests.get(page.quest.id) : undefined);
+  const questSource = $derived(
+    (record.payload as { view?: RecipeView }).view === 'usages' ? 'item_usages' : 'item_recipes',
+  );
   const icons = $derived(page?.icons?.map(nativeIcon) ?? []);
   const goods = $derived([
     ...(page?.slots.map(nativeSlotGoods) ?? []),
@@ -87,7 +92,7 @@
 {#if nativeScene}
   <OreProcessingDiagram scene={nativeScene} label={iconLabel} {resolve} {navigate} />
 {:else if page}
-  <div class="scroll" class:framed={page.framed}>
+  <div class="scroll" class:framed={page.framed} use:fadeOverflow>
     <div
       class="stage"
       style:width={page.width * scale + 'px'}
@@ -179,6 +184,28 @@
           {/each}
         </svg>
       {/if}
+      {#if page.quest && linkedQuest && questLinks && openQuest}
+        {@const link = {
+          quest: linkedQuest,
+          repository: questLinks,
+          openQuest,
+          source: questSource,
+        }}
+        <div
+          class="quest-title"
+          style:bottom={(page.height - page.quest.nameY - 8) * scale + 'px'}
+          style:font-size={8 * scale + 'px'}
+        >
+          <QuestIconButton {...link} text />
+        </div>
+        <div
+          class="quest-icon"
+          style:left={page.quest.icon[0] * scale + 'px'}
+          style:top={page.quest.icon[1] * scale + 'px'}
+        >
+          <QuestIconButton {...link} />
+        </div>
+      {/if}
       {#if category === 'mob-info'}<MobInfoHeader {record} />{/if}
       {#each page.texts as line, index (index)}
         {@const quest = line.questId ? questLinks?.quests.get(line.questId) : undefined}
@@ -256,6 +283,7 @@
   }
 
   .scroll {
+    container-type: inline-size;
     max-width: 100%;
     overflow: auto;
   }
@@ -354,6 +382,28 @@
     font-size: inherit;
     line-height: inherit;
     white-space: pre;
+  }
+  .quest-title,
+  .quest-icon {
+    position: absolute;
+    z-index: 1;
+  }
+  .quest-title {
+    display: flex;
+    justify-content: center;
+    /* On a phone, the part of the page that is in view. */
+    width: min(100%, 100cqw);
+    color: var(--recipe-title);
+  }
+  .quest-title :global(button) {
+    text-align: center;
+  }
+  .quest-title :global(.quest-text) {
+    font-size: inherit;
+    line-height: 1.25;
+  }
+  .quest-title :global(.quest-text *) {
+    text-decoration: underline;
   }
   .centered {
     translate: -50%;

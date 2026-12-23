@@ -328,7 +328,7 @@ try {
   await page.goto(
     `${production}/?version=2.9.0-v7-ra1cc5062aef3&item=i:minecraft:apple:0&view=recipes&special=quests`,
   );
-  const reward = page.locator('.quest-linked-goods .special-good').first();
+  const reward = page.locator('.special-card .stage .special-good').first();
   await reward.waitFor({ timeout: 120000 });
   await reward.tap();
   await waitEvent('item_touch_interaction', (properties) => properties.action === 'preview');

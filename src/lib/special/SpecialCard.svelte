@@ -1,7 +1,6 @@
 <script lang="ts">
   import ItemIcon from '../items/ItemIcon.svelte';
   import NeiHandlerPage from './NeiHandlerPage.svelte';
-  import QuestSpecialCard from '../questbook/QuestSpecialCard.svelte';
   import type { QuestLinksRepository } from '../questbook/linksRepository';
   import {
     specialCategory,
@@ -40,8 +39,6 @@
     questLinksLoading?: boolean;
   } = $props();
   const category = $derived(specialCategory(record.category) ?? record.category);
-  const inputGoods = $derived(record.inputs ?? []);
-  const outputGoods = $derived(record.outputs ?? []);
   // NEI heads a page with its handler's name. The world-gen tables of datasets
   // exported before their native scenes also need their own title.
   const title = $derived(
@@ -55,7 +52,6 @@
   const iconLabel = $derived(
     parseMinecraftCodes(handler?.name ?? viewType?.label ?? record.category).plainText,
   );
-  const questPayload = $derived(record.payload as { questId?: string; view?: RecipeView });
 </script>
 
 <article
@@ -95,28 +91,16 @@
     >
   </header>
   <div class="special-card-body">
-    {#if category === 'quest' && questLinks && openQuest}
-      <QuestSpecialCard
-        questId={questPayload.questId ?? ''}
-        repository={questLinks}
-        {openQuest}
-        {resolve}
-        {navigate}
-        source={questPayload.view === 'usages' ? 'item_usages' : 'item_recipes'}
-        goods={questPayload.view === 'usages' ? inputGoods : outputGoods}
-      />
-    {:else}
-      <NeiHandlerPage
-        {record}
-        {category}
-        {iconLabel}
-        {resolve}
-        {navigate}
-        {questLinks}
-        {openQuest}
-        {questLinksLoading}
-      />
-    {/if}
+    <NeiHandlerPage
+      {record}
+      {category}
+      {iconLabel}
+      {resolve}
+      {navigate}
+      {questLinks}
+      {openQuest}
+      {questLinksLoading}
+    />
   </div>
 </article>
 

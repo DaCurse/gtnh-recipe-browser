@@ -45,7 +45,9 @@ const SPECIAL_CATEGORIES = [
 
 // Legacy inferred ore graphs remain disabled. RecipeBrowserState enables the
 // native replacement only after loading an index bound to the exact dataset.
-const DISABLED_SPECIAL_VIEW_TYPES = new Set(['gt-ore-processing']);
+// BetterQuesting's own tab lists what a new player has unlocked, a handful of
+// quests. The Quests tab shows all of them on the same page.
+const DISABLED_SPECIAL_VIEW_TYPES = new Set(['gt-ore-processing', 'nei-bq_quest']);
 
 export type SpecialCategory = (typeof SPECIAL_CATEGORIES)[number];
 

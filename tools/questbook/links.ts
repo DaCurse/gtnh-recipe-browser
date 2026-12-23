@@ -7,13 +7,58 @@ import { itemNavigationIdentity } from '../../src/lib/items/itemNavigation';
 import { questNbtMatches } from '../../src/lib/items/nbt';
 import type { CatalogEntry, AssetDescriptor } from '../../src/lib/types';
 import type { SpecialGoods } from '../../src/lib/special/specialData';
-import type { QuestPack } from '../../src/lib/questbook/types';
+import type { QuestPack, QuestVersions } from '../../src/lib/questbook/types';
 import type {
+  QuestGoods,
   QuestItemRelations,
   QuestLinksData,
   QuestLinksVersions,
 } from '../../src/lib/questbook/linksTypes';
 import type { SourceStack } from './source';
+
+/** Tasks BetterQuesting lists as inputs on its NEI page. */
+const ITEM_TASKS = ['crafting', 'retrieval', 'optional_retrieval', 'fluid'];
+
+/** What each quest needs and gives, with the notes the game adds to a slot's tooltip. */
+export function questGoods(pack: QuestPack): QuestGoods {
+  const noted = (goods: SpecialGoods[], note?: string) =>
+    note
+      ? goods.map((good) => ({ ...good, tooltipNotes: [...(good.tooltipNotes ?? []), note] }))
+      : goods;
+  const goods = {
+    quests: Object.fromEntries(
+      pack.quests.map((quest) => [
+        quest.id,
+        {
+          needs: quest.tasks
+            .filter(({ type }) => ITEM_TASKS.includes(type))
+            .flatMap(({ type, items }) =>
+              noted(items, type === 'optional_retrieval' ? '§8§oOptional Task' : undefined),
+            ),
+          gives: quest.rewards.flatMap(({ type, items }) =>
+            noted(items, type === 'choice' ? '§8§oChoice Reward' : undefined),
+          ),
+        },
+      ]),
+    ),
+  };
+  const used = new Set(
+    Object.values(goods.quests).flatMap(({ needs, gives }) =>
+      [...needs, ...gives].map(({ goodsId }) => goodsId),
+    ),
+  );
+  // Only the questbook knows these exact stacks; everything else is in the recipe dataset.
+  const items = pack.items.filter(({ id }) => id.startsWith('quest-item:') && used.has(id));
+  return {
+    ...goods,
+    items,
+    targets: Object.fromEntries(
+      items.flatMap(({ id }) =>
+        pack.navigationTargets[id] ? [[id, pack.navigationTargets[id]]] : [],
+      ),
+    ),
+  };
+}
 
 export function questItemRelations(
   pack: QuestPack,
@@ -38,13 +83,9 @@ export function questItemRelations(
     }
   }
   const relations = new Map<string, QuestItemRelations>();
-  const add = (id: string, quest: string, direction: 'recipes' | 'usages', good: SpecialGoods) => {
+  const add = (id: string, quest: string, direction: 'recipes' | 'usages') => {
     const row = relations.get(id) ?? { recipes: [], usages: [] };
     if (!row[direction].includes(quest)) row[direction].push(quest);
-    const goods = (row.goods ??= {});
-    const linked = (goods[quest] ??= { recipes: [], usages: [] });
-    if (!linked[direction].some((item) => JSON.stringify(item) === JSON.stringify(good)))
-      linked[direction].push(good);
     relations.set(id, row);
   };
   const members = (good: SpecialGoods) =>
@@ -60,22 +101,13 @@ export function questItemRelations(
         for (const entry of members(good)) {
           const key = itemNavigationIdentity(entry);
           for (const candidate of key ? (bySemantic.get(key) ?? [entry]) : [entry])
-            add(candidate.id, quest.id, 'recipes', {
-              ...good,
-              goodsId: candidate.id,
-              tooltipNotes:
-                section.type === 'choice'
-                  ? [...(good.tooltipNotes ?? []), 'Choice reward']
-                  : good.tooltipNotes,
-            });
+            add(candidate.id, quest.id, 'recipes');
         }
-    for (const section of quest.tasks.filter((task) =>
-      ['crafting', 'retrieval', 'optional_retrieval', 'fluid'].includes(task.type),
-    )) {
+    for (const section of quest.tasks.filter((task) => ITEM_TASKS.includes(task.type))) {
       for (const good of section.items)
         for (const entry of members(good)) {
           if (entry.kind === 'fluid') {
-            add(entry.id, quest.id, 'usages', good);
+            add(entry.id, quest.id, 'usages');
             continue;
           }
           const source = sourceStacks.get(good);
@@ -85,7 +117,7 @@ export function questItemRelations(
               section.nbtMatch === 'ignore' ||
               questNbtMatches(required, candidate.nbt ?? undefined, section.nbtMatch === 'partial')
             )
-              add(candidate.id, quest.id, 'usages', { ...good, goodsId: candidate.id });
+              add(candidate.id, quest.id, 'usages');
         }
     }
   }
@@ -96,9 +128,7 @@ export function questItemRelations(
         const related = relations.get(id);
         if (!related) continue;
         for (const direction of ['recipes', 'usages'] as const)
-          for (const quest of related[direction])
-            for (const good of related.goods?.[quest]?.[direction] ?? [])
-              add(entry.id, quest, direction, good);
+          for (const quest of related[direction]) add(entry.id, quest, direction);
       }
   for (const row of relations.values()) {
     row.recipes.sort();
@@ -180,6 +210,7 @@ export async function writeQuestLinks(
     recipeDatasetId,
     bookId,
     buckets,
+    goods: await asset(questGoods(pack)),
     items,
     chapters,
     all: { recipes: [...all.recipes].sort(), usages: [...all.usages].sort() },
@@ -197,6 +228,9 @@ export async function writeQuestLinks(
     ...previous.versions.filter((row) => row.version !== pack.version),
     { recipeDatasetId, version: pack.version, root: descriptor },
   ].sort((a, b) => a.recipeDatasetId.localeCompare(b.recipeDatasetId));
+  const books = JSON.parse(
+    await readFile(join(directory, 'versions.json'), 'utf8'),
+  ) as QuestVersions;
   const retained = new Set<string>();
   for (const version of versions) {
     const filename = `${version.root.sha256}.links.mpk`;
@@ -205,7 +239,18 @@ export async function writeQuestLinks(
       version.root === descriptor
         ? root
         : (decode(gunzipSync(await readFile(join(directory, filename)))) as QuestLinksData);
-    for (const asset of Object.values(index.buckets)) retained.add(`${asset.sha256}.links.mpk`);
+    if (!index.goods) {
+      // Links written before quests listed their goods. Their questbook has the lists.
+      const book = books.versions.find((row) => row.version === version.version);
+      if (!book) throw new Error(`Missing the ${version.version} questbook`);
+      const bytes = gunzipSync(await readFile(join(directory, book.url)));
+      index.goods = await asset(questGoods(decode(bytes) as QuestPack));
+      version.root = await asset(index);
+      retained.delete(filename);
+      retained.add(`${version.root.sha256}.links.mpk`);
+    }
+    for (const { sha256 } of [index.goods, ...Object.values(index.buckets)])
+      retained.add(`${sha256}.links.mpk`);
   }
   await writeFile(
     indexPath,

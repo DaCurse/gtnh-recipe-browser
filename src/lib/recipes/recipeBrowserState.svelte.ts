@@ -522,7 +522,8 @@ export class RecipeBrowserState {
       selected,
       view,
       this.loadedRecipeCounts[`${selected.id}:${view}`],
-      this.specialCount(view, 'gt-ore-processing') ?? 0,
+      (this.specialCount(view, 'gt-ore-processing') ?? 0) +
+        (this.specialCount(view, 'quests') ?? 0),
     );
   }
 

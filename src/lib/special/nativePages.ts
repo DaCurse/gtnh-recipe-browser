@@ -748,6 +748,43 @@ const PAGES: Partial<
   'tinkers-casting-table': casting,
 };
 
+/**
+ * BetterQuesting's page: what a quest needs, then what it gives after a slot that
+ * stands for the quest itself. The game drops everything past sixteen slots; here
+ * the grids grow instead. `QuestRecipeHandler.CachedQuestRecipe`, 3.8.92-GTNH.
+ */
+function quest(record: SpecialRecord): NeiPage {
+  const needs = record.inputs ?? [];
+  const gives = record.outputs ?? [];
+  const extra = Math.max(0, Math.ceil(Math.max(needs.length, gives.length + 1) / 4) - 4) * 18;
+  const bottom = 100;
+  return {
+    artKey: 'bq_standard.integration.nei.QuestRecipeHandler|BetterQuesting',
+    width: WIDTH,
+    height: 105 + extra,
+    pieces: [
+      { from: [0, 0, WIDTH, bottom], to: [0, 0] },
+      ...Array.from({ length: extra / 18 }, (_, index) => ({
+        from: [0, bottom - 18, WIDTH, 18] as [number, number, number, number],
+        to: [0, bottom + 18 * index] as [number, number],
+      })),
+      { from: [0, bottom, WIDTH, 5], to: [0, bottom + extra] },
+    ],
+    slots: [
+      ...row(3, 29, needs, 4),
+      ...gives.map((goods, index) =>
+        slot(93 + 18 * ((index + 1) % 4), 29 + 18 * Math.floor((index + 1) / 4), goods),
+      ),
+    ],
+    texts: [],
+    quest: {
+      id: (record.payload as { questId: string }).questId,
+      nameY: 16,
+      icon: [92, 28],
+    },
+  };
+}
+
 type HandlerPage = NeiPage & { slotPositions?: Array<[number, number]> };
 type Piece = NonNullable<NeiPage['pieces']>[number];
 
@@ -882,6 +919,7 @@ function handlerPage(record: SpecialRecord): NeiPage {
 /** The NEI page of a record, or undefined for a handler with its own renderer. */
 export function nativePage(record: SpecialRecord, resolve: SpecialResolver): NeiPage | undefined {
   if (record.category.startsWith('nei-')) return handlerPage(record);
+  if (record.category === 'quest') return quest(record);
   const category = specialCategory(record.category);
   return category && PAGES[category]?.(record, resolve);
 }
