@@ -25,6 +25,7 @@ import { parseQuestJson, readQuest, readChapter, type NbtObject, type SourceStac
 import { nbtIdentity } from '../../src/lib/items/nbt';
 import { itemNavigationResolver } from '../../src/lib/items/itemNavigation';
 import { writeQuestLinks } from './links';
+import { useStoreIcons } from './storeIcons';
 import { writeNavigationIcons } from './navigationIcons';
 import { writeQuestFrames } from './frames';
 import { decodeFormat5 } from '../pack-builder/decoder';
@@ -426,6 +427,7 @@ const retainedFiles = new Set(retained.map((row) => `${row.sha256}.mpk`));
 for (const filename of await readdir(join(outputRoot, 'quests')))
   if (/^[a-f0-9]{64}\.mpk$/.test(filename) && !retainedFiles.has(filename))
     await unlink(join(outputRoot, 'quests', filename));
+await useStoreIcons(join(outputRoot, 'quests'), publicRoot);
 await mkdir('.pack-output', { recursive: true });
 await writeFile(
   `.pack-output/quest-unresolved-${questVersion}.json`,

@@ -1,0 +1,69 @@
+# Dataset store
+
+The app reads every version from `public/store/`. Versions share their data and icons, so a new one adds only what
+changed.
+
+| File                       | Holds                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `<dataset-id>.<hash>.json` | One version: its manifest, where each part and icon sheet is, and their SHA-256 |
+| `<version>-<hash>.data`    | The parts a version added, one after another. The app reads byte ranges of it   |
+| `icons/<sha256>.webp`      | A sheet of icons, 1024px wide                                                   |
+| `../versions-v8.json`      | The published versions with their download sizes                                |
+
+Published files never change. Names contain a hash, so a corrected file gets a new address.
+
+## Data
+
+- **Parts.** A part holds one logical shard: a group of recipes, the details of 640 items, and so on. `start` and
+  `order` are what the item list needs. `chains` is the graph for Recipe Chain.
+- **Lines.** Versions with the same icon size form a line. It numbers every item once, and each version appends its new
+  ones. 2.8.0 is its own line, with 32px icons.
+- **Columns** (`columns.ts`). A part stores all names together, then all amounts, and so on, because similar values
+  compress better. Items are stored as their numbers.
+- **Built on older versions** (`zstd.ts`). A part can be compressed against the same part of an older version. Reading
+  one takes at most two older parts. `start` and `order` are always complete.
+- **Calculated again when read.** Most record IDs are hashes of the record (`calculatedIds.ts`). Search masks, tooltip IDs
+  and list hashes also follow from the rest.
+- **Order** (`recordOrder.ts`). Similar records are stored next to each other and sorted back when read.
+
+## Icons
+
+- A line numbers every different picture once. A version adds sheets with its new pictures and uses the older sheets.
+- **Moving items share one picture.** An export catches them at a random moment. The store keeps one real capture, unless
+  the item was redrawn. `stills.ts` tells the two apart by how much the captures differ.
+
+## In the app
+
+`DatasetRepository` reads through a `DatasetSource`:
+
+| Module                 | Reads                                                                  |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `store/storeSource.ts` | The store                                                              |
+| `packSource.ts`        | Format 7, for offline copies that visitors downloaded before the store |
+
+- An offline copy in format 7 keeps working. The version window offers **Update download**, which replaces it.
+- Stored parts are counted by SHA-256, so versions share them on the device too.
+
+## Tools
+
+The export builds a format 7 dataset first. Staging it adds it to the store.
+
+| Command                                                    | Does                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| `npx tsx tools/shared-store/build.ts <store> <line> [...]` | Builds a new store from the published datasets, newest version first |
+| `npx tsx tools/shared-store/verify.ts <store> [version]`   | Rebuilds every shard and compares its SHA-256 and all icons' pixels  |
+
+- `addVersion.ts` appends a version. Files of older versions stay as they are.
+- Replacing a version appends the new one. Data of the old one stays while other versions build on it.
+
+## Tried and dropped
+
+| Idea                                   | Why                                                           |
+| -------------------------------------- | ------------------------------------------------------------- |
+| Compression built into browsers        | zstd and Brotli aren't available to scripts everywhere        |
+| Shared dictionaries over HTTP          | No Safari, and GitHub Pages can't send the headers            |
+| JPEG XL icons                          | 1.5 times larger than WebP here, and missing in some browsers |
+| Our own icon format                    | Saves another third of the icons, but is slower on phones     |
+| Icons drawn from a texture and a tint  | Saves 7% at most and has to match the game's rounding         |
+| Content-defined chunks                 | Weaker than differences between known versions                |
+| Always keeping the newest one complete | Every release would rewrite the previous one                  |

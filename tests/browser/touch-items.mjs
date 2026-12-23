@@ -81,8 +81,8 @@ try {
     .locator('.sequence a')
     .evaluateAll((nodes) => nodes.map((node) => node.dataset.sheet)))
     seenSheets.add(sheet);
-  const sheetBytes = manifest.iconSheets
-    .filter(({ sha256 }) => [...seenSheets].some((url) => url.endsWith(sha256)))
+  const sheetBytes = manifest.sheets
+    .filter(({ sha256 }) => [...seenSheets].some((url) => url.endsWith(`${sha256}.webp`)))
     .reduce((total, { bytes }) => total + bytes, 0);
   assert(sheetBytes > 0 && sheetBytes < 2_300_000, `The carousel downloads ${sheetBytes} bytes`);
   const popup = await preview.boundingBox();
@@ -221,7 +221,7 @@ try {
   await actionDialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Not every release has ore diagrams.
-  const index = await fetch(new URL('versions-v7.json', base)).then((response) => response.json());
+  const index = await fetch(new URL('versions-v8.json', base)).then((response) => response.json());
   const { datasetId } = index.versions.find(({ gtnhVersion }) => gtnhVersion === '2.9.0');
   await route({
     version: datasetId,

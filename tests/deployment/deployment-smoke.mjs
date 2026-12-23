@@ -4,19 +4,19 @@ const baseUrl = process.argv[2];
 if (!baseUrl) {
   throw new Error(
     'Usage: node tests/deployment/deployment-smoke.mjs <deployed-base-url> ' +
-      '[--manifest <relative-manifest-url>] [--all-assets] [--require-special]',
+      '[--dataset <relative-description-url>] [--all-assets] [--require-special]',
   );
 }
-const manifestArgument = process.argv.indexOf('--manifest');
-const directManifest = manifestArgument >= 0 ? process.argv[manifestArgument + 1] : undefined;
-if (manifestArgument >= 0 && !directManifest) throw new Error('--manifest requires a URL');
+const datasetArgument = process.argv.indexOf('--dataset');
+const directDataset = datasetArgument >= 0 ? process.argv[datasetArgument + 1] : undefined;
+if (datasetArgument >= 0 && !directDataset) throw new Error('--dataset requires a URL');
 const verifyAllAssets = process.argv.includes('--all-assets');
-const requireSpecial = process.argv.includes('--require-special') || !directManifest;
+const requireSpecial = process.argv.includes('--require-special') || !directDataset;
 const SHA256_PATTERN = /^[a-f0-9]{64}$/i;
 
-async function fetchOk(url, label) {
+async function fetchOk(url, label, headers = {}) {
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(url, { redirect: 'follow' });
+    const response = await fetch(url, { redirect: 'follow', headers });
     if (response.ok) return response;
     if (attempt === 3 || (response.status !== 429 && response.status < 500)) {
       throw new Error(`${label}: ${response.status} ${response.statusText} (${url})`);
@@ -30,128 +30,50 @@ async function fetchJson(url, label) {
   return fetchOk(url, label).then((response) => response.json());
 }
 
-async function verifyAsset(asset, manifestUrl, label) {
-  const url = new URL(asset.url, manifestUrl);
-  const bytes = new Uint8Array(
-    await fetchOk(url, label).then((response) => response.arrayBuffer()),
-  );
-  if (bytes.byteLength !== asset.bytes) {
-    throw new Error(`${label}: expected ${asset.bytes} bytes, received ${bytes.byteLength}`);
+/** Reads a file, or the part of it that a visitor would ask for. */
+async function verifyAsset({ url, offset, bytes: length, sha256 }, label) {
+  const headers = offset === undefined ? {} : { Range: `bytes=${offset}-${offset + length - 1}` };
+  const response = await fetchOk(url, label, headers);
+  if (offset !== undefined && response.status !== 206)
+    throw new Error(`${label}: the server does not support byte ranges`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength !== length) {
+    throw new Error(`${label}: expected ${length} bytes, received ${bytes.byteLength}`);
   }
   const digest = createHash('sha256').update(bytes).digest('hex');
-  if (digest !== asset.sha256) {
+  if (digest !== sha256) {
     throw new Error(`${label}: SHA-256 mismatch (${digest})`);
   }
   console.log(`Verified ${label}: ${bytes.byteLength.toLocaleString('en-US')} bytes`);
 }
 
-function assertPhysicalDescriptor(asset, label) {
-  if (
-    !asset ||
-    typeof asset !== 'object' ||
-    typeof asset.url !== 'string' ||
-    asset.url.length === 0 ||
-    asset.segments !== undefined ||
-    !Number.isSafeInteger(asset.bytes) ||
-    asset.bytes < 0 ||
-    typeof asset.sha256 !== 'string' ||
-    !SHA256_PATTERN.test(asset.sha256)
-  ) {
-    throw new Error(`${label}: invalid physical asset descriptor`);
-  }
-}
+const size = (value) => Number.isSafeInteger(value) && value >= 0;
+const hash = (value) => typeof value === 'string' && SHA256_PATTERN.test(value);
 
-function assertVirtualDescriptor(asset, label, recordPageCount) {
-  let segments = asset?.segments;
-  if (typeof segments === 'string') {
-    const numbers = [];
-    let value = 0;
-    let shift = 0;
-    for (const byte of Buffer.from(segments, 'base64')) {
-      value += (byte & 127) * 2 ** shift;
-      if (shift > 28 || value > 0xffffffff) throw new Error(`${label}: invalid packed selector`);
-      if (byte & 128) {
-        shift += 7;
-        continue;
-      }
-      numbers.push(value);
-      value = 0;
-      shift = 0;
-    }
-    if (shift || numbers.length % 3) throw new Error(`${label}: truncated packed selector`);
-    segments = [];
-    for (let index = 0; index < numbers.length; index += 3)
-      segments.push(numbers.slice(index, index + 3));
-  }
-  if (
-    !asset ||
-    typeof asset !== 'object' ||
-    asset.url !== '' ||
-    asset.encoding !== 'identity' ||
-    !Number.isSafeInteger(asset.bytes) ||
-    asset.bytes < 0 ||
-    typeof asset.sha256 !== 'string' ||
-    !SHA256_PATTERN.test(asset.sha256) ||
-    !Array.isArray(segments) ||
-    segments.length === 0
-  ) {
-    throw new Error(`${label}: invalid virtual asset descriptor`);
-  }
-  for (const [index, segment] of segments.entries()) {
-    if (
-      !Array.isArray(segment) ||
-      segment.length !== 3 ||
-      !Number.isSafeInteger(segment[0]) ||
-      segment[0] < 0 ||
-      segment[0] >= recordPageCount ||
-      !Number.isSafeInteger(segment[1]) ||
-      segment[1] < 0 ||
-      !Number.isSafeInteger(segment[2]) ||
-      segment[2] < 1
-    ) {
-      throw new Error(`${label}: invalid record-page segment ${index}`);
-    }
-  }
-}
-
-function validateFormat7Manifest(manifest) {
-  if (
-    manifest.formatVersion !== 7 ||
-    typeof manifest.datasetId !== 'string' ||
-    !Array.isArray(manifest.catalogAssets) ||
-    !Array.isArray(manifest.goodsDetailShards) ||
-    !Array.isArray(manifest.ingredientGroupShards) ||
-    !Array.isArray(manifest.recipeShards) ||
-    !Array.isArray(manifest.specialDataShards) ||
-    !Array.isArray(manifest.recordPages) ||
-    !Array.isArray(manifest.iconSheets) ||
-    manifest.recordPages.length === 0 ||
-    manifest.iconSheets.length === 0
-  ) {
-    throw new Error('pack manifest: identity or format mismatch');
-  }
-  for (const [index, page] of manifest.recordPages.entries()) {
-    assertPhysicalDescriptor(page, `record page ${index}`);
-  }
-  for (const [index, sheet] of manifest.iconSheets.entries()) {
-    assertPhysicalDescriptor(sheet, `icon sheet ${index}`);
-  }
-  for (const [index, asset] of manifest.catalogAssets.entries()) {
-    assertVirtualDescriptor(asset, `catalog asset ${index}`, manifest.recordPages.length);
-  }
-  for (const [index, asset] of manifest.goodsDetailShards.entries()) {
-    assertVirtualDescriptor(asset, `goods detail shard ${index}`, manifest.recordPages.length);
-  }
-  for (const [index, asset] of manifest.ingredientGroupShards.entries()) {
-    assertVirtualDescriptor(asset, `ingredient group shard ${index}`, manifest.recordPages.length);
-  }
-  for (const [index, asset] of manifest.recipeShards.entries()) {
-    assertVirtualDescriptor(asset, `recipe shard ${index}`, manifest.recordPages.length);
-  }
-  for (const [index, asset] of manifest.specialDataShards.entries()) {
-    assertVirtualDescriptor(asset, `special data shard ${index}`, manifest.recordPages.length);
-  }
-  return [...manifest.recordPages, ...manifest.iconSheets];
+/** Every part and icon sheet of a dataset, with full addresses. */
+function datasetAssets(dataset, datasetUrl) {
+  const { storeVersion, manifest, files, parts, sheets } = dataset;
+  if (storeVersion !== 1 || typeof manifest?.datasetId !== 'string' || !parts?.length)
+    throw new Error('dataset: identity or format mismatch');
+  const assets = [
+    ...parts.map(({ key, file, offset, length, sha256 }) => ({
+      id: key || `base ${sha256.slice(0, 8)}`,
+      url: new URL(files[file].name, datasetUrl),
+      offset,
+      bytes: length,
+      sha256,
+    })),
+    ...sheets.map(({ first, bytes, sha256 }) => ({
+      id: `icons ${first}`,
+      url: new URL(`icons/${sha256}.webp`, datasetUrl),
+      bytes,
+      sha256,
+    })),
+  ];
+  for (const { id, offset = 0, bytes, sha256 } of assets)
+    if (!size(offset) || !size(bytes) || !hash(sha256))
+      throw new Error(`dataset: invalid part ${id}`);
+  return assets;
 }
 
 const appUrl = new URL('./', baseUrl);
@@ -161,11 +83,11 @@ if (!html.includes('GTNH Recipe Browser')) {
 }
 
 let expectedDatasetId;
-let manifestUrl;
-if (directManifest) {
-  manifestUrl = new URL(directManifest, appUrl);
+let datasetUrl;
+if (directDataset) {
+  datasetUrl = new URL(directDataset, appUrl);
 } else {
-  const versionsUrl = new URL('versions-v7.json', appUrl);
+  const versionsUrl = new URL('versions-v8.json', appUrl);
   const versionIndex = await fetchJson(versionsUrl, 'version index');
   if (
     versionIndex.schemaVersion !== 1 ||
@@ -176,39 +98,24 @@ if (directManifest) {
   }
   const version = versionIndex.versions[0];
   expectedDatasetId = version.datasetId;
-  manifestUrl = new URL(version.packManifestUrl, versionsUrl);
+  datasetUrl = new URL(version.packManifestUrl, versionsUrl);
 }
-const manifest = await fetchJson(manifestUrl, 'pack manifest');
-if (
-  manifest.formatVersion !== 7 ||
-  typeof manifest.datasetId !== 'string' ||
-  (expectedDatasetId && manifest.datasetId !== expectedDatasetId)
-) {
-  throw new Error('pack manifest: identity or format mismatch');
-}
-const physicalAssets = validateFormat7Manifest(manifest);
-if (
-  requireSpecial &&
-  (manifest.formatVersion !== 7 ||
-    !Array.isArray(manifest.specialDataShards) ||
-    manifest.specialDataShards.length === 0 ||
-    (manifest.totals?.specialRecords ?? 0) <= 0)
-) {
-  throw new Error('pack manifest: deployed default is not a verified special-data release');
-}
+const dataset = await fetchJson(datasetUrl, 'dataset');
+const all = datasetAssets(dataset, datasetUrl);
+if (expectedDatasetId && dataset.manifest.datasetId !== expectedDatasetId)
+  throw new Error('dataset: another dataset than the version index lists');
+if (requireSpecial && !(dataset.manifest.totals?.specialRecords > 0))
+  throw new Error('dataset: deployed default is not a verified special-data release');
 
 const assets = verifyAllAssets
-  ? physicalAssets.map((asset) => [asset, asset.id])
-  : [
-      [manifest.recordPages[0], 'record page'],
-      [manifest.iconSheets[0], 'icon sheet'],
-    ];
+  ? all
+  : ['start', /^icons /].map((id) => all.find((asset) => asset.id.match(id)));
 let nextAsset = 0;
 async function verifyNextAsset() {
   while (nextAsset < assets.length) {
-    const [asset, label] = assets[nextAsset++] ?? [];
-    if (!asset) throw new Error(`pack manifest: missing ${label}`);
-    await verifyAsset(asset, manifestUrl, label);
+    const asset = assets[nextAsset++];
+    if (!asset) throw new Error('dataset: the start data or icons are missing');
+    await verifyAsset(asset, asset.id);
   }
 }
 await Promise.all(Array.from({ length: Math.min(6, assets.length) }, () => verifyNextAsset()));

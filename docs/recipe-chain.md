@@ -60,18 +60,16 @@ cell → diesel from outside.
 
 ## The index
 
-`npm run build:chain-index` builds it for every version in `versions-v7.json`. The export runs it for you.
+The graph is the `chains` part of the [dataset store](dataset-store.md): the inputs, outputs and tools of every recipe,
+and the members of every group. It is made from the published, hash-checked recipe, group and goods files. Unknown
+references, duplicate recipes, wrong amounts or chances, and missing recipes stop the build.
 
-- It is made from the published, hash-checked recipe, group and goods files. Unknown references, duplicate recipes,
-  wrong amounts or chances, and missing recipes stop the build. Two builds must give the same hashes.
-- [`recipe-chain-index.json`](../public/recipe-chain-index.json) lists each dataset's file, size, hash, and number of
-  recipes and nodes. The files are in `public/assets/recipe-chains/`. Each is tied to the SHA-256 of `JSON.stringify` of
-  its parsed manifest.
+`npm run build:chain-index` builds the same graph as separate files for format 7, listed in
+[`recipe-chain-index.json`](../public/recipe-chain-index.json). The export runs it for you.
 
 ## In the browser
 
-- The index loads once a start and a target are set. It is kept with the dataset's rebuildable data and deleted with it.
-  Open a chain once to have it offline, because dataset downloads leave it out.
+- The index loads once a start and a target are set. A dataset download includes it.
 - One worker unpacks it, builds the graph and searches. Later searches reuse the graph.
 - A new query replaces the running one. Leaving or clearing the page stops it.
 - Every step shown is read from its original recipe record.

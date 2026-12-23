@@ -10,25 +10,23 @@ if (!newDirectory)
   throw new Error('Usage: node tests/browser/shell-upgrade.mjs <old-dist> <new-dist>');
 const oldRoot = resolve(oldDirectory);
 const newRoot = resolve(newDirectory);
-const newIndex = JSON.parse(await readFile(join(newRoot, 'versions-v7.json'), 'utf8'));
-const oldIndex = JSON.parse(await readFile(join(oldRoot, 'versions-v7.json'), 'utf8'));
+const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
+const newIndex = await json(join(newRoot, 'versions-v8.json'));
+// The first shell that reads the shared store replaces one that reads format 7.
+const oldIndex = await json(join(oldRoot, 'versions-v8.json')).catch(() =>
+  json(join(oldRoot, 'versions-v7.json')),
+);
 const targetDatasetId =
   newIndex.versions.find((version) => version.gtnhVersion === oldIndex.versions[0].gtnhVersion)
     ?.datasetId ??
   newIndex.rollout?.targetDatasetId ??
   newIndex.versions[0].datasetId;
-const manifest = JSON.parse(
-  await readFile(join(oldRoot, oldIndex.versions[0].packManifestUrl), 'utf8'),
-);
-const stalledPaths = new Set(
-  manifest.recordPages
-    .filter((page) => page.family === 'bootstrap' || !page.family)
-    .slice(0, 1)
-    .map(
-      (page) =>
-        new URL(page.url, `http://localhost/${oldIndex.versions[0].packManifestUrl}`).pathname,
-    ),
-);
+const oldDataset = oldIndex.versions[0].packManifestUrl;
+const manifest = await json(join(oldRoot, oldDataset));
+const stalledUrl = manifest.storeVersion
+  ? manifest.files.at(-1).name
+  : manifest.recordPages.find((page) => page.family === 'bootstrap' || !page.family).url;
+const stalledPath = new URL(stalledUrl, `http://localhost/${oldDataset}`).pathname;
 let upgraded = false;
 let stalled = 0;
 const navigations = [];
@@ -38,10 +36,10 @@ const server = createServer(async (request, response) => {
   if (
     url.pathname === '/sw.js' ||
     url.pathname === '/sw-takeover.js' ||
-    url.pathname === '/versions-v7.json'
+    /^\/versions-v\d\.json$/.test(url.pathname)
   )
     console.log('Request', url.pathname, upgraded);
-  if (!upgraded && stalledPaths.has(url.pathname)) {
+  if (!upgraded && url.pathname === stalledPath) {
     stalled++;
     return;
   }

@@ -4,7 +4,7 @@ import { launchBrowser } from './harness.mjs';
 const [appUrl] = process.argv.slice(2);
 
 const [recipeIndex, questIndex] = await Promise.all(
-  ['versions-v7.json', 'quests/versions.json'].map(async (path) =>
+  ['versions-v8.json', 'quests/versions.json'].map(async (path) =>
     (await fetch(new URL(path, appUrl))).json(),
   ),
 );
@@ -31,11 +31,6 @@ try {
   await page.goto(itemUrl.href, { waitUntil: 'domcontentloaded' });
   await compare.waitFor({ timeout: 60_000 });
   const targetManifest = new URL(target.packManifestUrl, appUrl).href;
-  const manifest = await (await fetch(targetManifest)).json();
-  const bootstrapPages = manifest.recordPages
-    .filter((asset) => asset.family === 'bootstrap')
-    .map((asset) => new URL(asset.url, targetManifest).href);
-  const beforeComparison = new Set(requests);
   const alternateManifest = new URL(alternate.packManifestUrl, appUrl).href;
   assert.equal(requests.has(targetManifest), false);
   let releaseItem;
@@ -58,13 +53,6 @@ try {
   }
   await dialog.locator('.minecraft-tooltip').nth(1).waitFor({ timeout: 60_000 });
   assert.equal(requests.has(targetManifest), true);
-  const newBootstrapPages = bootstrapPages.filter(
-    (url) => requests.has(url) && !beforeComparison.has(url),
-  );
-  assert.ok(
-    newBootstrapPages.length < bootstrapPages.length / 2,
-    'Comparison skips most bootstrap pages',
-  );
   assert.equal(requests.has(alternateManifest), false);
   assert.equal(await versionPicker.inputValue(), target.datasetId);
   assert.equal(new URL(page.url()).searchParams.get('version'), current.datasetId);
@@ -124,9 +112,7 @@ try {
   assert.equal(requests.has(alternateQuestPack), true);
   assert.equal(await versionPicker.inputValue(), targetQuest.version);
   assert.equal(new URL(page.url()).searchParams.get('quest-version'), currentQuest.version);
-  console.log(
-    `Item comparison requested ${newBootstrapPages.length} additional bootstrap pages out of ${bootstrapPages.length}. Loader, ingredient groups, quests, and focus restoration verified.`,
-  );
+  console.log('Loader, ingredient groups, quests, and focus restoration verified.');
 } finally {
   await browser.close();
 }

@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
-import { launchBrowser, publishedDataset } from './harness.mjs';
+import { datasetReads, launchBrowser, publishedDataset } from './harness.mjs';
 /* global location, history, document, dispatchEvent, PopStateEvent */
 const [appUrl, screenshotDirectory] = process.argv.slice(2);
 const { manifest } = await publishedDataset(appUrl);
-const recipePages = new Set(
-  manifest.recordPages.filter((p) => p.family === 'recipes').map((p) => p.sha256),
-);
+const readBy = datasetReads(manifest);
 const browser = await launchBrowser();
 try {
   const context = await browser.newContext({
@@ -26,9 +24,8 @@ try {
   });
   let requests = 0,
     held = 0;
-  await context.route('**/assets/sha256/*', async (route) => {
-    const hash = new URL(route.request().url()).pathname.split('/').pop();
-    if (recipePages.has(hash) && ++requests > 12) {
+  await context.route('**/store/**', async (route) => {
+    if (readBy(route.request()) === 'recipes' && ++requests > 12) {
       held++;
       await gate;
     }

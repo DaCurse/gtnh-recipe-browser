@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
-import { launchBrowser } from './harness.mjs';
+import { datasetReads, launchBrowser } from './harness.mjs';
 /* global innerWidth, document, location, history, dispatchEvent, PopStateEvent */
 const [appUrl, screenshotDirectory] = process.argv.slice(2);
 const browser = await launchBrowser();
@@ -104,7 +104,7 @@ try {
     .getByRole('button', { name: 'Next page', exact: true })
     .click();
   assert.match(await page.locator('.finder-pagination').innerText(), /21–40 of/);
-  const index = await fetch(new URL('versions-v7.json', appUrl)).then((response) =>
+  const index = await fetch(new URL('versions-v8.json', appUrl)).then((response) =>
     response.json(),
   );
   const version = index.versions.find(
@@ -113,14 +113,12 @@ try {
   const manifest = await fetch(new URL(version.packManifestUrl, appUrl)).then((response) =>
     response.json(),
   );
-  const recipePages = new Set(
-    manifest.recordPages.filter((asset) => asset.family === 'recipes').map((asset) => asset.sha256),
-  );
+  const readBy = datasetReads(manifest);
   let recipePageReads = 0;
   let assetReads = 0;
   const onRequest = (request) => {
-    if (request.url().includes('/assets/sha256/')) assetReads++;
-    if (recipePages.has(new URL(request.url()).pathname.split('/').pop())) recipePageReads++;
+    if (request.url().includes('/store/')) assetReads++;
+    if (readBy(request) === 'recipes') recipePageReads++;
   };
   page.on('request', onRequest);
   await pick('input', fluid.id);
@@ -255,8 +253,8 @@ try {
   const held = new Promise((resolve) => {
     started = resolve;
   });
-  await cold.route('**/assets/sha256/*', async (route) => {
-    if (recipePages.has(new URL(route.request().url()).pathname.split('/').pop())) {
+  await cold.route('**/store/**', async (route) => {
+    if (readBy(route.request()) === 'recipes') {
       started();
       await gate;
     }

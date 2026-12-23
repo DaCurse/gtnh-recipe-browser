@@ -22,7 +22,7 @@ try {
   let release;
   const held = new Promise((resolve) => (release = resolve));
   const target = versions.find(({ datasetId }) => datasetId === rollout.targetDatasetId);
-  const manifest = new URL(target.packManifestUrl, address('versions-v7.json')).href;
+  const manifest = new URL(target.packManifestUrl, address('versions-v8.json')).href;
   await page.route(manifest, async (route) => {
     await held;
     await route.continue();

@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { launchBrowser, publishedDataset } from './harness.mjs';
+import { datasetReads, launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, innerWidth, innerHeight, window, MutationObserver */
 const [base] = process.argv.slice(2);
 const { manifest } = await publishedDataset(base);
-const detailHashes = new Set(
-  manifest.recordPages.filter((page) => page.family === 'goods-details').map((page) => page.sha256),
-);
+const readBy = datasetReads(manifest);
 const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
   const pinnedPage = await browser.newPage();
@@ -79,7 +77,7 @@ try {
   const requestStarted = new Promise((resolve) => {
     requested = resolve;
   });
-  await context.route('**/assets/sha256/**', async (route) => {
+  await context.route('**/store/**', async (route) => {
     requested();
     await gate;
     await route.continue();
@@ -179,8 +177,8 @@ try {
       requested = resolve;
     });
     let gating = scenario !== 'result';
-    await context.route('**/assets/sha256/*', async (route) => {
-      if (gating && detailHashes.has(new URL(route.request().url()).pathname.split('/').at(-1))) {
+    await context.route('**/store/**', async (route) => {
+      if (gating && readBy(route.request()) === 'details') {
         requested();
         await gate;
       }

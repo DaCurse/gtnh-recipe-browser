@@ -5,6 +5,8 @@ import type { Connect, Plugin } from 'vite';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 import { recordPageSelections } from '../../src/lib/dataset/recordPages';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
+import { storedVersions } from '../shared-store/storeFiles';
+import { storeIndex } from '../shared-store/versionsIndex';
 import { nextRolloutEpoch, withPublishedVersion, type VersionsIndex } from './lib';
 
 interface QuestIndex {
@@ -70,8 +72,10 @@ export async function stagedSite(): Promise<{ plugin: Plugin; datasetIds: string
   const published = await readJson<VersionsIndex>('public/versions-v7.json');
   const staged = await stagedManifests(published);
   const stagedVersions = staged.map(({ gtnhVersion }) => gtnhVersion);
+  const index = staged.reduce(activated, published);
   const overlay = new Map<string, unknown>([
-    ['/versions-v7.json', staged.reduce(activated, published)],
+    ['/versions-v7.json', index],
+    ['/versions-v8.json', storeIndex(index, await storedVersions('public/store'))],
   ]);
   for (const name of QUEST_INDEXES)
     overlay.set(`/quests/${name}`, await questIndex(name, stagedVersions));

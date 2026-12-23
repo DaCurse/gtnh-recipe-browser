@@ -25,7 +25,7 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await context.route('**/versions-v7.json', (route) =>
+  await context.route('**/versions-v8.json', (route) =>
     route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({ schemaVersion: 1, versions: [previous] }),
@@ -61,12 +61,12 @@ try {
     .click();
   const itemId = new URL(page.url()).searchParams.get('item');
   assert(itemId);
-  await context.unroute('**/versions-v7.json');
+  await context.unroute('**/versions-v8.json');
   let releaseIndex;
   const indexGate = new Promise((resolve) => {
     releaseIndex = resolve;
   });
-  await context.route('**/versions-v7.json', async (route) => {
+  await context.route('**/versions-v8.json', async (route) => {
     await indexGate;
     await route.continue();
   });

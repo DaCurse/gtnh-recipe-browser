@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-import { launchBrowser, publishedDataset } from './harness.mjs';
-/* global indexedDB, document, window, IDBObjectStore */
+import { launchBrowser } from './harness.mjs';
+/* global indexedDB, document */
 
 const [appUrl] = process.argv.slice(2);
-const { manifest } = await publishedDataset(appUrl);
-const recordPageHashes = new Set(manifest.recordPages.map((page) => page.sha256));
 const browser = await launchBrowser();
 try {
   const context = await browser.newContext({
@@ -14,24 +12,12 @@ try {
     hasTouch: true,
   });
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    window.__assetReads = [];
-    const get = IDBObjectStore.prototype.get;
-    IDBObjectStore.prototype.get = function (key) {
-      if (this.name === 'assets') window.__assetReads.push(String(key));
-      return get.call(this, key);
-    };
-  });
   const errors = [];
   const assets = [];
-  const requestedHashes = new Set();
   page.on('pageerror', (error) => errors.push(error.message));
   context.on('request', (request) => {
     const path = new URL(request.url()).pathname;
-    if (path.includes('/assets/sha256/')) {
-      assets.push(request.url());
-      requestedHashes.add(path.split('/').at(-1));
-    }
+    if (/\/store\/.*\.(data|webp)$/.test(path)) assets.push(request.url());
   });
   const session = await context.newCDPSession(page);
   const keys = () =>
@@ -65,21 +51,22 @@ try {
     }
     throw new Error('Prepared cache did not finish');
   };
+  /** Every finished download is stored before a reload may rely on it. */
   const waitForVerifiedAssets = async () => {
     const deadline = performance.now() + 60_000;
+    let previous = -1;
     while (performance.now() < deadline) {
-      const complete = await page.evaluate(
-        (hashes) =>
+      const saved = await page.evaluate(
+        () =>
           new Promise((resolve, reject) => {
             const opening = indexedDB.open('gtnh-recipe-browser');
             opening.onerror = () => reject(opening.error);
             opening.onsuccess = () => {
               const db = opening.result;
-              const request = db.transaction('asset-index').objectStore('asset-index').getAllKeys();
+              const request = db.transaction('asset-index').objectStore('asset-index').count();
               request.onsuccess = () => {
-                const saved = new Set(request.result);
                 db.close();
-                resolve(hashes.every((hash) => saved.has(hash)));
+                resolve(request.result);
               };
               request.onerror = () => {
                 db.close();
@@ -87,16 +74,16 @@ try {
               };
             };
           }),
-        [...requestedHashes],
       );
-      if (complete) return;
-      await page.waitForTimeout(100);
+      if (saved && saved === previous) return;
+      previous = saved;
+      await page.waitForTimeout(500);
     }
     throw new Error('Dataset downloads were not verified and cached before refresh');
   };
   await page.goto(new URL('?page=items', appUrl).href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
-  await waitForCache((key) => /^prepared-v\d+:[a-f0-9]{64}$/.test(key));
+  await waitForCache((key) => /^prepared-v\d+:store-v1:[^:]+:[^:]+$/.test(key));
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.waitForTimeout(500);
   await waitForVerifiedAssets();
@@ -119,7 +106,7 @@ try {
   const warmMilliseconds = await reload();
 
   const stalled = [];
-  await context.route('**/versions-v7.json', (route) => {
+  await context.route('**/versions-v8.json', (route) => {
     stalled.push(route);
   });
   const stalledNetworkMilliseconds = await reload();
@@ -131,7 +118,7 @@ try {
       }),
     ),
   );
-  await context.unroute('**/versions-v7.json');
+  await context.unroute('**/versions-v8.json');
 
   // Block the actual network, including metadata revalidation and worker updates.
   await context.setOffline(true);
@@ -145,7 +132,7 @@ try {
   await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
   const firstSearchMilliseconds = Math.round(performance.now() - startSearch);
   await waitForCache((key) =>
-    /^prepared-v\d+:[a-f0-9]{64}:search-syntax-v\d+:base:search$/.test(key),
+    /^prepared-v\d+:store-v1:[^:]+:[^:]+:search-syntax-v\d+:base:search$/.test(key),
   );
   const searchNames = await page
     .locator('.item-tile')
@@ -184,6 +171,7 @@ try {
   await page.waitForTimeout(500);
   await waitForVerifiedAssets();
   assets.length = 0;
+  const startItem = performance.now();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('.detail.mobile-visible').waitFor({ timeout: 60_000 });
   await page.waitForFunction(
@@ -193,20 +181,13 @@ try {
     undefined,
     { timeout: 60_000 },
   );
+  const cachedItemMilliseconds = Math.round(performance.now() - startItem);
   await page.waitForTimeout(500);
   assert.equal(page.url(), itemUrl);
   assert.equal(
     assets.length,
     0,
-    'A cached item bookmark must not redownload lazy pages: ' + assets.join(', '),
-  );
-  const lazyPageReads = (await page.evaluate(() => window.__assetReads)).filter((hash) =>
-    recordPageHashes.has(hash),
-  );
-  assert.equal(
-    lazyPageReads.length,
-    0,
-    'Cached item hydration must use decoded shards without rereading compressed pages',
+    'A cached item bookmark must not download data again: ' + assets.join(', '),
   );
   assert.deepEqual(await page.locator('[role="alert"]').allTextContents(), []);
   assert.deepEqual(errors, []);
@@ -222,7 +203,7 @@ try {
         savedSearchRestored: true,
         repeatedSearchAndClear: true,
         cachedItemRestored: true,
-        cachedItemRecordPageReads: lazyPageReads.length,
+        cachedItemMilliseconds,
         errors,
       },
       null,

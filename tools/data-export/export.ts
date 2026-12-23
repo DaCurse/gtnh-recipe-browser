@@ -9,6 +9,7 @@ import { EXPORT_FILES, gameArguments, runGame } from './client';
 import { buildExporter } from './exporter-build';
 import { assertNativeTabs } from './nei-tabs';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
+import { removeVersions } from '../shared-store/storeFiles';
 import { tabsToReview } from './nei-reference';
 import {
   buildDataset,
@@ -345,6 +346,9 @@ async function main(): Promise<number> {
         // Superseded previews were never public. Their partitions must not bind this pack.
         for (const id of previews)
           await rm(join(publicRoot, 'data', id), { recursive: true, force: true });
+        await removeVersions(join(publicRoot, 'store'), ({ manifest }) =>
+          previews.includes(manifest.datasetId),
+        );
         await retireCompanionReleases(
           join(root, 'src/lib/generated/catalog-order.json'),
           previews,

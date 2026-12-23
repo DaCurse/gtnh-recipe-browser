@@ -1,0 +1,231 @@
+import 'fake-indexeddb/auto';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import sharp from 'sharp';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StoreDataset } from '../src/lib/dataset/store/storeSource';
+import { addVersion } from '../tools/shared-store/addVersion';
+import type { IconPixels, PublishedDataset } from '../tools/shared-store/published';
+import { removeVersions, sha256, storedVersions } from '../tools/shared-store/storeFiles';
+import { storeIndex } from '../tools/shared-store/versionsIndex';
+
+// libvips otherwise keeps sheets open across cleanup on Windows.
+sharp.cache(false);
+
+const SIZE = 64;
+const icon = (color: number): IconPixels => new Uint32Array(SIZE * SIZE).fill(0xff000000 | color);
+const io = (goodsId: string, slot: number) => ({
+  kind: 'item',
+  goodsId,
+  slot,
+  amount: 1,
+  probability: 1,
+});
+
+/** A dataset with items named by `names`. Each turns the previous one into itself. */
+function dataset(gtnhVersion: string, revision: string, names: string[]): PublishedDataset {
+  const id = (name: string) => `i:test:${name}:0`;
+  const sheet = sha256(new TextEncoder().encode(names.join()));
+  const shards: Record<string, Record<string, unknown>> = {
+    goods: {
+      goods: names.map((name, index) => ({
+        id: id(name),
+        name,
+        kind: 'item',
+        mod: 'test',
+        internalName: name,
+        damage: 0,
+        searchMask: [0, 0, 0, 0],
+        tooltipId: null,
+        icon: { sheetId: 'sheet', index },
+      })),
+    },
+    core: { kind: 'core', oreDictionaries: [] },
+    'recipe-types': { kind: 'recipeTypes', recipeTypes: [] },
+    special: { kind: 'specialMetadata', specialViewTypes: [], specialServiceIcons: [] },
+    remaps: { kind: 'recipeRemaps', obsoleteRecipeRemaps: {} },
+    details: {
+      goods: names.map((name) => ({ id: id(name), nbt: `{of:"${name}"}` })),
+      lists: [],
+      goodsTooltips: [],
+    },
+    recipes: {
+      logicalId: 'recipes',
+      recipes: names.slice(1).map((name, index) => ({
+        id: `recipe-${name}`,
+        recipeTypeId: 'type',
+        searchMask: [0, 0, 0, 0],
+        inputs: [io(id(names[index]!), 0)],
+        outputs: [io(id(name), 1)],
+        note: `A long note that every version has in common, about ${name}. `.repeat(20),
+      })),
+    },
+  };
+  const asset = (logicalId: string, extra = {}) => ({ id: logicalId, logicalId, ...extra });
+  const manifest = {
+    formatVersion: 7,
+    datasetId: `${gtnhVersion}-v7-r${revision}`,
+    gtnhVersion,
+    revision,
+    catalogAssets: [
+      asset('goods', { role: 'goods' }),
+      asset('core', { role: 'core' }),
+      asset('recipe-types', { role: 'recipeTypes' }),
+      asset('special', { role: 'specialMetadata' }),
+      asset('remaps', { role: 'recipeRemaps' }),
+    ],
+    goodsDetailShards: [asset('details', { prefix: '' })],
+    ingredientGroupShards: [],
+    recipeShards: [asset('recipes', { recipeCount: names.length - 1 })],
+    specialDataShards: [],
+    totals: { recipes: names.length - 1 },
+    iconSheets: [{ id: 'sheet', sha256: sheet, columns: 1024 / SIZE }],
+  };
+  const read = async ({ logicalId }: { logicalId: string }) => structuredClone(shards[logicalId]);
+  return {
+    manifest,
+    iconSize: SIZE,
+    goods: async () => structuredClone(shards.goods!.goods),
+    shard: read,
+    shards: (assets: Array<{ logicalId: string }>) => Promise.all(assets.map(read)),
+    sheet: async () =>
+      Array.from({ length: 256 }, (_, index) =>
+        icon(names[index] ? parseInt(sha256(Buffer.from(names[index]!)).slice(0, 6), 16) : 0),
+      ),
+  } as unknown as PublishedDataset;
+}
+
+describe('adding versions to a store', () => {
+  let store: string;
+  let ranges = true;
+  beforeEach(async () => {
+    store = await mkdtemp(join(tmpdir(), 'gtnh-store-test-'));
+    const network = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: URL | string, init?: RequestInit) => {
+      const url = String(input);
+      // The decompressor loads itself from a data URL.
+      if (!url.startsWith('file:')) return network(input, init);
+      const [, first, last] = /bytes=(\d+)-(\d+)/.exec(new Headers(init?.headers).get('range')!)!;
+      const bytes = await readFile(fileURLToPath(url));
+      if (!ranges) return new Response(bytes);
+      return new Response(bytes.subarray(Number(first), Number(last) + 1), { status: 206 });
+    });
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    ranges = true;
+    await rm(store, { recursive: true, force: true });
+  });
+
+  /** What the app reads: items with their details and icon colors, and recipes. */
+  async function read(gtnhVersion: string) {
+    const { name, version } = (await storedVersions(store)).find(
+      (entry) => entry.version.manifest.gtnhVersion === gtnhVersion,
+    )!;
+    const source = new StoreDataset(
+      version,
+      pathToFileURL(join(store, name)).href,
+      version.manifest.datasetId,
+    );
+    const { resolved } = await source.buildCatalog(() => {});
+    const items: Record<string, unknown> = {};
+    for (const entry of resolved.entries) {
+      const { data, info } = await sharp(fileURLToPath(entry.icon!.url))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const { index, columns } = entry.icon!;
+      const start = Math.floor(index / columns) * SIZE * info.width + (index % columns) * SIZE;
+      const color = [...data.subarray(start * 4, start * 4 + 3)].reverse();
+      items[entry.name] = [
+        Buffer.from(color).toString('hex'),
+        (await source.details(entry.id)).get(entry.id)!.nbt,
+      ];
+    }
+    const recipes = await source.recipes(version.manifest.recipeShards[0]!);
+    return { items, recipes: recipes.map(({ id }) => id), graph: await source.chainGraph() };
+  }
+  const expected = (names: string[]) =>
+    Object.fromEntries(
+      names.map((name) => [name, [sha256(Buffer.from(name)).slice(0, 6), `{of:"${name}"}`]]),
+    );
+
+  it('keeps older files as they are and returns every version', async () => {
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
+    const files = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          (await readdir(store, { recursive: true, withFileTypes: true }))
+            .filter((entry) => entry.isFile())
+            .map(async ({ parentPath, name }) => {
+              return [name, sha256(await readFile(join(parentPath, name)))] as const;
+            }),
+        ),
+      );
+    const before = await files();
+    const added = await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), { store });
+    expect(await files()).toMatchObject(before);
+    // The old sheet is used again, and one more has the new picture.
+    expect(added.version.sheets.map(({ first, count }) => [first, count])).toEqual([
+      [0, 3],
+      [3, 1],
+    ]);
+    expect(added.version.parts.find(({ key }) => key === 'recipes')!.prefix).toBeDefined();
+
+    const old = await read('1.0');
+    expect(old.items).toEqual(expected(['iron', 'gold', 'tin']));
+    expect(old.recipes).toEqual(['recipe-gold', 'recipe-tin']);
+    const next = await read('1.1');
+    expect(next.items).toEqual(expected(['iron', 'zinc', 'tin']));
+    expect(next.recipes).toEqual(['recipe-tin', 'recipe-zinc']);
+    expect(next.graph.recipes).toHaveLength(2);
+  });
+
+  it('replaces a version that others build on', async () => {
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
+    await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), { store });
+    await addVersion(dataset('1.0', 'c', ['iron', 'lead', 'tin']), { store });
+    const removed = await removeVersions(
+      store,
+      ({ manifest }) => manifest.datasetId === '1.0-v7-ra',
+    );
+    expect(removed).toEqual(['1.0-v7-ra']);
+    expect((await read('1.0')).items).toEqual(expected(['iron', 'lead', 'tin']));
+    expect((await read('1.1')).items).toEqual(expected(['iron', 'zinc', 'tin']));
+
+    // Without its last version, the store has nothing of it left.
+    await removeVersions(store, () => true);
+    expect((await readdir(store, { recursive: true })).sort()).toEqual(['icons']);
+  });
+
+  it('reads from a server that always sends whole files', async () => {
+    ranges = false;
+    await addVersion(dataset('2.0', 'a', ['copper', 'silver']), { store });
+    expect((await read('2.0')).items).toEqual(expected(['copper', 'silver']));
+  });
+
+  it('lists each version with its download sizes', async () => {
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold']), { store });
+    const stored = await storedVersions(store);
+    const entry = {
+      datasetId: '1.0-v7-ra',
+      gtnhVersion: '1.0',
+      revision: 'a',
+      publishedAt: '',
+      packManifestUrl: './data/1.0-v7-ra/pack-manifest.json',
+      catalogBytes: 0,
+      offlineBytes: 0,
+    };
+    const index = { schemaVersion: 1 as const, generatedAt: '', versions: [entry] };
+    const [version] = storeIndex(index, stored).versions;
+    expect(version!.packManifestUrl).toBe(`./store/${stored[0]!.name}`);
+    const source = new StoreDataset(stored[0]!.version, 'https://test/store/x.json', '1.0-v7-ra');
+    expect(version!.offlineBytes).toBe(
+      source.assets.reduce((total, { bytes }) => total + bytes, 0),
+    );
+    expect(version!.catalogBytes).toBeGreaterThan(0);
+    expect(() => storeIndex(index, [])).toThrow('has no 1.0-v7-ra');
+  });
+});

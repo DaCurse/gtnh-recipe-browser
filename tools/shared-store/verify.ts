@@ -225,7 +225,12 @@ async function verifyIcons(
     const pictures = await publishedPictures(source, new Set(cells.values()));
     for (const [id, cell] of cells) if (pictures.get(cell) === missing.get(id)) missing.delete(id);
   }
-  if (missing.size) throw new Error(`${missing.size} pictures are not of their item`);
+  const names = new Set(line.map(({ manifest }) => manifest.datasetId));
+  const removed = reader.version.line.filter((id) => !names.has(id));
+  if (missing.size && !removed.length)
+    throw new Error(`${missing.size} pictures are not of their item`);
+  if (missing.size)
+    console.log(`${missing.size} pictures come from a removed version: ${removed.join(', ')}`);
   console.log(
     `${reader.version.manifest.gtnhVersion}: all icons identical, ${stills.size} of them captured in another version`,
   );

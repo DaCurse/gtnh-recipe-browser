@@ -2,6 +2,10 @@
 import { buildBlockColors } from '../block-colors';
 import { prunePublishedObjects } from './prune';
 import { publishCatalogOrder } from '../catalog-order';
+import { addVersion } from '../shared-store/addVersion';
+import { publishedOrder, PublishedDataset } from '../shared-store/published';
+import { removeVersions } from '../shared-store/storeFiles';
+import { writeStoreIndex } from '../shared-store/versionsIndex';
 import { ensureChainIndex, pruneChainIndexes, stagedDatasets } from '../chain-index';
 import {
   access,
@@ -248,6 +252,13 @@ if (await pathExists(catalogOrderPath)) {
   await publishCatalogOrder(repositoryRoot, manifest, await readFile(catalogOrderPath, 'utf8'));
 }
 
+const store = join(repositoryRoot, 'public/store');
+const published = await PublishedDataset.open(resolve(publicData, '..'), manifest.datasetId);
+const stored = await addVersion(published, {
+  store,
+  order: await publishedOrder(resolve(publicData, '..'), published),
+});
+
 if (mode === 'stage') {
   const { count: prunedSharedObjects } = await prunePublishedObjects(repositoryRoot);
   console.log(
@@ -255,6 +266,7 @@ if (mode === 'stage') {
       {
         datasetId: manifest.datasetId,
         destination,
+        stored: stored.name,
         staged: true,
         prunedSharedObjects,
       },
@@ -296,6 +308,8 @@ const next = withPublishedVersion(
 const temporaryVersions = `${versionsPath}.tmp-${process.pid}`;
 await writeFile(temporaryVersions, `${JSON.stringify(next, null, 2)}\n`, { flag: 'wx' });
 await rename(temporaryVersions, versionsPath);
+await writeStoreIndex(resolve(publicData, '..'));
+await removeVersions(store, (version) => replacedDatasetIds.includes(version.manifest.datasetId));
 await pruneChainIndexes(
   resolve(publicData, '..'),
   (await stagedDatasets(resolve(publicData, '..'))).filter(

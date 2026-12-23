@@ -22,7 +22,7 @@ async function json(url) {
 }
 
 export function publishedVersions(appUrl) {
-  return json(new URL('versions-v7.json', appUrl));
+  return json(new URL('versions-v8.json', appUrl));
 }
 
 /** The dataset of one release, or else the one a new visitor gets. */
@@ -33,9 +33,30 @@ export async function publishedDataset(appUrl, gtnhVersion) {
     : (versions.find((entry) => entry.datasetId === rollout?.targetDatasetId) ?? versions[0]);
   if (!version) throw new Error(`${gtnhVersion} is not published`);
   const manifest = await json(
-    new URL(version.packManifestUrl, new URL('versions-v7.json', appUrl)),
+    new URL(version.packManifestUrl, new URL('versions-v8.json', appUrl)),
   );
   return { version, manifest };
+}
+
+/**
+ * Tells what a request reads of a dataset: `start`, `order`, `ids`, `details`,
+ * `ingredient-groups`, `recipes`, `special`, `chains` or `icons`.
+ */
+export function datasetReads({ files, parts, sheets }) {
+  const family = new Map();
+  for (const part of parts)
+    for (let used = part; used && part.key; used = parts[used.prefix])
+      if (!family.has(used) || used === part)
+        family.set(used, /^(ids|details|ingredient-groups|recipes|special|\w+)/.exec(part.key)[0]);
+  const icons = new Set(sheets.map(({ sha256 }) => `${sha256}.webp`));
+  return (request) => {
+    const name = new URL(request.url()).pathname.split('/').at(-1);
+    if (icons.has(name)) return 'icons';
+    const start = Number(/^bytes=(\d+)-/.exec(request.headers().range ?? '')?.[1]);
+    return family.get(
+      parts.find(({ file, offset }) => files[file].name === name && offset === start),
+    );
+  };
 }
 
 /** The address the runner's build reports analytics from. */

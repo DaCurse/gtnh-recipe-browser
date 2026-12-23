@@ -9,6 +9,7 @@ Each feature owns its state. A small coordinator connects them.
 | Which machines run a recipe     | [Machine crafters](machine-crafters.md)                                                                                  |
 | Search and the item list        | [Search](search.md), [catalog policy](browser-catalog-policy.md)                                                         |
 | Quests, tooltips, recipe chains | [Quest links](quest-item-navigation.md), [tooltips](tooltip-loading.md), [chains](recipe-chain.md)                       |
+| Files of a dataset              | [Dataset store](dataset-store.md)                                                                                        |
 | Speed                           | [Startup performance](cached-startup-performance.md)                                                                     |
 | Look and controls               | [`AGENTS.md`](../AGENTS.md#ui-conventions), [Minecraft controls](minecraft-controls.md)                                  |
 | Running the site                | [GitHub Pages](github-pages.md), [analytics and feedback](analytics-and-feedback.md)                                     |
@@ -36,6 +37,7 @@ UI code reads through `DatasetRepository` and `types.ts`. Behind the repository:
 
 | Module                      | Job                                                        |
 | --------------------------- | ---------------------------------------------------------- |
+| `datasetSource.ts`          | Opens a version in the store or in format 7                |
 | `datasetSchema.ts`          | Shapes of the manifest and the MessagePack records         |
 | `datasetAssets.ts`          | Verified reads from network or cache, decompression        |
 | `storage.ts`                | IndexedDB: verified files and a small index of their sizes |
@@ -76,7 +78,8 @@ UI code reads through `DatasetRepository` and `types.ts`. Behind the repository:
 
 ## Dataset format
 
-The app reads format 7, listed in `versions-v7.json`.
+The app reads the [dataset store](dataset-store.md), listed in `versions-v8.json`. The export pipeline builds format 7
+first, listed in `versions-v7.json` for older copies of the app. The rest of this section describes format 7.
 
 ### Files
 
@@ -119,21 +122,19 @@ Recipes are split within their recipe type. Goods and special records use the sa
 
 - The service worker stores the app itself. Datasets and icon sheets are in IndexedDB, so deleting a dataset and showing
   its size stay exact.
-- Files are stored by hash. Two datasets with the same file keep one copy, and deleting a dataset removes only the files
+- Files and parts of files are stored by hash. Two datasets with the same one keep one copy, and deleting a dataset removes only the files
   that no other dataset uses.
-- `runtime-cache` holds data that can be rebuilt: prepared catalogs, search documents and decoded pieces. It trades disk
-  space for fast starts.
+- `runtime-cache` holds data that can be rebuilt: prepared catalogs and search documents. It trades disk space for fast
+  starts.
   - Prepared data is written in small JSON chunks. A final header completes it. If a chunk is missing, the app uses the
     verified source again.
-  - Its key contains the app's projection version, the manifest hash and address, and the catalog order's hash.
+  - Its key contains the app's projection version and the address of the dataset's description, which has a hash.
   - It is deleted with its dataset. Browsing also works with a full disk.
 - Dataset sizes and download estimates count source files. The browser's own storage number includes the cache.
 - Search data is read or built on the first query. The item list draws 60 tiles at a time.
 
 ### Switching versions
 
-- The current dataset lends the new one everything already loaded with the same hash and identity. The new one checks it
-  against its own manifest.
 - The manifest and catalog load at once, the rest when needed.
 - Files already in storage are assigned to the new dataset, so a download skips them and a deletion keeps them.
 
@@ -155,7 +156,7 @@ Recipes are split within their recipe type. Goods and special records use the sa
 
 ## Moving visitors to a new version
 
-`versions-v7.json` holds a rising rollout number and its target dataset.
+The version list holds a rising rollout number and its target dataset.
 
 1. `startupRollout` remembers the stored selection and what the address asks for.
 2. The app starts with stored data and waits for a fresh index in the background.
@@ -191,7 +192,7 @@ service worker.
 | `recipeChainExtras.ts`       | The search that allows other ingredients                             |
 | `recipeChain.worker.ts`      | Unpacks, checks and searches the graph off the main thread           |
 
-`tools/build-chain-index.ts` makes the index from published records. It loads with this page. See
+The graph is a part of the dataset store. It loads with this page. See
 [Recipe chains](recipe-chain.md) for the rules and limits.
 
 ## Export tools

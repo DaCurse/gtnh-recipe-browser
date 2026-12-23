@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launchBrowser, publishedDataset } from './harness.mjs';
+import { datasetReads, launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth */
 const [base, screenshots] = process.argv.slice(2);
 const { manifest } = await publishedDataset(base);
-const hashes = (family) =>
-  new Set(manifest.recordPages.filter((page) => page.family === family).map((page) => page.sha256));
-const bootstrapHashes = hashes('bootstrap'),
-  detailHashes = hashes('goods-details'),
-  iconHashes = new Set(manifest.iconSheets.map((sheet) => sheet.id));
+const readBy = datasetReads(manifest);
 const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const deferred = () => {
@@ -33,18 +29,18 @@ try {
     bootstrapStarted = deferred();
   let delayDetails = true;
   let delayIcons = true;
-  await context.route('**/versions-v7.json', async (route) => {
+  await context.route('**/versions-v8.json', async (route) => {
     await indexGate.promise;
     await route.continue();
   });
-  await context.route('**/assets/sha256/*', async (route) => {
-    const hash = new URL(route.request().url()).pathname.split('/').at(-1);
-    if (bootstrapHashes.has(hash)) {
+  await context.route('**/store/**', async (route) => {
+    const family = readBy(route.request());
+    if (family === 'start') {
       bootstrapStarted.resolve();
       await bootstrapGate.promise;
     }
-    if (delayDetails && detailHashes.has(hash)) await detailGate.promise;
-    if (delayIcons && iconHashes.has(hash)) await iconGate.promise;
+    if (delayDetails && family === 'details') await detailGate.promise;
+    if (delayIcons && family === 'icons') await iconGate.promise;
     await route.continue();
   });
   await page.goto(base);

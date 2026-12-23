@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launchBrowser, publishedDataset } from './harness.mjs';
+import { datasetReads, launchBrowser, publishedDataset } from './harness.mjs';
 
 const [appUrl, screenshotDirectory] = process.argv.slice(2);
 const { manifest } = await publishedDataset(appUrl);
-const detailHashes = new Set(
-  manifest.recordPages.filter((page) => page.family === 'goods-details').map((page) => page.sha256),
-);
+const readBy = datasetReads(manifest);
 const browser = await launchBrowser();
 if (screenshotDirectory) await mkdir(screenshotDirectory, { recursive: true });
 try {
@@ -30,8 +28,8 @@ try {
     const detailRequested = new Promise((resolve) => {
       requested = resolve;
     });
-    await context.route('**/assets/sha256/*', async (route) => {
-      if (detailHashes.has(new URL(route.request().url()).pathname.split('/').at(-1))) {
+    await context.route('**/store/**', async (route) => {
+      if (readBy(route.request()) === 'details') {
         requested();
         await stalled;
       }

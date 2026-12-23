@@ -19,7 +19,7 @@ try {
   });
   let releaseManifest;
   const manifestGate = new Promise((resolve) => (releaseManifest = resolve));
-  await page.route('**/data/2.9.1-*/pack-manifest.json', async (route) => {
+  await page.route('**/store/2.9.1-*.json', async (route) => {
     await manifestGate;
     await route.continue();
   });

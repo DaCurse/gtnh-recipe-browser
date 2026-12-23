@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launchBrowser, publishedDataset } from './harness.mjs';
+import { datasetReads, launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth */
 const [base, screenshots] = process.argv.slice(2);
 const { manifest } = await publishedDataset(base);
-const bootstrapHashes = new Set(
-  manifest.recordPages.filter((page) => page.family === 'bootstrap').map((page) => page.sha256),
-);
-assert(bootstrapHashes.size > 1, 'The release has multiple bootstrap pages to gate');
+const readBy = datasetReads(manifest);
+const isBootstrap = (request) => ['ids', 'order', 'start'].includes(readBy(request));
 const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 let release;
@@ -26,15 +24,15 @@ try {
     requests = new Map();
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('requestfailed', (request) => {
-    if (bootstrapHashes.has(new URL(request.url()).pathname.split('/').at(-1)))
-      failed.push(request.url());
+    if (isBootstrap(request)) failed.push(request.url());
   });
-  await context.route('**/assets/sha256/*', async (route) => {
-    const hash = new URL(route.request().url()).pathname.split('/').at(-1);
-    if (bootstrapHashes.has(hash)) {
-      requests.set(hash, (requests.get(hash) ?? 0) + 1);
-      // Let one page finish on the landing page, keeping the rest in flight.
-      if (requests.size > 1) await gate;
+  await context.route('**/store/**', async (route) => {
+    const request = route.request();
+    if (isBootstrap(request)) {
+      const read = `${request.url()} ${request.headers().range}`;
+      requests.set(read, (requests.get(read) ?? 0) + 1);
+      // Let the small parts finish on the landing page, keeping the items in flight.
+      if (readBy(request) === 'start') await gate;
     }
     await route.continue();
   });

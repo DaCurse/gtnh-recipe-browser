@@ -189,6 +189,29 @@ export class DatasetManagerState {
     }
   }
 
+  /** Replaces an offline copy in the old format. Both have the same ID, so the old one goes first. */
+  async updateDownload(version: DatasetVersion) {
+    if (this.installingDatasetId) return;
+    this.error = '';
+    this.installProgress = undefined;
+    this.installingDatasetId = version.datasetId;
+    try {
+      await DatasetRepository.checkAvailable(version);
+      await removeDataset(version.datasetId);
+      if (
+        this.callbacks.getRepository()?.datasetId === version.datasetId &&
+        !(await this.callbacks.loadDataset(version, true))
+      )
+        return;
+    } catch (error) {
+      this.error = errorDetails(error);
+      return;
+    } finally {
+      this.installingDatasetId = '';
+    }
+    await this.install(version);
+  }
+
   cancelInstall() {
     this.installController?.abort();
   }

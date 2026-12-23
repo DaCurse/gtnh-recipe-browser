@@ -262,7 +262,7 @@ export interface PackedCatalog {
   neiSettings?: { jeiStyleRecipeCatalysts: number };
 }
 
-export interface PackedCatalogCore extends Omit<PackedCatalog, 'goods' | 'datasetId'> {
+interface PackedCatalogCore extends Omit<PackedCatalog, 'goods' | 'datasetId'> {
   schemaVersion: 6;
   kind: 'core';
   logicalId: string;
@@ -286,14 +286,14 @@ export interface PackedCatalogGoodsSearch {
   tooltips: Array<{ id: string; text: string }>;
 }
 
-export interface PackedCatalogRecipeTypes {
+interface PackedCatalogRecipeTypes {
   schemaVersion: 6;
   kind: 'recipeTypes';
   logicalId: string;
   recipeTypes: PackedRecipeType[];
 }
 
-export interface PackedCatalogRecipeRemaps {
+interface PackedCatalogRecipeRemaps {
   schemaVersion: 6;
   kind: 'recipeRemaps';
   logicalId: string;
@@ -306,7 +306,7 @@ export type PackedCatalogMetadata =
   | PackedCatalogRecipeRemaps
   | PackedCatalogSpecialMetadata;
 
-export interface PackedCatalogSpecialMetadata {
+interface PackedCatalogSpecialMetadata {
   schemaVersion: 6;
   kind: 'specialMetadata';
   logicalId: string;

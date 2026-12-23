@@ -48,9 +48,7 @@ export class StoreReader {
 
   /** Every part that reading `key` needs. */
   needed(key: string): StorePart[] {
-    return [...this.version.line.map((version) => `ids:${version}`), key].flatMap((name) =>
-      this.chain(name),
-    );
+    return [...this.version.line.map((id) => `ids:${id}`), key].flatMap((name) => this.chain(name));
   }
 
   async columns(key: string): Promise<Uint8Array> {
@@ -67,8 +65,8 @@ export class StoreReader {
   goods(): Promise<string[]> {
     if (!this.goodsIds) {
       this.goodsIds = Promise.all(
-        this.version.line.map(async (version) =>
-          decodeColumns(await this.columns(`ids:${version}`), NO_GOODS),
+        this.version.line.map(async (id) =>
+          decodeColumns(await this.columns(`ids:${id}`), NO_GOODS),
         ),
       ).then((added) => added.flat() as string[]);
       this.goodsIds.catch(() => (this.goodsIds = undefined));

@@ -51,16 +51,16 @@ the pages with the game's. `--activate` makes the result public.
 
 A step runs again only when something it depends on changed.
 
-| Step         | What it does                           | Runs again when this changes                             |
-| ------------ | -------------------------------------- | -------------------------------------------------------- |
-| `game`       | Runs the game and writes its data      | The client archive, exporter code, game arguments        |
-| `sidecar`    | Turns captured NEI pages into records  | The game output, the NEI scripts                         |
-| `processor`  | Runs the upstream processor            | The tables, icons, kept goods, processor patches         |
-| `worn-items` | Lists items whose metadata is wear     | The game output                                          |
-| `pack`       | Builds the dataset                     | Anything above, the pack builder, the published datasets |
-| `stage`      | Puts the dataset in `public/data`      | The dataset                                              |
-| `questbook`  | Builds the quests and their item links | The game output, the dataset, the questbook builder      |
-| `browser`    | Compares the pages with the game       | Always runs                                              |
+| Step         | What it does                                                        | Runs again when this changes                             |
+| ------------ | ------------------------------------------------------------------- | -------------------------------------------------------- |
+| `game`       | Runs the game and writes its data                                   | The client archive, exporter code, game arguments        |
+| `sidecar`    | Turns captured NEI pages into records                               | The game output, the NEI scripts                         |
+| `processor`  | Runs the upstream processor                                         | The tables, icons, kept goods, processor patches         |
+| `worn-items` | Lists items whose metadata is wear                                  | The game output                                          |
+| `pack`       | Builds the dataset                                                  | Anything above, the pack builder, the published datasets |
+| `stage`      | Adds the dataset to `public/data` and the [store](dataset-store.md) | The dataset                                              |
+| `questbook`  | Builds the quests and their item links                              | The game output, the dataset, the questbook builder      |
+| `browser`    | Compares the pages with the game                                    | Always runs                                              |
 
 `--keep-game` uses the last game run although the exporter changed. Use it when only later steps have something new.
 
@@ -110,12 +110,12 @@ app or the capture, and check again with `npm run export:check -- <version> '<ta
 
    ```sh
    npm run smoke:deploy -- https://dacurse.github.io/gtnh-recipe-browser/ \
-     --manifest data/<dataset-id>/pack-manifest.json --all-assets --require-special
+     --dataset store/<dataset-id>.<hash>.json --all-assets --require-special
    ```
 
 `--activate` does this:
 
-- Writes the questbook to `public/quests` and the dataset to `versions-v7.json`, with one dataset per version.
+- Writes the questbook to `public/quests` and the dataset to `versions-v7.json` and `versions-v8.json`, with one dataset per version.
 - For a new latest version, moves returning visitors to it once and puts a dot on the version button.
 - Removes the version's old dataset and files that nothing uses.
 

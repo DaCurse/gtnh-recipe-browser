@@ -1,5 +1,5 @@
 /** Adds one version to a shared store. Files of the versions before it stay as they are. */
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { constants, zstdCompress } from 'node:zlib';
@@ -146,30 +146,16 @@ interface AddOptions {
   founding?: { datasets: readonly PublishedDataset[]; stills: LineStills };
 }
 
-/** A version that others build on can only be replaced together with them. */
-async function dropReplaced(store: string, gtnhVersion: string): Promise<StoredVersion[]> {
-  const stored = await storedVersions(store);
-  const replaced = stored.filter(({ version }) => version.manifest.gtnhVersion === gtnhVersion);
-  if (!replaced.length) return stored;
-  const dependent = stored.find(
-    ({ version }) =>
-      version.manifest.gtnhVersion !== gtnhVersion && version.line.includes(gtnhVersion),
-  );
-  if (dependent)
-    throw new Error(
-      `${dependent.version.manifest.gtnhVersion} builds on ${gtnhVersion}. Build the whole line again.`,
-    );
-  for (const { name } of replaced) await rm(join(store, name));
-  return stored.filter((entry) => !replaced.includes(entry));
-}
-
 export async function addVersion(
   dataset: PublishedDataset,
   { store, order, founding }: AddOptions,
 ): Promise<StoredVersion> {
   const { gtnhVersion, datasetId } = dataset.manifest;
   await mkdir(join(store, 'icons'), { recursive: true });
-  const versions = lineOf(await dropReplaced(store, gtnhVersion), dataset.iconSize);
+  const stored = await storedVersions(store);
+  const present = stored.find(({ version }) => version.manifest.datasetId === datasetId);
+  if (present) return present;
+  const versions = lineOf(stored, dataset.iconSize);
   const line = versions.map((version) => openStore(store, version));
   const head = line.at(-1)?.reader;
   try {
@@ -205,7 +191,7 @@ export async function addVersion(
       length += bytes.length;
     };
     const idColumns = encodeColumns(added, NO_GOODS);
-    keep(`ids:${gtnhVersion}`, idColumns.length, await zstd(idColumns));
+    keep(`ids:${datasetId}`, idColumns.length, await zstd(idColumns));
 
     const usedIcons = new Set<number>();
     const values = partValues(dataset, {
@@ -280,10 +266,8 @@ export async function addVersion(
       }
       return prefix;
     };
-    for (const { reader } of line) {
-      const key = `ids:${reader.version.manifest.gtnhVersion}`;
-      await listChain(reader.version, reader.chain(key), key);
-    }
+    for (const id of head?.version.line ?? [])
+      await listChain(head!.version, head!.chain(`ids:${id}`), `ids:${id}`);
     for (const { part, prefix } of own) {
       const older = prefix && (await listChain(prefixOwner.get(prefix.at(-1)!)!, prefix, ''));
       const { key, ...place } = part;
@@ -298,7 +282,7 @@ export async function addVersion(
     const version: StoreVersion = {
       storeVersion: STORE_VERSION,
       manifest: storedManifest(dataset),
-      line: [...versions.map((older) => older.manifest.gtnhVersion), gtnhVersion],
+      line: [...(head?.version.line ?? []), datasetId],
       files,
       parts,
       iconSize: icons.size,

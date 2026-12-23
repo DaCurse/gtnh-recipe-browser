@@ -444,6 +444,13 @@ export class DatasetRepository {
     return withAbort(source.entry(id, report, signal), signal);
   }
 
+  /** Fails unless a version can be downloaded now. */
+  static async checkAvailable({ packManifestUrl }: DatasetVersion): Promise<void> {
+    const { url } = await loadVersionsIndex();
+    const response = await fetch(new URL(packManifestUrl, url), { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Unable to load this version: HTTP ${response.status}`);
+  }
+
   private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {
     const description = await fetchJsonNetworkFirst<DatasetDescription>(url, `manifest:${url}`, 0);
     return openDatasetSource(description.value, description.url, datasetId);

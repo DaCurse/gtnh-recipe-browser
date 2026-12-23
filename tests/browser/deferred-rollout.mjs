@@ -40,7 +40,7 @@ async function returningClient() {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await context.route('**/versions-v7.json', (route) =>
+  await context.route('**/versions-v8.json', (route) =>
     route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({ schemaVersion: 1, versions: index.versions }),
@@ -75,12 +75,12 @@ async function returningClient() {
       }),
     index.rollout.epoch - 1,
   );
-  await context.unroute('**/versions-v7.json');
+  await context.unroute('**/versions-v8.json');
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
   });
-  await context.route('**/versions-v7.json', async (route) => {
+  await context.route('**/versions-v8.json', async (route) => {
     await gate;
     await route.continue();
   });
@@ -96,7 +96,7 @@ try {
   const targetAttempt = new Promise((resolve) => {
     attempted = resolve;
   });
-  await failed.context.route(`**/data/${targetId}/pack-manifest.json`, async (route) => {
+  await failed.context.route(`**/store/${targetId}.*.json`, async (route) => {
     attempted();
     await route.fulfill({ status: 503, body: 'temporarily unavailable' });
   });

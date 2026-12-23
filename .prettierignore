@@ -4,6 +4,7 @@ dist/
 .pack-output/
 public/data/
 public/quests/
+public/store/
 public/assets/
 assets/source/
 tests/nei-reference/

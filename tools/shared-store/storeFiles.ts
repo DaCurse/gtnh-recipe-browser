@@ -30,18 +30,18 @@ export async function storedVersions(directory: string): Promise<StoredVersion[]
   );
 }
 
-/** The versions a new one with icons of this size continues, in build order. */
+/**
+ * The versions a new one with icons of this size continues, in build order. The
+ * last one still names the versions that were removed since.
+ */
 export function lineOf(stored: readonly StoredVersion[], iconSize: number): StoreVersion[] {
   const versions = stored.map(({ version }) => version);
   const head = versions
     .filter((version) => version.iconSize === iconSize)
     .sort((left, right) => right.line.length - left.line.length)[0];
-  return (head?.line ?? []).map((name) => {
-    const found = versions.find((version) => version.manifest.gtnhVersion === name);
-    if (!found)
-      throw new Error(`The store has no ${name}, which ${head!.manifest.gtnhVersion} builds on`);
-    return found;
-  });
+  return (head?.line ?? []).flatMap(
+    (id) => versions.find(({ manifest }) => manifest.datasetId === id) ?? [],
+  );
 }
 
 export function openStore(directory: string, version: StoreVersion) {
@@ -61,6 +61,17 @@ export function openStore(directory: string, version: StoreVersion) {
     for (const file of files.values()) await (await file).close();
   };
   return { reader, close };
+}
+
+/** Removes versions. Their data stays while other versions build on it. */
+export async function removeVersions(
+  directory: string,
+  remove: (version: StoreVersion) => boolean,
+): Promise<string[]> {
+  const removed = (await storedVersions(directory)).filter(({ version }) => remove(version));
+  for (const { name } of removed) await rm(join(directory, name));
+  if (removed.length) await pruneStore(directory);
+  return removed.map(({ version }) => version.manifest.datasetId);
 }
 
 /** Removes files that no version uses. */

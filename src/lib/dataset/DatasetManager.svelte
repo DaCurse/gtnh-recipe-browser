@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Window from '../ui/Window.svelte';
+  import { isOfflinePack } from './datasetVersions';
   import { hasCachedAsset } from './storage';
   import { questVersions } from '../questbook/repository';
   import { questbook } from '../questbook/state.svelte';
@@ -155,6 +156,11 @@
                 disabled={busy}
                 onclick={() => manager.switchDataset(managed.version)}
                 >{switching ? 'Switching…' : 'Use version'}</button
+              >{/if}
+            {#if isOfflinePack(managed.state) && managed.newRevisionAvailable && !installing}<button
+                class="mc-button small"
+                disabled={busy}
+                onclick={() => manager.updateDownload(managed.version)}>Update download</button
               >{/if}
             {#if managed.state?.status !== 'complete'}
               {#if installing}<button
