@@ -9,6 +9,7 @@
     version,
     filter,
     choices,
+    unit,
     close,
     download,
   }: {
@@ -18,6 +19,8 @@
     /** The active filter, shown with the choice that uses it. */
     filter: string;
     choices: Choice[];
+    /** What the counts count, for one and for many. */
+    unit: [one: string, many: string];
     close: () => void;
     download: (choice: Choice) => void;
   } = $props();
@@ -45,14 +48,14 @@
             ></span
           >
           {#if choice.count !== undefined}<data value={choice.count}
-              >{choice.count.toLocaleString()}</data
+              >{choice.count.toLocaleString()} {unit[choice.count === 1 ? 0 : 1]}</data
             >{/if}
         </label>
       {/each}
     </fieldset>
     <footer>
-      <small>JSON file · GTNH {version}</small>
-      <button class="mc-button" type="submit">Download</button>
+      <small>GTNH {version}</small>
+      <button class="mc-button" type="submit">Download JSON</button>
     </footer>
   </form>
 </Window>
@@ -139,6 +142,7 @@
     overflow-wrap: anywhere;
   }
   data {
+    flex: none;
     color: var(--color-text-muted);
     font-size: var(--text-md);
     font-variant-numeric: tabular-nums;

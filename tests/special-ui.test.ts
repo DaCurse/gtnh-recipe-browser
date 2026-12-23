@@ -102,7 +102,7 @@ describe('NEI special browser presentation', () => {
     expect(categoryExport).toBeGreaterThan(viewTabs);
     expect(categoryExport).toBeLessThan(machineTabs);
     expect(browser.match(/class="[^"]*\bcategory-export\b/g)).toHaveLength(1);
-    expect(browser).toContain('aria-label="Download recipes"');
+    expect(browser).toContain('aria-label={exportTitle}');
     // What to download is asked in one window, which shows the active filter.
     expect(browser).toContain('filter={paneQuery.trim()}');
     expect(browser).toContain("name: 'Matching only'");

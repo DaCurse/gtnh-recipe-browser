@@ -41,7 +41,7 @@ try {
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   await page
     .locator('.export-dialog')
-    .getByRole('button', { name: 'Download', exact: true })
+    .getByRole('button', { name: 'Download JSON', exact: true })
     .click();
   const exported = JSON.parse(await readFile(await (await download).path(), 'utf8')).records;
   const contains = (ingredients, id) =>

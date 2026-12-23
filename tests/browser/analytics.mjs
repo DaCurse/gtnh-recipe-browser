@@ -127,7 +127,7 @@ try {
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   await page
     .locator('.export-dialog')
-    .getByRole('button', { name: 'Download', exact: true })
+    .getByRole('button', { name: 'Download JSON', exact: true })
     .click();
   await downloaded;
   await waitEvent('data_export_clicked', (properties) => properties.target === 'category');
@@ -148,7 +148,7 @@ try {
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   await page
     .locator('.export-dialog')
-    .getByRole('button', { name: 'Download', exact: true })
+    .getByRole('button', { name: 'Download JSON', exact: true })
     .click();
   await waitEvent('data_export_failed', (properties) => properties.target === 'category');
   await page.evaluate(() => {

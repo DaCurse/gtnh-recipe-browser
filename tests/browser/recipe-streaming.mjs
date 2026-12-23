@@ -98,7 +98,7 @@ try {
   await page.locator('.export-choice').filter({ hasText: 'Everything' }).click();
   await page
     .locator('.export-dialog')
-    .getByRole('button', { name: 'Download', exact: true })
+    .getByRole('button', { name: 'Download JSON', exact: true })
     .click();
   const file = await download;
   const exported = JSON.parse(await readFile(await file.path(), 'utf8'));

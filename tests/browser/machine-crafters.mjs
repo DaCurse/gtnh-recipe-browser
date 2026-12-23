@@ -54,7 +54,7 @@ try {
       await page.locator('.export-choice').filter({ hasText: 'Matching only' }).click();
       await page
         .locator('.export-dialog')
-        .getByRole('button', { name: 'Download', exact: true })
+        .getByRole('button', { name: 'Download JSON', exact: true })
         .click();
       const filtered = JSON.parse(await readFile(await (await filteredDownload).path(), 'utf8'));
       assert.equal(filtered.filter.applied, true);

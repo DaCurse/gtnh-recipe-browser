@@ -24,7 +24,7 @@ try {
       await page.locator('.export-choice').first().click();
       await page
         .locator('.export-dialog')
-        .getByRole('button', { name: 'Download', exact: true })
+        .getByRole('button', { name: 'Download JSON', exact: true })
         .click();
     }
     return JSON.parse(await readFile(await (await pending).path(), 'utf8')).records;

@@ -166,6 +166,7 @@
   const paneQuery = $derived(
     browserState.showingSpecial ? browserState.specialQuery : browserState.recipeQuery,
   );
+  const exportTitle = $derived(`Export ${modeLabel}`);
   /** What can be saved from here, from the narrowest to everything. */
   const exportChoices = $derived.by(() => {
     const special = browserState.showingSpecial;
@@ -367,8 +368,8 @@
       type="button"
       onclick={requestExport}
       disabled={exportDisabled}
-      title="Download recipes"
-      aria-label="Download recipes"
+      title={exportTitle}
+      aria-label={exportTitle}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"></path>
@@ -629,11 +630,12 @@
 
 {#if exportOpen}
   <DownloadWindow
-    title="Download recipes"
+    title={exportTitle}
     entry={selected}
     version={repository.gtnhVersion}
     filter={paneQuery.trim()}
     choices={exportChoices}
+    unit={browserState.showingSpecial ? ['entry', 'entries'] : ['recipe', 'recipes']}
     close={() => (exportOpen = false)}
     download={(option) => save(option.target, option.choice)}
   />
