@@ -188,6 +188,7 @@
         <RecipeChain {repository} {constraints} {navigate} />
       {:else}
         <EmptyState
+          search
           title="Add an input and an output"
           text="Pick something you have and something you want to make."
         />
@@ -286,6 +287,7 @@
         />
       {:else if !hasConstraints}
         <EmptyState
+          search
           title="Add an ingredient to start"
           text="Pick something you have or something you want to make."
         />

@@ -6,6 +6,7 @@
     retry,
     details,
     error = false,
+    search = false,
     children,
   }: {
     title: string;
@@ -16,6 +17,8 @@
     details?: string;
     /** Something failed, as opposed to there being nothing to show. */
     error?: boolean;
+    /** An invitation to look for something. */
+    search?: boolean;
     children?: Snippet;
   } = $props();
   let copied = $state(false);
@@ -25,7 +28,16 @@
   }
 </script>
 
-<div class="empty-state" class:error role={error ? 'alert' : 'status'}>
+<div class="empty-state" role={error ? 'alert' : 'status'}>
+  {#if error || search}
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {#if error}
+        <circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 16.9v.2" />
+      {:else}
+        <circle cx="10" cy="10" r="7" /><path d="m15.5 15.5 5.5 5.5" />
+      {/if}
+    </svg>
+  {/if}
   <p class="title">{title}</p>
   {#if text}<p class="text">{text}</p>{/if}
   {#if retry}<button class="mc-button" onclick={retry}>Try again</button>{/if}
@@ -60,13 +72,14 @@
     font: 400 18px/24px var(--font-pixel);
     text-shadow: 2px 2px var(--mc-text-shadow);
   }
-  .error .title::before {
-    content: '';
-    display: block;
-    width: 24px;
-    height: 4px;
-    margin: 0 auto 12px;
-    background: var(--color-danger);
+  svg {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 4px;
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 2;
+    stroke-linecap: square;
   }
   .text {
     max-width: 440px;
