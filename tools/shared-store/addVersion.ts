@@ -158,6 +158,10 @@ export async function addVersion(
   const versions = lineOf(stored, dataset.iconSize);
   const line = versions.map((version) => openStore(store, version));
   const head = line.at(-1)?.reader;
+  const previous = head?.version.line ?? [];
+  // A dataset that was removed and comes back needs a name of its own.
+  let lineName = datasetId;
+  for (let time = 2; previous.includes(lineName); time++) lineName = `${datasetId}~${time}`;
   try {
     const sheets = new Map(versions.flatMap((version) => version.sheets.map((s) => [s.first, s])));
     const icons = await LineIcons.open(
@@ -191,7 +195,7 @@ export async function addVersion(
       length += bytes.length;
     };
     const idColumns = encodeColumns(added, NO_GOODS);
-    keep(`ids:${datasetId}`, idColumns.length, await zstd(idColumns));
+    keep(`ids:${lineName}`, idColumns.length, await zstd(idColumns));
 
     const usedIcons = new Set<number>();
     const values = partValues(dataset, {
@@ -266,7 +270,7 @@ export async function addVersion(
       }
       return prefix;
     };
-    for (const id of head?.version.line ?? [])
+    for (const id of previous)
       await listChain(head!.version, head!.chain(`ids:${id}`), `ids:${id}`);
     for (const { part, prefix } of own) {
       const older = prefix && (await listChain(prefixOwner.get(prefix.at(-1)!)!, prefix, ''));
@@ -282,7 +286,7 @@ export async function addVersion(
     const version: StoreVersion = {
       storeVersion: STORE_VERSION,
       manifest: storedManifest(dataset),
-      line: [...(head?.version.line ?? []), datasetId],
+      line: [...previous, lineName],
       files,
       parts,
       iconSize: icons.size,

@@ -83,7 +83,7 @@ try {
   };
   await page.goto(new URL('?page=items', appUrl).href, { waitUntil: 'domcontentloaded' });
   await page.locator('.item-tile').first().waitFor({ timeout: 120_000 });
-  await waitForCache((key) => /^prepared-v\d+:store-v1:[^:]+:[^:]+$/.test(key));
+  await waitForCache((key) => /^prepared-v\d+:store-v1:.*\.json$/.test(key));
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.waitForTimeout(500);
   await waitForVerifiedAssets();
@@ -132,7 +132,7 @@ try {
   await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
   const firstSearchMilliseconds = Math.round(performance.now() - startSearch);
   await waitForCache((key) =>
-    /^prepared-v\d+:store-v1:[^:]+:[^:]+:search-syntax-v\d+:base:search$/.test(key),
+    /^prepared-v\d+:store-v1:.*\.json:search-syntax-v\d+:base:search$/.test(key),
   );
   const searchNames = await page
     .locator('.item-tile')

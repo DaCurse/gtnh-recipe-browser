@@ -46,7 +46,7 @@ export interface StoreVersion {
   storeVersion: typeof STORE_VERSION;
   /** Describes the logical shards. Their records are in the part named by `logicalId`. */
   manifest: DatasetManifest;
-  /** Versions whose goods numbers and icons this one continues, in build order, itself last. */
+  /** Names of the versions whose numbers and icons this one continues, in build order, itself last. */
   line: string[];
   files: StoreFile[];
   parts: StorePart[];

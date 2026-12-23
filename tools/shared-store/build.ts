@@ -5,13 +5,14 @@
  *
  * A line is a comma-separated list of versions that share goods numbers, icons
  * and data: `2.9.3,2.9.2,2.9.1`. The first is complete and the others build on
- * it, so start with the newest version.
+ * it, so start with the newest version. A store in `public/` also gets its version list.
  */
 import { mkdir, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { addVersion } from './addVersion';
 import { PublishedDataset, publishedOrder } from './published';
 import { chooseStills } from './stills';
+import { writeStoreIndex } from './versionsIndex';
 
 const [store, ...lines] = process.argv.slice(2);
 if (!store || !lines.length) throw new Error('Usage: build.ts <store> <version,version,...> ...');
@@ -38,3 +39,4 @@ for (const line of lines) {
     );
   }
 }
+if (dirname(resolve(store)) === resolve('public')) await writeStoreIndex('public');

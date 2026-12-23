@@ -136,6 +136,8 @@ export default defineConfig(({ mode }) => ({
       ],
     },
   },
+  // Workers load the reader of the dataset's format when they need it.
+  worker: { format: 'es' },
   plugins: [
     svelte(),
     startupHtml(),

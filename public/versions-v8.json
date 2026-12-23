@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "rollout": {
+    "epoch": 11,
+    "targetDatasetId": "2.9.3-v7-r0fdf25a0c90d"
+  },
+  "generatedAt": "2026-12-23T01:40:43.060Z",
+  "versions": [
+    {
+      "datasetId": "2.9.3-v7-r0fdf25a0c90d",
+      "gtnhVersion": "2.9.3",
+      "revision": "0fdf25a0c90d",
+      "publishedAt": "2026-12-23T01:40:43.060Z",
+      "packManifestUrl": "./store/2.9.3-v7-r0fdf25a0c90d.c4424c1ad9d5.json",
+      "catalogBytes": 3168040,
+      "offlineBytes": 79666626
+    },
+    {
+      "datasetId": "2.9.2-v7-r5ad6f3455afd",
+      "gtnhVersion": "2.9.2",
+      "revision": "5ad6f3455afd",
+      "publishedAt": "2026-12-23T01:34:10.226Z",
+      "packManifestUrl": "./store/2.9.2-v7-r5ad6f3455afd.62f55cac739f.json",
+      "catalogBytes": 3320413,
+      "offlineBytes": 91021343
+    },
+    {
+      "datasetId": "2.9.1-v7-ra9adc41e1ba6",
+      "gtnhVersion": "2.9.1",
+      "revision": "a9adc41e1ba6",
+      "publishedAt": "2026-12-23T01:27:44.772Z",
+      "packManifestUrl": "./store/2.9.1-v7-ra9adc41e1ba6.10d9c25956db.json",
+      "catalogBytes": 3340974,
+      "offlineBytes": 94968268
+    },
+    {
+      "datasetId": "2.9.0-v7-r59be14d95ae2",
+      "gtnhVersion": "2.9.0",
+      "revision": "59be14d95ae2",
+      "publishedAt": "2026-12-23T01:21:10.802Z",
+      "packManifestUrl": "./store/2.9.0-v7-r59be14d95ae2.be12bf5013f8.json",
+      "catalogBytes": 3415193,
+      "offlineBytes": 100605431
+    },
+    {
+      "datasetId": "2.9.0-RC-2-v7-r4b3d8b410679",
+      "gtnhVersion": "2.9.0-RC-2",
+      "revision": "4b3d8b410679",
+      "publishedAt": "2026-12-23T01:10:50.105Z",
+      "packManifestUrl": "./store/2.9.0-RC-2-v7-r4b3d8b410679.10affb8fb315.json",
+      "catalogBytes": 3348142,
+      "offlineBytes": 104898528
+    },
+    {
+      "datasetId": "2.8.0-v7-r6d351536",
+      "gtnhVersion": "2.8.0",
+      "revision": "6d351536",
+      "publishedAt": "2026-10-03T18:11:20.427Z",
+      "packManifestUrl": "./store/2.8.0-v7-r6d351536.3dee7bf2ff4a.json",
+      "catalogBytes": 734405,
+      "offlineBytes": 18605841
+    }
+  ]
+}

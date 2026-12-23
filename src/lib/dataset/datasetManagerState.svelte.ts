@@ -195,19 +195,25 @@ export class DatasetManagerState {
     this.error = '';
     this.installProgress = undefined;
     this.installingDatasetId = version.datasetId;
+    const controller = new AbortController();
+    this.installController = controller;
     try {
       await DatasetRepository.checkAvailable(version);
+      if (controller.signal.aborted) return;
       await removeDataset(version.datasetId);
+      await this.refreshRecords();
       if (
         this.callbacks.getRepository()?.datasetId === version.datasetId &&
         !(await this.callbacks.loadDataset(version, true))
       )
         return;
+      if (controller.signal.aborted) return;
     } catch (error) {
       this.error = errorDetails(error);
       return;
     } finally {
       this.installingDatasetId = '';
+      this.installController = null;
     }
     await this.install(version);
   }

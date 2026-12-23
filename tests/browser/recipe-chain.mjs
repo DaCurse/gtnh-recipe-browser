@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launchBrowser } from './harness.mjs';
+import { datasetReads, launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, location, history, dispatchEvent, PopStateEvent, innerWidth */
 const [appUrl, screenshotDirectory] = process.argv.slice(2);
+const readBy = datasetReads((await publishedDataset(appUrl)).manifest);
 const browser = await launchBrowser();
 const molten = 'f:gregtech:molten.iron',
   dust = 'i:gregtech:gt.metaitem.01:2032';
@@ -16,7 +17,7 @@ try {
   const graphReads = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => {
-    if (request.url().includes('/assets/recipe-chains/')) graphReads.push(request.url());
+    if (readBy(request) === 'chains') graphReads.push(request.url());
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });

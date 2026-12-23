@@ -225,7 +225,7 @@ async function verifyIcons(
     const pictures = await publishedPictures(source, new Set(cells.values()));
     for (const [id, cell] of cells) if (pictures.get(cell) === missing.get(id)) missing.delete(id);
   }
-  const names = new Set(line.map(({ manifest }) => manifest.datasetId));
+  const names = new Set(line.map((version) => version.line.at(-1)));
   const removed = reader.version.line.filter((id) => !names.has(id));
   if (missing.size && !removed.length)
     throw new Error(`${missing.size} pictures are not of their item`);

@@ -40,7 +40,7 @@ export function lineOf(stored: readonly StoredVersion[], iconSize: number): Stor
     .filter((version) => version.iconSize === iconSize)
     .sort((left, right) => right.line.length - left.line.length)[0];
   return (head?.line ?? []).flatMap(
-    (id) => versions.find(({ manifest }) => manifest.datasetId === id) ?? [],
+    (name) => versions.find(({ line }) => line.at(-1) === name) ?? [],
   );
 }
 

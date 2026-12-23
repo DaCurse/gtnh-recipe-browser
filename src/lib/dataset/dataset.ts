@@ -769,7 +769,7 @@ export class DatasetRepository {
     await installOfflineAssets({
       assets,
       completedHashes: completed,
-      concurrency: 8,
+      concurrency: 16,
       attempts: 3,
       signal,
       load: async (asset, progress, assetSignal) => {

@@ -200,6 +200,17 @@ describe('adding versions to a store', () => {
     expect((await readdir(store, { recursive: true })).sort()).toEqual(['icons']);
   });
 
+  it('takes back a dataset that was removed', async () => {
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
+    await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), { store });
+    await removeVersions(store, ({ manifest }) => manifest.gtnhVersion === '1.0');
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
+    await addVersion(dataset('1.2', 'd', ['lead', 'gold']), { store });
+    expect((await read('1.0')).items).toEqual(expected(['iron', 'gold', 'tin']));
+    expect((await read('1.1')).items).toEqual(expected(['iron', 'zinc', 'tin']));
+    expect((await read('1.2')).items).toEqual(expected(['lead', 'gold']));
+  });
+
   it('reads from a server that always sends whole files', async () => {
     ranges = false;
     await addVersion(dataset('2.0', 'a', ['copper', 'silver']), { store });
