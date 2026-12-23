@@ -16,14 +16,17 @@ try {
   );
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const download = async () => {
+  const download = async (choose) => {
     const pending = page.waitForEvent('download');
     await page.locator('.category-export').click();
-    await page.locator('.export-choice').first().click();
-    await page
-      .locator('.export-dialog')
-      .getByRole('button', { name: 'Download', exact: true })
-      .click();
+    // A whole tab has one choice and downloads at once.
+    if (choose) {
+      await page.locator('.export-choice').first().click();
+      await page
+        .locator('.export-dialog')
+        .getByRole('button', { name: 'Download', exact: true })
+        .click();
+    }
     return JSON.parse(await readFile(await (await pending).path(), 'utf8')).records;
   };
   // Every diagram of the dataset, as the app itself loads them.
@@ -36,7 +39,7 @@ try {
   await page.locator('.native-ore-diagram').first().waitFor({ timeout: 120000 });
   await page.locator('.special-mark').first().click();
   await page.locator('.recipe-pagination').waitFor();
-  const diagrams = await download();
+  const diagrams = await download(false);
   assert(diagrams.length > 300, `Only ${diagrams.length} diagrams`);
   for (const { id, payload } of diagrams) {
     const { slots, groups, paths } = payload.nativeScene;
@@ -90,7 +93,7 @@ try {
     await card.waitFor({ timeout: 120000 });
     assert.equal(
       await page.locator('.type-row .special-tab small').first().innerText(),
-      'GT Ore Processing',
+      'GregTech Ore Processing',
     );
     const chart = card.locator('.native-ore-diagram');
     assert(
@@ -191,10 +194,11 @@ try {
     1,
     'Mount one complete diagram at a time',
   );
-  assert.match(
-    await page.locator('.recipe-pagination').innerText(),
-    new RegExp(`of ${diagrams.length}`),
-  );
+  // The count grows while the tab loads.
+  await page
+    .locator('.recipe-pagination')
+    .filter({ hasText: `of ${diagrams.length}` })
+    .waitFor({ timeout: 60000 });
   const firstRecord = await page.locator('.special-card').getAttribute('data-record-id');
   await page
     .locator('.recipe-pagination')
@@ -224,7 +228,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1800 });
   await page.locator('.special-mark').first().click();
   await page.locator('.native-ore-diagram').first().waitFor();
-  const exported = await download();
+  const exported = await download(true);
   assert(exported.some((record) => record.payload.nativeScene?.paths.length > 0));
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
@@ -247,11 +251,13 @@ try {
     .getByRole('button', { name: /^Usages/ })
     .click();
   await page.waitForURL((url) => url.searchParams.get('view') === 'usages');
-  await page.locator('.recipe-list article.card').first().waitFor();
-  assert.equal(
-    await page.locator('.special-tab.active').count(),
-    0,
-    'Ordinary recipes keep their normal default',
+  await page.locator('.special-tab.active').waitFor();
+  assert(
+    await page
+      .locator('.machine-tab')
+      .first()
+      .evaluate((element) => element.classList.contains('active')),
+    'Usages open the first tab too, like the game',
   );
   await page
     .locator('.view-tabs')

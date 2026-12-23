@@ -95,8 +95,10 @@ async function checkTotals() {
   await page.goto(itemUrl(SEED));
   const card = page.locator('.special-card').first();
   await card.waitFor(TIMEOUT);
+  // Quests load last and count too.
+  await page.locator('.machine-tab[aria-label="Quests"]').waitFor(TIMEOUT);
   const total = await page
-    .locator('.machine-tab:not([aria-label="Quests"])')
+    .locator('.machine-tab')
     .evaluateAll((tabs) =>
       tabs.reduce((sum, tab) => sum + Number(tab.title.match(/\((\d+)\)$/)?.[1] ?? 0), 0),
     );

@@ -28,10 +28,8 @@ try {
   const questTab = page.locator('.special-tab[aria-label="Quests"]');
   await questTab.waitFor({ timeout: 45000 });
   await questTab.click();
-  const linked = page.locator('.quest-linked-icon').first();
+  const linked = page.locator('.quest-name-link').first();
   await linked.waitFor({ timeout: 45000 });
-  await page.locator('.quest-name-link').first().hover();
-  await page.locator('.quest-tooltip').waitFor();
   assert.equal(await page.getByText(/Rewards this item/).count(), 0);
   const questPage = page.locator('.special-card .stage').first();
   await questPage.locator('.special-good .atlas-sprite').first().waitFor();

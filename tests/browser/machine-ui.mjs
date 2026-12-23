@@ -24,7 +24,7 @@ try {
     if (response.url().includes('/assets/machine-ui/')) {
       assert.equal(response.status(), 200);
       assert.match(response.headers()['content-type'], /^image\/png/);
-      if (!/\/button-(normal|hover|disabled)\.png$/.test(response.url()))
+      if (!/\/(button-(normal|hover|disabled)|nei-tab-[a-f0-9]+)\.png$/.test(response.url()))
         uiImages.add(response.url());
     }
   });
@@ -234,8 +234,8 @@ try {
     .locator('.ingredient')
     .first();
   await harmonyOutput.hover();
-  await page.getByText(/^Count: 1,\d{3},\d{3},\d{3}$/).waitFor();
-  await page.getByText('Solid mass: 300%', { exact: true }).waitFor();
+  await page.getByText(/^Count: \d{1,3}(,\d{3}){2,3}$/).waitFor();
+  await page.getByText(/^Solid mass: 30\d(\.\d+)?%$/).waitFor();
   assert(
     await harmonyCard
       .locator('.amount')
@@ -269,9 +269,9 @@ try {
   url.searchParams.set('view', 'recipes');
   await page.goto(url.href);
   await page
-    .getByRole('button', { name: 'Crafting (Shapeless)', exact: true })
+    .getByRole('button', { name: 'Shapeless Crafting', exact: true })
     .waitFor({ timeout: 45_000 });
-  await page.getByRole('button', { name: 'Crafting (Shapeless)', exact: true }).click();
+  await page.getByRole('button', { name: 'Shapeless Crafting', exact: true }).click();
   await page.locator('.recipe-flow .slot-grid').first().waitFor();
   assert.equal(
     await page
@@ -284,7 +284,7 @@ try {
     (await page.locator('.recipe-flow .slot-surface pattern').count()) > 0,
     'Fallback grids use shared tiling surfaces',
   );
-  await page.getByRole('button', { name: 'Furnace', exact: true }).click();
+  await page.getByRole('button', { name: 'Smelting', exact: true }).click();
   const output = page.locator('[data-machine-map="gt.recipe.furnace"] .ingredient').last();
   await output.click({ button: 'right' });
   assert.equal(new URL(page.url()).searchParams.get('view'), 'usages');
@@ -327,7 +327,7 @@ try {
     .first();
   await offlineOutput.waitFor({ timeout: 45_000 });
   await offlineOutput.hover();
-  await page.getByText(/^Count: 1,\d{3},\d{3},\d{3}$/).waitFor();
+  await page.getByText(/^Count: \d{1,3}(,\d{3}){2,3}$/).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({

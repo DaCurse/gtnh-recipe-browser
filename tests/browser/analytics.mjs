@@ -311,7 +311,7 @@ try {
   );
   await page
     .locator('.special-tab')
-    .filter({ hasText: /LootBags/i })
+    .filter({ hasText: /LootBag/i })
     .click();
   await waitEvent('special_viewed', (props) => props.special_type !== 'quests');
   await questTab.click();
