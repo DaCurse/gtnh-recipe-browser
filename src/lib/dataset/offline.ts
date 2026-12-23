@@ -35,6 +35,21 @@ export function storageShortfall(
   return Math.max(0, requiredBytes - Math.max(0, quota - usage));
 }
 
+/** What is still to be downloaded of these assets. Versions share many of them. */
+export function missingBytes(
+  assets: ReadonlyArray<{ sha256: string; bytes: number }>,
+  storedSizes: ReadonlyMap<string, number>,
+): number {
+  const missing = new Map<string, number>();
+  for (const { sha256, bytes } of assets) {
+    if ((missing.get(sha256) ?? bytes) !== bytes)
+      throw new Error(`Conflicting asset sizes share hash ${sha256}`);
+    if (storedSizes.get(sha256) !== bytes) missing.set(sha256, bytes);
+  }
+  return [...missing.values()].reduce((total, bytes) => total + bytes, 0);
+}
+
+/** Its progress counts only what wasn't stored before. */
 export async function installOfflineAssets({
   assets,
   completedHashes = new Set(),
@@ -68,8 +83,8 @@ export async function installOfflineAssets({
     uniqueAssets.filter((asset) => completedHashes.has(asset.sha256)).map((asset) => asset.sha256),
   );
   const remaining = uniqueAssets.filter((asset) => !completed.has(asset.sha256));
-  const totalBytes = uniqueAssets.reduce((total, asset) => total + asset.bytes, 0);
-  let completedBytes = totalBytes - remaining.reduce((total, asset) => total + asset.bytes, 0);
+  const totalBytes = remaining.reduce((total, asset) => total + asset.bytes, 0);
+  let completedBytes = 0;
   let inFlightBytes = 0;
   let lastReportedBytes = 0;
   let next = 0;

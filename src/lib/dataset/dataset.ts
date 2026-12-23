@@ -36,7 +36,7 @@ import type {
 import { ingredientMatchesEntry } from '../items/oreDictionary';
 import type { ChainReference } from '../finder/recipeChain';
 import { applyGoodsDetail, descriptorForStableId } from './entryShards';
-import { installOfflineAssets } from './offline';
+import { installOfflineAssets, missingBytes } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
 import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation';
@@ -189,6 +189,8 @@ async function loadVersionsIndex(
 type RecipeShardDescriptor = DatasetManifest['recipeShards'][number];
 type SpecialShardDescriptor = DatasetManifest['specialDataShards'][number];
 
+const offlineAssetLoads = new Map<string, Promise<readonly DatasetAsset[]>>();
+
 const CROP_SEED = 'i:cropsnh:genericSeed:';
 
 export class DatasetRepository {
@@ -309,20 +311,7 @@ export class DatasetRepository {
 
   /** Physical bytes this dataset would add to the existing browser cache. */
   async uncachedOfflineBytes(): Promise<number> {
-    const unique = new Map<string, DatasetAsset>();
-    for (const asset of this.assets) {
-      const previous = unique.get(asset.sha256);
-      if (previous && previous.bytes !== asset.bytes) {
-        throw new Error(`Conflicting asset sizes share hash ${asset.sha256}`);
-      }
-      if (!previous) unique.set(asset.sha256, asset);
-    }
-    let total = 0;
-    const cachedSizes = await cachedAssetSizes();
-    for (const asset of unique.values()) {
-      if (cachedSizes.get(asset.sha256) !== asset.bytes) total += asset.bytes;
-    }
-    return total;
+    return missingBytes(this.assets, await cachedAssetSizes());
   }
 
   private constructor(
@@ -449,6 +438,24 @@ export class DatasetRepository {
     const { url } = await loadVersionsIndex();
     const response = await fetch(new URL(packManifestUrl, url), { cache: 'no-store' });
     if (!response.ok) throw new Error(`Unable to load this version: HTTP ${response.status}`);
+  }
+
+  /** Everything that offline use of a version needs. */
+  static async offlineAssets(version: DatasetVersion): Promise<readonly DatasetAsset[]> {
+    const { url: indexUrl } = await loadVersionsIndex(0);
+    const url = new URL(version.packManifestUrl, indexUrl).href;
+    let pending = offlineAssetLoads.get(url);
+    if (!pending) {
+      pending = (async () => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Unable to load this version: HTTP ${response.status}`);
+        const description = (await response.json()) as DatasetDescription;
+        return (await openDatasetSource(description, url, version.datasetId)).assets;
+      })();
+      offlineAssetLoads.set(url, pending);
+      pending.catch(() => offlineAssetLoads.delete(url));
+    }
+    return pending;
   }
 
   private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {

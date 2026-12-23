@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installOfflineAssets, storageShortfall } from '../src/lib/dataset/offline';
+import { installOfflineAssets, missingBytes, storageShortfall } from '../src/lib/dataset/offline';
 import type { AssetDescriptor } from '../src/lib/types';
 
 const assets: AssetDescriptor[] = Array.from({ length: 5 }, (_, index) => ({
@@ -15,6 +15,17 @@ describe('offline asset installation', () => {
     expect(storageShortfall(80, 50, 100)).toBe(30);
     expect(storageShortfall(40, 50, 100)).toBe(0);
     expect(storageShortfall(80, undefined, 100)).toBeUndefined();
+  });
+
+  it('counts every missing asset once', () => {
+    const stored = new Map([
+      ['hash-0', 10],
+      ['hash-1', 3],
+    ]);
+    expect(missingBytes([...assets, assets[4]!], stored)).toBe(11 + 12 + 13 + 14);
+    expect(() => missingBytes([assets[4]!, { ...assets[4]!, bytes: 1 }], stored)).toThrow(
+      'Conflicting asset sizes',
+    );
   });
 
   it('limits downloads to three and persists progressive completion', async () => {
@@ -63,6 +74,7 @@ describe('offline asset installation', () => {
 
   it('resumes verified assets without loading them again', async () => {
     const loaded: string[] = [];
+    const progress: number[][] = [];
     await installOfflineAssets({
       assets,
       completedHashes: new Set(['hash-0', 'hash-3']),
@@ -70,7 +82,12 @@ describe('offline asset installation', () => {
         loaded.push(asset.id);
       },
       persist: async () => {},
+      onProgress: ({ loadedBytes, totalBytes }) => progress.push([loadedBytes, totalBytes]),
     });
+
+    // Only what was missing counts.
+    expect(progress[0]).toEqual([0, 37]);
+    expect(progress.at(-1)).toEqual([37, 37]);
 
     expect(loaded).toEqual(expect.arrayContaining(['asset-1', 'asset-2', 'asset-4']));
     expect(loaded).not.toContain('asset-0');

@@ -43,6 +43,7 @@ Published files never change. Names contain a hash, so a corrected file gets a n
 
 - An offline copy in format 7 keeps working. The version window offers **Update download**, which replaces it.
 - Stored parts are counted by SHA-256, so versions share them on the device too.
+- The version window shows what is left to download of a version. Removing one frees only what no other version uses.
 
 ## Tools
 

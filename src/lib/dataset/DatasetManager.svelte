@@ -108,8 +108,9 @@
         {@const current = currentDatasetId === managed.version.datasetId}
         {@const installing = manager.installingDatasetId === managed.version.datasetId}
         {@const switching = manager.switchingDatasetId === managed.version.datasetId}
-        {@const usage = manager.storageReport.byDataset[managed.version.datasetId]}
-        {@const size = managed.state ? usage?.exclusiveBytes : managed.version.offlineBytes}
+        {@const updatable = isOfflinePack(managed.state) && managed.newRevisionAvailable}
+        {@const downloadable = managed.state?.status !== 'complete' || updatable}
+        {@const size = downloadable ? manager.downloadBytes[managed.version.datasetId] : undefined}
         <article class="dataset" class:active={current}>
           <div class="dataset-summary">
             <div>
@@ -122,12 +123,9 @@
                 >{/if}
               {#if managed.stale}<small>No longer offered for download</small>{/if}
             </div>
-            <data
-              class="dataset-size"
-              value={size}
-              title={managed.state ? 'Space freed if removed' : 'Full offline download'}
-              >{formatBytes(size)}</data
-            >
+            {#if size !== undefined}<data class="dataset-size" value={size} title="Left to download"
+                >{formatBytes(size)}</data
+              >{/if}
           </div>
           {#if installing}
             <ProgressBar
@@ -157,7 +155,7 @@
                 onclick={() => manager.switchDataset(managed.version)}
                 >{switching ? 'Switching…' : 'Use version'}</button
               >{/if}
-            {#if isOfflinePack(managed.state) && managed.newRevisionAvailable && !installing}<button
+            {#if updatable && !installing}<button
                 class="mc-button small"
                 disabled={busy}
                 onclick={() => manager.updateDownload(managed.version)}>Update download</button

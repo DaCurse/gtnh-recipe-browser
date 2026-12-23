@@ -3,7 +3,7 @@ import { assertUsableCatalog } from './datasetSession.svelte';
 import { errorDetails } from './loadDiagnostics';
 import { formatBytes } from '../ui/formatBytes';
 import { hasRevisionUpdate, reconcileDatasetVersions, unseenGtnhVersion } from './datasetVersions';
-import { storageShortfall } from './offline';
+import { missingBytes, storageShortfall } from './offline';
 import {
   estimateStorage,
   cachedAssetSizes,
@@ -55,6 +55,8 @@ export class DatasetManagerState {
     untrackedAssets: 0,
     byDataset: {},
   });
+  /** What is left to download of each version, once known. */
+  downloadBytes = $state<Record<string, number>>({});
   private seenVersion = $state(readSeenVersion());
   private installController: AbortController | null = null;
 
@@ -124,6 +126,26 @@ export class DatasetManagerState {
 
   private applyStorageReport(records: DatasetState[], assetSizes: ReadonlyMap<string, number>) {
     this.storageReport = calculateDatasetStorageReport(records, assetSizes);
+    if (this.open) this.measureDownloads(assetSizes);
+  }
+
+  private measureDownloads(assetSizes: ReadonlyMap<string, number>) {
+    for (const version of this.availableDatasets) void this.measureDownload(version, assetSizes);
+  }
+
+  private async measureDownload(
+    version: DatasetVersion,
+    assetSizes: ReadonlyMap<string, number>,
+  ): Promise<number> {
+    try {
+      const bytes = missingBytes(await DatasetRepository.offlineAssets(version), assetSizes);
+      this.downloadBytes[version.datasetId] = bytes;
+      return bytes;
+    } catch (error) {
+      delete this.downloadBytes[version.datasetId];
+      console.warn(`Unable to measure the download of ${version.gtnhVersion}`, error);
+      return 0;
+    }
   }
 
   async refreshAvailability() {
@@ -150,6 +172,7 @@ export class DatasetManagerState {
     const controller = new AbortController();
     this.installController = controller;
     try {
+      const announcedBytes = await this.measureDownload(version, await cachedAssetSizes());
       const repository = this.callbacks.getRepository();
       const installer =
         repository?.datasetId === version.datasetId
@@ -171,8 +194,15 @@ export class DatasetManagerState {
       await requestPersistentStorage();
       controller.signal.throwIfAborted();
       assertUsableCatalog(installer);
+      // Opening the version has already downloaded a part of the announced size.
+      const openedBytes = Math.max(0, announcedBytes - remainingBytes);
       await installer.installOffline((progress) => {
-        if (this.installingDatasetId === version.datasetId) this.installProgress = progress;
+        if (this.installingDatasetId === version.datasetId)
+          this.installProgress = {
+            ...progress,
+            loadedBytes: openedBytes + progress.loadedBytes,
+            totalBytes: openedBytes + progress.totalBytes,
+          };
       }, controller.signal);
       if (repository?.datasetId === version.datasetId) await installer.activate();
       await this.refresh();
@@ -244,12 +274,12 @@ export class DatasetManagerState {
     const repository = this.callbacks.getRepository();
     const currentNote =
       repository?.datasetId === state.datasetId
-        ? ' The currently open catalog will continue working until this page is reloaded.'
+        ? ' You can keep using the open version until you reload the page.'
         : '';
     if (
       !confirm(
-        `Delete locally stored data for GTNH ${state.gtnhVersion} ` +
-          `(revision ${state.revision.slice(0, 8)})?${currentNote}`,
+        `Remove the ${state.gtnhVersion} download? ` +
+          `This frees ${formatBytes(this.storageReport.byDataset[state.datasetId]?.exclusiveBytes)}.${currentNote}`,
       )
     )
       return;
