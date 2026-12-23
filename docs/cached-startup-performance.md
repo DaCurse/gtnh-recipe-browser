@@ -1,45 +1,35 @@
-# Startup performance and regression checks
+# Startup performance
 
-Prepared catalogues, family grouping and sprite references are persisted in
-IndexedDB. Search documents load on the first nonempty query; decoded lazy
-shards are retained after use. Chunked UTF-8 buffers avoid large structured
-clones, and the snapshot header commits last. Interrupted or quota-limited
-preparation falls back to verified source pages. Deleting a dataset removes
-its prepared caches as well as its source-object references.
+What is stored and when it is used is in [Architecture](architecture.md#storage-in-the-browser). This page is about keeping it fast.
 
-Metadata and shell-update checks yield to cached startup after 150 ms. A shell
-announces readiness before catalogue work so worker takeover can distinguish a
-busy client from a legacy window. Preserve takeover and semantic cache migration
-when retiring old datasets, and keep remaining immutable asset URLs unchanged.
+## Goals
 
-Measure cold startup, prepared-cache startup and immediate navigation separately.
-Prepared startup should read no compressed bootstrap pages; cached item details
-should not reread compressed pages. Offline and stalled-metadata startup need
-real service-worker checks in addition to synthetic routed tests. Keep item
-panes mounted during detail loading, and list the recipes of a tab the user
-picked while remaining chunks load. Exports still require complete results.
+- A start with prepared data reads no compressed startup pages. A stored item's details don't read them again.
+- The version index and app update get [150 ms](architecture.md#startup-with-stored-data).
+- An item's page stays on screen while its details load. A tab the user picked lists what has arrived.
+- A smaller download that makes browsing slower is not an improvement.
+- Item icons keep their full size. The small header image is optimized on its own.
+- When retiring old datasets, keep the worker takeover, the version migration and the addresses of the remaining files.
 
-Useful commands (`profile:incremental` needs the preview URL and the path of `playwright-core`):
+## Measuring
 
-- `npm run profile:incremental -- <url> <pack-dir> <playwright-module> 4`
-- `npm run test:browser -- cached-startup item-loading startup-responsiveness`
+```sh
+npm run test:browser -- cached-startup item-loading startup-responsiveness
+npm run profile:incremental -- <url> <pack-dir> <path of playwright-core> 4
+```
 
-Use a production build and report viewport, CPU throttling, cache state and
-network conditions. Controlled browser timings are not physical-phone claims.
-Track main-thread evaluation and garbage collection as well as transfer bytes.
-A smaller payload that slows normal browsing is not an improvement. Keep full
-resolution item atlases; optimize the small header image independently.
-Report Lighthouse scores only after a fresh run; automated accessibility checks
-do not replace keyboard, focus and graphical-background contrast review.
+- Use a production build.
+- Measure a first start, a prepared start and an immediate navigation separately.
+- Test offline and a stalled version index with the real service worker, not only with simulated responses.
+- State the window size, CPU slowdown, storage state and network. A slowed desktop isn't a real phone.
+- Look at script time and garbage collection too, not only at bytes.
+- Quote Lighthouse only from a fresh run. Its accessibility score doesn't replace checking keyboard, focus and contrast.
 
-## First document paint
+## The first picture
 
-The Vite startup HTML plugin renders `StartupShell.svelte` through Svelte's
-server renderer. It composes the existing header and landing components with
-empty catalogue data, so static markup and interactive geometry share one source.
-Tool deep links hide landing content before mounting. View navigation shares the
-fixed-height header, so it requires no separate startup spacer.
-Regular and bold Minecraft fonts are preloaded with matching anonymous CORS mode.
-Finder and Questbook modules load only on entry, with a bounded loading region.
-The dataset download policy is unchanged. The temporary SSR server disables file
-watching and uses a separate cache so private export workspaces are not scanned.
+- The build renders `StartupShell.svelte` into the HTML, from the real header and landing page with empty data, so nothing
+  moves when the app takes over.
+- Links to a tool hide the landing page before the app starts. All pages share the header's height.
+- Both Minecraft fonts are preloaded with the same CORS mode that the CSS uses.
+- Finder and Questbook code loads when opened, in an area of fixed size.
+- The build's temporary server doesn't watch files and has its own cache, so it never scans export folders.

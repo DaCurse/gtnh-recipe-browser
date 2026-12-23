@@ -1,89 +1,89 @@
 # Item search
 
-The catalogue and both Recipe Finder pickers use the same parsed query in the
-worker and fallback. `searchSyntax.ts` owns tokenization, lossless highlighted
-spans, and matching; `HighlightedSearchInput.svelte` paints those spans behind a
-native input. Selection, caret movement, undo, mobile keyboards and accessibility
-remain native. Composition input updates the colored overlay synchronously,
-without swapping to plain text (mobile keyboards often compose ordinary words).
-While focused, a frame callback follows native caret scrolling before paint;
-scroll/resize events also synchronize the overlay, and teardown removes the
-listeners and callback. Forced-color mode uses visible native text instead. The Search syntax dialog uses the same lexer
-for its examples and restores focus when dismissed.
+The item list and both Recipe Finder pickers share one parser, in the worker and in its fallback.
 
-## Upstream provenance
+## Syntax
 
-Syntax and colors follow GTNH NotEnoughItems **extended mode, spaces = AND**,
-at commit `0185cd64b10ed30af47d09e17d5e6062b09226f5`:
+It follows NEI's **extended mode with spaces as AND**, at
+[commit `0185cd6`](https://github.com/GTNewHorizons/NotEnoughItems/tree/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei).
 
-- [Provider registration and colors](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/api/ItemInfo.java#L162):
-  `@` mod / LIGHT_PURPLE (§d), `$` ore dictionary / AQUA (§b),
-  `#` tooltip / YELLOW (§e), `&` identifier / GOLD (§6).
-- [SearchTextFormatter](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchTextFormatter.java):
-  `!` or `-` exclusion BLUE (§9), `|` OR GRAY (§7), quote delimiters GOLD (§6).
-- [SearchTokenParser](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchTokenParser.java)
-  and [SearchField.getPattern](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchField.java):
-  quoted phrases, escaped quotes, case-insensitive matching, AND within OR
-  branches, `?` for one character and `*` for **one or more** characters.
+| Type       | Finds                                   | Color             |
+| ---------- | --------------------------------------- | ----------------- |
+| `@`        | Mod                                     | Light purple `§d` |
+| `$`        | Ore dictionary                          | Aqua `§b`         |
+| `#`        | Tooltip, without its repeated name line | Yellow `§e`       |
+| `&`        | Identifier                              | Gold `§6`         |
+| `!` or `-` | Leaves out                              | Blue `§9`         |
+| `\|`       | Either side. AND binds tighter          | Gray `§7`         |
+| `"..."`    | A phrase. `\"` for a quote              | Gold `§6`         |
+| `?`        | One character                           |                   |
+| `*`        | One or more characters                  |                   |
 
-The renderer reuses the application's existing Minecraft `fmt-*` color classes.
-No separate search color palette or copied upstream source is shipped.
+From NEI: [`ItemInfo`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/api/ItemInfo.java#L162)
+(prefixes, colors),
+[`SearchTextFormatter`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchTextFormatter.java)
+(other colors),
+[`SearchTokenParser`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchTokenParser.java)
+and [`SearchField`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchField.java)
+(matching). No upstream code is copied, and colors use the app's `fmt-*` classes.
 
-## Dataset boundary and deliberate scope
+**Different from NEI:**
 
-The browser retains its existing punctuation/accent normalization and unprefixed
-search across names, tooltips, variant labels and identifiers. Explicit prefixes
-select individual fields; `#` omits a tooltip's repeated item-name line. Terms
-must match one exact member of a family, rather than combining evidence from
-different variants. `&` searches stable exported identifiers; runtime numeric
-registry IDs are not portable between game instances.
+- Words without a prefix search names, tooltips, variant labels and identifiers. Case, punctuation and accents don't matter.
+- All words must match the same variant of an item.
+- `&` searches exported identifiers. Item numbers differ between game instances.
+- Not supported: `%subset`, regular expressions, and the recipe and grouping syntax of Extended+.
+- Recipe filters and quest search use plain text, so they don't show the syntax guide.
 
-`$` lazily loads the existing verified ingredient-group shards through
-`DatasetRepository`, reverses named `o:` membership, then builds and persists an
-enriched search projection. Anonymous ingredient groups are excluded. Requests
-share promises and failed builds can be retried. The enriched index stays in use
-for the remainder of that catalogue visit. Base and enriched projections have
-separate versioned cache keys, so older search documents cannot be reused with
-the new schema. Plain search does not acquire ore-name matches just because a
-previous `$` search warmed the enriched index.
+## Order of results
 
-NEI `%subset` hierarchy, regex and Extended+ recipe-context/grouping syntax are
-deferred. Recipe-card filters and quest text search retain their existing plain
-text behavior; the guide is shown only where this syntax is supported.
+**Plain words** are sorted by name, in `searchRanking.ts`. The selected sort order breaks ties:
 
-## Numeric catalogue ordering
+1. The name is the query
+2. The name starts with it
+3. A later word of the name starts with it
+4. Everything else, such as tooltips
 
-Browsing, worker search and fallback search use numeric registry ID followed by
-metadata, matching NEI's ID/damage sort options. Items precede fluids because
-their registry numbers belong to different domains. Existing family grouping and
-host-stone order remain intact; unknown registry IDs sort after known IDs.
+A query with any syntax keeps NEI's order.
 
-## Name relevance and typo tolerance
+## Typos
 
-`searchRanking.ts` reorders results only for plain queries: one clause of ordinary
-words, with no prefixes, exclusions, `|` or wildcards. Matches whose name equals the
-query come first, then names that start with it, then names where it starts a later
-word, then everything else (tooltip, identifier or mid-word matches). The selected
-sort order breaks ties within each group. Syntax queries keep the NEI order exactly.
+`typoTolerance.ts` runs only when plain words find nothing:
 
-`typoTolerance.ts` runs only when a plain query finds nothing, so ordinary searches
-keep their cost. It first matches names with spaces ignored (`redsteel ingot`), then
-replaces each query word that occurs in no name with the closest name words: one typo
-for 4–7 letters, two for 8 or more, a swapped pair of letters counting once, and a
-dropped trailing `s` for plurals. A word can also match the start of a longer name
-word, so a half-typed final word still works. Among equally close words, whole words
-come before prefix completions, then words with the query's first letter (`polution`
-means pollution, not solution), then the more common word. The word index is built
-lazily on the first fallback and discarded with the catalogue generation. The
-catalogue shows which words were replaced and dots the corrected words in the search
-box; `catalog_search` reports `typo_corrected`.
+1. It ignores spaces: `redsteel ingot`.
+2. It replaces each unknown word with the closest words from names. One typo is allowed in 4–7 letters, two from 8. Two
+   swapped letters count as one typo. A plural `s` may be missing.
 
-The format-v5 export contains numeric IDs but immutable format-7 browse records
-omit them. `buildPack` now emits a private `catalog-order.json` companion input;
-staging writes its compressed, content-addressed object and registers it.
-The companion binds to the dataset ID and source data checksum. Its provenance
-participates in normal asset retention and retired-dataset cleanup. Bootstrap
-loads the verified index before grouping. It participates in offline download,
-cache size and dataset deletion through the repository's normal asset list.
-The prepared cache key includes the index digest, so a previously alphabetical
-projection cannot persist after an update.
+- A word may match the start of a longer one, so an unfinished last word works.
+- Equally close words are ranked: whole words, then the same first letter (`polution` is pollution, not solution), then
+  the more common word.
+- The word index is built on first use and dropped with the catalog.
+- The item list says which words were replaced and dots them in the search box. `catalog_search` reports `typo_corrected`.
+
+## Order of items
+
+Items are sorted by their number, then metadata, like NEI. Fluids follow, because their numbers are separate. Unknown
+numbers come last. Item families and the order of ore stones stay together.
+
+The numbers come from `catalog-order.json`, a file made with the dataset and published beside it:
+
+- It is tied to the dataset's ID and source hash, and checked before items are grouped.
+- It also lists the item types that the game [numbers with their metadata](exporting.md#item-numbers).
+- It counts toward downloads, storage size and deletion.
+- The prepared catalog's key includes its hash, so an old order can't stay.
+
+## Ore dictionary search
+
+- `$` loads the dataset's ingredient groups on first use, reads the `o:` names from them, and stores a second, richer search index. Groups
+  without a name are left out.
+- Requests share one load. A failed one can be tried again. The index stays in use until the user leaves the catalog.
+- Both indexes have their own versioned keys. Plain searches don't start matching ore names because of it.
+
+## The search box
+
+- `searchSyntax.ts` splits and matches the text. `HighlightedSearchInput.svelte` paints the colors behind a normal text
+  field, so selection, undo, phone keyboards and screen readers work as usual.
+- Colors update while a phone keyboard is still composing a word.
+- While focused, the colors follow the field's scrolling every frame. The callback and listeners end with the field.
+- In forced-color mode the normal text is shown instead.
+- The syntax guide uses the same parser for its examples and gives focus back when closed.

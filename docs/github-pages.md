@@ -1,44 +1,33 @@
-# GitHub Pages and search visibility
+# GitHub Pages and search engines
 
-The primary public address is https://dacurse.github.io/gtnh-recipe-browser/.
-The source repository's `Publish GitHub Pages` workflow builds every push to
-`master`, uploads the `dist` artifact, and deploys it to the `github-pages`
-environment using GitHub's official Pages actions. It can also be run manually
-from Actions. Repository Settings > Pages must use **GitHub Actions** as its
-source. No separate deployment repository or long-lived deploy credential is needed.
+The site is at https://dacurse.github.io/gtnh-recipe-browser/.
 
-Analytics and feedback come from the repository's Actions variables
-(`VITE_POSTHOG_TOKEN`, `VITE_SITE_URL` and optionally `VITE_FEEDBACK_WORKER_URL`
-and `VITE_POSTHOG_HOST`), which the workflow passes to the build. Without them
-the deployment reports nothing, which is the default for forks. See
-[Analytics and feedback](analytics-and-feedback.md).
+## Publishing
 
-The relative Vite base keeps the `/gtnh-recipe-browser/` path. Query-based item,
-finder, and chain links retain it. Service workers are scoped to the project path.
+- The `Publish GitHub Pages` workflow builds and deploys every push to `master`. You can also run it from Actions.
+- Repository Settings > Pages must use **GitHub Actions** as its source.
+- It needs no other repository and no deploy key.
+- [Analytics and feedback](analytics-and-feedback.md) are off unless the repository sets their Actions variables.
 
-The Pages address is canonical; the former Netlify address only redirects here
-(`netlify.toml`). The initial HTML includes
-descriptive content, crawlable tool links, title and description, social preview
-metadata, and WebApplication structured data. The interactive home page also
-shows the introduction. The sitemap deliberately lists the main entry point,
-not every filter combination or transient query. These changes improve crawling
-and presentation; a hosting provider change does not guarantee better rankings.
+Before and after a release:
 
-Submit https://dacurse.github.io/gtnh-recipe-browser/sitemap.xml to Google Search
-Console using a URL-prefix property for
-https://dacurse.github.io/gtnh-recipe-browser/. This requires access to the owner's
-Search Console account. A project site's `/gtnh-recipe-browser/robots.txt` is not
-the origin-level `/robots.txt` that crawlers read, so the sitemap has to be
-submitted or linked.
+- `npm run quality`
+- `npm run smoke:deploy -- https://dacurse.github.io/gtnh-recipe-browser/`
+- In a browser: fonts, icons, links with parameters, worker requests, service worker scope and an offline refresh
 
-Verification: `npm run quality`, deployment smoke tests against the subpath,
-and browser checks for fonts, icons, worker requests, query links, service
-worker scope, and offline refresh.
+## Addresses
 
-The root URL is the landing page, with crawlable links to `?page=items` and
-`?page=finder`. Item/search bookmarks still open the catalogue directly. The
-landing hero is present in initial HTML; client navigation preserves the project
-base path and selected dataset. The canonical entry point remains the root,
-avoiding indexing the many transient tool/filter combinations. The service
-worker's root-query navigation fallback supports these views offline while
-leaving sitemap, robots, and verification document requests to the network.
+- Vite uses a relative base, so everything works under `/gtnh-recipe-browser/`. The service worker covers only that path.
+- The root is the landing page. It links to `?page=items` and `?page=finder`. Item and search links open the item list.
+- Offline, the service worker answers these addresses. `sitemap.xml`, `robots.txt` and Google's verification page always come from the
+  network.
+- The old Netlify address only redirects here (`netlify.toml`).
+
+## Search engines
+
+- The first HTML already has the landing page's text, links, title, description, social preview and WebApplication data.
+- The root is the canonical address. The sitemap lists only that, not every filter or search.
+- Submit https://dacurse.github.io/gtnh-recipe-browser/sitemap.xml in Google Search Console, with a URL-prefix property
+  for the site's address. This needs the owner's account. Crawlers read `robots.txt` only at the root of the domain, so
+  they don't find the sitemap by themselves.
+- All of this helps crawling. It doesn't promise a better rank.

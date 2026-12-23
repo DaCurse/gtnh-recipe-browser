@@ -1,76 +1,69 @@
 # Comparing tabs with NEI
 
-Every export writes `nei-reference.json`: the tabs NEI opened for each sample in
-`tests/browser/nei-parity-samples.json`, in both directions, in the same game session that produced the dataset. The
-order of handlers with equal priority is settled in the export, so later exports of a release agree with it.
-
-The last step of every export opens the dataset in a browser and compares it with the game. To repeat only that:
+Every export records which tabs NEI opens for the samples in `tests/browser/nei-parity-samples.json`, in both directions and in the
+same game session as the data. Its last step compares the dataset with them in a browser. To repeat only that:
 
 ```sh
 npm run export:check -- <version> [tab or class pattern]
 ```
 
-It fails when a list has other tabs, another order or another first tab, and when a page is missing, has an unknown
-item, lacks text the game prints, prints text the game doesn't, or draws text over other text.
-`tests/browser/nei-known-differences.json` lists what differs already. `--accept` adds to it: use it only after
-looking at the pictures, and prefer fixing the page.
+It fails when:
+
+- A list has other tabs, another order or another first tab
+- A page is missing or has an unknown item
+- A page lacks text that the game prints, prints text the game doesn't, or draws text over other text
+
+`tests/browser/nei-known-differences.json` lists the accepted differences. `--accept` adds to it. Fixing the page is
+better, and never accept one without looking at the pictures.
 
 ## Looking at each page
 
-Matching tab names say nothing about how a page looks. A page's drawing is written by hand, once per tab, so every new
-tab needs one look next to the game. Every export takes pictures of the first, middle and last page of each NEI tab,
-and names the tabs nobody has compared yet:
+Matching names say nothing about how a page looks, so every new tab needs one look next to the game. This lists the tabs
+that are new, or whose size, texture or drawing class changed:
 
 ```sh
 npm run nei:review -- <version>
 ```
 
-A tab is listed when it is new, or when its size, texture or drawing class changed. For each listed tab:
+For each of them:
 
-1. Open its pictures in `.export-work/runs/<version>/browser`. The game's page is on the left, the browser's on the
-   right. `results.json` says which file shows which tab.
-2. Look at every image at full size. Compare the slots, items, amounts, fluid levels, arrows, lines, text and where
-   text wraps. Overlapping text, a missing arrow or an empty slot is a bug even when all items are right. The game's
-   pictures use NEI's light theme and the browser uses the pack's dark one, so colors differ.
-3. Fix the page in `src/lib/special/nativePages.ts`, or in the capture when the data is missing. Check again.
-4. Run `npm run nei:review -- <version> --save`. It keeps the game's pictures in `tests/nei-reference`, once per
-   distinct picture, and marks the tabs as compared. Commit them with the fix.
+1. Open its pictures in `.export-work/runs/<version>/browser`: the first, middle and last page, with the game on the left.
+   `results.json` says which file shows which tab.
+2. Look at every picture at full size. Compare slots, items, amounts, fluid levels, arrows, lines, text and line breaks.
+   Overlapping text, a missing arrow or an empty slot is a bug even when all items are right. Colors differ, because the
+   game's pictures use the light theme.
+3. Fix the page in `src/lib/special/nativePages.ts`, or the capture if data is missing. Check again.
+4. Run `npm run nei:review -- <version> --save`, and commit the pictures in `tests/nei-reference` with the fix. Don't save
+   a tab you haven't looked at.
 
-`npm run export -- <version> --activate` refuses to publish a dataset while tabs are listed.
+`--activate` refuses a dataset while tabs are listed.
 
-`npm run test:python` checks the projection of captured pages.
-`tests/nei-layouts.test.ts` checks slots, tanks and words of the converted pages against captured pages in
-`tests/fixtures/nei-layouts-v1`.
+Two more tests need no game: `npm run test:python` for captured pages, and `tests/nei-layouts.test.ts` for slots, tanks and words
+against `tests/fixtures/nei-layouts-v1`.
 
 ## Known differences
 
-The browser adds one tab to Sulfuric Acid's usages: Bottler. NEI opens Forestry's pages for a fluid in a tank or a filled cell,
-but not for its own fluid icon, which the capture asks about. The browser has one page per fluid, so it lists both.
-
-Inside pages:
-
-- Items Containing Aspect: NEI fills one page with every item the player scanned. The dataset has one entry per item.
-  On Usages, where NEI has no such tab, an item's own aspects are an app-only tab.
-- Naquadah reactor fuels in 2.9.0-RC-2: the game says EU/L for items that burn whole. The page says EU/item, like the
+- **Sulfuric Acid's usages** have one more tab, Bottler. NEI opens Forestry's pages for a fluid in a tank or a cell, but not for
+  its fluid icon. The browser has one page per fluid, so it lists both.
+- **Items Containing Aspect:** NEI fills one page with everything the player scanned. The dataset has one entry per
+  item. On Usages, where NEI has no such tab, an item's own aspects are a tab of the app.
+- **Naquadah reactor fuels in 2.9.0-RC-2:** the game says EU/L for items that burn whole. The page says EU/item, like
   later versions.
-- Generator fuels: NEI draws the fluid, and the dataset stores the filled cell. The page shows the cell.
+- **Generator fuels:** NEI draws the fluid, the page draws the filled cell that the dataset has.
 
-## Pages without a native capture
+## Pages without a normal capture
 
-- Infernal Drops: the handler has one fixed page, opens it only for the Usages of a mob that can be infernal, and has no
-  list of all pages. The export reads the same drop tables, and `InfernalDropsLayout.svelte` follows the handler's
-  source.
-- Botania Floating Flowers: NEI answers only for one exact flower at a time and has no list of all pages. The export
-  asks for every floating flower. The page has no artwork besides its slots.
-- Multiblock Structure: both handlers draw a 3D scene that needs an open recipe window, so the pages have no background.
+- **Infernal Drops:** the handler has one fixed page and no list. The export reads the same drop tables, and
+  `InfernalDropsLayout.svelte` follows the handler's source. It opens only for Usages of mobs that can be infernal.
+- **Botania Floating Flowers:** NEI answers for one exact flower at a time, so the export asks for each. The page is only
+  slots.
+- **Multiblock Structure:** both handlers draw a 3D scene that needs an open recipe window, so there is no background.
 
 ## Capture notes
 
-- The Petal Apothecary and Runic Altar append a finishing ingredient in the center slot. The capture records that slot
-  separately, so conversion can treat the renamed "Any Seed" display stack as a requirement.
-- Mana Infusion exposes alchemy and conjuration catalyst blocks through NEI's other slots and includes them in its
-  Usages.
-- When Forge links an input block to a registered fluid, the fluid opens the same Usages record. The slot keeps the
-  block, and its tooltip says that it needs to be placed.
-- `python tools/ui-art/native-overlays.py --mods <client-mods>` regenerates Botania's mana bar. All other
-  backgrounds are in the captured atlas, described in [`machine-recipe-ui.md`](machine-recipe-ui.md#captured-nei-pages).
+- **Petal Apothecary and Runic Altar** add a finishing ingredient in the center. It is recorded separately, so the renamed
+  "Any Seed" stack counts as a requirement.
+- **Mana Infusion** has its alchemy and conjuration blocks in NEI's other slots. They count as Usages.
+- **Blocks of a fluid:** the fluid opens the same Usages page. The slot keeps the block, and its tooltip says to place it.
+- **Botania's mana bar** is made by `python tools/ui-art/native-overlays.py --mods <client-mods>`. The other backgrounds are
+  [captured](machine-recipe-ui.md#captured-nei-pages).

@@ -1,33 +1,33 @@
-# Browser catalog retention policy
+# Which items the browser keeps
 
-ShadowTheAge’s processor intentionally filters configurable tools and other high-cardinality item families. That is
-a reasonable tradeoff for a production calculator, but it removes valid browseable objects and any recipe whose
-output is filtered. GTNH Recipe Browser therefore disables `ItemBanlist` only in the disposable processor copy used
-by `tools/data-export/processing.ts`. The upstream submodule remains unchanged.
+ShadowTheAge's processor drops configurable tools and other large item families, and every recipe that makes them. That suits a
+calculator, but a browser should have them. So `processing.ts` turns off `ItemBanlist` in the throwaway copy of the processor.
+The submodule doesn't change.
 
-The policy does not blindly publish every NEI state. `PackConverter` still retains only items touched by recipes,
-ore dictionaries, fluid containers, crafter metadata, or other exported relationships. Exact stable IDs, damage,
-NBT, icons, and recipe directions are preserved. The client groups NBT-distinguished stacks sharing a registry name
-and damage value for browsing, then asks the user to select an exact variant.
+## What is kept
 
-GregTech generated ores receive a second, equally browse-only grouping rule. Legacy `gt.blockores` and current
-`gt.blockores2`–`gt.blockores7` stacks encode the material as `damage % 1000`; their block series and thousands
-digit identify the host stone. The client collapses matching GT stacks with the same material and exported name,
-cycles their exact sprites, and labels the picker with host stones such as Stone, Moon, Mars, and Deepslate. It does
-not merge other mods' ores or infer families from ore-dictionary membership. Unknown block series, hidden
-natural/small metadata, and singletons remain exact rows until explicitly supported.
+- Items used by recipes, ore dictionaries, containers, machines or other exported relations. Not every state NEI knows.
+- Their exact IDs, metadata, NBT, icons and recipe directions.
 
-## Unlisted goods
+## What is grouped
 
-Some handlers show goods that NEI's item list hides, such as most Applied Energistics facades. The dataset keeps them,
-with their icons and tooltips, but keeps them out of search and the item list. They appear on the pages that show them and
-open their own pages when clicked. `hideUnlistedGoods` applies this only to goods without ordinary recipes, a container
-or an ore dictionary. An item's aspect list doesn't count as a recipe, because nearly every item has one. The others
-follow the rules above.
+Grouping affects only browsing. Every item keeps its own page.
 
-## Atlas limits
+- **Same item, different NBT:** one entry with a variant picker.
+- **GregTech ores:** the same material and name in different stones is one entry that cycles its icons. The picker names the
+  stone, such as Moon or Deepslate.
+  - `damage % 1000` is the material. The block (`gt.blockores`, `gt.blockores2` to `7`) and the thousands digit are the stone.
+  - Other mods' ores, unknown blocks, hidden natural or small ores and single items stay on their own. Ore dictionaries aren't used.
 
-More than 65,536 retained sprites also exposes an upstream atlas-row wrap. The committed browser-policy patch makes
-the already allocated atlas use a linear Y coordinate; the pack builder samples the resulting lossless sprite sheets
-against that atlas. Missing paths in the exporter’s `image.zip` remain explicit transparent/missing-icon states and
-must not be replaced with guessed artwork.
+## What search leaves out
+
+Some NEI pages show items that NEI's own list hides, such as most Applied Energistics facades.
+
+- They keep their icon, tooltip and page, and you can open them from the pages that show them.
+- `hideUnlistedGoods` keeps them out of search and the item list, but only if they have no ordinary recipe, container or
+  ore dictionary. The list of an item's aspects doesn't count as a recipe, because nearly every item has one.
+
+## Large icon atlases
+
+With more than 65,536 icons, the upstream atlas wraps around. Our patch makes it continue downward, and the pack builder compares samples of
+its icons with that atlas. An icon missing from the exporter's `image.zip` stays visibly missing. Never replace it with a guess.

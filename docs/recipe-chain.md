@@ -1,92 +1,85 @@
-# Recipe chain internals
+# Recipe chains
 
-The solver searches ordinary recipes in the selected dataset. It solves each target independently
-and can use a subset of the supplied starting items or fluids.
+Recipe Chain finds the recipes that lead from what you have to what you want, using the ordinary recipes of the
+selected dataset. Each target is solved on its own and may use only some of the starting items.
 
-**Allow other ingredients** is enabled by default. A route follows a consumed starting material
-through real recipes and lists other required ingredients, molds, circuits, and tools after **Also needs**.
-Disable it to require every input kind and tool to be supplied initially or produced by an earlier step.
-This stricter search includes branching dependencies and displays them in dependency order.
+It answers "can I get there?", not "how do I build the factory?". It ignores amounts, energy, voltage, owned machines
+and speed. An output with a chance counts as possible, not guaranteed.
 
-This is a reachability tool, not a factory balance calculator. It ignores quantities, energy, voltage
-tiers, machine ownership, and throughput. A chance output is a possible result, not guaranteed production.
-The initial search shows up to ten distinct verified routes per target, one at a time (**Route 1 of 10**).
-Extra-ingredient mode prefers shorter discovered routes; strict mode also looks for alternative proofs
-by excluding steps from its first proof. Neither mode claims to enumerate every solution or minimize
-total machines, resources, or energy. Additional route recipes load only when selected. **Find more** raises the requested count to 25, then 50, and widens retained histories and exploration budgets. Existing results and the selected route remain visible; **Stop looking** cancels expansion without discarding them. Displayed counts describe discovered routes, never the total number of possible solutions. **Up to** sets the depth: 6, 12 (the default), 24 or 32 steps.
-Proofs larger than 128 recipes get an explicit display-limit message.
+## Two ways to search
 
-Extra-ingredient searches retain separate histories for each intermediate, including which consumed
-co-inputs were borrowed. A borrowed material cannot be recovered and credited as a conversion product
-of the starting material. Candidate targets are also checked against a counterfactual closure of the displayed procedure plus
-single-consumed-input processing/form changes: if the borrowed consumed inputs alone can make the
-target through those steps, without the supplied source, that candidate is rejected. Unrelated
-multi-reactant synthesis elsewhere in the pack does not disqualify a genuinely source-dependent
-procedure. Non-consumed tools do not count as
-borrowed source material. This is a conservative causal check, not atomic or stoichiometric tracing.
+|                       | Allow other ingredients (default)                                   | Off (strict)                                                   |
+| --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Inputs you don't have | Allowed, listed under **Also needs** with molds, circuits and tools | Not allowed. Everything is supplied or made in an earlier step |
+| Shape                 | Follows a consumed starting item through recipes                    | Includes branches, in the order they depend on each other      |
+| More routes come from | Shorter routes and fewer borrowed items first                       | Leaving out combinations of steps from the first solution      |
 
-An optimistic reverse graph prunes directions that cannot reach a target within the depth bound.
-Best-first exploration favors shorter proofs with fewer borrowed materials. Sibling fractions can
-be processed to supply a co-input of the current frontier before they are recombined.
-Initial extra-ingredient searches are bounded to 20,000 processed labels and three million exploration
-checks. Histories per intermediate are twice the requested route count (up to 100); equivalent
-histories can reach the requested count rather than being silently cut off at three. The initial
-12,000-state frontier is trimmed to its best half when necessary. Broader requests scale work and
-processed-state budgets, with at most a 24,000-state pending frontier. Strict search explores
-combinations of excluded proof steps, rather than only one-step exclusions from its first proof.
-If the budget is reached without a verified route, the page says **Nothing found so far** and offers to
-keep looking; it does not claim there is no possible conversion.
+Neither lists every solution, nor finds the fewest machines, resources or energy.
 
-On screens at least 1,000 pixels wide, recipe steps run left to right in a dedicated horizontal scroll
-region. Smaller screens retain the vertical step list.
+## Limits
 
-## Material forms and exact identity
+| Limit                      | Value                                                             |
+| -------------------------- | ----------------------------------------------------------------- |
+| Routes per target          | 10, then 25 and 50 with **Find more**                             |
+| Steps (**Up to**)          | 6, 12 (default), 24 or 32                                         |
+| Recipes in one route       | 128. Larger ones show a message                                   |
+| First search with extras   | 20,000 processed states and 3 million checks                      |
+| Open states                | 12,000, trimmed to the best half. Up to 24,000 for wider searches |
+| Histories per intermediate | Twice the requested routes, up to 100                             |
 
-The current export does not carry an authoritative GregTech material-to-form API projection. The solver
-therefore does not merge material names, isotope names, formulas, NBT variants, or same-named fluids.
-It searches the complete recipe graph, so real melting, solidifying, grinding, chemical, and isotope
-steps are naturally considered, including intermediate forms not selected by the user.
+- **Find more** also raises the work limits. Found routes and the selected one stay, and **Stop looking** keeps them.
+- Counts mean routes found, never all that exist. When the limit is reached without a route, the page says
+  **Nothing found so far** and offers to keep looking. It doesn't claim that none exists.
+- A route's recipes load when it is selected.
+- From 1,000px width the steps run left to right in their own scroll area. Smaller screens list them downward.
 
-Named ore dictionaries and anonymous accepted-ingredient groups are represented explicitly. A matching
-member can satisfy a grouped input. This does **not** grant free conversion into the other group members.
-Tools and catalysts with zero consumed quantity cannot initiate a conversion path. Zero-chance outputs
-are not reachable edges. Every shown step is resolved back to its original verified recipe record.
+## What counts as a route
 
-For example, the 2.9.0 data has **Molten Iron → Iron Ingot → Iron Dust**, through a Fluid Solidifier and
-Macerator. The required ingot mold is shown as an additional tool. Strict mode rejects the route without
-that mold and accepts it when the mold is also supplied.
+**Exact items.** The export has no reliable list of a material's forms. So the solver doesn't merge material or isotope
+names, formulas, NBT variants or fluids with the same name. Melting, grinding or enriching are found as the recipes
+they are, also through forms the user didn't choose.
 
-## Data and runtime
+**Accepted alternatives.** One member of an ore dictionary or ingredient group fills the input. That doesn't turn it into the
+other members.
 
-`npm run build:chain-index` derives indices for every release in `public/versions-v7.json` from its
-published format-7 recipe/group/goods assets. Every physical page and reconstructed logical asset is
-hash-verified by the existing pack reader. The build rejects unknown references, duplicate recipe IDs,
-invalid quantities/probabilities, and incomplete recipe coverage. Two builds must produce identical hashes.
-Run this command after publishing a new selectable dataset and include its generated files in the deployment.
+**Tools and catalysts.** An input that isn't consumed can't start a route. An output with zero chance can't continue one.
 
-`public/recipe-chain-index.json` maps dataset IDs to compressed MessagePack projections. Each projection
-binds to the SHA-256 of `JSON.stringify` of the parsed source manifest and has its own full byte hash and
-size. Its content-addressed bytes live separately under `public/assets/recipe-chains/`. Existing pack
-manifests, source objects, dataset revisions, and rollout epochs are unchanged.
+**Borrowed items.** In the search with extras, each intermediate remembers which consumed inputs were borrowed.
 
-The graph downloads only after a chain has both a start and target. Verified compressed bytes are cached
-in the dataset's disposable runtime cache and deleted with its other projections. A normal offline dataset
-installation does not prefetch this optional graph; use chain mode once to cache it. It is never shell
-precache content. Decompression, MessagePack decoding, incidence-index construction, and graph traversal
-run in a dedicated worker. Subsequent searches reuse the graph. Selected route recipe shards remain lazy
-and use the existing verified facade and ingredient-group hydration.
+- Getting a borrowed item back doesn't count as making it from the starting item.
+- A route is dropped if its borrowed inputs alone could make the target with the same steps, plus processing with a
+  single consumed input. Other recipes elsewhere in the pack don't disqualify it.
+- Tools that aren't consumed don't count as borrowed.
+- This is a careful check of cause, not a balance of atoms or amounts.
 
-Traversal yields to newer requests, guards stale generations, and terminates on mode exit or clear.
-Browser tests cover the actual two-step fluid-to-dust route, strict/tool semantics, graph reuse and cached
-refresh, shareable mode, mobile layout, and stale-query clearing. Unit tests cover form changes, exact
-identity, alternatives, cycles, branching proofs, depth limits, cancellation, and index validation.
+**Order of the search.** A reverse search first drops directions that can't reach the target within the step limit. Split
+products can be processed on their own to supply an input before they are combined again.
 
-## Published coverage
+**Example.** 2.9.0 has Molten Iron → Iron Ingot → Iron Dust with a Fluid Solidifier and a Macerator. The ingot mold is
+listed as an extra. The strict search finds this route only if the mold is supplied.
 
-See the [published chain index](../public/recipe-chain-index.json) for per-dataset recipe counts, node counts, and compressed sizes.
+Two wrong routes that tests keep out: Pu241 → borrowed and recovered tungsten → Pu239, and oil → lubricant → recovered
+cell → diesel from outside.
 
-Regression examples include the invalid Pu241 → borrowed/recovered tungsten → Pu239 path and the
-invalid oil → lubricant → recovered cell → externally supplied diesel path.
+## The index
 
-The broader-search regression compares a synthetic 18-route graph with a shared intermediate, verifies
-all 18 are recoverable with a 25-route request, and covers strict enumeration beyond five alternatives.
+`npm run build:chain-index` builds it for every version in `versions-v7.json`. The export runs it for you.
+
+- It is made from the published, hash-checked recipe, group and goods files. Unknown references, duplicate recipes, wrong
+  amounts or chances, and missing recipes stop the build. Two builds must give the same hashes.
+- [`recipe-chain-index.json`](../public/recipe-chain-index.json) lists each dataset's file, size, hash, and number of recipes
+  and nodes. The files are in `public/assets/recipe-chains/`. Each is tied to the SHA-256 of `JSON.stringify` of its
+  parsed manifest.
+- Datasets, their revisions and the rollout number don't change.
+
+## In the browser
+
+- The index loads once a start and a target are set. It is kept with the dataset's rebuildable data and deleted with it.
+  A dataset download doesn't include it, so open a chain once to have it offline.
+- One worker unpacks it, builds the graph and searches. Later searches reuse the graph.
+- A new query replaces the running one. Leaving or clearing the page stops it.
+- Every step shown is read from its original recipe record.
+
+Unit tests cover form changes, exact items, alternatives, cycles, branches, step limits, cancelling, index checks, a graph with 18
+routes that must all be found with 25 requested, and strict search beyond five alternatives. Browser tests cover the iron route, strict
+mode, graph reuse, refresh, shared links, phones and clearing.

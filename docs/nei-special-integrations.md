@@ -1,126 +1,97 @@
-# NEI special integration anchors
+# NEI views
 
-Use the mod's NEI handler and registration code as the source of truth when a
-special tab needs an icon or a probability. The browser exports the semantic
-record and resolves the resulting live stack through the normal catalog; it
-does not hardcode atlas coordinates.
+How the browser shows NEI tabs that aren't ordinary recipes. The mod's handler and registration code is always the source
+of truth for icons, positions and chances.
 
-## Tab icons
+## One way to draw
 
-World-generation loot uses the vanilla `minecraft:chest` item at damage 0, which is what the `ForgeWorldgenLoot`
-generator of NEI Custom Diagram declares. The Vending Machine tab uses the live `VMItems.vendingMachine` stack.
+`NeiHandlerPage.svelte` draws a `NeiPage`: a background, slots, tanks, grids and lines of text at the handler's own
+positions, at 8/3 of the game's size. Phones scroll it sideways.
 
-## Shared presentation
+| Page                                                                       | Made by                                                                             |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Captured pages (`nei-*` records)                                           | The export, used as they are                                                        |
+| Crops, veins, mobs, Botania, Blood Magic and others                        | `nativePages.ts`, one short function per handler with the positions from its source |
+| Ore processing, material parts and tools, circuits, lenses, world-gen loot | NEI Custom Diagram scenes, drawn by `OreProcessingDiagram.svelte`                   |
 
-Every handler draws through one path. `NeiHandlerPage.svelte` renders a `NeiPage`: a background, slots, tanks, grids and
-lines of text at the handler's own coordinates, at 8/3 of the game's size. Phones scroll the page sideways instead of
-shrinking it. A page comes from one of three places:
+- Text appears only where NEI draws it. Other facts, such as mana costs, are in the tooltip of their slot.
+- `nativeInk.ts` has the text colors of the pack's dark theme, found by capturing pages in both themes. It also lists the
+  values that the pack prints muted, such as `Max health: 20.0`.
 
-- Captured pages (`nei-*` records) are used as the export recorded them.
-- Semantic records, such as crops, veins, mobs, Botania and Blood Magic, are turned into a page by `nativePages.ts`. It
-  has one short function per handler with the coordinates from that handler's source.
-- Ore processing, material parts, material tools, circuits, lenses and world-generation loot are NEI Custom Diagram
-  scenes, drawn by `OreProcessingDiagram.svelte`.
+## Tabs
 
-Text appears only where NEI draws it. Facts the browser knows and NEI doesn't print, such as mana costs, are in the
-tooltip of the slot they belong to.
+- The dataset's handler registry gives the order, names, icons, hidden flags and catalysts. The pack builder links recipe
+  types to handlers. Quests come last.
+- 2.8.0 has no registry. It uses the order of 2.9.0's `handlerordering.csv` in `specialData.ts`, and the page says so.
+- A handler with too many lookups gets a simpler rule: outputs for Recipes, inputs for Usages.
 
-`nativeInk.ts` holds the text colors. The export runs with the light GUI, while the pack's players see the dark theme,
-which recolors text by handler. The table comes from capturing the same pages with both. The same file lists the values
-that the resource pack prints muted, such as `Max health: 20.0`.
+**Counts**
 
-The handler registry in the dataset gives tab order, names and icons. Only datasets without a registry use the order
-from GTNH 2.9.0's `config/NEI/handlerordering.csv` in `specialData.ts`, and the page says so.
+- `recipeViewCount` adds ordinary and special counts per direction. Machine usages are separate.
+- Loading recipes must not replace the special count. Opening a tab for the whole game must not replace the item's counts
+  with its total.
+- Final counts replace estimates per dataset, item, direction and tab. A partial load or a filter never removes a tab.
+- A tab that turns out to be empty is removed, and the page returns to the ordinary recipes.
 
-`recipeViewCount` combines ordinary counts with enabled special-category
-counts for the Recipes/Usages direction. Machine usages remain independent.
-Loading ordinary recipe shards must not overwrite the special contribution,
-and opening a global special category must not replace the selected item's
-counts with the global total.
+**Usages of a machine or table.** NEI answers with the handler's whole list, which can be over 50,000 recipes. The browser
+shows the full count, loads the list when its tab opens, and stops at 5,000 with a note. The filter covers what is loaded.
+Machine Usages has no limit.
 
-### CropsNH 2.0.140 geometry
+**Which item opens which page**
 
-The pinned [cropstick breeding handler](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHCropstickBreedingHandler.java)
-places the seed sprite at (75,22), parents at x=44,106,23,127 / y=22,
-soil at (75,43), and subsoil at (75,64). The
-[crop output handler](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHCropHandler.java)
-uses seed/soil/subsoil x=33 with y=20,41,62, and a three-column output grid
-starting at (104,16). The
-[mutation pool handler](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHMutationPoolHandler.java)
-uses nine columns with 18px spacing.
+- The browser and the pack builder share `specialMatching.ts`. Named groups apply to their registered members, such as
+  soils and catalysts, through the item's `oreDictionaryIds`. Nothing is guessed from names or wildcards.
+- GregTech ore groups match only GregTech blocks.
+- `nei_registry.py` follows each handler's own rules:
+  - Vending Machine 0.4.105: the traded item for Recipes, payment items and currency for Usages.
+  - CropsNH 2.0.142: mutation pools open from crop cards in both directions. Breeding usages include parents, soils and
+    blocks underneath.
+  - GregTech veins and small ores: dimension blocks open Usages. Processed forms of an ore open only Recipes.
+- An item may be on a page that it doesn't open.
 
-`nativePages.ts` uses the cropped Shadow UI 5.47 `breeding2`, `breeding4`
-and `cropList` backgrounds. Run
-`npm run ui:special-backgrounds -- <Shadow.UI.v5.47.zip>` to reproduce them.
-These three small PNGs inherit the resource pack attribution and license in
-`assets/source/machine-ui`; their source crop is exactly the handler's
-`drawBackground` rectangle, (5,11,166,87) or (5,11,166,85). Soil alternatives
-share one native slot and cycle as in NEI. Requirements and liked biomes are
-one line each, squeezed to the page width like the handler does. The Crops page
-prints a requirement's short text (`getDescriptionForNEI`) and the breeding page
-its full text (`getDescription`). Mutations that only the Crop Breeder can make
-have no Crop Breeding page.
+## Icons
+
+| Tab                 | Icon                                           |
+| ------------------- | ---------------------------------------------- |
+| World-gen loot      | `minecraft:chest`, as `ForgeWorldgenLoot` says |
+| Vending Machine     | `VMItems.vendingMachine`                       |
+| CropsNH             | `CropsNHItemList.cropSticks`                   |
+| LootBags            | `enhancedlootbags:lootbag`, damage 0           |
+| Blood Magic meteors | `ModBlocks.blockMasterStone`                   |
+
+They are read from the running game and shown like any item. Atlas positions are never hard-coded.
+
+## CropsNH positions
+
+From CropsNH 2.0.140, in pixels of the page:
+
+| Page                                                                                                                                                                | Positions                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [Breeding](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHCropstickBreedingHandler.java)  | Seed (75,22), parents x 44, 106, 23, 127 at y 22, soil (75,43), subsoil (75,64)  |
+| [Crops](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHCropHandler.java)                  | Seed, soil, subsoil x 33 at y 20, 41, 62. Outputs in three columns from (104,16) |
+| [Mutation pools](https://github.com/GTNewHorizons/CropsNH/blob/2.0.140/src/main/java/com/gtnewhorizon/cropsnh/compatibility/NEI/NEICropsNHMutationPoolHandler.java) | Nine columns, 18px apart                                                         |
+
+- Soils share one slot and cycle. Requirements and biomes are one line each, squeezed to the page's width.
+- Crops prints a requirement's short text (`getDescriptionForNEI`), breeding its full text (`getDescription`).
+- Mutations that only the Crop Breeder makes have no Crop Breeding page.
+- The backgrounds `breeding2`, `breeding4` and `cropList` are Shadow UI 5.47 pictures, cropped like `drawBackground`:
+  (5,11,166,87) or (5,11,166,85). Their license is in `assets/source/machine-ui`. To make them again:
+  `npm run ui:special-backgrounds -- <Shadow.UI.v5.47.zip>`
 
 ## Ore processing
 
-The ore-processing tab uses **NEI Custom Diagram**, not GTNEIOrePlugin. Its
-[`DiagramBuilder`](https://github.com/GTNewHorizons/nei-custom-diagram/blob/042a8c7f643b26e2645252ef58dea9bdf41a34c6/src/main/java/com/github/dcysteine/neicustomdiagram/generators/gregtech5/oreprocessing/DiagramBuilder.java)
-chooses each optional route, and `LayoutHandler` supplies the slot groups and lines. The export records every diagram it
-builds, together with the items that open it.
+- It comes from **NEI Custom Diagram**, not GTNEIOrePlugin.
+  [`DiagramBuilder`](https://github.com/GTNewHorizons/nei-custom-diagram/blob/042a8c7f643b26e2645252ef58dea9bdf41a34c6/src/main/java/com/github/dcysteine/neicustomdiagram/generators/gregtech5/oreprocessing/DiagramBuilder.java)
+  picks the routes, and `LayoutHandler` places slots and lines.
+- The export records every diagram and the items that open it. Positions, labels, arrows, alternatives and slot textures are the
+  game's.
+- The size is fixed. Two diagrams share a row when both fit.
+- 2.8.0 wasn't captured this way and has no such tab.
 
-Datasets without the capture, such as 2.8.0, have no such tab.
+Veins, small ores and dimensions are in [GregTech ores](gtneioreplugin-integration.md).
 
-The renderer uses the native positions, labels, arrows, alternatives and Shadow UI slot textures at a fixed size, and
-phones scroll it sideways. Two diagrams share a row when both fit.
+## Adding a category
 
-## Other reusable anchors
-
-- CropsNH pages use `CropsNHItemList.cropSticks` for crop output, pool, and
-  breeding tabs.
-- Enhanced LootBags uses the registered `enhancedlootbags:lootbag` item at
-  damage 0 for the default tab icon.
-- Blood Magic meteor pages use `ModBlocks.blockMasterStone`.
-- GT ore pages and dimension-display items follow the embedded
-  [GTNEIOrePlugin integration map](gtneioreplugin-integration.md), including
-  its four layer rows, `DimensionHelper` abbreviations, and per-dimension
-  normalized vein probabilities.
-
-When adding another category, first record the handler class, its icon field,
-its slot order, and the denominator used for any displayed chance. Then add a
-focused fixture and a source-level anchor test before publishing a dataset.
-
-## Registered ingredient-group matching
-
-Special counts and runtime record selection share `specialMatching.ts`.
-Explicit group references apply to their registered members, including soils,
-under-blocks and catalysts. Runtime matching includes the item's exported
-`oreDictionaryIds`; it does not infer aliases from names or expand arbitrary
-wildcard metadata. GT host-ore groups retain their narrower GT-block restriction.
-The browser and pack builder also share direction/payload reference extraction.
-Final loaded counts override estimates per dataset, item, direction and tab;
-partial batches and text filters never erase an otherwise valid tab. A confirmed
-empty item tab is removed and the pane returns to its ordinary recipe direction.
-
-## Registry-backed views
-
-The native snapshot supplies the handler order, direction ranks, hidden flags, catalysts and icons.
-The pack builder links recipe maps and categories to handler IDs. Generic pages use a `nei-` view ID and retain native lookup lists.
-Where a handler exceeds the lookup budget, the registry records a role-based fallback.
-The browser merges these views with ordinary recipes before selecting the first tab. Quests follows the registered tabs.
-Datasets without a registry show the legacy order with an inline note.
-
-`nei_registry.py` follows the pinned handler methods.
-Vending Machine 0.4.105 tests trade outputs for crafting and payment items
-and currency for usage. CropsNH 2.0.142 mutation pools resolve crop cards in
-both directions. Breeding usages include parents, soils and under-block
-requirements. GT5's vein and small ore handlers accept dimension display
-items for usages. Processing aliases therefore apply only to production
-for those registry records. The complete display payload remains available
-even when a displayed item does not open the tab.
-
-## Usages of a machine or table
-
-NEI answers the Usages of a handler's catalyst, such as a Crafting Table, with the handler's whole list. That can be
-more than 50,000 recipes. The browser shows these tabs with their full counts, loads a list only when its tab opens, and
-stops after 5,000 recipes. A note above the list then gives both numbers. The tab's filter covers the loaded recipes.
-Machine Usages is not limited.
+1. Write down the handler class, its icon, its order of slots, and what a shown chance is a share of.
+2. Add a small fixture and a test that points at the source.
+3. Then publish a dataset with it.

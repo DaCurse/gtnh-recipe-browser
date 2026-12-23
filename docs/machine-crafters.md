@@ -1,35 +1,34 @@
-# Complete machine capabilities
+# Machine crafters
 
-The format-v5 processor stores a representative machine for each voltage tier
-in `singleblocks`. That array is suitable for choosing a recipe icon, but it
-cannot represent multiple machine families at the same tier. In
-`PackPreProcessor.CalculateMachines`, `sb[tier] = i` overwrites earlier
-catalysts. For the GTNH 2.9.0 Furnace category, microwaves therefore displaced
-the electric-furnace and electric-oven families.
+`machine-crafters.json` lists every machine that can run each recipe type.
 
-The format-v5 decoder also removed null tier slots before assigning tiers by
-array position. Categories starting at HV or with gaps therefore received
-incorrect limits. Single-block references now keep their explicit source
-`maxVoltageTier`; compact display lists no longer change machine voltage.
+## Why it exists
 
-`tools/data-export/machine-crafters.py` reads the complete `RECIPE_TYPE_ITEM`
-relationships from the validated original HSQLDB export. It preserves all GT
-recipe catalysts, deduplicates per category, retains canonical item/NBT IDs,
-and determines a single-block machine's tier from its **Voltage IN** line.
-Other tier labels such as Voltage OUT cannot lower its input limit. Deprecated
-catalysts remain excluded as in the original processor.
+The upstream processor's `singleblocks` has one machine per voltage tier, which is enough for a recipe icon only:
 
-The export command creates `machine-crafters.json` before
-building a pack. `--machine-crafters <file>` is also accepted by `pack` and
-`verify-pack`. Canonical recipe types preserve missing candidates in
-`additionalCrafters`, including their role and voltage ceiling, while leaving
-the legacy display representatives intact. Shared helpers supply the complete
-valid-machine list and derive machine usages from all candidates. Verification
-checks every source catalyst and its tier against the encoded recipe types.
-The annotation bytes participate in the immutable revision hash.
+- A later machine of the same tier replaces the earlier one (`sb[tier] = i` in `PackPreProcessor.CalculateMachines`).
+  In the 2.9.0 Furnace category, microwaves replaced electric furnaces and ovens.
+- The old decoder dropped empty tiers before counting, so categories that start at HV or have gaps got wrong limits. Each
+  machine now keeps its own `maxVoltageTier`.
 
-Machine-usage recipe cards show the selected concrete machine when it is among
-the recipe's valid crafters. The chooser still includes every family and tier.
-Tests cover same-tier collisions, voltage ceilings, annotation validation,
-source parsing, correct machine context,
-and cached offline reloads for electric furnaces and electric ovens.
+## How it is made
+
+`tools/data-export/machine-crafters.py` reads every `RECIPE_TYPE_ITEM` row of the game export. The export command runs
+it before building the dataset.
+
+- It keeps all GregTech catalysts with their exact item and NBT IDs, once per category.
+- A machine's tier comes from its **Voltage IN** line. Other lines, such as Voltage OUT, don't count.
+- Deprecated catalysts are left out, as in the processor.
+
+`pack` and `verify-pack` also take `--machine-crafters <file>`. The file is part of the dataset's revision hash.
+
+## How it is used
+
+- Machines missing from the processor's list go into `additionalCrafters` with their role and voltage limit. The
+  display list stays as it was.
+- Shared helpers give the full list of valid machines, and a machine's usages use it too.
+- `verify-pack` compares every catalyst and tier with the encoded recipe types.
+- On a machine's own page, recipe cards show that machine if it can run the recipe. The chooser has every family and tier.
+
+Tests cover machines of the same tier, voltage limits, file checks, source parsing, the shown machine, and offline reloads for electric
+furnaces and ovens.

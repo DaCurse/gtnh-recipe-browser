@@ -1,107 +1,85 @@
 # Analytics and feedback
 
-The browser records a fixed allowlist of anonymous usage events and accepts
-anonymous feedback, both through PostHog. Both are **opt-in for each
-deployment**: the source contains no PostHog project. A build reports only when
-its build environment names a project and the site it is published at, and the
-running page only reports while it is served from that site. Forks, previews and
-local builds without these settings send nothing to any PostHog endpoint.
+The site sends a fixed list of anonymous usage events and the feedback people write to PostHog.
+
+**Both are off by default.** The source names no PostHog project. A build reports only when it is given a project and
+the site's address, and only while it is served from that address. Forks, previews and local builds send nothing.
 
 ## Settings
 
-Vite reads these at build time from the environment or an untracked `.env` file.
+Vite reads these at build time, from the environment or an untracked `.env` file.
 
-| Variable                   | Required | Meaning                                                                                                                                                                |
-| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_POSTHOG_TOKEN`       | yes      | The PostHog project token (`phc_...`). It is public by design: it identifies the project, it does not grant read access.                                               |
-| `VITE_SITE_URL`            | yes      | The URL the site is published at, ending in `/`, for example `https://dacurse.github.io/gtnh-recipe-browser/`. Pages served from any other origin or path stay silent. |
-| `VITE_POSTHOG_HOST`        | no       | The capture host. Defaults to `https://us.i.posthog.com`; use `https://eu.i.posthog.com` for an EU project.                                                            |
-| `VITE_FEEDBACK_WORKER_URL` | no       | The HTTPS origin of a deployed [feedback worker](#feedback-worker). Without it, feedback goes directly to PostHog.                                                     |
+| Variable                   | Required | Meaning                                                                                                |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `VITE_POSTHOG_TOKEN`       | yes      | The project token (`phc_...`). It is public by design: it names the project and gives no read access.  |
+| `VITE_SITE_URL`            | yes      | The site's address, ending in `/`. Pages served from anywhere else stay silent.                        |
+| `VITE_POSTHOG_HOST`        | no       | `https://us.i.posthog.com` by default. Use `https://eu.i.posthog.com` for an EU project.               |
+| `VITE_FEEDBACK_WORKER_URL` | no       | HTTPS address of a [feedback worker](#feedback-worker). Without it, feedback goes straight to PostHog. |
 
-Setting only some of the required values fails the build, so a release cannot
-ship with reporting half-configured. Leaving all of them unset builds with
-analytics and feedback disabled: the Feedback button and invitation are hidden.
+- With only some of the required values, the build fails.
+- With none, analytics are off and the Feedback button and invitation are hidden.
 
-## What every path checks
+## Set up a fork
 
-`src/lib/deployment.ts` holds the single check, `reportingConfig()`. It returns
-the project settings only in a production build whose required settings are
-present and whose current page lies under `VITE_SITE_URL`. Every path that can
-reach PostHog goes through it:
+No source changes are needed.
 
-- `initializeAnalytics` and `trackEvent` (SDK start-up, queued events, the
-  ingestion reachability probe and the worker `/visit` fallback). Analytics
-  additionally stops for Do Not Track and Global Privacy Control.
-- `sendSubmission`, for both the worker and the direct PostHog submission.
-- The feedback outbox, which never schedules or flushes deliveries when the
-  check fails. Anything already queued stays on the device.
-- The Feedback button and invitation, which only appear where feedback can be
-  delivered. Local development (`npm run dev`) shows them so the UI can be
-  worked on, but nothing is sent.
+1. Create a PostHog project and copy its token.
+2. In the fork, open Settings > Secrets and variables > Actions > Variables. Add `VITE_POSTHOG_TOKEN` and
+   `VITE_SITE_URL`, for example `https://you.github.io/gtnh-recipe-browser/`. Add `VITE_POSTHOG_HOST` for an EU project.
+3. If you want, deploy a feedback worker and set `VITE_FEEDBACK_WORKER_URL`.
+4. Run the `Publish GitHub Pages` workflow.
 
-The search worker and service worker make no PostHog requests.
-`tests/reporting-isolation.test.ts` exercises all of these paths for the
-official deployment, an unconfigured fork, an official build copied to another
-site, another project on the official origin, a fork with its own project, and
-local development. It also fails if a `phc_` token appears in `src/`.
+On other hosts, set the same variables in the build environment.
 
-## Privacy
-
-Analytics events carry no free text other than normalised search terms, no
-NBT contents, no URL fragments and no person profiles. `item_viewed` names the
-item by its name and dataset ID; page URLs are sent without either. Feedback messages are
-sent only as `feedback_submitted` events, never as analytics properties, with
-GeoIP disabled and a random per-message ID. The outbox retries failed
-submissions with the same ID, so a retry never creates a duplicate.
-
-## Official deployment
-
-The `Publish GitHub Pages` workflow passes repository variables to the build.
-The official repository sets these Actions variables (Settings > Secrets and
-variables > Actions > Variables):
+The official repository uses variables, not secrets, because the token is in the public files anyway:
 
 | Variable                   | Value                                            |
 | -------------------------- | ------------------------------------------------ |
-| `VITE_POSTHOG_TOKEN`       | the PostHog project token for project 701696     |
+| `VITE_POSTHOG_TOKEN`       | The token of PostHog project 701696              |
 | `VITE_SITE_URL`            | `https://dacurse.github.io/gtnh-recipe-browser/` |
 | `VITE_FEEDBACK_WORKER_URL` | `https://gtnh-feedback.dacurse.workers.dev`      |
-| `VITE_POSTHOG_HOST`        | leave unset (the project is on US Cloud)         |
+| `VITE_POSTHOG_HOST`        | Not set (US Cloud)                               |
 
-These are variables, not secrets: the token ends up in the public bundle anyway.
+## Privacy
 
-## Setting up a fork
+- Events contain no free text except cleaned-up search terms, no NBT, no URL fragments and no person profiles.
+- `item_viewed` names the item and its dataset ID. Page addresses are sent without either.
+- Feedback is sent only as `feedback_submitted`, without GeoIP and with a random ID per message. A retry uses the same
+  ID, so it never counts twice.
+- Analytics also stop for Do Not Track and Global Privacy Control.
 
-A fork needs no source changes:
+## How sending is guarded
 
-1. Create a PostHog project and copy its project token.
-2. In the fork's repository, add the Actions variables `VITE_POSTHOG_TOKEN` and
-   `VITE_SITE_URL` (your Pages URL, for example
-   `https://you.github.io/gtnh-recipe-browser/`), plus `VITE_POSTHOG_HOST` for
-   an EU project.
-3. Optionally deploy your own feedback worker and set `VITE_FEEDBACK_WORKER_URL`.
-4. Run the `Publish GitHub Pages` workflow.
+`reportingConfig()` in `src/lib/deployment.ts` is the only check. It returns the settings only in a production build
+that has them, on a page under `VITE_SITE_URL`. Everything that can reach PostHog asks it first:
 
-Other hosts work the same way: set the variables in the build environment.
+- `initializeAnalytics` and `trackEvent`, with the SDK, queued events, the check whether PostHog is reachable, and the
+  worker's `/visit`
+- `sendSubmission`, to the worker or to PostHog
+- The feedback outbox. What is already queued stays on the device
+- The Feedback button and invitation. `npm run dev` shows them for UI work but sends nothing
+
+The search worker and the service worker never contact PostHog.
+
+`tests/reporting-isolation.test.ts` covers the official site, forks with and without a project, a copied build, another
+project on the official address, and local development. It also fails when a `phc_` token appears in `src/`.
 
 ## Feedback worker
 
-`tools/feedback-worker/` is a Cloudflare Worker that forwards feedback to
-PostHog so the browser does not depend on reaching PostHog directly, and records
-a property-free visit when the browser cannot reach the ingestion host. It only
-accepts requests whose `Origin` is its `SITE_ORIGIN`, and it keeps the project
-token as a Worker secret. To deploy one for a fork, from `tools/feedback-worker/`:
+`tools/feedback-worker/` is a Cloudflare Worker for browsers that can't reach PostHog. It passes on feedback and records
+a visit without any properties. It accepts only requests from its `SITE_ORIGIN` and keeps the token as a secret.
+
+To deploy one, run in that folder:
 
 ```sh
 npx wrangler secret put POSTHOG_PROJECT_TOKEN
 npx wrangler deploy --var SITE_ORIGIN:https://you.github.io
 ```
 
-Add `--var POSTHOG_HOST:https://eu.i.posthog.com` for an EU project, and change
-`name` and the rate-limit `namespace_id` values in `wrangler.toml` if they clash
-with your Cloudflare account.
+- Add `--var POSTHOG_HOST:https://eu.i.posthog.com` for an EU project.
+- If `name` or a rate limit's `namespace_id` clashes in your Cloudflare account, change it in `wrangler.toml`.
 
-## Testing a configured build locally
+## Test it locally
 
-`npm run test:browser -- analytics feedback` builds the app with made-up settings
-and opens it at the official address from local files. It intercepts every request
-to PostHog and the feedback worker.
+`npm run test:browser -- analytics feedback` builds the app with made-up settings and opens it at the official address
+from local files. It intercepts every request to PostHog and the worker.

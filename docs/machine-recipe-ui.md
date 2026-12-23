@@ -1,209 +1,143 @@
-# Native recipe UI
+# Machine recipe layouts
 
-`SlotSurface.svelte` paints original ModularUI 18x18 item/fluid cells as one tiled
-grid, or as one SVG layer of positioned cells and overlays. Ingredient icons are
-frameless inside it. Standalone `ItemIcon` instances use the same thin native
-frame; bare landing icons keep their outline/shadow treatment.
+Recipes are drawn with the game's own slot positions, textures and progress bars.
 
-## Runtime geometry
+- `SlotSurface.svelte` draws the 18×18 ModularUI slots, as a tiled grid or as positioned cells with overlays. Icons inside it
+  have no frame of their own. A single `ItemIcon` uses the same frame, and landing page icons keep their outline.
+- `RecipeGrid` handles cycling, choosers, tooltips and links for every layout.
+- A slot is 48px. Wide layouts scroll inside the card on narrow screens.
 
-The GTNH 2.9.0 snapshot uses its GT5-Unofficial 5.09.54.265 frontend registry.
-The capture read `RecipeMap.ALL_RECIPE_MAPS`, slot
-position getters, overlays, and actual `createNEITemplate` widgets, including
-custom progress paths. It has 172 maps across 55 frontend classes. The
-registry matches 166 of the 178 exported recipe categories; most others are
-non-GregTech crafting/aspect views.
+## Where layouts come from
 
-Source anchors, pinned to the release:
+`src/lib/generated/machine-ui.json` and its images were captured once from the 2.9.0 client, with GT5-Unofficial 5.09.54.265:
 
-- [RecipeMapFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/api/recipe/RecipeMapFrontend.java)
-- [UIHelper](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/common/gui/modularui/UIHelper.java)
-- [GTNEIDefaultHandler](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/nei/GTNEIDefaultHandler.java)
-- [DistillationTowerFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/api/recipe/maps/DistillationTowerFrontend.java)
-- [AssemblyLineFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/api/recipe/maps/AssemblyLineFrontend.java)
+- It has 172 recipe maps of 55 frontend classes, read from `RecipeMap.ALL_RECIPE_MAPS`, the slot getters, overlays and
+  the real `createNEITemplate` widgets, including special progress paths.
+- 166 of the 178 exported recipe types match. The rest are mostly crafting and aspects.
+- The capture tool fitted only that release and is gone. Commit `3786e465` still has it in `tools/machine-ui-export`.
 
-`machineUiFor` requires the release, source mod, category name, dimensions and
-ingredient slot indices to agree. Identical layouts can share a display name;
-distinct ambiguous layouts are rejected. Overlapping slots are rejected because
-some frontends replace them with recipe-specific rotating stack lists. Eye of
-Harmony also has exported fluid requirements outside its native input slots.
-These cases, other releases and non-GT categories retain their exported grid.
-No recipe is squeezed into an incompatible native layout.
+A machine uses its captured layout only when `machineUiFor` finds the same release, mod, name, size and slots. Otherwise it keeps
+the exported grid. That is the case for:
 
-The snapshot captures textured widgets and their progress suppliers. Arbitrary
-OpenGL callbacks and recipe-dependent overlays are not translated. Existing
-recipe metadata appears as labelled NEI-style text. Progress is a decorative
-recipe preview rather than live machine state.
-Ingredients, amounts, chances, groups and exports are unchanged. Both renderers
-share `RecipeGrid` for cycling, chooser dialogs, tooltips and navigation. Native
-layouts use a shared 48px slot scale and scroll inside the card on narrow screens.
+- New or changed machines of later releases, and types that aren't GregTech's
+- Different layouts with the same name. Identical ones may share a name
+- Overlapping slots, because some frontends replace them with rotating lists
 
-## Stack and tier labels
+Not captured: free OpenGL drawing and overlays that depend on the recipe. Known recipe data is shown as NEI-style text.
 
-Item amounts sit bottom-right; fluid amounts are smaller at bottom-left, matching
-`FixedPositionedStack.drawFluidAmount`. Both use Minecraft text with a contrasting
-outline. Zero-amount inputs display NC at top-left. Output chance badges also sit
-top-left, with up to two decimal places. NC/chance use NEI's default `#FDD835`,
-verified in `Badge` and `ColorUtils` from NotEnoughItems 2.8.155-GTNH. Alternative
-counts are a compact top-right hint with complete accessible labels/tooltips.
+Sources in GT5-Unofficial 5.09.54.265:
+[RecipeMapFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/api/recipe/RecipeMapFrontend.java),
+[UIHelper](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/common/gui/modularui/UIHelper.java),
+[GTNEIDefaultHandler](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/nei/GTNEIDefaultHandler.java),
+[DistillationTowerFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/api/recipe/maps/DistillationTowerFrontend.java),
+[AssemblyLineFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/gregtech/api/recipe/maps/AssemblyLineFrontend.java)
 
-Voltage labels use the colours from `GTValues.TIER_COLORS` without text decorations:
-MV is gold (`fmt-6`), UV is dark green (`fmt-2`). Power calculations are unchanged.
-Recipe details use the theme's Minecraft text colour on its native background, following
-NEI's Total / Usage / Voltage / Amperage / Time labels. Hover text explains
-tier names, processing time, current, total energy, per-tick power and known
-machine-specific requirements. Unrestricted machine voltage ceilings accept
-both missing values and MessagePack's `null`, preserving multiblock machine usages.
+## Labels
 
-Small recipes stay in cards up to 550px wide. Larger layouts can span the recipe
-row. Fallback grids use a compact arrow column, avoiding a few pixels of needless
-horizontal overflow when a large recipe fits a chain card. Decorative source
-logos are identified by the template's actual `ui.logo` object and contained
-within its background; functional slot/widget coordinates are unchanged.
+| Label              | Place and look                                                       |
+| ------------------ | -------------------------------------------------------------------- |
+| Item amount        | Bottom right                                                         |
+| Fluid amount       | Bottom left and smaller, like `FixedPositionedStack.drawFluidAmount` |
+| `NC`, not consumed | Top left, NEI yellow `#FDD835` (NotEnoughItems 2.8.155-GTNH)         |
+| Output chance      | Top left, same yellow, up to two decimals                            |
+| Alternatives       | Small count at the top right, with the full text in the tooltip      |
+| Voltage            | Colors of `GTValues.TIER_COLORS`: MV gold, UV dark green             |
 
-## Custom quantities
+- Details use NEI's labels: Total, Usage, Voltage, Amperage, Time. Tooltips explain tiers, time, current, energy and
+  known requirements.
+- A machine without a voltage limit may have no value or `null`. Both mean unlimited.
+- Long amounts use small text. The tooltip has the exact number.
+- Small recipes stay in cards of up to 550px. Large ones take the whole row.
+- Exported grids have a narrow arrow column, so large recipes fit a chain card.
+- Logos are recognized by the template's `ui.logo` and kept inside the background.
 
-Eye of Harmony stores its real long item counts in `mSpecialItems`, while the
-normal GT recipe contains stacks of one. Its frontend reads
-`getItemStackToTrueStackSizeMap` for overlays and tooltips. The capture also has
-all 43 `EyeOfHarmonyRecipe` records, including true output counts,
-solid-mass percentages, fluid quantities, gas requirements and base duration.
+## Progress bars
 
-`recipeFrontendPresentation.ts` lazily loads this release-specific supplement
-only when materializing Eye of Harmony recipes, including chain steps. Every
-output identity and the complete output sets must agree before it is applied.
-It creates new domain recipes without modifying immutable packed assets.
-Raw star matter is labelled as an optional boost rather than a zero-amount NC
-ingredient. The supplement is shell-cached for offline use. All recipe ingredient
-tooltips show exact counts/litres and output chances; custom notes add solid mass
-and total-item information where NEI supplies it.
+- Empty and full pictures, direction, size and speed come from the game. A cycle is 200 ticks, or 10 seconds, in the
+  picture's own steps.
+- Assembly Line paths move separately. Round bars fill in four quarters, as in
+  [ModularUI](https://github.com/GTNewHorizons/ModularUI/blob/1.3.4/src/main/java/com/gtnewhorizons/modularui/common/widget/ProgressBar.java).
+- They pause off screen and in hidden tabs. With reduced motion they stand still at half.
+- They are decoration, not a machine's state.
 
-Source: [EyeOfHarmonyFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyFrontend.java),
-[EyeOfHarmonyRecipeStorage](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyRecipeStorage.java).
+## Eye of Harmony
 
-## Origin
+Its recipes hold stacks of one. The real amounts are in `mSpecialItems`, and the game draws them at half size.
 
-`src/lib/generated/machine-ui.json` and its images were captured once, from a GTNH 2.9.0 client. The capture tool only
-fitted that release and has been removed; commit `3786e465` still has it under `tools/machine-ui-export`. A machine that
-is new or changed in a later release keeps its exported grid.
-
-Four public images are needed: the 35 KB atlas, two native slot PNGs and the
-original 64x64 GregTech `nei_single_recipe` panel. The panel uses its native
-two-pixel nine-slice border. It replaces the dark rounded card surface.
-They are shell-cached for offline use. Original pixels, licences and provenance
-are preserved in `assets/source/machine-ui`. No immutable dataset is rebuilt.
-
-The recipe theme applies **Shadow UI v5.47**, the latest standard
-GTNH 2.9.X release checked on 2026-11-06. Its official release ZIP size and SHA-256
-were verified before extraction. The pack overrides panels, slots, overlays, progress frames,
-logos and custom diagrams, with their original pixels.
-118 of the 121 selected resources are overridden. Layouts and timings still
-come from the verified GTNH runtime. GUI text colour `#BFBFBF` and shadows come
-from the pack's `dark_mode_utils` metadata, matching its dark textures. Original
-mod textures provide the fallback for resources the pack does not replace.
-Release attribution, licence and hashes are preserved alongside the sources.
-
-## Progress previews
-
-The capture read the actual ProgressBar empty/full UVs, direction, image size,
-and sampled its supplied progress over the shared cycle. The browser uses the 200-tick / 10-second NEI cycle, discrete
-source-image steps and native fill directions. Assemblyline split paths retain
-their independent suppliers; circular bars follow ModularUI's four quadrant
-wipes rather than a pie-shaped mask. Offscreen and hidden-tab animations pause;
-reduced-motion preferences show a static halfway frame. No animation changes
-recipe timing or item quantities.
-
-Source: [ModularUI ProgressBar](https://github.com/GTNewHorizons/ModularUI/blob/1.3.4/src/main/java/com/gtnewhorizons/modularui/common/widget/ProgressBar.java).
-
-## Pixel typography
-
-The active fonts derive from Idrees Hassan's proportional Minecraft-Font under
-OFL-1.1. Sources and pinned hashes are in `assets/source/minecraft-pixel-font`.
-`tools/build-minecraft-font.py` builds renamed WOFF2 derivatives with whole-pixel
-bearings/advances at 9px and 18px, retaining the original glyph shapes. Half-cell
-source bearings and tracking are removed, and font/line sizes and letter spacing
-are aligned. The two web fonts total about 14 KB (including the complete embedded OFL licence). The old font used a ten-pixel
-design grid at fractional sizes such as 14px/16px.
-
-At device scale 1, a browser canvas sample produced 44 intermediate edge-alpha
-levels with the old font at 16px and zero with the replacement at 9px/18px.
-This checks aligned text rasterization; browser zoom, display scaling and
-fractional positioning can still affect screen rendering.
-
-Eye of Harmony's source draws output counts at half size. The presentation
-adapter preserves that hint; long quantities elsewhere also use compact text
-when a full-size label would exceed its cell. Exact values stay in tooltips.
-
-## Verification
-
-`tests/machine-ui.test.ts` checks tower ordering, the three-part assembly path,
-capacity/release/overlap guards, duplicate-name handling, atlas bounds and tier
-formats. Browser checks exercise real machine data, amount/NC/voltage labels,
-fallback grids, navigation, responsive containment and the three-image budget:
-
-```sh
-npm run test:browser -- machine-ui
-```
-
-Existing catalogue-based browser checks should start at `?page=items`, since the
-root URL now opens the landing page.
-
-## Thaumcraft infusion and Magical Crafting
-
-`thaumcraftUi.ts` adapts the GTNH 2.9.0 export to the actual **Aspect Recipe Index
-1.1.6** layouts. It uses the shared `MachineRecipeStage` and `RecipeGrid`; an
-optional frame switch leaves the original Thaumcraft artwork visible instead of
-painting generic slots over it. Item interactions, alternatives, counts, tooltips
-and touch gestures remain shared with every other recipe card.
-
-Infusion reverses the exporter's `componentFillOrder` to recover surrounding
-component order, places the central input at (75,63), and uses ARI's clockwise
-40px-radius ring starting at the top. Positions reproduce Minecraft's float
-sine-table arithmetic. Aspects are sorted by descending amount and distributed
-over rows of up to seven, using ARI's spacing. Arcane crafting uses the native
-(47,75,103) × (38,65,92) grid, output above it, and vis below. All UV coordinates,
-scales and the wand's opacity come from the release handlers. Projections retain
-every original ingredient and never mutate packed recipes. Version/category and
-shape mismatches keep the standard fallback renderer.
+- The capture has all 43 `EyeOfHarmonyRecipe` records: amounts, solid mass, fluids, gas and base time.
+- `recipeFrontendPresentation.ts` loads them only for these recipes, also in chains, and only applies them when every
+  output matches. The dataset itself doesn't change.
+- Star matter is an optional boost, not an `NC` ingredient.
+- It needs fluids that have no slot in the game, so it keeps the exported grid.
 
 Sources:
+[EyeOfHarmonyFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyFrontend.java),
+[EyeOfHarmonyRecipeStorage](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyRecipeStorage.java)
 
-- [TemplateThaumHandler](https://github.com/GTNewHorizons/AspectRecipeIndex/blob/1.1.6/src/main/java/com/gtnewhorizons/aspectrecipeindex/nei/TemplateThaumHandler.java)
-- [InfusionRecipeHandler](https://github.com/GTNewHorizons/AspectRecipeIndex/blob/1.1.6/src/main/java/com/gtnewhorizons/aspectrecipeindex/nei/InfusionRecipeHandler.java)
-- [ShapedArcaneRecipeHandler](https://github.com/GTNewHorizons/AspectRecipeIndex/blob/1.1.6/src/main/java/com/gtnewhorizons/aspectrecipeindex/nei/arcaneworkbench/ShapedArcaneRecipeHandler.java)
-- Read-only exporter: `ThaumcraftRecipeProcessor.componentFillOrder` and
-  `PrintAspects` in `nesql-exporter@ShadowTheAge`.
+## Thaumcraft
 
-The source texture is **original Thaumcraft artwork**, not a Shadow UI override.
-Extract the pinned client texture without recoloring or resampling:
+`thaumcraftUi.ts` follows **Aspect Recipe Index 1.1.6**. It keeps Thaumcraft's artwork visible instead of drawing slots.
+
+- **Infusion:** the center item is at (75,63). Components form a clockwise ring of 40px radius that starts at the top, with
+  Minecraft's own sine table. `componentFillOrder` gives their order back.
+- **Aspects:** most first, in rows of up to seven.
+- **Arcane crafting:** the grid is at x 47, 75, 103 and y 38, 65, 92, with the output above and vis below.
+- If the version, type or shape doesn't match, the exported grid is used.
+- Research and instability aren't shown, because the export doesn't have them.
+
+The texture is Thaumcraft's own, not Shadow UI's. This extracts it unchanged, checks the jar and records its origin:
 
 ```sh
 npm run ui:thaumcraft -- --jar <mods/Thaumcraft-1.7.10-4.2.3.5.jar>
 ```
 
-The tool checks the jar digest and records the resource path, texture checksum,
-renderer version and extraction method under `assets/source/machine-ui/thaumcraft`.
-The same unchanged PNG is shell-cached for offline use. Research unlocks and
-infusion instability are not invented: the current recipe export does not carry
-their full runtime state.
+Sources:
+[TemplateThaumHandler](https://github.com/GTNewHorizons/AspectRecipeIndex/blob/1.1.6/src/main/java/com/gtnewhorizons/aspectrecipeindex/nei/TemplateThaumHandler.java),
+[InfusionRecipeHandler](https://github.com/GTNewHorizons/AspectRecipeIndex/blob/1.1.6/src/main/java/com/gtnewhorizons/aspectrecipeindex/nei/InfusionRecipeHandler.java),
+[ShapedArcaneRecipeHandler](https://github.com/GTNewHorizons/AspectRecipeIndex/blob/1.1.6/src/main/java/com/gtnewhorizons/aspectrecipeindex/nei/arcaneworkbench/ShapedArcaneRecipeHandler.java),
+and `ThaumcraftRecipeProcessor.componentFillOrder` and `PrintAspects` in the exporter
 
 ## Captured NEI pages
 
-Every export draws each handler's empty page with the Shadow UI textures. `npm run ui:nei-art -- <version>` packs those
-pictures and writes the atlas index and provenance. Run it when a release adds or changes a tab, and commit the result.
-The browser selects a crop by handler class and tab name. Item coordinates refer to the sprite inside the slot.
-Tank coordinates refer to the fluid region itself. Narrow screens scroll the stage horizontally.
-Two Multiblock Structure handlers require an open recipe window for drawing and have no captured background.
+Every export draws each handler's empty page with Shadow UI. When a release adds or changes a tab, pack those pictures and
+commit the result:
 
-The art shows a handler's first page. Handlers that assemble their background from the recipe, such as Bee Produce or
-Villager Trades, are listed in `BACKGROUNDS` in `src/lib/special/nativePages.ts`, which places parts of the art per page.
-Tanks, power bars, branches and research icons that a handler draws itself are captured by
-`BrowserNeiRegistryCapture.drawnByHandler`. `tools/ui-art/research-icons.py` packs the pictures of the research
-icons. How to compare a tab with the game is in [`nei-tab-checklist.md`](nei-tab-checklist.md#looking-at-each-page).
+```sh
+npm run ui:nei-art -- <version>
+```
 
-The artwork index also
-maps texture-backed tab icons separately from catalog goods. For native
-diagram groups, `BrowserOreDiagramExporter` records the live scene and
-item matches. Material tools, material parts, ore processing and world-gen
-loot share the diagram renderer. The generic page adapter keeps quantities
-with their alternatives so the visible count changes with the displayed stack.
+- The app picks a picture by handler class and tab name. The same index has the tab icons that are textures, not items.
+- Item positions mean the item inside the slot. Tank positions mean the fluid itself.
+- The picture shows a handler's first page. Handlers that build their background from the recipe, such as Bee Produce or
+  Villager Trades, are in `BACKGROUNDS` in `src/lib/special/nativePages.ts`, which places the parts per page.
+- Tanks, power bars, branches and research icons that a handler draws itself are captured by
+  `BrowserNeiRegistryCapture.drawnByHandler`. `tools/ui-art/research-icons.py` packs the research icons.
+- Amounts stay with their alternatives, so they change together.
+- `BrowserOreDiagramExporter` records diagrams. Material tools and parts, ore processing and world-gen loot share one renderer.
+- The two Multiblock Structure handlers need an open recipe window and have no picture.
+
+[Comparing tabs with NEI](nei-tab-checklist.md#looking-at-each-page) explains how to check a tab.
+
+## Textures
+
+- They come from **Shadow UI v5.47**, checked by size and SHA-256. It replaces 118 of the 121 textures used, and the
+  mods' own fill the rest.
+- Text is `#BFBFBF` with a shadow, from the pack's `dark_mode_utils`.
+- Pages need four images: the 35 KB atlas, two slots and GregTech's 64×64 `nei_single_recipe` panel with its two-pixel
+  border. They are stored with the app for offline use.
+- Originals, licenses and hashes are in `assets/source/machine-ui`.
+
+## Fonts
+
+- They derive from Idrees Hassan's Minecraft-Font (OFL 1.1). Sources and hashes are in `assets/source/minecraft-pixel-font`.
+- `tools/build-minecraft-font.py` puts the spacing on whole pixels at 9px and 18px and keeps the glyph shapes. Both
+  fonts together are about 14 KB with the license.
+- At 9px and 18px the edges are sharp. The font before had 44 levels of blur at 16px. Browser zoom and display scaling can still
+  soften them.
+
+## Checks
+
+- `tests/machine-ui.test.ts`: tower order, the three Assembly Line paths, layout matching, duplicate names, atlas limits, tiers
+- `npm run test:browser -- machine-ui`: labels, exported grids, links, narrow screens and the number of images, with real data
+
+Browser checks that need the item list start at `?page=items`, because the root is the landing page.
