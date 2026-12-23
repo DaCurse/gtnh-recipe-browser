@@ -292,6 +292,8 @@ def add_nei_registry(sidecar, registry):
     sidecar["neiConfig"] = registry.get("config", {})
     sidecar["gtRecipeCategories"] = registry.get("gtRecipeCategories", [])
     sidecar["unlistedGoods"] = registry.get("unlistedGoods", [])
+    if "itemSubtypes" in registry:
+        sidecar["itemSubtypes"] = registry["itemSubtypes"]
 
 
 def ore_material(goods_id):

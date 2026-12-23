@@ -9,6 +9,8 @@ interface OrderIndex {
   datasetId: string;
   sourceDataSha256: string;
   registryIds: Record<string, number>;
+  /** Item types that the game numbers with their metadata; absent from older datasets. */
+  subtypes?: string[];
 }
 const registry: Record<string, { sha256: string; bytes: number }> = releases.releases;
 
@@ -46,8 +48,11 @@ export async function applyCatalogOrder(
   ) {
     throw new Error('Catalogue ordering index does not match this dataset');
   }
+  const subtypes = index.subtypes && new Set(index.subtypes);
   for (const entry of entries) {
-    const numericId = index.registryIds[catalogRegistryKey(entry.id)];
+    const key = catalogRegistryKey(entry.id);
+    const numericId = index.registryIds[key];
     if (numericId !== undefined) entry.numericId = numericId;
+    if (subtypes && entry.kind === 'item') entry.hasSubtypes = subtypes.has(key);
   }
 }

@@ -8,8 +8,8 @@ const itemType = ({ mod, internalName }: CatalogEntry) => `${mod}:${internalName
 
 /**
  * The game shows metadata next to an item's number only where it tells items apart.
- * The export doesn't record that, but such items are listed with more than metadata 0,
- * and so are worn tools, which it does tell apart.
+ * Datasets from before the export recorded that need a guess: such items are listed with
+ * more than metadata 0, and so are worn tools, which are known.
  */
 export function markSubtypes(entries: CatalogEntry[]): void {
   const types = new Set(
@@ -19,5 +19,5 @@ export function markSubtypes(entries: CatalogEntry[]): void {
   );
   for (const type of worn as string[]) types.delete(type);
   for (const entry of entries)
-    if (entry.kind === 'item') entry.hasSubtypes = types.has(itemType(entry));
+    if (entry.kind === 'item') entry.hasSubtypes ??= types.has(itemType(entry));
 }

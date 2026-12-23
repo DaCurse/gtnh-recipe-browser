@@ -167,6 +167,8 @@ export interface SpecialData {
   gtRecipeCategories?: GtRecipeCategorySource[];
   /** Goods on NEI pages that NEI's item panel does not list. */
   unlistedGoods?: string[];
+  /** Item types that the game numbers with their metadata; absent from older exports. */
+  itemSubtypes?: string[];
 }
 
 /** A handler before the pack builder links it to the recipe types. */
@@ -747,12 +749,11 @@ export function canonicalizeSpecialData(
     data.neiHandlers = neiHandlers(value.neiHandlers);
     data.neiConfig = cloneForJson(value.neiConfig ?? {}, 'neiConfig') as Record<string, unknown>;
     data.gtRecipeCategories = gtRecipeCategories(value.gtRecipeCategories ?? []);
-    if (value.unlistedGoods !== undefined) {
-      if (!Array.isArray(value.unlistedGoods))
-        throw new SpecialDataError('unlistedGoods must be an array');
-      data.unlistedGoods = value.unlistedGoods
-        .map((id, index) => requiredString(id, `unlistedGoods[${index}]`))
-        .sort();
+    for (const field of ['unlistedGoods', 'itemSubtypes'] as const) {
+      const names = value[field];
+      if (names === undefined) continue;
+      if (!Array.isArray(names)) throw new SpecialDataError(`${field} must be an array`);
+      data[field] = names.map((name, index) => requiredString(name, `${field}[${index}]`)).sort();
     }
   }
   const normalizedViews = viewTypes(value.specialViewTypes, iconIds);

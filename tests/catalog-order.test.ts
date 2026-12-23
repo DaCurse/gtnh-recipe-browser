@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
 import { compareCatalogOrder } from '../src/lib/catalog/catalogOrder';
 import { applyCatalogOrder, catalogOrderAsset } from '../src/lib/catalog/catalogOrderIndex';
+import { markSubtypes } from '../src/lib/catalog/itemSubtypes';
 import { buildCatalogBrowseEntries } from '../src/lib/catalog/catalogVariants';
 import { buildCatalogOrder } from '../tools/catalog-order';
 import type { DecodedRepository } from '../tools/pack-builder/model';
@@ -64,8 +65,36 @@ describe('numeric catalogue order', () => {
     expect(buildCatalogOrder({ ...source, items: [...source.items].reverse() }, manifest)).toBe(
       result,
     );
+    expect(JSON.parse(result)).not.toHaveProperty('subtypes');
+    expect(
+      JSON.parse(buildCatalogOrder(source, manifest, ['fixture:stone', 'fixture:gone'])).subtypes,
+    ).toEqual(['i:fixture:stone']);
     source.items[1]!.numericId = 2;
     expect(() => buildCatalogOrder(source, manifest)).toThrow('Conflicting registry ID');
+  });
+  it('takes the item types with variants from the export when it lists them', async () => {
+    const manifest = JSON.parse(
+      await readFile(`public/${versions.versions[0]!.packManifestUrl}`, 'utf8'),
+    ) as DatasetManifest;
+    fetchAsset.mockResolvedValue(
+      gzipSync(
+        JSON.stringify({
+          schemaVersion: 1,
+          datasetId: manifest.datasetId,
+          sourceDataSha256: manifest.source?.dataSha256,
+          registryIds: {},
+          subtypes: ['i:fixture:snowball'],
+        }),
+      ),
+    );
+    // Neither is what the guess for older datasets would say.
+    const items = [
+      { ...entry('i:fixture:snowball:0', 1), internalName: 'snowball' },
+      { ...entry('i:fixture:paper:5', 2, 5), internalName: 'paper' },
+    ];
+    await applyCatalogOrder(items, manifest, 'https://example.test/data/x/pack-manifest.json');
+    markSubtypes(items);
+    expect(items.map(({ hasSubtypes }) => hasSubtypes)).toEqual([true, false]);
   });
   it('binds the published companion to the export and puts Stone first without hardcoding an order', async () => {
     const active = versions.versions.find((version) => version.gtnhVersion === '2.9.0')!;

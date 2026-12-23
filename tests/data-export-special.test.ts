@@ -263,7 +263,13 @@ describe('NEI special sidecar contract', () => {
     const digest = (value: unknown) =>
       createHash('sha256').update(serializeSpecialData(value)).digest('hex');
     expect(specialDataSha256(data)).toBe(digest(data));
-    const empty = { ...data, neiHandlers: [], gtRecipeCategories: [], unlistedGoods: [] };
+    const empty = {
+      ...data,
+      neiHandlers: [],
+      gtRecipeCategories: [],
+      unlistedGoods: [],
+      itemSubtypes: ['minecraft:wool'],
+    };
     expect(specialDataSha256(empty)).toBe(digest(empty));
   });
 

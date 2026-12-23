@@ -10,6 +10,7 @@ import type { GeneratedPackManifest } from './pack-builder/manifest';
 export function buildCatalogOrder(
   source: DecodedRepository,
   manifest: GeneratedPackManifest,
+  itemSubtypes?: readonly string[],
 ): string {
   const ids = new Map<string, number>();
   for (const item of [...source.items, ...source.fluids]) {
@@ -28,6 +29,9 @@ export function buildCatalogOrder(
     datasetId: manifest.datasetId,
     sourceDataSha256: manifest.source.dataSha256,
     registryIds: Object.fromEntries([...ids].sort(([a], [b]) => a.localeCompare(b))),
+    ...(itemSubtypes && {
+      subtypes: itemSubtypes.map((name) => `i:${name}`).filter((key) => ids.has(key)),
+    }),
   });
 }
 

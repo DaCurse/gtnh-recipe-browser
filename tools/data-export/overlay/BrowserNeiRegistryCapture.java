@@ -1547,8 +1547,20 @@ public final class BrowserNeiRegistryCapture {
     JsonArray unlistedGoods = new JsonArray();
     for (String id : unlisted) unlistedGoods.add(new com.google.gson.JsonPrimitive(id));
     root.add("unlistedGoods", unlistedGoods);
+    root.add("itemSubtypes", itemSubtypes());
     root.add("gtRecipeCategories", gtRecipeCategories(retain, retainFluid));
     return root;
+  }
+
+  /** Item types whose tooltip shows metadata after the item's number, by the game's own test. */
+  private static JsonArray itemSubtypes() {
+    java.util.TreeSet<String> names = new java.util.TreeSet<>();
+    for (Object item : Item.itemRegistry) {
+      if (((Item) item).getHasSubtypes()) names.add(Item.itemRegistry.getNameForObject(item));
+    }
+    JsonArray out = new JsonArray();
+    for (String name : names) out.add(new JsonPrimitive(name));
+    return out;
   }
 
   /** Whole pixels stay integers, so pages keep the numbers they always had. */

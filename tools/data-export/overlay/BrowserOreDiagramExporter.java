@@ -10,6 +10,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.oredict.OreDictionary;
 
 /** Snapshot the actual NEI Custom Diagram generator, including optional layouts. */
 public final class BrowserOreDiagramExporter {
@@ -275,6 +276,7 @@ public final class BrowserOreDiagramExporter {
       Map<String, Set<String>> matches = new TreeMap<>();
       List<ItemStack> candidates = new ArrayList<>(ItemList.items);
       candidates.addAll(items.values());
+      candidates.addAll(unlistedOres());
       for (ItemStack stack : candidates) {
         Set<String> found = matchMaterial(group, match, type, "item", stack, ids);
         if (!found.isEmpty()) matches.put(retainItem.apply(stack), found);
@@ -290,6 +292,30 @@ public final class BrowserOreDiagramExporter {
       result.add(name, new Gson().toJsonTree(matches));
     }
     return result;
+  }
+
+  /**
+   * NEI's item panel leaves out most stone and planet variants of an ore, but
+   * the game shows their diagrams too. All of them are in the ore dictionary.
+   */
+  private static List<ItemStack> unlistedOres() {
+    Set<String> known = new HashSet<>();
+    for (ItemStack stack : ItemList.items) known.add(stackType(stack));
+    List<ItemStack> ores = new ArrayList<>();
+    for (String name : OreDictionary.getOreNames()) {
+      for (ItemStack stack : OreDictionary.getOres(name)) {
+        if (stack == null || stack.getItem() == null) continue;
+        if (Item.itemRegistry.getNameForObject(stack.getItem()) == null) continue;
+        // A wildcard stands for the variants that are listed themselves.
+        if (stack.getItemDamage() == OreDictionary.WILDCARD_VALUE) continue;
+        if (known.add(stackType(stack))) ores.add(stack);
+      }
+    }
+    return ores;
+  }
+
+  private static String stackType(ItemStack stack) {
+    return Item.getIdFromItem(stack.getItem()) + ":" + stack.getItemDamage();
   }
 
   private static Set<String> matchMaterial(

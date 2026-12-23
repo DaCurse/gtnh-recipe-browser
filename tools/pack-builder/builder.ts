@@ -1467,7 +1467,10 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   // dataset and would not be read by the runtime.
   const manifestPath = join(staging, 'pack-manifest.json');
   await writeFile(manifestPath, `${JSON.stringify(manifest)}\n`, { flag: 'wx' });
-  await writeFile(join(staging, 'catalog-order.json'), buildCatalogOrder(repository, manifest));
+  await writeFile(
+    join(staging, 'catalog-order.json'),
+    buildCatalogOrder(repository, manifest, specialData?.itemSubtypes),
+  );
   await rename(staging, outputDirectory);
   return { manifest, manifestPath: join(outputDirectory, 'pack-manifest.json') };
 }
