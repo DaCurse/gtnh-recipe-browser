@@ -148,7 +148,7 @@ page downloads 42 sheets: 5.9 MB instead of 1.2 MB.
 | Compare shared pictures with the captures (B)           | Every one is a capture of the same item        |
 | Decode 2.9.0-RC-2, 2.9.1 and 2.9.3 in Chrome            | All 2,185 parts and 6,882 icon packs identical |
 | Draw an icon pack in Chrome and read it back            | No pixel differs                               |
-| Add a version, compare the files of older versions      | Unchanged                                      |
+| Add a version, compare the files of older versions (A)  | Unchanged                                      |
 
 Not tested: Firefox, Safari and real phones. The store needs WebAssembly and byte ranges, which all of them support.
 
@@ -196,7 +196,8 @@ growth, but only two steps make the repository slim:
    datasets keep working until the visitor updates them. Links name a version, so they stay the same.
 5. Remove the old files, then move generated data out of Git.
 
-- **New version:** the export builds one more data file. Older files stay as they are.
+- **New version:** the export builds one more data file. Older files stay as they are, once the choice of shared pictures is
+  saved: the prototype chooses again for the whole line, which can change published files.
 - **Rebuilt version:** it and the later versions on its line are built again. All six versions take a few minutes.
 - **Deleting a download:** parts are counted by hash, as today, so shared parts stay and sizes are exact.
 
