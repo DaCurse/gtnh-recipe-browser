@@ -79,8 +79,8 @@ export interface NeiPage {
     level: number;
     note: string;
   }>;
-  /** A link to a quest: its name, centered at a height, and its icon in a slot. */
-  quest?: { id: string; nameY: number; icon: [number, number] };
+  /** A link to a quest: its name, centered at a height. */
+  quest?: { id: string; nameY: number };
   /** Icons outside the slots, such as the research a recipe needs. */
   icons?: Array<{
     goodsId: string;

@@ -142,8 +142,7 @@ describe('quest pages', () => {
     outputs: goods(gives, 'give'),
     payload: { questId: 'a', view: 'usages' },
   });
-  it('puts needs and rewards where BetterQuesting draws them, after the quest itself', () => {
-    // Captured from 2.9.0: "Sticks 'n Stones" has its inputs from x 3 and rewards from x 111.
+  it('puts needs and rewards in the grids of BetterQuesting', () => {
     const drawn = drawnSlots(quest(5, 4)).map(([x, y, id]) => [Math.round(x), Math.round(y), id]);
     expect(drawn).toEqual([
       [2, 28, 'i:need:0'],
@@ -151,14 +150,14 @@ describe('quest pages', () => {
       [38, 28, 'i:need:2'],
       [56, 28, 'i:need:3'],
       [2, 46, 'i:need:4'],
-      [110, 28, 'i:give:0'],
-      [128, 28, 'i:give:1'],
-      [146, 28, 'i:give:2'],
-      [92, 46, 'i:give:3'],
+      [92, 28, 'i:give:0'],
+      [110, 28, 'i:give:1'],
+      [128, 28, 'i:give:2'],
+      [146, 28, 'i:give:3'],
     ]);
   });
   it('adds rows for quests the game cuts off', () => {
-    expect(nativePage(quest(16, 15), resolve)!.height).toBe(105);
+    expect(nativePage(quest(16, 16), resolve)!.height).toBe(105);
     const page = nativePage(quest(17, 1), resolve)!;
     expect(page.height).toBe(123);
     expect(page.pieces!.map(({ to }) => to[1])).toEqual([0, 100, 118]);

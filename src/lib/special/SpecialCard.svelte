@@ -86,9 +86,6 @@
       {/if}
       {#if record.subtitle}<p>{record.subtitle}</p>{/if}
     </div>
-    <span class="special-id" title={record.lookupId ?? record.id}
-      >{record.lookupId ?? record.id}</span
-    >
   </header>
   <div class="special-card-body">
     <NeiHandlerPage
@@ -139,6 +136,7 @@
   }
   .special-fallback {
     font-size: 27px;
+    line-height: 1;
   }
   .special-eyebrow {
     display: block;
@@ -160,9 +158,6 @@
     font:
       12px/16px Minecraft,
       monospace;
-  }
-  .special-id {
-    display: none;
   }
   .special-card-body {
     padding: 10px;

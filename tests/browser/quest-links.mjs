@@ -135,6 +135,17 @@ try {
   assert.deepEqual(errors, []);
   await context.close();
 
+  // An item only quests use opens on them, however late they load.
+  const late = await browser.newPage({ serviceWorkers: 'block' });
+  await late.route('**/quests/*.links.mpk', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await late.goto(itemUrl('i:HardcoreEnderExpansion:charm:79', 'usages'));
+  await late.locator('.quest-name-link').first().waitFor({ timeout: 45000 });
+  assert.equal(await late.locator('.recipe-list .empty-state').count(), 0);
+  await late.close();
+
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,

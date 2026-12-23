@@ -198,13 +198,6 @@
         >
           <QuestIconButton {...link} text />
         </div>
-        <div
-          class="quest-icon"
-          style:left={page.quest.icon[0] * scale + 'px'}
-          style:top={page.quest.icon[1] * scale + 'px'}
-        >
-          <QuestIconButton {...link} />
-        </div>
       {/if}
       {#if category === 'mob-info'}<MobInfoHeader {record} />{/if}
       {#each page.texts as line, index (index)}
@@ -383,12 +376,9 @@
     line-height: inherit;
     white-space: pre;
   }
-  .quest-title,
-  .quest-icon {
+  .quest-title {
     position: absolute;
     z-index: 1;
-  }
-  .quest-title {
     display: flex;
     justify-content: center;
     /* On a phone, the part of the page that is in view. */

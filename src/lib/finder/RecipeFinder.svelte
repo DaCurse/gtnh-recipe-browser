@@ -4,7 +4,6 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
-  import SlotSurface from '../ui/SlotSurface.svelte';
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import CloseIcon from '../ui/CloseIcon.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
@@ -231,11 +230,12 @@
               finderState.page = 0;
             }}
           >
-            <span class="machine-tab-icon all-machines">
-              <SlotSurface width={18} height={18} />
-              <svg viewBox="0 0 24 24" aria-hidden="true"
-                ><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg
-              >
+            <span class="machine-tab-icon">
+              <span class="machine-tab-slot">
+                <svg viewBox="0 0 24 24" aria-hidden="true"
+                  ><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg
+                >
+              </span>
               <span
                 class="machine-tab-count"
                 style:font-size={countFontSize(finderState.recipes.length)}
@@ -264,7 +264,7 @@
                     size={64}
                     spritePixels={64}
                     selected={active}
-                  />{:else}<span class="special-fallback">⚙</span>{/if}
+                  />{:else}<span class="machine-tab-slot">⚙</span>{/if}
                 <span
                   class="machine-tab-count"
                   style:font-size={countFontSize(machine.count)}
@@ -455,20 +455,14 @@
     margin-top: 8px;
   }
   .finder-machines {
-    position: static;
     max-width: none;
     margin: 8px 0 16px;
     scrollbar-color: var(--color-border-strong) transparent;
   }
-  .all-machines svg {
-    position: relative;
-    z-index: 1;
+  .machine-tab-slot svg {
     width: 36px;
     height: 36px;
     fill: currentColor;
-  }
-  .all-machines .machine-tab-count {
-    z-index: 2;
   }
   .finder-warning {
     margin-bottom: 20px;

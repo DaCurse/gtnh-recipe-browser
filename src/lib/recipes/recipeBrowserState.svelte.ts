@@ -694,6 +694,16 @@ export class RecipeBrowserState {
     void this.refresh();
   }
 
+  /** Quests load on their own. If they came last and nothing else lists the item, show them. */
+  openLateQuests() {
+    const { datasetId } = this.context.repository();
+    const contextKey = `${datasetId}:${this.context.mode()}:${this.context.selected().id}`;
+    if (this.lastRecipeContextKey !== contextKey || this.recipeLoading || this.recipeError) return;
+    if (this.showingSpecial || this.type) return;
+    const [first] = this.tabs;
+    if (first?.kind === 'special') this.selectSpecialType(first.key, false);
+  }
+
   enterSpecialGlobal() {
     if (!this.showingSpecial) return;
     this.specialScope = 'all';

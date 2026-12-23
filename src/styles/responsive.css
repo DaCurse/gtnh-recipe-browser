@@ -32,18 +32,6 @@
   .tooltip-header {
     font-size: 17px;
   }
-  .tooltip-debug {
-    font-size: var(--text-2xs);
-  }
-  .type-row {
-    position: sticky;
-    top: 40px;
-    z-index: 3;
-    background-color: var(--color-surface-deep);
-    background-image: var(--page-background);
-    padding: 10px 0;
-    margin: 0 auto 8px;
-  }
   .type-row button.machine-tab {
     width: 86px;
     height: 88px;

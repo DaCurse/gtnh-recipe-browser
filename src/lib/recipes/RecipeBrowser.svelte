@@ -84,7 +84,9 @@
         /* Optional companion data must not block ordinary recipes. */
       })
       .finally(() => {
-        if (!cancelled) questLinksReady = true;
+        if (cancelled) return;
+        questLinksReady = true;
+        browserState.openLateQuests();
       });
     return () => {
       cancelled = true;
@@ -414,11 +416,11 @@
     >
       <span class="machine-tab-icon">
         {#if texture}
-          <img class="handler-icon" src={texture} width="64" height="64" alt="" />
+          <span class="machine-tab-slot"><img src={texture} alt="" /></span>
         {:else if tabIcon}
           <ItemIcon entry={tabIcon} size={64} spritePixels={64} selected={activeTab} />
         {:else}
-          <span class="special-fallback">{tab.glyph ?? '✦'}</span>
+          <span class="machine-tab-slot">{tab.glyph ?? '✦'}</span>
         {/if}
         {#if !special || browserState.specialCount(mode, tab.key) !== undefined}
           <span
@@ -592,7 +594,7 @@
       details={browserState.recipeError}
       retry={() => browserState.refresh()}
     />
-  {:else if recipeSearchPending && browserState.answeredQuery === undefined}
+  {:else if (recipeSearchPending && browserState.answeredQuery === undefined) || (!tabs.length && !questLinksReady)}
     <div class="recipe-loading"><LoadingProgress title={`Loading ${modeLabel}…`} /></div>
   {:else if visibleRecipes.length === 0}
     {#if browserState.recipeFilter}
@@ -638,11 +640,6 @@
 {/if}
 
 <style>
-  .handler-icon {
-    image-rendering: pixelated;
-    max-width: 100%;
-    height: auto;
-  }
   .view-tabs {
     max-width: 1020px;
     margin: 29px auto 0;
@@ -715,6 +712,17 @@
       z-index: 3;
       background-color: var(--color-surface-deep);
       background-image: var(--page-background);
+    }
+    .type-row {
+      position: sticky;
+      top: 40px;
+      z-index: 3;
+      margin: 0 auto;
+      padding: 10px 0 24px;
+      background-color: var(--color-surface-deep);
+      background-image: var(--page-background);
+      /* Recipes fade out as they pass under the row. */
+      mask-image: linear-gradient(black calc(100% - 24px), transparent);
     }
   }
 </style>

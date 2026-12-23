@@ -749,14 +749,15 @@ const PAGES: Partial<
 };
 
 /**
- * BetterQuesting's page: what a quest needs, then what it gives after a slot that
- * stands for the quest itself. The game drops everything past sixteen slots; here
- * the grids grow instead. `QuestRecipeHandler.CachedQuestRecipe`, 3.8.92-GTNH.
+ * BetterQuesting's page: what a quest needs, then what it gives. The game puts a
+ * stand-in for the quest before the rewards, which its name already covers here, and
+ * drops everything past sixteen slots, where these grids grow instead.
+ * `QuestRecipeHandler.CachedQuestRecipe`, 3.8.92-GTNH.
  */
 function quest(record: SpecialRecord): NeiPage {
   const needs = record.inputs ?? [];
   const gives = record.outputs ?? [];
-  const extra = Math.max(0, Math.ceil(Math.max(needs.length, gives.length + 1) / 4) - 4) * 18;
+  const extra = Math.max(0, Math.ceil(Math.max(needs.length, gives.length) / 4) - 4) * 18;
   const bottom = 100;
   return {
     artKey: 'bq_standard.integration.nei.QuestRecipeHandler|BetterQuesting',
@@ -770,17 +771,11 @@ function quest(record: SpecialRecord): NeiPage {
       })),
       { from: [0, bottom, WIDTH, 5], to: [0, bottom + extra] },
     ],
-    slots: [
-      ...row(3, 29, needs, 4),
-      ...gives.map((goods, index) =>
-        slot(93 + 18 * ((index + 1) % 4), 29 + 18 * Math.floor((index + 1) / 4), goods),
-      ),
-    ],
+    slots: [...row(3, 29, needs, 4), ...row(93, 29, gives, 4)],
     texts: [],
     quest: {
       id: (record.payload as { questId: string }).questId,
       nameY: 16,
-      icon: [92, 28],
     },
   };
 }
