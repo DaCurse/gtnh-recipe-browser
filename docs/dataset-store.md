@@ -36,25 +36,27 @@ Published files never change. Names contain a hash, so a corrected file gets a n
 
 `DatasetRepository` reads through a `DatasetSource`:
 
-| Module                 | Reads                                                                  |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `store/storeSource.ts` | The store                                                              |
-| `packSource.ts`        | Format 7, for offline copies that visitors downloaded before the store |
+| Module                 | Reads                                                   |
+| ---------------------- | ------------------------------------------------------- |
+| `store/storeSource.ts` | The store                                               |
+| `packSource.ts`        | Offline copies in format 7, from visitors who keep them |
 
-- An offline copy in format 7 keeps working. The version window offers **Update**, which replaces it.
+- `UpdateOffer.svelte` asks visitors with such a copy once whether to replace it. **Update** in the version window does
+  the same later.
 - Stored parts are counted by SHA-256, so versions share them on the device too.
 - The version window calls data shared when more than one published version uses it. The rest is a version's own size, which stays the same whatever is on the device.
 
 ## Tools
 
-The export builds a format 7 dataset first. Staging it adds it to the store.
+The export builds a dataset in format 7 first. Staging it adds it to the store with `addVersion.ts`.
 
-| Command                                                    | Does                                                                 |
-| ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| `npx tsx tools/shared-store/build.ts <store> <line> [...]` | Builds a new store from the published datasets, newest version first |
-| `npx tsx tools/shared-store/verify.ts <store> [version]`   | Rebuilds every shard and compares its SHA-256 and all icons' pixels  |
+```sh
+npx tsx tools/shared-store/verify.ts <store> [version]
+```
 
-- `addVersion.ts` appends a version. Files of older versions stay as they are.
+This rebuilds every shard and compares its SHA-256 and all icons' pixels with the format 7 dataset.
+
+- A version is appended. Files of older versions stay as they are.
 - Replacing a version appends the new one. Data of the old one stays while other versions build on it.
 
 ## Tried and dropped

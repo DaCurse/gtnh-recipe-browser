@@ -4,6 +4,7 @@
   import CatalogPane from './lib/catalog/CatalogPane.svelte';
   import type { DatasetRepository } from './lib/dataset/dataset';
   import DatasetManager from './lib/dataset/DatasetManager.svelte';
+  import UpdateOffer from './lib/dataset/UpdateOffer.svelte';
   import { DatasetManagerState } from './lib/dataset/datasetManagerState.svelte';
   import { DatasetSession } from './lib/dataset/datasetSession.svelte';
   import Feedback from './lib/feedback/Feedback.svelte';
@@ -528,6 +529,13 @@
   </Feedback>
 </div>
 
+{#if datasetManager.updateOffer}
+  <UpdateOffer
+    offer={datasetManager.updateOffer}
+    update={() => void datasetManager.answerUpdateOffer(true)}
+    keep={() => void datasetManager.answerUpdateOffer(false)}
+  />
+{/if}
 {#if datasetManager.open}
   <DatasetManager
     manager={datasetManager}

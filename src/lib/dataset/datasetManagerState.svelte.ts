@@ -2,8 +2,13 @@ import { DatasetRepository } from './dataset';
 import { assertUsableCatalog } from './datasetSession.svelte';
 import { errorDetails } from './loadDiagnostics';
 import { formatBytes } from '../ui/formatBytes';
-import { hasRevisionUpdate, reconcileDatasetVersions, unseenGtnhVersion } from './datasetVersions';
-import { storageShortfall } from './offline';
+import {
+  hasRevisionUpdate,
+  isOfflinePack,
+  reconcileDatasetVersions,
+  unseenGtnhVersion,
+} from './datasetVersions';
+import { missingBytes, storageShortfall } from './offline';
 import {
   estimateStorage,
   cachedAssetSizes,
@@ -20,6 +25,13 @@ import type {
   OfflineInstallProgress,
 } from '../types';
 
+/** Offline copies from before versions shared their data, and what replacing them saves. */
+export interface UpdateOffer {
+  versions: DatasetVersion[];
+  storedBytes: number;
+  updatedBytes: number;
+}
+
 interface DatasetManagerCallbacks {
   getRepository: () => DatasetRepository | null;
   /** Load through the app-level startup state, preserving the current item. */
@@ -27,12 +39,21 @@ interface DatasetManagerCallbacks {
 }
 
 const SEEN_VERSION_KEY = 'gtnh-version-seen';
+const UPDATE_OFFER_KEY = 'gtnh-shared-data-offer';
 
-function readSeenVersion(): string | undefined {
+function readSetting(key: string): string | undefined {
   try {
-    return localStorage.getItem(SEEN_VERSION_KEY) ?? undefined;
+    return localStorage.getItem(key) ?? undefined;
   } catch {
     return undefined;
+  }
+}
+
+function saveSetting(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* Storage is optional. */
   }
 }
 
@@ -47,7 +68,9 @@ export class DatasetManagerState {
   installProgress = $state<OfflineInstallProgress>();
   storageUsage = $state<number>();
   sizes = $state.raw<VersionSizes>();
-  private seenVersion = $state(readSeenVersion());
+  updateOffer = $state.raw<UpdateOffer>();
+  private updateOfferAnswered = Boolean(readSetting(UPDATE_OFFER_KEY));
+  private seenVersion = $state(readSetting(SEEN_VERSION_KEY));
   private installController: AbortController | null = null;
 
   constructor(private readonly callbacks: DatasetManagerCallbacks) {}
@@ -72,11 +95,7 @@ export class DatasetManagerState {
   private acknowledgeVersions() {
     if (!this.newVersion) return;
     this.seenVersion = this.newVersion;
-    try {
-      localStorage.setItem(SEEN_VERSION_KEY, this.seenVersion);
-    } catch {
-      /* Storage is optional. */
-    }
+    saveSetting(SEEN_VERSION_KEY, this.seenVersion);
   }
 
   show() {
@@ -151,6 +170,45 @@ export class DatasetManagerState {
     ].filter((stage) => stage.totalBytes > 0);
   }
 
+  /** Asks once whether to replace offline copies in the old format. */
+  private async offerUpdate(assetSizes: ReadonlyMap<string, number>) {
+    if (this.updateOfferAnswered || this.updateOffer || this.installingDatasetId) return;
+    if (!navigator.onLine) return;
+    const old = this.datasets.filter(
+      (managed) => isOfflinePack(managed.state) && managed.newRevisionAvailable,
+    );
+    if (!old.length) return;
+    const versions = old.map((managed) => managed.version);
+    const packs = await Promise.all(
+      versions.map((version) => DatasetRepository.offlineAssets(version)),
+    );
+    const hashes = new Set(old.flatMap((managed) => managed.state?.assetHashes ?? []));
+    const storedBytes = [...hashes].reduce((sum, hash) => sum + (assetSizes.get(hash) ?? 0), 0);
+    if (this.open || this.updateOfferAnswered) return;
+    this.updateOffer = {
+      versions,
+      storedBytes,
+      updatedBytes: missingBytes(packs.flat(), new Map()),
+    };
+  }
+
+  async answerUpdateOffer(update: boolean) {
+    const versions = this.updateOffer?.versions ?? [];
+    this.updateOffer = undefined;
+    this.updateOfferAnswered = true;
+    saveSetting(UPDATE_OFFER_KEY, update ? 'updated' : 'kept');
+    if (!update) return;
+    this.open = true;
+    this.acknowledgeVersions();
+    await this.refresh();
+    for (const version of versions) {
+      await this.updateDownload(version);
+      const state = this.datasetRecords.find((record) => record.datasetId === version.datasetId);
+      // A failed or canceled update leaves the other copies as they are.
+      if (state?.status !== 'complete' || isOfflinePack(state)) return;
+    }
+  }
+
   async refreshAvailability() {
     try {
       const [versions, records, assetSizes] = await Promise.all([
@@ -161,6 +219,7 @@ export class DatasetManagerState {
       this.availableDatasets = versions;
       this.datasetRecords = records;
       if (this.open) void this.measureSizes(assetSizes);
+      else await this.offerUpdate(assetSizes);
     } catch (error) {
       console.warn('Unable to refresh available GTNH datasets', error);
       this.datasetRecords = await listDatasets();
