@@ -157,7 +157,9 @@
   }
   .special-card-head p {
     margin: 4px 0 0;
-    font-size: var(--text-sm);
+    font:
+      12px/16px Minecraft,
+      monospace;
   }
   .special-id {
     display: none;
