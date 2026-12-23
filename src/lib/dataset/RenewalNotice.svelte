@@ -10,9 +10,14 @@
   <div role="status">
     <h2>Smaller downloads</h2>
     <p>
-      Offline downloads now share most of their data. Your {names}
-      {several ? 'downloads are' : 'download is'} being replaced and will take
-      <b>{formatBytes(notice.newBytes)}</b> instead of <b>{formatBytes(notice.storedBytes)}</b>.
+      Versions on this site now share most of their data, so they load less and take up less space.
+      {#if notice.versions.length}
+        Your {names}
+        {several ? 'downloads are' : 'download is'} being replaced and will take
+        <b>{formatBytes(notice.newBytes)}</b> instead of <b>{formatBytes(notice.storedBytes)}</b>.
+      {:else}
+        The old data saved on this device has been cleared.
+      {/if}
     </p>
   </div>
   <button class="mc-button" onclick={close}>Cool!</button>

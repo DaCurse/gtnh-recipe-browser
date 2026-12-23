@@ -26,7 +26,7 @@ import type {
   OfflineInstallProgress,
 } from '../types';
 
-/** Old downloads that are being replaced, and what they take before and after. */
+/** Old downloads that are being replaced, if any, and what they take before and after. */
 export interface RenewalNotice {
   versions: string[];
   storedBytes: number;
@@ -198,7 +198,6 @@ export class DatasetManagerState {
     const published = this.availableDatasets.filter(({ gtnhVersion }) =>
       versions.includes(gtnhVersion),
     );
-    if (!published.length) return;
     const assets = await Promise.all(
       published.map((version) => DatasetRepository.offlineAssets(version)),
     );

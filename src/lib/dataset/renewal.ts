@@ -2,11 +2,11 @@ import { isLegacyDatasetState } from './datasetVersions';
 import { cacheMetadata, cachedAssetSizes, getCachedMetadata } from './storage';
 import type { DatasetState } from '../types';
 
-/** Downloads in an older format that are replaced with new ones. */
+/** Data in an older format that is deleted. Complete downloads are replaced with new ones. */
 export interface Renewal {
   /** GTNH versions that are still to be downloaded again. */
   pending: string[];
-  /** What the visitor is told until they confirm it. */
+  /** What the visitor is told until they confirm it. Without versions, they only browsed. */
   notice?: { versions: string[]; storedBytes: number };
 }
 
@@ -30,17 +30,21 @@ export async function settleRenewal(gtnhVersion: string): Promise<void> {
     });
 }
 
-/** Remembers which old downloads to replace, before opening a version overwrites their records. */
-export async function noteOldDownloads(stored: readonly DatasetState[]): Promise<void> {
-  const old = stored
-    .filter((state) => isLegacyDatasetState(state) && state.status === 'complete')
-    .sort((left, right) => Number(right.active) - Number(left.active));
+/**
+ * Remembers what to tell the visitor about their old data and which downloads to replace,
+ * before opening a version overwrites the records.
+ */
+export async function noteOldData(stored: readonly DatasetState[]): Promise<void> {
+  const old = stored.filter(isLegacyDatasetState);
   if (!old.length) return;
+  const downloads = old
+    .filter((state) => state.status === 'complete')
+    .sort((left, right) => Number(right.active) - Number(left.active));
   const earlier = await savedRenewal();
-  const versions = old.map((state) => state.gtnhVersion);
-  if (versions.every((version) => earlier?.pending.includes(version))) return;
+  const versions = downloads.map((state) => state.gtnhVersion);
+  if (earlier && versions.every((version) => earlier.pending.includes(version))) return;
   const sizes = await cachedAssetSizes();
-  const hashes = new Set(old.flatMap((state) => state.assetHashes ?? []));
+  const hashes = new Set(downloads.flatMap((state) => state.assetHashes ?? []));
   await saveRenewal({
     pending: [...new Set([...versions, ...(earlier?.pending ?? [])])],
     notice: {

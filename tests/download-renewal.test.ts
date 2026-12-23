@@ -1,13 +1,8 @@
 import 'fake-indexeddb/auto';
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { CURRENT_DATASET_CACHE_VERSION } from '../src/lib/dataset/datasetVersions';
-import {
-  noteOldDownloads,
-  savedRenewal,
-  saveRenewal,
-  settleRenewal,
-} from '../src/lib/dataset/renewal';
-import { cacheAsset } from '../src/lib/dataset/storage';
+import { noteOldData, savedRenewal, saveRenewal, settleRenewal } from '../src/lib/dataset/renewal';
+import { cacheAsset, cacheMetadata } from '../src/lib/dataset/storage';
 import type { DatasetState } from '../src/lib/types';
 
 const stored = (gtnhVersion: string, state: Partial<DatasetState> = {}): DatasetState => ({
@@ -26,27 +21,40 @@ const stored = (gtnhVersion: string, state: Partial<DatasetState> = {}): Dataset
   ...state,
 });
 
-it('remembers old downloads until they are replaced', async () => {
-  await noteOldDownloads([
-    stored('1.0', { cacheVersion: CURRENT_DATASET_CACHE_VERSION }),
-    stored('1.1', { status: 'partial' }),
-  ]);
-  expect(await savedRenewal()).toBeUndefined();
+beforeEach(() => cacheMetadata('download-renewal', '', undefined));
 
+it('has nothing to tell a visitor without old data', async () => {
+  await noteOldData([]);
+  await noteOldData([stored('1.0', { cacheVersion: CURRENT_DATASET_CACHE_VERSION })]);
+  expect(await savedRenewal()).toBeUndefined();
+});
+
+it('tells a visitor who only browsed once, and downloads nothing', async () => {
+  const browsed = [stored('1.0', { status: 'partial' }), stored('1.1', { status: 'catalog' })];
+  await noteOldData(browsed);
+  expect(await savedRenewal()).toEqual({ pending: [], notice: { versions: [], storedBytes: 0 } });
+
+  await saveRenewal({ pending: [] });
+  await noteOldData(browsed);
+  expect(await savedRenewal()).toEqual({ pending: [] });
+});
+
+it('remembers old downloads until they are replaced', async () => {
   await cacheAsset('shared', new Uint8Array(3));
   await cacheAsset('own', new Uint8Array(4));
   const old = [
     stored('1.2', { assetHashes: ['shared', 'own'] }),
     stored('1.3', { active: true, assetHashes: ['shared'] }),
+    stored('1.4', { status: 'partial', assetHashes: ['own'] }),
   ];
-  await noteOldDownloads(old);
+  await noteOldData(old);
   // The open version comes first, and shared files count once.
   const pending = ['1.3', '1.2'];
   expect(await savedRenewal()).toEqual({ pending, notice: { versions: pending, storedBytes: 7 } });
 
   // A visitor who confirmed it is not told again when the replacement was interrupted.
   await saveRenewal({ pending });
-  await noteOldDownloads(old);
+  await noteOldData(old);
   expect(await savedRenewal()).toEqual({ pending });
 
   await settleRenewal('1.3');

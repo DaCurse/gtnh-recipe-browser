@@ -9,7 +9,7 @@ const [replaced, unfinished] = ['2.8.0', '2.9.1'].map((name) =>
 );
 
 /** Leaves the records that an older version of the app would have stored. */
-function saveOldRecords([replaced, unfinished]) {
+function saveOldRecords([versions, complete]) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('gtnh-recipe-browser');
     request.onerror = () => reject(request.error);
@@ -20,7 +20,7 @@ function saveOldRecords([replaced, unfinished]) {
       );
       const store = (name) => transaction.objectStore(name);
       const byteLength = 5 * 1024 ** 2;
-      for (const { datasetId, gtnhVersion, revision, packManifestUrl } of [replaced, unfinished]) {
+      for (const { datasetId, gtnhVersion, revision, packManifestUrl } of versions) {
         const sha256 = `old-${gtnhVersion}`;
         store('assets').put({ sha256, bytes: new ArrayBuffer(byteLength), byteLength });
         store('asset-index').put({ sha256, byteLength });
@@ -28,7 +28,7 @@ function saveOldRecords([replaced, unfinished]) {
           ...{ datasetId, gtnhVersion, revision, manifestUrl: packManifestUrl },
           ...{ cacheVersion: 3, active: false, displayName: gtnhVersion, updatedAt: 1 },
           ...{ storedBytes: byteLength, totalBytes: byteLength, assetHashes: [sha256] },
-          status: gtnhVersion === replaced.gtnhVersion ? 'complete' : 'partial',
+          status: gtnhVersion === complete ? 'complete' : 'partial',
         });
       }
       transaction.oncomplete = () => {
@@ -62,21 +62,26 @@ function stored() {
 
 const browser = await launchBrowser();
 try {
-  const page = await browser.newPage({
-    serviceWorkers: 'block',
-    viewport: { width: 390, height: 844 },
-  });
-  await page.route('https://**.posthog.com/**', (route) => route.abort());
-  const notice = page.getByRole('complementary', { name: 'Smaller downloads' });
-  const ready = async () => {
-    await page.getByRole('button', { name: /Change version/ }).click();
-    await page.getByRole('button', { name: 'Selected', exact: true }).waitFor();
+  /** A visitor on a device of their own. */
+  const visit = async () => {
+    const page = await browser.newPage({
+      serviceWorkers: 'block',
+      viewport: { width: 390, height: 844 },
+    });
+    await page.route('https://**.posthog.com/**', (route) => route.abort());
+    const notice = page.getByRole('complementary', { name: 'Smaller downloads' });
+    const ready = async () => {
+      await page.getByRole('button', { name: /Change version/ }).click();
+      await page.getByRole('button', { name: 'Selected', exact: true }).waitFor();
+    };
+    return { page, notice, ready };
   };
+  const { page, notice, ready } = await visit();
 
   await page.goto(appUrl);
   await ready();
   assert.equal(await notice.count(), 0, 'A new visitor has nothing to replace');
-  await page.evaluate(saveOldRecords, [replaced, unfinished]);
+  await page.evaluate(saveOldRecords, [[replaced, unfinished], replaced.gtnhVersion]);
 
   // The replacement can't be reached at first. It continues on the next visit.
   await page.route('**/store/2.8.0-*.data', (route) => route.abort());
@@ -104,6 +109,28 @@ try {
   await page.reload();
   await ready();
   assert.equal(await notice.count(), 0, 'It is told once');
+
+  const browsing = await visit();
+  await browsing.page.goto(appUrl);
+  await browsing.ready();
+  await browsing.page.evaluate(saveOldRecords, [[unfinished]]);
+  // The message stays until it is confirmed.
+  for (let load = 0; load < 2; load++) {
+    await browsing.page.reload();
+    await browsing.notice
+      .getByText('The old data saved on this device has been cleared.')
+      .waitFor({ timeout: 60000 });
+  }
+  if (pictures) await browsing.page.screenshot({ path: `${pictures}/notice-browsed.png` });
+  const left = await browsing.page.evaluate(stored);
+  assert.deepEqual(left.oldFiles, []);
+  assert.equal(left.versions['2.9.1'], undefined, 'Nothing is downloaded for them');
+  await browsing.notice.getByRole('button', { name: 'Cool!' }).click();
+  await browsing.notice.waitFor({ state: 'detached' });
+  await browsing.page.reload();
+  await browsing.ready();
+  assert.equal(await browsing.notice.count(), 0, 'It is told once');
+
   console.log('Old downloads are deleted and downloaded again, and the visitor is told once.');
 } finally {
   await browser.close();

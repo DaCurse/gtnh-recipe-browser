@@ -37,7 +37,7 @@ import { ingredientMatchesEntry } from '../items/oreDictionary';
 import type { ChainReference } from '../finder/recipeChain';
 import { applyGoodsDetail, descriptorForStableId } from './entryShards';
 import { installOfflineAssets, missingBytes } from './offline';
-import { noteOldDownloads } from './renewal';
+import { noteOldData } from './renewal';
 import type { StoreVersion } from './store/storeFormat';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
@@ -469,7 +469,7 @@ export class DatasetRepository {
       !versionsResult.value.versions.some((version) => version.datasetId === datasetId)
     )
       versionsResult = await loadVersionsIndex();
-    await noteOldDownloads(installed);
+    await noteOldData(installed);
     const versions = versionsResult.value;
     const applied = startup ? await getCachedMetadata<number>('dataset-rollout-epoch') : null;
     const selection = startup
