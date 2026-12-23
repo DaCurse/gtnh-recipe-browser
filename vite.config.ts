@@ -109,7 +109,7 @@ function reportingSettings(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: buildDefines,
   base: './',
   // The app uses query parameters on the index document for all navigation.
@@ -141,6 +141,8 @@ export default defineConfig({
     startupHtml(),
     reportingSettings(),
     VitePWA({
+      // The export's page comparison never goes offline, and its size limit is for visitors.
+      disable: mode === 'browser-check',
       registerType: 'prompt',
       injectRegister: null,
       includeAssets: [
@@ -183,4 +185,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

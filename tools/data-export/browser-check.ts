@@ -66,6 +66,7 @@ async function main(): Promise<number> {
   const run = join('.export-work/runs', version);
   const outDir = join(process.cwd(), '.export-work/browser-check');
   await build({
+    mode: 'browser-check',
     logLevel: 'error',
     build: {
       outDir,

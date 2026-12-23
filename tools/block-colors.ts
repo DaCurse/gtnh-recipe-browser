@@ -1,6 +1,6 @@
 import { blockColorPalette, colorScoreDigits } from '../src/lib/search/blockColors';
 import { join } from 'node:path';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 function coordinates(r: number, g: number, b: number) {
@@ -37,13 +37,14 @@ for (let key = 0; key < nearest.length; key++) {
   runnerUpShare[key] = Math.round(128 * Math.max(0, 1 - gap / 32));
 }
 
+/** Only public datasets: the app loads these colors as one file, so previews would cost every visitor. */
 export async function buildBlockColors(root = process.cwd()) {
   const profiles = new Map<string, number>();
   const sheets: Record<string, string> = {};
-  const directories = await readdir(join(root, 'public/data'), { withFileTypes: true });
-  for (const directory of directories.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!directory.isDirectory() || directory.name.startsWith('.')) continue;
-    const dataset = directory.name;
+  const { versions } = JSON.parse(
+    await readFile(join(root, 'public/versions-v7.json'), 'utf8'),
+  ) as { versions: { datasetId: string }[] };
+  for (const dataset of versions.map(({ datasetId }) => datasetId).sort()) {
     const manifest = JSON.parse(
       await readFile(join(root, `public/data/${dataset}/pack-manifest.json`), 'utf8'),
     ) as {
