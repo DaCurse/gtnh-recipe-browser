@@ -11,56 +11,6 @@
       "recipes": 190080,
       "nodes": 43265
     },
-    "2.9.0-v7-ra1cc5062aef3": {
-      "id": "recipe-chain-index",
-      "bytes": 4576415,
-      "sha256": "1f955d19aedf11ad4114559c5fd691685f7e7a5992cfbd33a0ebfd981e30006b",
-      "url": "./assets/recipe-chains/1f955d19aedf11ad4114559c5fd691685f7e7a5992cfbd33a0ebfd981e30006b",
-      "encoding": "gzip",
-      "manifestSha256": "0fd4468730506955e188d3c84744bf8d64b90111c6fbb34b54b2aff99486497f",
-      "recipes": 260300,
-      "nodes": 139906
-    },
-    "2.9.1-v7-r93a8937a283c": {
-      "id": "recipe-chain-index",
-      "bytes": 4586954,
-      "sha256": "b4d0db4cb835c1e89feb7accf91d373ee73bbefc28ee6d62444ea568e7084ff5",
-      "url": "./assets/recipe-chains/b4d0db4cb835c1e89feb7accf91d373ee73bbefc28ee6d62444ea568e7084ff5",
-      "encoding": "gzip",
-      "manifestSha256": "9966e7c1026e858398742142623b1996aed61ad93db1e6cc734128d7218273a2",
-      "recipes": 260801,
-      "nodes": 140246
-    },
-    "2.9.0-RC-2-v7-rb553f91ee96b": {
-      "id": "recipe-chain-index",
-      "bytes": 4539730,
-      "sha256": "7fb87bb2470ee8b2e31d2561610c8def8ad4979160720b0103699c5e9abf9936",
-      "url": "./assets/recipe-chains/7fb87bb2470ee8b2e31d2561610c8def8ad4979160720b0103699c5e9abf9936",
-      "encoding": "gzip",
-      "manifestSha256": "3ff1738c7ad9e119f41e07d6e6f369541e23449e24ebc37703f7720779275128",
-      "recipes": 259944,
-      "nodes": 139661
-    },
-    "2.9.2-v7-rdc9406fdcb2e": {
-      "id": "recipe-chain-index",
-      "bytes": 6198680,
-      "sha256": "63000d1dfb26a5b47b40d68d3dd0bdc1f21d5e3e408e912e73fa7023337109da",
-      "url": "./assets/recipe-chains/63000d1dfb26a5b47b40d68d3dd0bdc1f21d5e3e408e912e73fa7023337109da",
-      "encoding": "gzip",
-      "manifestSha256": "faf440b2ec41ba0294ae59b9971f5ee65c2f10fd8946ba40ca27af58d588220d",
-      "recipes": 326529,
-      "nodes": 177266
-    },
-    "2.9.3-v7-r5c293f89a335": {
-      "id": "recipe-chain-index",
-      "bytes": 6202647,
-      "sha256": "69fac2e9f5bbbbe2bd8290a061093185581670d72c7ca1b9e56502183fba77a7",
-      "url": "./assets/recipe-chains/69fac2e9f5bbbbe2bd8290a061093185581670d72c7ca1b9e56502183fba77a7",
-      "encoding": "gzip",
-      "manifestSha256": "06b86f6d457bb0729fa9894dce45a80a6d9558466af3d78cec2bd9359197ac5a",
-      "recipes": 325694,
-      "nodes": 177425
-    },
     "2.9.0-RC-2-v7-r4b3d8b410679": {
       "id": "recipe-chain-index",
       "bytes": 6069961,
