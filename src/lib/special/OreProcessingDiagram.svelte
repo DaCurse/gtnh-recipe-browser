@@ -56,7 +56,7 @@
   }
   function amount(component: OreComponent, fluid: boolean) {
     if (component.amount === undefined || (component.amount === 1 && !fluid)) return '';
-    return `${component.amount}${fluid ? 'L' : ''}`;
+    return fluid ? `${component.amount}L` : component.amount.toLocaleString('en-US');
   }
 </script>
 

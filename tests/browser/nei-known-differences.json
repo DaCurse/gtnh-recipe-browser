@@ -12,14 +12,8 @@
   "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler|Vending Machine": [
     "Missing text: Quest:"
   ],
-  "com.github.dcysteine.neicustomdiagram.api.diagram.AdaptiveWidthDiagramGroup|GregTech Circuits": [
-    "Missing text: #"
-  ],
   "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Material Tools": [
     "Missing text: #%"
-  ],
-  "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Ore Processing": [
-    "Missing text: #"
   ],
   "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropBreederHandler|Crop Breeder": [
     "Missing text: +"

@@ -5,6 +5,7 @@ import { DatasetRepository } from '../../../src/lib/dataset/dataset';
 import RecipeCard from '../../../src/lib/recipes/RecipeCard.svelte';
 import SpecialCard from '../../../src/lib/special/SpecialCard.svelte';
 import type { NeiPage } from '../../../src/lib/special/neiPage';
+import type { OreScene } from '../../../src/lib/special/oreDiagram';
 import type { SpecialRecord } from '../../../src/lib/special/specialData';
 import type { Recipe } from '../../../src/lib/types';
 
@@ -35,6 +36,8 @@ const repository = await DatasetRepository.load(version);
 const { specialViewTypes: viewTypes, neiRegistry } = repository;
 const records = new Map<string, Promise<Array<SpecialRecord | Recipe>>>();
 let shown: ReturnType<typeof mount> | undefined;
+/** What the slots of the shown diagram print on another turn. */
+let otherTurns = new Set<string>();
 
 function goodsOf(record: SpecialRecord | Recipe): Set<string> {
   if (!('category' in record))
@@ -44,9 +47,37 @@ function goodsOf(record: SpecialRecord | Recipe): Set<string> {
   return new Set(record.goodsIds);
 }
 
+/** What each slot of a diagram can print. Slots take turns showing their goods. */
+function diagramTexts({ groups, text = [] }: OreScene): Array<Set<string>> {
+  return [
+    ...text.map((line) => new Set([plain(line.text)])),
+    ...groups.flatMap(({ components }) => [
+      new Set(components.map(({ amount = 1 }) => (amount === 1 ? '' : String(amount)))),
+      new Set(components.map(({ info = '' }) => plain(info).replaceAll(',', ''))),
+    ]),
+  ];
+}
+
+/** The capture has no goods for a diagram, so it is found by what its slots print. */
+function diagramLikeness(page: NativePage, scene: OreScene): number {
+  const places = diagramTexts(scene).sort((left, right) => left.size - right.size);
+  const texts = page.texts.map((text) => plain(text).replaceAll(',', ''));
+  let found = 0;
+  for (const text of texts) {
+    const place = places.findIndex((options) => options.has(text));
+    if (place < 0) continue;
+    places.splice(place, 1);
+    found++;
+  }
+  const extra = places.filter((options) => !options.has('')).length;
+  return found / (texts.length + extra || 1);
+}
+
 /** The share of goods both have. Text decides between pages with the same goods. */
 function likeness(page: NativePage, record: SpecialRecord | Recipe): number {
-  const payload = 'payload' in record ? (record.payload as Partial<NeiPage>) : {};
+  const payload =
+    'payload' in record ? (record.payload as Partial<NeiPage> & { nativeScene?: OreScene }) : {};
+  if (payload.nativeScene && !page.slots.length) return diagramLikeness(page, payload.nativeScene);
   // A page stored as NEI drew it is found by what is written and placed where.
   if (Array.isArray(payload.texts) && Array.isArray(payload.slots)) {
     const same =
@@ -105,7 +136,9 @@ globalThis.inspectNeiPage = (texts: string[]) => {
   const lines = [...target.querySelectorAll('.recipe-stats > div')].map((line) => line.textContent);
   return {
     extraText: lines.filter((line) => !native.includes(plain(line))).map((line) => line.trim()),
-    missingText: texts.filter((text) => !drawn.includes(plain(text))),
+    missingText: texts.filter(
+      (text) => !drawn.includes(plain(text)) && !otherTurns.has(plain(text).replaceAll(',', '')),
+    ),
     overlaps: overlaps(),
   };
 };
@@ -143,6 +176,11 @@ async function show(
     resolve: (id: string) => repository.catalogEntriesById.get(id),
     navigate: () => {},
   };
+  const scene =
+    'payload' in record ? (record.payload as { nativeScene?: OreScene }).nativeScene : undefined;
+  otherTurns = new Set(
+    scene ? diagramTexts(scene).flatMap((texts) => (texts.size > 1 ? [...texts] : [])) : [],
+  );
   const goods = [...goodsOf(record)].slice(0, 400);
   const entries = await Promise.all(goods.map((id) => repository.entryFor(id)));
   shown =

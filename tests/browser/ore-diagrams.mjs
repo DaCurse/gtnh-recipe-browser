@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
-import { gunzipSync } from 'node:zlib';
 import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, innerWidth, getComputedStyle */
 const [base, screenshots] = process.argv.slice(2);
-const registry = JSON.parse(await readFile('src/lib/generated/ore-diagrams.json', 'utf8'));
 const {
   version: { datasetId },
-} = await publishedDataset(base, '2.9.0');
-const index = JSON.parse(
-  gunzipSync(await readFile(`public/assets/sha256/${registry.releases[datasetId].sha256}`)),
-);
-const data = JSON.parse(gunzipSync(await readFile(`public/assets/sha256/${index.scenes.sha256}`)));
+} = await publishedDataset(base);
 const browser = await launchBrowser();
 if (screenshots) await mkdir(screenshots, { recursive: true });
 try {
@@ -22,6 +16,28 @@ try {
   );
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  const download = async () => {
+    const pending = page.waitForEvent('download');
+    await page.locator('.category-export').click();
+    await page.locator('.export-choice').first().click();
+    await page
+      .locator('.export-dialog')
+      .getByRole('button', { name: 'Download', exact: true })
+      .click();
+    return JSON.parse(await readFile(await (await pending).path(), 'utf8')).records;
+  };
+  // Every diagram of the dataset, as the app itself loads them.
+  const all = new URL(base);
+  all.searchParams.set('version', datasetId);
+  all.searchParams.set('item', 'i:gregtech:gt.blockores2:32');
+  all.searchParams.set('view', 'usages');
+  all.searchParams.set('special', 'gt-ore-processing');
+  await page.goto(all.href);
+  await page.locator('.native-ore-diagram').first().waitFor({ timeout: 120000 });
+  await page.locator('.special-mark').first().click();
+  await page.locator('.recipe-pagination').waitFor();
+  const diagrams = await download();
+  assert(diagrams.length > 300, `Only ${diagrams.length} diagrams`);
   const cases = [
     [
       'chemical-baths',
@@ -38,8 +54,11 @@ try {
   ];
   let lastUrl;
   for (const [name, matches] of cases) {
-    const [sceneId, scene] = Object.entries(data.scenes).find(([, scene]) =>
-      matches(new Set(scene.slots.map((slot) => slot.key))),
+    const {
+      id: recordId,
+      payload: { nativeScene: scene },
+    } = diagrams.find(({ payload }) =>
+      matches(new Set(payload.nativeScene.slots.map((slot) => slot.key))),
     );
     const slot = scene.slots.find((slot) => slot.key === 'raw-ore');
     const item = scene.groups.find(
@@ -52,7 +71,7 @@ try {
     url.searchParams.set('special', 'gt-ore-processing');
     await page.goto(url.href);
     lastUrl = url.href;
-    const card = page.locator(`[data-record-id="native-ore:${sceneId}"]`);
+    const card = page.locator(`[data-record-id="${recordId}"]`);
     await card.waitFor({ timeout: 120000 });
     assert.equal(
       await page.locator('.type-row .special-tab small').first().innerText(),
@@ -157,7 +176,10 @@ try {
     1,
     'Mount one complete diagram at a time',
   );
-  assert.match(await page.locator('.recipe-pagination').innerText(), /of 331/);
+  assert.match(
+    await page.locator('.recipe-pagination').innerText(),
+    new RegExp(`of ${diagrams.length}`),
+  );
   const firstRecord = await page.locator('.special-card').getAttribute('data-record-id');
   await page
     .locator('.recipe-pagination')
@@ -187,16 +209,8 @@ try {
   await page.setViewportSize({ width: 1440, height: 1800 });
   await page.locator('.special-mark').first().click();
   await page.locator('.native-ore-diagram').first().waitFor();
-  const pendingDownload = page.waitForEvent('download');
-  await page.locator('.category-export').click();
-  await page.locator('.export-choice').first().click();
-  await page
-    .locator('.export-dialog')
-    .getByRole('button', { name: 'Download', exact: true })
-    .click();
-  const download = await pendingDownload;
-  const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
-  assert(exported.records.some((record) => record.payload.nativeScene?.paths.length > 0));
+  const exported = await download();
+  assert(exported.some((record) => record.payload.nativeScene?.paths.length > 0));
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
   await page.reload();

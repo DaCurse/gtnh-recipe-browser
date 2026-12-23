@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
-import { launchBrowser, serveSite, SITE_URL } from './harness.mjs';
+import { launchBrowser, publishedDataset, serveSite, SITE_URL } from './harness.mjs';
 /* global document, location, history, dispatchEvent, PopStateEvent, window, getComputedStyle, Image */
 
 const [appUrl] = process.argv.slice(2);
+const {
+  version: { datasetId },
+} = await publishedDataset(appUrl, '2.9.0');
 const browser = await launchBrowser();
 const production = SITE_URL.slice(0, -1);
 const fallbackVisit =
@@ -282,9 +285,7 @@ try {
     (props) => props.previous_version === '2.9.0' && props.quest_version === '2.8.0',
   );
   assert.equal(events.filter((row) => row.event === 'quest_version_changed').length, 1);
-  await page.goto(
-    `${production}/?version=2.9.0-v7-ra1cc5062aef3&item=i:minecraft:apple:0&view=recipes`,
-  );
+  await page.goto(`${production}/?version=${datasetId}&item=i:minecraft:apple:0&view=recipes`);
   const questTab = page.locator('.special-tab[aria-label="Quests"]');
   await questTab.waitFor({ timeout: 120000 });
   await questTab.click();
@@ -326,7 +327,7 @@ try {
       properties.quest_version === '2.9.0',
   );
   await page.goto(
-    `${production}/?version=2.9.0-v7-ra1cc5062aef3&item=i:minecraft:apple:0&view=recipes&special=quests`,
+    `${production}/?version=${datasetId}&item=i:minecraft:apple:0&view=recipes&special=quests`,
   );
   const reward = page.locator('.special-card .stage .special-good').first();
   await reward.waitFor({ timeout: 120000 });
