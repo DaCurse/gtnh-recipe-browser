@@ -153,7 +153,9 @@ const bench = {
         const shards =
           (goods.productionShards as string[] | undefined) ??
           (goods.listRefs as Record<string, string[]>).productionShards!;
-        return reader.part(shards[0]!);
+        return reader.part(shards[0]!, ({ outputs }) =>
+          (outputs as Array<{ goodsId: string }>).some(({ goodsId }) => goodsId === id),
+        );
       });
       results.push({ ...result, value: undefined });
     }

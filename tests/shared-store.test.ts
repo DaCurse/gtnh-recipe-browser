@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { constants, inflateSync, zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 import { ZSTDDecoder } from 'zstddec';
 import { describe, expect, it } from 'vitest';
+import { dropCalculatedIds, restoreCalculatedIds } from '../tools/shared-store/calculatedIds';
+import { groupSimilarRecords, restoreRecordOrder } from '../tools/shared-store/recordOrder';
 import { decodeColumns, encodeColumns } from '../tools/shared-store/columns';
 import {
   chooseIconReferences,
@@ -137,5 +139,53 @@ describe('one picture for moving items', () => {
 
   it('ignores pixels that are almost transparent', () => {
     expect(visibleArea(Uint32Array.of(0, 0x10ffffff, 0x80ffffff, 0xff000000))).toBe(0.5);
+  });
+});
+
+describe('calculated IDs', () => {
+  const recipe = (id: string, extra: object) => ({ recipes: [{ id, ...extra }] });
+  const entry = (goodsId: string, amount: number, slot = 0, probability = 1) => ({
+    kind: goodsId.startsWith('f:') ? 'fluid' : 'item',
+    goodsId,
+    slot,
+    amount,
+    probability,
+  });
+
+  it('leaves out recipe IDs that follow from the recipe', () => {
+    const published = recipe('r~_6FU3lseNySps-QmEcJArw==', {
+      recipeTypeId: 'recipeType:gregtech:Assembler',
+      inputs: [
+        entry('i:gregtech:gt.blockmachines:1241', 1),
+        entry('i:gregtech:gt.metaitem.01:1649', 1, 1),
+        entry('f:gregtech:molten.styrenebutadienerubber', 36),
+      ],
+      outputs: [entry('i:gregtech:gt.blockmachines:1247', 1)],
+      gt: { voltage: 7 },
+    });
+    const stored = dropCalculatedIds(published) as typeof published;
+    expect(stored.recipes[0]).not.toHaveProperty('id');
+    expect(JSON.stringify(restoreCalculatedIds(stored))).toBe(JSON.stringify(published));
+    expect(restoreCalculatedIds(stored, () => false)).toStrictEqual({ recipes: [] });
+  });
+
+  it('keeps IDs that come out different', () => {
+    const published = recipe('r~something-else', {
+      recipeTypeId: 'recipeType:minecraft:Crafting%20(Shaped)',
+      inputs: [entry('o:stickWood', 1)],
+      outputs: [entry('i:minecraft:ladder:0', 3)],
+      gt: null,
+    });
+    expect(dropCalculatedIds(published)).toStrictEqual(published);
+    expect(restoreCalculatedIds(published)).toStrictEqual(published);
+  });
+});
+
+describe('record order', () => {
+  it('groups similar records and returns the published order', () => {
+    const rows = ['a', 'B', 'c', 'D'].map((id, index) => ({ id, item: ids[index % 2]! }));
+    const grouped = groupSimilarRecords({ records: rows }, goods.numbers) as { records: unknown };
+    expect(grouped.records).toStrictEqual([rows[0], rows[2], rows[1], rows[3]]);
+    expect(restoreRecordOrder(grouped)).toStrictEqual({ records: rows });
   });
 });

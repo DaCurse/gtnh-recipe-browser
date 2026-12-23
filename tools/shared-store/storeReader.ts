@@ -2,8 +2,10 @@
  * Reads a shared store in the browser or in Node. Fetches only the byte ranges
  * it needs, checks each one against its hash and never needs a whole file.
  */
+import { restoreCalculatedIds } from './calculatedIds';
 import { decodeColumns } from './columns';
 import { decodeIconPack } from './iconCodec';
+import { restoreRecordOrder } from './recordOrder';
 import {
   DETAILS_PER_PART,
   ICONS_PER_PACK,
@@ -79,9 +81,10 @@ export class StoreReader {
     ));
   }
 
-  async part(key: string): Promise<unknown> {
+  /** With `shown`, a part has only the recipes and pages it accepts, which is faster. */
+  async part(key: string, shown?: (record: Record<string, unknown>) => boolean): Promise<unknown> {
     const [ids, columns] = await Promise.all([this.goods(), this.columns(key)]);
-    return decodeColumns(columns, { ids })[0];
+    return restoreRecordOrder(restoreCalculatedIds(decodeColumns(columns, { ids })[0], shown));
   }
 
   start(): Promise<StartPart> {

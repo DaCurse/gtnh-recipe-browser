@@ -2,8 +2,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { iconCells, type IconLibrary, type VersionIcons } from './buildIcons';
+import { dropCalculatedIds } from './calculatedIds';
 import { encodeColumns, type GoodsTable } from './columns';
 import { PublishedDataset, type Shard } from './published';
+import { groupSimilarRecords } from './recordOrder';
 import { joinMasks, nameMask, type SearchMask } from './searchMasks';
 import { inlineRelations, inlineSpecial, mapIcons } from './shardTransform';
 import { DETAILS_PER_PART } from './storeFormat';
@@ -177,7 +179,10 @@ async function main([publicDirectory, version, goodsFile, iconFile, output]: str
   const parts: Array<[string, number]> = [];
   const chunks: Uint8Array[] = [];
   for await (const [key, value] of versionParts(dataset, goods, icons)) {
-    const bytes = encodeColumns([value], goods);
+    const bytes = encodeColumns(
+      [dropCalculatedIds(groupSimilarRecords(value, goods.numbers))],
+      goods,
+    );
     parts.push([key, bytes.length]);
     chunks.push(bytes);
   }

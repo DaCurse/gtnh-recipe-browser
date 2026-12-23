@@ -79,7 +79,7 @@ export interface Still {
 
 /**
  * Finds moving items and picks one capture for each of their drawings. The
- * readers are those of an exact store, oldest version first.
+ * readers are those of an exact store, in the order it was built.
  */
 export async function chooseStills(readers: readonly StoreReader[]): Promise<Still[]> {
   const newest = readers.at(-1)!;

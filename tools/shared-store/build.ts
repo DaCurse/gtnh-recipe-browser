@@ -3,8 +3,9 @@
  *
  *   npx tsx tools/shared-store/build.ts <output> <line> [<line> ...]
  *
- * A line is a comma-separated list of versions, oldest first, that share goods
- * numbers, icons and data: `2.9.0-RC-2,2.9.0,2.9.1`.
+ * A line is a comma-separated list of versions that share goods numbers, icons
+ * and data: `2.9.3,2.9.2,2.9.1`. The first is complete and the others build on
+ * it, so start with the newest version and add later releases at the end.
  *
  * With `--stills=<store>`, items that move show one picture in all versions of
  * a line, unless they were redrawn. The pictures are chosen from an exact store of the same lines.
