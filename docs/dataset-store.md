@@ -41,9 +41,9 @@ Published files never change. Names contain a hash, so a corrected file gets a n
 | `store/storeSource.ts` | The store                                                              |
 | `packSource.ts`        | Format 7, for offline copies that visitors downloaded before the store |
 
-- An offline copy in format 7 keeps working. The version window offers **Update download**, which replaces it.
+- An offline copy in format 7 keeps working. The version window offers **Update**, which replaces it.
 - Stored parts are counted by SHA-256, so versions share them on the device too.
-- The version window shows what is left to download of a version. Removing one frees only what no other version uses.
+- The version window shows shared data once, in the bar on top. The size beside a version is what removing it frees, or with a `+` what downloading it adds.
 
 ## Tools
 

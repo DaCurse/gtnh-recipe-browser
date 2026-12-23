@@ -148,6 +148,14 @@ export class DatasetManagerState {
     }
   }
 
+  /** What removing a complete download frees, or what downloading the version adds. */
+  sizeOf({ version, state }: ManagedDataset): { frees: number } | { adds: number } | undefined {
+    const frees = this.storageReport.byDataset[version.datasetId]?.exclusiveBytes;
+    if (state?.status === 'complete') return frees === undefined ? undefined : { frees };
+    const adds = this.downloadBytes[version.datasetId];
+    return adds === undefined ? undefined : { adds };
+  }
+
   async refreshAvailability() {
     try {
       const [versions, records, assetSizes] = await Promise.all([
@@ -210,7 +218,7 @@ export class DatasetManagerState {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         this.error = errorDetails(error);
       }
-      this.datasetRecords = await listDatasets();
+      await this.refreshRecords();
     } finally {
       if (this.installingDatasetId === version.datasetId) {
         this.installingDatasetId = '';
@@ -276,10 +284,14 @@ export class DatasetManagerState {
       repository?.datasetId === state.datasetId
         ? ' You can keep using the open version until you reload the page.'
         : '';
+    const usage = this.storageReport.byDataset[state.datasetId];
+    const sharedNote = usage?.sharedBytes
+      ? ` The other ${formatBytes(usage.sharedBytes)} stays, because other versions use it.`
+      : '';
     if (
       !confirm(
         `Remove the ${state.gtnhVersion} download? ` +
-          `This frees ${formatBytes(this.storageReport.byDataset[state.datasetId]?.exclusiveBytes)}.${currentNote}`,
+          `This frees ${formatBytes(usage?.exclusiveBytes ?? 0)}.${sharedNote}${currentNote}`,
       )
     )
       return;

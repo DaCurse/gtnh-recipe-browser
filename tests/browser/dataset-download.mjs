@@ -13,28 +13,31 @@ try {
   const selected = page
     .getByRole('region', { name: 'Items & recipes' })
     .locator('article.dataset')
-    .filter({ has: page.getByText('Selected', { exact: true }) });
-  await selected.getByText('Selected', { exact: true }).waitFor();
+    .filter({ has: page.getByRole('button', { name: 'Selected', exact: true }) });
+  await selected.waitFor();
+  assert(await selected.getByRole('button', { name: 'Selected' }).isDisabled());
   const row = (version) =>
     page.locator('article.dataset').filter({
-      has: page.getByRole('heading', { name: new RegExp(`^${version}( ?Selected)?$`) }),
+      has: page.getByRole('heading', { name: version, exact: true }),
     });
   const older = row('2.9.1');
-  const size = (version) => row(version).locator('.dataset-size');
-  const bytes = async (version) => Number(await size(version).getAttribute('value'));
-  await size('2.9.1').waitFor();
-  const alone = await bytes('2.9.1');
-
-  /** Downloads a version and returns its first progress as [loaded, total, size shown beside it]. */
+  const bytes = (locator) => locator.evaluateAll((all) => all.map(({ value }) => Number(value)));
+  /** The bytes beside a version: what it adds or frees, or [loaded, total] while downloading. */
+  const size = async (version) => {
+    const amounts = row(version).locator('.dataset-size data');
+    await amounts.first().waitFor();
+    return bytes(amounts);
+  };
+  const storage = (label) =>
+    page.locator('.storage-use li').filter({ hasText: new RegExp(`^\\s*${label}`) });
+  /** Downloads a version and returns the size beside it when the transfer starts. */
   const download = async (version, whileWaiting) => {
     await row(version)
-      .getByRole('button', { name: /Download offline|Resume/ })
+      .getByRole('button', { name: /^(Download|Resume)$/ })
       .click();
     await whileWaiting?.();
-    const amounts = row(version).locator('small data');
-    await amounts.nth(1).waitFor({ timeout: 120000 });
-    const read = () => amounts.evaluateAll((all) => all.map(({ value }) => Number(value)));
-    const first = [...(await read()), await bytes(version)];
+    await row(version).getByText('Downloading…', { exact: true }).waitFor({ timeout: 120000 });
+    const first = await size(version);
     await row(version).getByText('Available offline', { exact: true }).waitFor({ timeout: 240000 });
     return first;
   };
@@ -46,7 +49,7 @@ try {
   });
 
   const progress = older.getByRole('progressbar', { name: 'Offline download progress' });
-  const [, total, shown] = await download('2.9.1', async () => {
+  await download('2.9.1', async () => {
     await progress.waitFor();
     await older.getByText('Preparing download…', { exact: true }).waitFor();
     assert.equal(await progress.getAttribute('aria-valuenow'), null);
@@ -54,35 +57,44 @@ try {
     releaseManifest();
     await older.locator('[role="progressbar"][aria-valuenow]').waitFor({ timeout: 120000 });
   });
-  assert.equal(total, shown, 'Progress counts to the size of the download');
   assert.equal(await progress.count(), 0);
-  assert.equal(await selected.getByText('Selected', { exact: true }).isVisible(), true);
-  assert.equal(await size('2.9.1').count(), 0, 'Nothing is left to download');
+  assert.equal(await selected.isVisible(), true);
 
-  // Most of the next version is already on the device.
-  await page.waitForFunction(
-    (before) => {
-      const rows = [...document.querySelectorAll('article.dataset')];
-      const value = rows.find((entry) => entry.innerText.startsWith('2.9.0\n'));
-      return Number(value.querySelector('.dataset-size')?.value) < before / 2;
-    },
-    alone,
-    { timeout: 20000 },
-  );
-  const left = await bytes('2.9.0');
-  const [started, sharedTotal] = await download('2.9.0');
-  assert.equal(sharedTotal, left);
-  assert(started < left / 2, `Progress starts at ${started} of ${left}`);
+  // Once a version is on the device, a similar one adds little. Its size says so from the start.
+  await page.waitForFunction(() => {
+    const rows = [...document.querySelectorAll('article.dataset')];
+    const [added] = rows
+      .find((entry) => entry.innerText.startsWith('2.9.0\n'))
+      .querySelectorAll('.dataset-size data');
+    return added && Number(added.value) < 30e6;
+  });
+  const [adds] = await size('2.9.0');
+  // The buttons stay where they are, whatever they say.
+  const place = async (version) => {
+    const [first, second] = await row(version).getByRole('button').all();
+    return [(await first.boundingBox()).width, (await second.boundingBox()).x];
+  };
+  assert.deepEqual(await place('2.9.3'), await place('2.9.0'));
+  const [loaded, total] = await download('2.9.0');
+  assert(loaded < total / 2, `Progress starts at ${loaded} of ${total}`);
+  assert.equal(total, adds, 'The download is as big as the size said');
+  assert.deepEqual(await size('2.9.0'), [adds], 'Removing it frees what it added');
+  const [shared] = await bytes(storage('Shared').locator('data'));
+  assert(shared > adds, `The bar shows ${shared} shared bytes`);
   let question = '';
   page.once('dialog', (dialog) => {
     question = dialog.message();
     void dialog.accept();
   });
   await row('2.9.0').getByRole('button', { name: 'Remove 2.9.0 download' }).click();
-  await size('2.9.0').waitFor();
-  assert.match(question, /^Remove the 2\.9\.0 download\? This frees [\d.]+ MB\.$/);
-  assert.equal(await bytes('2.9.0'), left, 'Removing it frees what it added');
-  console.log(JSON.stringify({ alone, left, started, question }));
+  await row('2.9.0').getByText('Available offline', { exact: true }).waitFor({ state: 'detached' });
+  const megabytes = (value) => `${(value / 1024 ** 2).toFixed(1)} MB`;
+  assert(
+    question.startsWith(`Remove the 2.9.0 download? This frees ${megabytes(adds)}. The other `),
+  );
+  assert.match(question, /stays, because other versions use it\.$/);
+  assert.deepEqual(await size('2.9.0'), [adds], 'Downloading it again adds the same');
+  console.log(JSON.stringify({ adds, loaded, shared, question }));
   console.log('Unselected download shows preparation, transfer progress, and offline completion.');
 } finally {
   await browser.close();

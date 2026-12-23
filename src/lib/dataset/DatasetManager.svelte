@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import StorageBar from './StorageBar.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Window from '../ui/Window.svelte';
   import { isOfflinePack } from './datasetVersions';
@@ -32,10 +33,11 @@
   const selectedQuest = $derived(
     questbook.preferredVersion(questDatasets, recipeVersion, questbook.version)?.version ?? '',
   );
+  const megabytes = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
   function status(state?: DatasetState): string {
     if (state?.status === 'complete') return 'Available offline';
     if (state?.status === 'partial') return 'Partly downloaded';
-    return state ? 'Only what you opened is saved' : '';
+    return state ? 'Only what you opened is saved' : 'Not downloaded';
   }
   async function refreshQuests() {
     questIndexLoading = true;
@@ -101,64 +103,61 @@
     hidden={section !== 'items'}
     aria-labelledby="item-datasets-title"
   >
-    <p>Pick a version to browse. Download it to use it offline.</p>
+    <p>Browse a version, or download it to use offline.</p>
     {#if manager.loading && !manager.datasets.length}<p role="status">Loading versions…</p>{/if}
+    <StorageBar report={manager.storageReport} usage={manager.storageUsage} />
     <div class="dataset-list">
       {#each manager.datasets as managed (managed.version.datasetId)}
         {@const current = currentDatasetId === managed.version.datasetId}
         {@const installing = manager.installingDatasetId === managed.version.datasetId}
         {@const switching = manager.switchingDatasetId === managed.version.datasetId}
         {@const updatable = isOfflinePack(managed.state) && managed.newRevisionAvailable}
-        {@const downloadable = managed.state?.status !== 'complete' || updatable}
-        {@const size = downloadable ? manager.downloadBytes[managed.version.datasetId] : undefined}
+        {@const size = manager.sizeOf(managed)}
         <article class="dataset" class:active={current}>
           <div class="dataset-summary">
             <div>
               <h4>
-                {managed.version.gtnhVersion}{#if current}<span class="active-label">Selected</span
-                  >{/if}
+                {managed.version.gtnhVersion}
               </h4>
-              {#if managed.state}<small>{status(managed.state)}</small>{/if}
+              <small role={installing ? 'status' : undefined}
+                >{installing
+                  ? installProgress
+                    ? 'Downloading…'
+                    : 'Preparing download…'
+                  : status(managed.state)}</small
+              >
               {#if managed.newRevisionAvailable}<small class="update-label">Update available</small
                 >{/if}
               {#if managed.stale}<small>No longer offered for download</small>{/if}
             </div>
-            {#if size !== undefined}<data class="dataset-size" value={size} title="Left to download"
-                >{formatBytes(size)}</data
-              >{/if}
-          </div>
-          {#if installing}
-            <ProgressBar
-              label="Offline download progress"
-              value={installProgress
-                ? (100 * installProgress.loadedBytes) / (installProgress.totalBytes || 1)
-                : undefined}
-            />
-            {#if installProgress}
-              <small>
-                <data value={installProgress.loadedBytes}
-                  >{formatBytes(installProgress.loadedBytes)}</data
+            {#if installing && installProgress}<span class="dataset-size"
+                ><data value={installProgress.loadedBytes}
+                  >{megabytes(installProgress.loadedBytes)}</data
                 >
                 /
                 <data value={installProgress.totalBytes}
                   >{formatBytes(installProgress.totalBytes)}</data
-                >
-              </small>
-            {:else}
-              <small role="status">Preparing download…</small>
-            {/if}
-          {/if}
-          <div class="dataset-actions">
-            {#if !current && !installing}<button
-                class="mc-button small"
-                disabled={busy}
-                onclick={() => manager.switchDataset(managed.version)}
-                >{switching ? 'Switching…' : 'Use version'}</button
+                ></span
+              >{:else if size && 'adds' in size}<span
+                class="dataset-size"
+                title="Downloading it adds this much"
+                >+<data value={size.adds}>{formatBytes(size.adds)}</data></span
+              >{:else if size}<span class="dataset-size" title="Removing it frees this much"
+                ><data value={size.frees}>{formatBytes(size.frees)}</data></span
               >{/if}
+          </div>
+          <div class="dataset-actions">
+            <button
+              class="mc-button small"
+              style:min-width="122px"
+              disabled={busy || current}
+              onclick={() => manager.switchDataset(managed.version)}
+              >{switching ? 'Switching…' : current ? 'Selected' : 'Use version'}</button
+            >
             {#if updatable && !installing}<button
                 class="mc-button small"
                 disabled={busy}
-                onclick={() => manager.updateDownload(managed.version)}>Update download</button
+                onclick={() => manager.updateDownload(managed.version)}>Update</button
               >{/if}
             {#if managed.state?.status !== 'complete'}
               {#if installing}<button
@@ -169,9 +168,7 @@
                   class="mc-button small"
                   disabled={busy}
                   onclick={() => manager.install(managed.version)}
-                  >{managed.state?.status === 'partial'
-                    ? 'Resume download'
-                    : 'Download offline'}</button
+                  >{managed.state?.status === 'partial' ? 'Resume' : 'Download'}</button
                 >{/if}
             {/if}
             {#if managed.state && !installing}<button
@@ -188,6 +185,12 @@
                 /></button
               >{/if}
           </div>
+          {#if installing}<ProgressBar
+              label="Offline download progress"
+              value={installProgress
+                ? (100 * installProgress.loadedBytes) / (installProgress.totalBytes || 1)
+                : undefined}
+            />{/if}
         </article>
       {:else}{#if !manager.loading}<p>No versions available.</p>{/if}{/each}
     </div>
@@ -209,29 +212,33 @@
         {@const current = version.version === selectedQuest}
         {@const ready = questbook.status === 'ready' && questbook.version === version.version}
         {@const cached = ready || questCached[version.sha256]}
+        {@const missing = current && !cached && !questIndexLoading}
         <article class="dataset" class:active={current}>
           <div class="dataset-summary">
             <div>
               <h4>
-                {version.version}{#if current}<span class="active-label">Selected</span>{/if}
+                {version.version}
               </h4>
               <small
                 ><data value={version.questCount}>{version.questCount.toLocaleString()}</data>
-                quests · {#if cached}Available offline{:else}<data value={version.bytes}
-                    >{formatBytes(version.bytes)}</data
-                  >{/if}</small
+                quests ·
+                <data value={version.bytes}>{formatBytes(version.bytes)}</data>{#if cached}&nbsp;·
+                  Available offline{/if}</small
               >
             </div>
-            {#if !current || (!cached && !questIndexLoading)}<button
-                class="mc-button small"
-                disabled={questbook.status === 'loading' || !!choosingQuest}
-                onclick={() => chooseQuest(version)}
-                >{choosingQuest === version.version
-                  ? 'Loading…'
+            <button
+              class="mc-button small"
+              style:min-width="122px"
+              disabled={questbook.status === 'loading' || !!choosingQuest || (current && !missing)}
+              onclick={() => chooseQuest(version)}
+              >{choosingQuest === version.version
+                ? 'Loading…'
+                : missing
+                  ? 'Download'
                   : current
-                    ? 'Download offline'
+                    ? 'Selected'
                     : 'Use version'}</button
-              >{/if}
+            >
           </div>
           {#if choosingQuest === version.version}<ProgressBar
               value={questbook.progress}
@@ -244,9 +251,6 @@
         {questbook.error}
       </p>{/if}
   </section>
-  {#if manager.storageUsage !== undefined}<p class="storage">
-      <data value={manager.storageUsage}>{formatBytes(manager.storageUsage)}</data> stored on this device
-    </p>{/if}
 </Window>
 
 <style>
@@ -274,7 +278,7 @@
   p {
     margin: 0 0 8px;
     color: var(--color-text-subtle);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
   }
   h4 {
     display: flex;
@@ -311,17 +315,12 @@
     display: block;
     margin-top: 2px;
     color: var(--color-text-subtle);
-    font-size: var(--text-sm);
-  }
-  .active-label {
-    color: var(--color-text-muted);
-    font: 400 var(--text-sm) / 16px var(--font-sans);
-    text-shadow: none;
+    font-size: var(--text-base);
   }
   .dataset-size {
     flex: none;
     color: var(--color-text-subtle);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
   }
   .update-label {
     color: var(--color-warning);
@@ -340,12 +339,5 @@
     color: var(--color-danger);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
-  }
-  .storage {
-    flex: none;
-    margin: 0;
-    padding: 12px 16px;
-    border-top: 1px solid var(--color-border-subtle);
-    text-align: center;
   }
 </style>

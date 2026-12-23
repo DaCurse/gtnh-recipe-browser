@@ -52,6 +52,9 @@
   --color-field: var(--neutral-15); /* Inside of fields, checkboxes and loading bars */
   --color-progress: var(--gold-78); /* Filled part of a loading bar */
   --color-selected: var(--gold-84); /* The current or chosen thing */
+  --color-storage-shared: var(--gold-78); /* Stored data that several versions use */
+  --color-storage-own: var(--gold-86); /* Stored data that one version uses */
+  --color-storage-other: var(--neutral-57); /* Everything else the app stores */
 
   /* Status and accents */
   --color-focus: var(--gold-84); /* Focus outlines (Minecraft button gold) */

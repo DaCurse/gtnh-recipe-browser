@@ -218,8 +218,8 @@ try {
     .getByRole('region', { name: 'Questbook' })
     .locator('article.active');
   await selectedQuestbook.getByText('Available offline').waitFor();
-  assert.match(await selectedQuestbook.getByRole('heading').innerText(), /^2\.9\.0\s*Selected$/);
-  assert.equal(await selectedQuestbook.getByRole('button').count(), 0);
+  assert.equal(await selectedQuestbook.getByRole('heading').innerText(), '2.9.0');
+  assert(await selectedQuestbook.getByRole('button', { name: 'Selected' }).isDisabled());
   await manager.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('link', { name: 'Questbook Browser', exact: true }).click();
   await page.locator('.quest-node').first().waitFor({ timeout: 60000 });
