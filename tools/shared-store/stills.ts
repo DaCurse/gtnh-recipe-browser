@@ -4,8 +4,7 @@
  * in every version. The versions of a line serve as the moments to choose from.
  */
 import { createHash } from 'node:crypto';
-import type { MovingItem } from '../../src/lib/dataset/store/storeFormat';
-import { iconCells, type IconPixels, type PublishedDataset } from './published';
+import type { IconPixels } from './published';
 
 /** An item whose picture changed at least this often is moving, not only redrawn. */
 const MOVING_CHANGES = 2;
@@ -98,69 +97,3 @@ export function isMoving(pictures: readonly unknown[]): boolean {
 }
 
 export const pixelHash = (icon: IconPixels) => createHash('sha256').update(icon).digest('base64');
-
-export interface LineStills {
-  moving: MovingItem[];
-  /** For each dataset, the `sheet:cell` that a moving item shows instead of its own. */
-  cells: Array<Map<string, string>>;
-}
-
-/** Items whose captures are compared at a time, which limits the memory needed. */
-const COMPARED = 5000;
-
-/** Finds the moving items of a new line and picks one capture for each of their drawings. */
-export async function chooseStills(datasets: readonly PublishedDataset[]): Promise<LineStills> {
-  const captures = new Map<string, Array<{ dataset: number; cell: string }>>();
-  for (const [dataset, source] of datasets.entries()) {
-    const cellOf = iconCells(source);
-    for (const { id, icon } of await source.goods()) {
-      if (!icon) continue;
-      const entry = { dataset, cell: cellOf(icon) };
-      const known = captures.get(id);
-      if (known) known.push(entry);
-      else captures.set(id, [entry]);
-    }
-  }
-  const sheets = new Map(
-    datasets.flatMap((source) =>
-      source.manifest.iconSheets.map((sheet) => [sheet.sha256, { source, sheet }] as const),
-    ),
-  );
-  const readCells = async (
-    wanted: ReadonlySet<string>,
-    use: (cell: string, icon: IconPixels) => void,
-  ) => {
-    const bySheet = Map.groupBy(wanted, (cell) => cell.slice(0, 64));
-    for (const [hash, cells] of bySheet) {
-      const { source, sheet } = sheets.get(hash)!;
-      const icons = await source.sheet(sheet);
-      for (const cell of cells) use(cell, icons[Number(cell.slice(65))]!);
-    }
-  };
-  const several = [...captures].filter(([, seen]) => isMoving(seen.map(({ cell }) => cell)));
-  const hashes = new Map<string, string>();
-  await readCells(
-    new Set(several.flatMap(([, seen]) => seen.map(({ cell }) => cell))),
-    (cell, icon) => hashes.set(cell, pixelHash(icon)),
-  );
-  const moving = several.filter(([, seen]) => isMoving(seen.map(({ cell }) => hashes.get(cell))));
-
-  const result: LineStills = { moving: [], cells: datasets.map(() => new Map()) };
-  for (let start = 0; start < moving.length; start += COMPARED) {
-    const compared = moving.slice(start, start + COMPARED);
-    const pictures = new Map<string, IconPixels>();
-    await readCells(
-      new Set(compared.flatMap(([, seen]) => seen.map(({ cell }) => cell))),
-      (cell, icon) => pictures.set(cell, icon),
-    );
-    for (const [id, seen] of compared) {
-      const { chosen, limit } = chooseCaptures(seen.map(({ cell }) => pictures.get(cell)!));
-      result.moving.push({ id, limit: Math.ceil(limit) });
-      seen.forEach(({ dataset, cell }, index) => {
-        const still = seen[chosen[index]!]!.cell;
-        if (hashes.get(still) !== hashes.get(cell)) result.cells[dataset]!.set(id, still);
-      });
-    }
-  }
-  return result;
-}

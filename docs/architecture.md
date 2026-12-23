@@ -37,7 +37,7 @@ UI code reads through `DatasetRepository` and `types.ts`. Behind the repository:
 
 | Module                      | Job                                                        |
 | --------------------------- | ---------------------------------------------------------- |
-| `datasetSource.ts`          | Opens a version in the store or in format 7                |
+| `datasetSource.ts`          | Opens a version in the store, or a kept old copy           |
 | `datasetSchema.ts`          | Shapes of the manifest and the MessagePack records         |
 | `datasetAssets.ts`          | Verified reads from network or cache, decompression        |
 | `storage.ts`                | IndexedDB: verified files and a small index of their sizes |
@@ -76,10 +76,13 @@ UI code reads through `DatasetRepository` and `types.ts`. Behind the repository:
 
 `npm run test:browser -- recipe-streaming` checks this with real data.
 
-## Dataset format
+## Datasets
 
-The app reads the [dataset store](dataset-store.md), listed in `versions-v8.json`. The export pipeline builds format 7
-first, listed in `versions-v7.json` for older copies of the app. The rest of this section describes format 7.
+All versions share one store of data and icons, so a version adds only what is new. The app reads the
+[dataset store](dataset-store.md), listed in `versions-v8.json`.
+
+The export builds each version in format 7 first, which the rest of this section describes. `versions-v7.json` lists
+these for open copies of the older app.
 
 ### Files
 

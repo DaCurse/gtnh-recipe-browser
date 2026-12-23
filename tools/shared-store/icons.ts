@@ -111,13 +111,11 @@ export class LineIcons {
 
   /**
    * Adds the new pictures of a dataset and returns the number of each of its
-   * icons. `stills` has the moving items that show another `sheet:cell`, or an
-   * icon that the line already has.
+   * icons. `stills` has the moving items that show an icon the line already has.
    */
   async add(
     dataset: PublishedDataset,
-    datasets: readonly PublishedDataset[],
-    stills: ReadonlyMap<string, string | number>,
+    stills: ReadonlyMap<string, number>,
     threads: number,
   ): Promise<(place: { sheetId: string; index: number }, goodsId?: string) => number> {
     const { size, columns } = this;
@@ -145,14 +143,9 @@ export class LineIcons {
     await mkdir(join(this.store, 'icons'), { recursive: true });
     const raw = await open(file, 'w+');
     try {
-      const sheets = new Map(
-        datasets.flatMap((source) =>
-          source.manifest.iconSheets.map((sheet) => [sheet.sha256, { source, sheet }] as const),
-        ),
-      );
+      const sheets = new Map(dataset.manifest.iconSheets.map((sheet) => [sheet.sha256, sheet]));
       for (const [hash, cells] of cellsBySheet) {
-        const { source, sheet } = sheets.get(hash)!;
-        const icons = await source.sheet(sheet);
+        const icons = await dataset.sheet(sheets.get(hash)!);
         for (const index of cells) {
           const cell = `${hash}:${index}`;
           const pixels = pixelHash(icons[index]!);

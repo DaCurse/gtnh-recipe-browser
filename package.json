@@ -22,7 +22,6 @@
     "quality": "npm run format:check && npm run lint && npm run lint:tokens && npm run deadcode && npm run check && npm test && npm run test:python && npm run build",
     "test": "vitest run",
     "pack": "tsx tools/pack-builder/cli.ts",
-    "analyze:storage": "tsx tools/pack-analysis/storage-report.ts",
     "profile:incremental": "node tools/profile-incremental.mjs",
     "verify-pack": "tsx tools/pack-builder/verify-cli.ts",
     "export:check": "tsx tools/data-export/browser-check.ts",

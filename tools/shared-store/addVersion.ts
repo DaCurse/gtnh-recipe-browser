@@ -19,7 +19,7 @@ import {
 import { LineIcons } from './icons';
 import { partValues, storedManifest } from './partValues';
 import { compareGoodsIds, iconCells, type IconPixels, type PublishedDataset } from './published';
-import { chooseCaptures, isMoving, pictureDistance, pixelHash, type LineStills } from './stills';
+import { chooseCaptures, isMoving, pictureDistance, pixelHash } from './stills';
 import {
   inParallel,
   lineOf,
@@ -142,13 +142,11 @@ function prefixCandidates(line: readonly LineReader[], key: string) {
 interface AddOptions {
   store: string;
   order?: CatalogOrder;
-  /** For the versions that start a line together: their shared pictures. */
-  founding?: { datasets: readonly PublishedDataset[]; stills: LineStills };
 }
 
 export async function addVersion(
   dataset: PublishedDataset,
-  { store, order, founding }: AddOptions,
+  { store, order }: AddOptions,
 ): Promise<StoredVersion> {
   const { gtnhVersion, datasetId } = dataset.manifest;
   await mkdir(join(store, 'icons'), { recursive: true });
@@ -170,12 +168,9 @@ export async function addVersion(
       [...sheets.values()].sort((left, right) => left.first - right.first),
     );
     let moving: MovingItem[] = [];
-    let stills = new Map<string, string | number>();
-    if (founding) {
-      moving = founding.stills.moving;
-      stills = founding.stills.cells[founding.datasets.indexOf(dataset)]!;
-    } else if (head) ({ moving, stills } = await continueStills(dataset, line, icons));
-    const iconNumber = await icons.add(dataset, founding?.datasets ?? [dataset], stills, 6);
+    let stills = new Map<string, number>();
+    if (head) ({ moving, stills } = await continueStills(dataset, line, icons));
+    const iconNumber = await icons.add(dataset, stills, 6);
 
     const known = head ? await head.goods() : [];
     const added = await newGoods(dataset, new Set(known));

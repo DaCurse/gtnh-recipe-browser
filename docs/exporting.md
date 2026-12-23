@@ -228,12 +228,5 @@ The processor lists one machine per tier. `machine-crafters.json` has the full l
 - Published prefixes are permanent. The rules are in [Partitions](architecture.md#partitions).
 - Keep the worker takeover hook and the version migration, so visitors with old data still reach the current format.
 
-Compare the size with the previous release:
-
-```sh
-npm run analyze:storage -- <older-pack> <newer-pack>
-```
-
-It reports startup bytes and pages, pages per item, unique and added storage, and file counts. Also test on a
-phone-sized window: nothing lazy loads before a selection, and a warm reload loads no dataset files and reads each
+Test on a phone-sized window: nothing lazy loads before a selection, and a warm reload loads no dataset files and reads each
 startup page at most once.

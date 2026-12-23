@@ -177,11 +177,16 @@ describe('generated quest companions', () => {
     return decode(gunzipSync(bytes));
   };
   const root = read(version.root) as QuestLinksData;
-  it('matches each supported recipe dataset and its pinned questbook', () => {
-    const recipes = JSON.parse(readFileSync('public/versions-v7.json', 'utf8'));
-    const books = JSON.parse(readFileSync('public/quests/versions.json', 'utf8'));
+  const recipes = JSON.parse(readFileSync('public/versions-v8.json', 'utf8')) as {
+    versions: Array<{ gtnhVersion: string; datasetId: string }>;
+  };
+  const books = JSON.parse(readFileSync('public/quests/versions.json', 'utf8'));
+  it('has quest links for every published version', () => {
     expect(versions.versions).toHaveLength(recipes.versions.length);
-    for (const { gtnhVersion, datasetId } of recipes.versions) {
+  });
+  it.each(recipes.versions)(
+    'matches the recipes and the questbook of $gtnhVersion',
+    ({ gtnhVersion, datasetId }) => {
       const book = books.versions.find((row: { version: string }) => row.version === gtnhVersion);
       const companion = versions.versions.find((row) => row.recipeDatasetId === datasetId)!;
       expect(companion.version).toBe(gtnhVersion);
@@ -193,13 +198,11 @@ describe('generated quest companions', () => {
       expect(previews.quests.map((quest) => quest.id)).toEqual(
         quests.quests.map((quest) => quest.id),
       );
-    }
-  });
+    },
+  );
   it('binds lightweight previews to the recipe release, with verified lazy relations', () => {
-    const recipes = JSON.parse(readFileSync('public/versions-v7.json', 'utf8'));
     expect(root.recipeDatasetId).toBe(
-      recipes.versions.find((row: { gtnhVersion: string }) => row.gtnhVersion === '2.9.0')
-        .datasetId,
+      recipes.versions.find((row) => row.gtnhVersion === '2.9.0')!.datasetId,
     );
     expect(root.quests).toHaveLength(3814);
     expect(
