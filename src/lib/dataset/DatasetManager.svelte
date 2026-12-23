@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import DownloadStages from './DownloadStages.svelte';
   import StorageBar from './StorageBar.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Window from '../ui/Window.svelte';
@@ -10,7 +11,7 @@
   import type { QuestVersion } from '../questbook/types';
   import { formatBytes } from '../ui/formatBytes';
   import type { DatasetManagerState } from './datasetManagerState.svelte';
-  import type { DatasetState } from '../types';
+  import type { ManagedDataset } from '../types';
   let {
     manager,
     currentDatasetId,
@@ -34,10 +35,11 @@
     questbook.preferredVersion(questDatasets, recipeVersion, questbook.version)?.version ?? '',
   );
   const megabytes = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
-  function status(state?: DatasetState): string {
+  function status({ state, version }: ManagedDataset): string {
+    if (manager.installingDatasetId === version.datasetId)
+      return installProgress ? 'Downloading' : 'Preparing download…';
     if (state?.status === 'complete') return 'Available offline';
-    if (state?.status === 'partial') return 'Partly downloaded';
-    return state ? 'Only what you opened is saved' : 'Not downloaded';
+    return state ? 'Partly downloaded' : 'Not downloaded';
   }
   async function refreshQuests() {
     questIndexLoading = true;
@@ -103,49 +105,42 @@
     hidden={section !== 'items'}
     aria-labelledby="item-datasets-title"
   >
-    <p>Browse a version, or download it to use offline.</p>
+    <p>Select a version to browse, or download it to use offline.</p>
     {#if manager.loading && !manager.datasets.length}<p role="status">Loading versions…</p>{/if}
-    <StorageBar report={manager.storageReport} usage={manager.storageUsage} />
+    {#if manager.sizes}<StorageBar
+        sizes={manager.sizes}
+        usage={manager.storageUsage}
+        datasetIds={manager.datasets.map((managed) => managed.version.datasetId)}
+        {currentDatasetId}
+      />{/if}
     <div class="dataset-list">
       {#each manager.datasets as managed (managed.version.datasetId)}
         {@const current = currentDatasetId === managed.version.datasetId}
         {@const installing = manager.installingDatasetId === managed.version.datasetId}
         {@const switching = manager.switchingDatasetId === managed.version.datasetId}
         {@const updatable = isOfflinePack(managed.state) && managed.newRevisionAvailable}
-        {@const size = manager.sizeOf(managed)}
+        {@const size = manager.sizes?.versions[managed.version.datasetId]}
         <article class="dataset" class:active={current}>
-          <div class="dataset-summary">
-            <div>
-              <h4>
-                {managed.version.gtnhVersion}
-              </h4>
-              <small role={installing ? 'status' : undefined}
-                >{installing
-                  ? installProgress
-                    ? 'Downloading…'
-                    : 'Preparing download…'
-                  : status(managed.state)}</small
-              >
-              {#if managed.newRevisionAvailable}<small class="update-label">Update available</small
-                >{/if}
-              {#if managed.stale}<small>No longer offered for download</small>{/if}
-            </div>
-            {#if installing && installProgress}<span class="dataset-size"
-                ><data value={installProgress.loadedBytes}
-                  >{megabytes(installProgress.loadedBytes)}</data
-                >
-                /
-                <data value={installProgress.totalBytes}
-                  >{formatBytes(installProgress.totalBytes)}</data
+          <div class="dataset-title">
+            <h4>{managed.version.gtnhVersion}</h4>
+            {#if size}<span class="dataset-size"
+                >{#if !installing && size.storedOwnBytes && size.storedOwnBytes < size.ownBytes}
+                  <data value={size.storedOwnBytes}>{megabytes(size.storedOwnBytes)}</data> /
+                {/if}
+                <data class="own-size" value={size.ownBytes}>{formatBytes(size.ownBytes)}</data
                 ></span
-              >{:else if size && 'adds' in size}<span
-                class="dataset-size"
-                title="Downloading it adds this much"
-                >+<data value={size.adds}>{formatBytes(size.adds)}</data></span
-              >{:else if size}<span class="dataset-size" title="Removing it frees this much"
-                ><data value={size.frees}>{formatBytes(size.frees)}</data></span
               >{/if}
           </div>
+          <small
+            ><span role={installing ? 'status' : undefined}>{status(managed)}</span
+            >{#if size?.missingSharedBytes && !installing}&nbsp;· needs <data
+                class="shared-size"
+                value={size.missingSharedBytes}>{formatBytes(size.missingSharedBytes)}</data
+              > shared{/if}</small
+          >
+          {#if managed.newRevisionAvailable}<small class="update-label">Update available</small
+            >{/if}
+          {#if managed.stale}<small>No longer offered for download</small>{/if}
           <div class="dataset-actions">
             <button
               class="mc-button small"
@@ -185,12 +180,10 @@
                 /></button
               >{/if}
           </div>
-          {#if installing}<ProgressBar
-              label="Offline download progress"
-              value={installProgress
-                ? (100 * installProgress.loadedBytes) / (installProgress.totalBytes || 1)
-                : undefined}
-            />{/if}
+          {#if installing}
+            {#if manager.downloadStages.length}<DownloadStages stages={manager.downloadStages} />
+            {:else}<ProgressBar label="Offline download progress" />{/if}
+          {/if}
         </article>
       {:else}{#if !manager.loading}<p>No versions available.</p>{/if}{/each}
     </div>
@@ -201,7 +194,7 @@
     hidden={section !== 'quests'}
     aria-labelledby="quest-datasets-title"
   >
-    <p>Pick a version to browse. It’s saved for offline use.</p>
+    <p>Select a version to browse. It’s saved for offline use.</p>
     {#if questIndexLoading && !questDatasets.length}<p role="status">Loading versions…</p>{/if}
     {#if questIndexError}<p class="manager-error">
         {questIndexError}
@@ -305,6 +298,12 @@
     align-items: center;
     gap: 12px;
   }
+  .dataset-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
   .dataset-summary > div {
     min-width: 0;
   }
@@ -325,7 +324,7 @@
   .update-label {
     color: var(--color-warning);
   }
-  .dataset :global(.load-progress) {
+  .dataset > :global(.load-progress) {
     margin-top: 12px;
   }
   .dataset-actions {

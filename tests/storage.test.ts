@@ -7,7 +7,6 @@ import {
   cacheAsset,
   cachedAssetSizes,
   cachedAssetStats,
-  calculateDatasetStorageReport,
   getDataset,
   getCachedAsset,
   listDatasets,
@@ -91,44 +90,6 @@ function inspectDatabase(): Promise<{ storeNames: string[]; assetIndex: unknown 
 }
 
 describe('IndexedDB dataset lifecycle', () => {
-  it('reports physical, logical, shared, and per-dataset marginal storage', () => {
-    const report = calculateDatasetStorageReport(
-      [
-        dataset('usage-a', false, ['shared', 'only-a']),
-        dataset('usage-b', false, ['shared', 'only-b']),
-      ],
-      new Map([
-        ['shared', 10],
-        ['only-a', 2],
-        ['only-b', 3],
-        ['orphan', 7],
-      ]),
-    );
-
-    expect(report).toMatchObject({
-      logicalBytes: 25,
-      referencedBytes: 15,
-      sharedSavingsBytes: 10,
-      untrackedBytes: 7,
-      sharedAssets: 1,
-      untrackedAssets: 1,
-    });
-    expect(report.byDataset['usage-a']).toMatchObject({
-      cachedBytes: 12,
-      exclusiveBytes: 2,
-      sharedBytes: 10,
-      exclusiveAssets: 1,
-      sharedAssets: 1,
-    });
-    expect(report.byDataset['usage-b']).toMatchObject({
-      cachedBytes: 13,
-      exclusiveBytes: 3,
-      sharedBytes: 10,
-      exclusiveAssets: 1,
-      sharedAssets: 1,
-    });
-  });
-
   it('migrates legacy asset sizes into a compact index and drops catalog snapshots', async () => {
     await seedLegacyDatabase();
 

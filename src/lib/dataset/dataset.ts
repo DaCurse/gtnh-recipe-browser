@@ -447,10 +447,8 @@ export class DatasetRepository {
     let pending = offlineAssetLoads.get(url);
     if (!pending) {
       pending = (async () => {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Unable to load this version: HTTP ${response.status}`);
-        const description = (await response.json()) as DatasetDescription;
-        return (await openDatasetSource(description, url, version.datasetId)).assets;
+        const source = await DatasetRepository.openSource(url, version.datasetId);
+        return source.assets;
       })();
       offlineAssetLoads.set(url, pending);
       pending.catch(() => offlineAssetLoads.delete(url));
@@ -740,6 +738,8 @@ export class DatasetRepository {
   async installOffline(
     onProgress?: (progress: OfflineInstallProgress) => void,
     signal?: AbortSignal,
+    /** Hashes of what to download before the rest. */
+    first: ReadonlySet<string> = new Set(),
   ): Promise<DatasetState> {
     const current = await getDataset(this.datasetId);
     const assets = this.assets;
@@ -774,7 +774,10 @@ export class DatasetRepository {
       });
     };
     await installOfflineAssets({
-      assets,
+      assets: [
+        ...assets.filter((asset) => first.has(asset.sha256)),
+        ...assets.filter((asset) => !first.has(asset.sha256)),
+      ],
       completedHashes: completed,
       concurrency: 16,
       attempts: 3,

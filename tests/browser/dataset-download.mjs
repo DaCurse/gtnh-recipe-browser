@@ -21,25 +21,37 @@ try {
       has: page.getByRole('heading', { name: version, exact: true }),
     });
   const older = row('2.9.1');
-  const bytes = (locator) => locator.evaluateAll((all) => all.map(({ value }) => Number(value)));
-  /** The bytes beside a version: what it adds or frees, or [loaded, total] while downloading. */
+  const amount = async (locator) =>
+    (await locator.count()) ? Number(await locator.first().evaluate((data) => data.value)) : 0;
+  /** What a version takes, and the shared data that it still needs. */
   const size = async (version) => {
-    const amounts = row(version).locator('.dataset-size data');
-    await amounts.first().waitFor();
-    return bytes(amounts);
+    await row(version).locator('.own-size').waitFor();
+    return [
+      await amount(row(version).locator('.own-size')),
+      await amount(row(version).locator('.shared-size')),
+    ];
   };
   const storage = (label) =>
-    page.locator('.storage-use li').filter({ hasText: new RegExp(`^\\s*${label}`) });
-  /** Downloads a version and returns the size beside it when the transfer starts. */
+    amount(
+      page
+        .locator('.storage-use li')
+        .filter({ hasText: new RegExp(`^\\s*${label}`) })
+        .locator('data'),
+    );
+  const versions = ['2.9.3', '2.9.1', '2.9.0', '2.8.0'];
+  const ownSizes = async () => {
+    const sizes = [];
+    for (const version of versions) sizes.push((await size(version))[0]);
+    return sizes;
+  };
+  const sizesAtFirst = await ownSizes();
   const download = async (version, whileWaiting) => {
     await row(version)
       .getByRole('button', { name: /^(Download|Resume)$/ })
       .click();
     await whileWaiting?.();
-    await row(version).getByText('Downloading…', { exact: true }).waitFor({ timeout: 120000 });
-    const first = await size(version);
     await row(version).getByText('Available offline', { exact: true }).waitFor({ timeout: 240000 });
-    return first;
+    await row(version).locator('.shared-size').waitFor({ state: 'detached' });
   };
   let releaseManifest;
   const manifestGate = new Promise((resolve) => (releaseManifest = resolve));
@@ -55,32 +67,46 @@ try {
     assert.equal(await progress.getAttribute('aria-valuenow'), null);
     assert.equal(await selected.getByRole('progressbar').count(), 0);
     releaseManifest();
-    await older.locator('[role="progressbar"][aria-valuenow]').waitFor({ timeout: 120000 });
+    await older
+      .getByRole('progressbar', { name: 'Shared', exact: true })
+      .waitFor({ timeout: 120000 });
+    await older.getByRole('progressbar', { name: 'Not shared' }).waitFor();
   });
   assert.equal(await progress.count(), 0);
   assert.equal(await selected.isVisible(), true);
 
-  // Once a version is on the device, a similar one adds little. Its size says so from the start.
-  await page.waitForFunction(() => {
-    const rows = [...document.querySelectorAll('article.dataset')];
-    const [added] = rows
-      .find((entry) => entry.innerText.startsWith('2.9.0\n'))
-      .querySelectorAll('.dataset-size data');
-    return added && Number(added.value) < 30e6;
-  });
-  const [adds] = await size('2.9.0');
+  // One download brings most of what the next version needs. No version changes its own size.
+  assert.deepEqual(await ownSizes(), sizesAtFirst);
+  const [own, needed] = await size('2.9.0');
+  const shared = await storage('Shared');
+  assert(needed < shared / 2, `2.9.0 still needs ${needed} with ${shared} shared bytes stored`);
   // The buttons stay where they are, whatever they say.
   const place = async (version) => {
     const [first, second] = await row(version).getByRole('button').all();
     return [(await first.boundingBox()).width, (await second.boundingBox()).x];
   };
   assert.deepEqual(await place('2.9.3'), await place('2.9.0'));
-  const [loaded, total] = await download('2.9.0');
-  assert(loaded < total / 2, `Progress starts at ${loaded} of ${total}`);
-  assert.equal(total, adds, 'The download is as big as the size said');
-  assert.deepEqual(await size('2.9.0'), [adds], 'Removing it frees what it added');
-  const [shared] = await bytes(storage('Shared').locator('data'));
-  assert(shared > adds, `The bar shows ${shared} shared bytes`);
+  await download('2.9.0');
+  assert.deepEqual(await ownSizes(), sizesAtFirst);
+  assert.equal(await storage('Shared'), shared + needed, 'The rest of the shared data is here');
+  const bar = () =>
+    page
+      .locator('.storage-use .bar span')
+      .evaluateAll((pieces) =>
+        pieces
+          .filter((piece) => !piece.classList.contains('other'))
+          .map((piece) => [piece.className, piece.style.flexGrow]),
+      );
+  const barBefore = await bar();
+  await page.reload();
+  await page.getByRole('button', { name: /Change version/ }).click();
+  await selected.waitFor();
+  assert.deepEqual(await ownSizes(), sizesAtFirst);
+  assert.deepEqual(await bar(), barBefore, 'A refresh changes nothing');
+  await page.locator('.storage-use').getByRole('button', { name: 'Shared' }).hover();
+  await page.getByRole('tooltip').getByText('More than one version uses this data.').waitFor();
+  await page.mouse.move(0, 0);
+  await page.getByRole('tooltip').waitFor({ state: 'detached' });
   let question = '';
   page.once('dialog', (dialog) => {
     question = dialog.message();
@@ -89,12 +115,17 @@ try {
   await row('2.9.0').getByRole('button', { name: 'Remove 2.9.0 download' }).click();
   await row('2.9.0').getByText('Available offline', { exact: true }).waitFor({ state: 'detached' });
   const megabytes = (value) => `${(value / 1024 ** 2).toFixed(1)} MB`;
-  assert(
-    question.startsWith(`Remove the 2.9.0 download? This frees ${megabytes(adds)}. The other `),
+  assert.equal(
+    question,
+    `Remove the 2.9.0 download? This frees ${megabytes(own)} and ${megabytes(needed)} ` +
+      'of shared data that no other version here uses.',
   );
-  assert.match(question, /stays, because other versions use it\.$/);
-  assert.deepEqual(await size('2.9.0'), [adds], 'Downloading it again adds the same');
-  console.log(JSON.stringify({ adds, loaded, shared, question }));
+  await page.waitForFunction(
+    (value) => Number(document.querySelector('.storage-use li data')?.value) === value,
+    shared,
+  );
+  assert.deepEqual(await size('2.9.0'), [own, needed]);
+  console.log(JSON.stringify({ sizesAtFirst, needed, shared, question }));
   console.log('Unselected download shows preparation, transfer progress, and offline completion.');
 } finally {
   await browser.close();

@@ -24,7 +24,11 @@ try {
     if (response.url().includes('/assets/machine-ui/')) {
       assert.equal(response.status(), 200);
       assert.match(response.headers()['content-type'], /^image\/png/);
-      if (!/\/(button-(normal|hover|disabled)|nei-tab-[a-f0-9]+)\.png$/.test(response.url()))
+      if (
+        !/\/(button-(normal|hover|disabled)|nei-tab-[a-f0-9]+|ore-slot(-big)?)\.png$/.test(
+          response.url(),
+        )
+      )
         uiImages.add(response.url());
     }
   });
@@ -289,7 +293,10 @@ try {
   await output.click({ button: 'right' });
   assert.equal(new URL(page.url()).searchParams.get('view'), 'usages');
   assert.equal(new URL(page.url()).searchParams.get('item'), 'i:minecraft:iron_ingot:0');
-  assert(uiImages.size <= 4, 'Machine UI shares one atlas, two slot sprites and one NEI panel');
+  assert(
+    uiImages.size <= 4,
+    `Machine UI shares one atlas, two slot sprites and one NEI panel: ${[...uiImages].join(' ')}`,
+  );
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });

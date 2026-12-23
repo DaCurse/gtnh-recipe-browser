@@ -198,31 +198,6 @@ export interface DatasetState {
 }
 
 /** Physical/cache accounting for one installed dataset's referenced blobs. */
-export interface DatasetStorageUsage {
-  cachedBytes: number;
-  cachedAssets: number;
-  /** Bytes referenced only by this dataset; removing it would release these. */
-  exclusiveBytes: number;
-  exclusiveAssets: number;
-  /** Bytes also referenced by at least one other installed dataset. */
-  sharedBytes: number;
-  sharedAssets: number;
-}
-
-export interface DatasetStorageReport {
-  /** Sum of cached bytes counted once per installed dataset. */
-  logicalBytes: number;
-  /** Cached bytes referenced by at least one installed dataset. */
-  referencedBytes: number;
-  /** Logical bytes avoided by sharing exact blobs between installed datasets. */
-  sharedSavingsBytes: number;
-  /** Physical blobs left over from a deleted/legacy dataset. */
-  untrackedBytes: number;
-  sharedAssets: number;
-  untrackedAssets: number;
-  byDataset: Record<string, DatasetStorageUsage>;
-}
-
 export interface DatasetVersion {
   datasetId: string;
   gtnhVersion: string;

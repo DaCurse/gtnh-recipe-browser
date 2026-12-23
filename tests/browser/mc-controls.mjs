@@ -90,7 +90,7 @@ try {
   }
   await page.locator('header .version').click();
   await page.getByRole('dialog', { name: 'Versions' }).waitFor();
-  const download = page.locator('.dataset-actions .mc-button').first();
+  const download = page.locator('.dataset-actions .mc-button:enabled').first();
   assert.match(
     (await state(download)).source,
     /button-normal\.png/,

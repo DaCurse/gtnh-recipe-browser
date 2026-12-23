@@ -1,5 +1,5 @@
 import { openDB, type IDBPTransaction } from 'idb';
-import type { DatasetState, DatasetStorageReport, DatasetStorageUsage } from '../types';
+import type { DatasetState } from '../types';
 
 const DB_NAME = 'gtnh-recipe-browser';
 const DATASET_STORE = 'datasets';
@@ -55,94 +55,6 @@ export function unreferencedDatasetAssets(
       .flatMap((dataset) => dataset.assetHashes ?? []),
   );
   return (target.assetHashes ?? []).filter((hash) => !retainedHashes.has(hash));
-}
-
-export function calculateDatasetStorageReport(
-  datasets: readonly Pick<DatasetState, 'datasetId' | 'assetHashes'>[],
-  assetSizes: ReadonlyMap<string, number>,
-): DatasetStorageReport {
-  const references = new Map<string, Set<string>>();
-  const hashesByDataset = new Map<string, Set<string>>();
-  for (const dataset of datasets) {
-    const hashes = new Set(dataset.assetHashes ?? []);
-    hashesByDataset.set(dataset.datasetId, hashes);
-    for (const hash of hashes) {
-      const owners = references.get(hash) ?? new Set<string>();
-      owners.add(dataset.datasetId);
-      references.set(hash, owners);
-    }
-  }
-
-  const usageFor = (hashes: ReadonlySet<string>): DatasetStorageUsage => {
-    let cachedBytes = 0;
-    let cachedAssets = 0;
-    let exclusiveBytes = 0;
-    let exclusiveAssets = 0;
-    let sharedBytes = 0;
-    let sharedAssets = 0;
-    for (const hash of hashes) {
-      const bytes = assetSizes.get(hash);
-      if (bytes === undefined) continue;
-      cachedBytes += bytes;
-      cachedAssets++;
-      const owners = references.get(hash);
-      if (owners?.size === 1) {
-        exclusiveBytes += bytes;
-        exclusiveAssets++;
-      } else if ((owners?.size ?? 0) > 1) {
-        sharedBytes += bytes;
-        sharedAssets++;
-      }
-    }
-    return {
-      cachedBytes,
-      cachedAssets,
-      exclusiveBytes,
-      exclusiveAssets,
-      sharedBytes,
-      sharedAssets,
-    };
-  };
-
-  const byDataset: Record<string, DatasetStorageUsage> = {};
-  let logicalBytes = 0;
-  for (const [datasetId, hashes] of hashesByDataset) {
-    const usage = usageFor(hashes);
-    byDataset[datasetId] = usage;
-    logicalBytes += usage.cachedBytes;
-  }
-
-  let referencedBytes = 0;
-  let sharedSavingsBytes = 0;
-  let sharedAssets = 0;
-  for (const [hash, owners] of references) {
-    const bytes = assetSizes.get(hash);
-    if (bytes === undefined) continue;
-    referencedBytes += bytes;
-    if (owners.size > 1) {
-      sharedAssets++;
-      sharedSavingsBytes += bytes * (owners.size - 1);
-    }
-  }
-
-  let untrackedBytes = 0;
-  let untrackedAssets = 0;
-  for (const [hash, bytes] of assetSizes) {
-    if (!references.has(hash)) {
-      untrackedBytes += bytes;
-      untrackedAssets++;
-    }
-  }
-
-  return {
-    logicalBytes,
-    referencedBytes,
-    sharedSavingsBytes,
-    untrackedBytes,
-    sharedAssets,
-    untrackedAssets,
-    byDataset,
-  };
 }
 
 function assetByteLength(record: unknown): number | undefined {

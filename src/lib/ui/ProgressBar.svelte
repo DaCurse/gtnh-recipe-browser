@@ -3,11 +3,14 @@
     label,
     value,
     thin = false,
+    color,
   }: {
     label: string;
     /** Percent done. Leave out when the amount of work isn't known. */
     value?: number;
     thin?: boolean;
+    /** A color token, when the bar has a meaning of its own. */
+    color?: string;
   } = $props();
 </script>
 
@@ -21,7 +24,7 @@
   aria-valuemax="100"
   aria-valuenow={value === undefined ? undefined : Math.round(value)}
 >
-  <span style:width={value === undefined ? undefined : `${value}%`}></span>
+  <span style:width={value === undefined ? undefined : `${value}%`} style:background={color}></span>
 </div>
 
 <style>
