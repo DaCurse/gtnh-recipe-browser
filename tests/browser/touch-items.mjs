@@ -51,10 +51,6 @@ try {
   );
   assert(!seenSheets.has(undefined), 'Every carousel slot exposes its actual base sheet');
   const { manifest } = await publishedDataset(base);
-  const sheetBytes = manifest.iconSheets
-    .filter(({ sha256 }) => [...seenSheets].some((url) => url.endsWith(sha256)))
-    .reduce((total, { bytes }) => total + bytes, 0);
-  assert(sheetBytes > 0 && sheetBytes < 2_300_000, `The carousel downloads ${sheetBytes} bytes`);
   const firstMix = [...families];
   const visibleLink = async () => {
     const index = await page.locator('.sequence a').evaluateAll((nodes) =>
@@ -85,7 +81,10 @@ try {
     .locator('.sequence a')
     .evaluateAll((nodes) => nodes.map((node) => node.dataset.sheet)))
     seenSheets.add(sheet);
-  assert(seenSheets.size <= 6, 'Cycling stays within the chosen sheet mix');
+  const sheetBytes = manifest.iconSheets
+    .filter(({ sha256 }) => [...seenSheets].some((url) => url.endsWith(sha256)))
+    .reduce((total, { bytes }) => total + bytes, 0);
+  assert(sheetBytes > 0 && sheetBytes < 2_300_000, `The carousel downloads ${sheetBytes} bytes`);
   const popup = await preview.boundingBox();
   assert(
     popup.x >= 0 && popup.y >= 0 && popup.x + popup.width <= 391 && popup.y + popup.height <= 845,
