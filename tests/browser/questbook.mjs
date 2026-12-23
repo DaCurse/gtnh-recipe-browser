@@ -173,6 +173,39 @@ try {
     1,
     'Reload reads the verified quest pack from local storage',
   );
+  const showSecrets = page.getByRole('button', { name: 'Show secret quests', exact: true });
+  const secretQuests = page.locator('.quest-node.secret');
+  const chapterCount = page.locator('.chapter-title small');
+  assert.equal(await showSecrets.count(), 0, 'Chapters without secret quests have no eye button');
+  const fullscreen = page.getByRole('button', { name: 'Fullscreen', exact: true });
+  const toolX = (await fullscreen.boundingBox()).x;
+  await page.getByRole('button', { name: 'Kill All the Things' }).click();
+  await showSecrets.waitFor();
+  assert.equal((await fullscreen.boundingBox()).x, toolX, 'The other tools stay put');
+  assert.equal((await showSecrets.boundingBox()).height, 40, 'The eye is as tall as the others');
+  assert.equal(await secretQuests.count(), 0, 'Secret quests start hidden');
+  assert.equal(await chapterCount.innerText(), '80 quests');
+  const hiddenCamera = await map.getAttribute('style');
+  if (screenshots) await page.screenshot({ path: `${screenshots}/secrets-hidden-desktop.png` });
+  await showSecrets.click();
+  assert.equal(await secretQuests.count(), 3);
+  assert.equal(await chapterCount.innerText(), '83 quests');
+  assert.equal(await map.getAttribute('style'), hiddenCamera, 'Showing them keeps the camera');
+  if (screenshots) await page.screenshot({ path: `${screenshots}/secrets-shown-desktop.png` });
+  const secretName = (await secretQuests.first().getAttribute('aria-label')).replace(
+    ' (Secret quest)',
+    '',
+  );
+  await page.reload();
+  await secretQuests.first().waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: 'Hide secret quests', exact: true }).click();
+  assert.equal(await secretQuests.count(), 0);
+  await search.fill(secretName);
+  await page
+    .getByRole('button', { name: `Show in chapter: ${secretName}`, exact: true })
+    .first()
+    .click();
+  await page.locator('.quest-node.secret.located').waitFor();
   const detailUrl = new URL(page.url());
   detailUrl.searchParams.set('quest-version', '2.9.0');
   const otherRecipes = new URL(base);
@@ -254,6 +287,16 @@ try {
     await mobile.locator('.primary-nav').evaluate((node) => node.scrollWidth <= node.clientWidth),
     'Phone navigation and quest version fit without horizontal scrolling',
   );
+  if (screenshots) {
+    const chapterUrl = new URL(page.url());
+    const secretUrl = new URL(url);
+    secretUrl.searchParams.set('chapter', chapterUrl.searchParams.get('chapter'));
+    await mobile.goto(secretUrl.href);
+    await mobile.getByRole('button', { name: 'Show secret quests', exact: true }).waitFor();
+    await mobile.screenshot({ path: `${screenshots}/secrets-hidden-mobile.png` });
+    await mobile.goto(url.href);
+    await mobile.locator('.quest-node').first().waitFor();
+  }
   const mobileNode = mobile.locator('.quest-node').first();
   const originalUrl = mobile.url();
   await mobileNode.tap();

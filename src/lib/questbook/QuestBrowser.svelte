@@ -261,7 +261,7 @@
                 /></span
               >
               <h1><QuestText text={chapter.name} /></h1>
-              <small>{chapter.quests.length} quests</small>
+              <small>{questbook.shownQuests(chapter).length} quests</small>
             </div>
             {#key chapter.id}<QuestCanvas
                 {reportFullscreen}

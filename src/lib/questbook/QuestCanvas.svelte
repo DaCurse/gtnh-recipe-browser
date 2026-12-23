@@ -83,8 +83,11 @@
     dragging = $state(false);
   const pointers = new Map<number, { x: number; y: number; startX: number; startY: number }>();
   let suppressClickUntil = 0;
+  // The whole chapter sets the size, so showing secret quests never moves the map.
   const bounds = $derived(questBounds(chapter));
-  const edges = $derived(questEdges(chapter, repository.quests));
+  const quests = $derived(questbook.shownQuests(chapter));
+  const edges = $derived(questEdges({ ...chapter, quests }, repository.quests));
+  const hasSecrets = $derived(chapter.quests.some(({ id }) => repository.quests.get(id)?.secret));
   const previewedQuest = $derived.by(() => {
     const current = questPreview.current;
     return current?.node.closest('.quest-canvas') === element ? current?.id : undefined;
@@ -255,6 +258,29 @@
   aria-label={`${plainQuestText(chapter.name)} quest layout`}
 >
   <div class="canvas-tools" role="group" aria-label="Quest map controls">
+    {#if hasSecrets}
+      {@const label = questbook.showSecrets ? 'Hide secret quests' : 'Show secret quests'}
+      <button
+        class="mc-button icon-button map-control"
+        title={label}
+        aria-label={label}
+        onclick={() => {
+          clearPreview();
+          questbook.toggleSecrets();
+        }}
+      >
+        <!-- Both are loaded up front, so the eye changes with the click. -->
+        {#each [true, false] as shown (shown)}
+          <img
+            class="secret-toggle"
+            hidden={shown !== questbook.showSecrets}
+            src={`${import.meta.env.BASE_URL}quests/assets/secret-eye${shown ? '' : '-hidden'}.png`}
+            alt=""
+            draggable="false"
+          />
+        {/each}
+      </button>
+    {/if}
     <button
       class="mc-button icon-button map-control"
       title="Zoom out"
@@ -337,7 +363,7 @@
           </g>
         {/each}
       </svg>
-      {#each chapter.quests as placement (placement.id)}
+      {#each quests as placement (placement.id)}
         {@const quest = repository.quests.get(placement.id)!}
         {#if placementVisible(placement, camera.x, camera.y, camera.zoom, width, height)}
           <button
@@ -537,6 +563,13 @@
   }
   .quest-node:hover {
     filter: brightness(1.25);
+  }
+  .secret-toggle {
+    width: 32px;
+    height: 32px;
+    /* The sprite has its own empty edge. */
+    margin: -4px;
+    image-rendering: pixelated;
   }
   .secret-mark {
     position: absolute;

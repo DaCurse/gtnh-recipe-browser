@@ -354,13 +354,14 @@ await writeQuestFrames(
 // Renderer artwork and both licenses don't change between releases.
 if (rendererPath) {
   await copyFile(join(modpackPath, 'LICENSE'), join(assets, 'GTNH-Modpack-LICENSE.txt'));
-  // Native checkbox cross and open-eye visibility control, from PresetIcon.
+  // Checkbox cross and the eyes of ICON_VISIBILITY_NORMAL and _HIDDEN, from PresetIcon.
   const editorIcons = await readFile(
     join(rendererPath, 'src/main/resources/assets/betterquesting/textures/gui/editor_icons.png'),
   );
   for (const [name, left, top, tint] of [
     ['checkbox-cross.png', 160, 16, [1, 0, 0]],
     ['secret-eye.png', 192, 80, [1, 1, 1]],
+    ['secret-eye-hidden.png', 224, 80, [1, 1, 1]],
   ] as const)
     await sharp(editorIcons)
       .extract({ left, top, width: 16, height: 16 })

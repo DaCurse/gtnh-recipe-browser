@@ -1,7 +1,7 @@
 import { trackEvent } from '../analytics';
 import { questAnalyticsProperties } from './analytics';
 import { loadQuestbook, questVersions, type QuestRepository } from './repository';
-import type { QuestVersion } from './types';
+import type { QuestChapter, QuestPlacement, QuestVersion } from './types';
 import { questLinkId, questUrlId } from './types';
 import { clearItemTouch, itemTouchState } from '../items/itemTouch.svelte';
 
@@ -18,6 +18,14 @@ interface QuestCamera {
   y: number;
   zoom: number;
 }
+const SECRETS_KEY = 'gtnh-quest-secrets';
+function rememberedSecrets(): boolean {
+  try {
+    return localStorage.getItem(SECRETS_KEY) === 'shown';
+  } catch {
+    return false;
+  }
+}
 class QuestbookState {
   repository = $state.raw<QuestRepository>();
   status = $state<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -29,6 +37,8 @@ class QuestbookState {
   query = $state('');
   focusRequest = $state<{ id: string; chapterId: string; sequence: number }>();
   private focusSequence = 0;
+  /** Secret quests stay off the maps until the player asks for them. */
+  showSecrets = $state(rememberedSecrets());
   searchLimit = $state(60);
   readonly cameras = new Map<string, QuestCamera>();
   private generation = 0;
@@ -121,6 +131,20 @@ class QuestbookState {
     if (replace) history.replaceState(null, '', url);
     else history.pushState(returnTo ? { questReturnTo: returnTo } : null, '', url);
   }
+  toggleSecrets(): void {
+    this.showSecrets = !this.showSecrets;
+    try {
+      localStorage.setItem(SECRETS_KEY, this.showSecrets ? 'shown' : 'hidden');
+    } catch {
+      /* Optional preference. */
+    }
+  }
+  /** The quests a chapter's map shows now. */
+  shownQuests(chapter: QuestChapter): QuestPlacement[] {
+    return this.showSecrets
+      ? chapter.quests
+      : chapter.quests.filter(({ id }) => !this.repository?.quests.get(id)?.secret);
+  }
   chapter(id: string): void {
     this.chapterId = id;
     this.questId = '';
@@ -135,6 +159,8 @@ class QuestbookState {
     this.chapterId = chapter.id;
     this.questId = '';
     this.query = '';
+    // Asking for a secret quest on the map has to show it.
+    if (quest.secret) this.showSecrets = true;
     this.focusRequest = { id, chapterId: chapter.id, sequence: ++this.focusSequence };
     trackEvent('quest_located', questAnalyticsProperties(quest, this.repository, chapter.id));
     this.write();
