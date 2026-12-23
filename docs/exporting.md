@@ -1,5 +1,17 @@
 # Exporting a GTNH dataset
 
+The site has its own export pipeline, built on ShadowTheAge's
+[NESQL exporter](https://github.com/ShadowTheAge/nesql-exporter) and
+[GTNH calculator](https://github.com/ShadowTheAge/gtnh). On top of them it adds:
+
+- An unattended run, from downloading the client to a checked dataset
+- Every NEI tab with its layout, order and icons, plus ore processing diagrams
+- Quests with their items, and the complete list of machines for each recipe type
+- The tools and large item families that the calculator leaves out
+- Faster exporting, with tables kept in memory and icons compressed in parallel
+
+## Quick start
+
 One command turns an official GTNH release into a checked dataset:
 
 ```sh
@@ -7,7 +19,7 @@ npm run export -- 2.9.3
 ```
 
 It downloads the client, runs it without a window, reads the game's data, builds the dataset and questbook, and compares
-the pages with the game's. It runs unattended. `--activate` makes the result public.
+the pages with the game's. `--activate` makes the result public.
 
 - **Time:** about 16 minutes, 9 of them in the game.
 - **If it fails:** fix the cause and run the same command again. It continues at the step that failed.
