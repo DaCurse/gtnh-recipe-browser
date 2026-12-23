@@ -3,6 +3,8 @@
  *
  *   node tools/shared-store/browser/run.mjs <store> speed <version> [CPU slowdown]
  *   node tools/shared-store/browser/run.mjs <store> verify <version>
+ *
+ * Run `verify.ts` for the same version first. It writes what to expect.
  */
 import { createReadStream } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -119,7 +121,9 @@ try {
     console.log('Picture', await page.evaluate((id) => globalThis.bench.picture(id), version));
   } else {
     console.table({ today: await startup('startToday'), store: await startup('startStore') });
-    const items = JSON.parse(await readFile(join(roots.store, 'work', 'items.json'), 'utf8'));
+    const items = JSON.parse(
+      await readFile(join(roots.store, 'work', `${version}.items.json`), 'utf8'),
+    );
     const page = await openPage();
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: Number(slowdown) });

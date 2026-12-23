@@ -216,7 +216,7 @@ async function verifyIcons(dataset: PublishedDataset, reader: StoreReader, numbe
         if (missing.has(id) && icon && numbers[cellOf(icon)] === stills[id]) missing.delete(id);
   }
   if (missing.size) throw new Error(`${missing.size} pictures are not of their item`);
-  if (shown) console.log(`${shown} moving items show a picture of their own`);
+  if (shown) console.log(`${shown} moving items show themselves as captured in another version`);
   console.log(`${dataset.manifest.gtnhVersion}: all ${checked} icons identical`);
 }
 
@@ -238,6 +238,22 @@ async function writeHashes(store: string, reader: StoreReader) {
   await writeFile(file, JSON.stringify({ parts, icons }));
 }
 
+/** Craftable items from all over the version, for the speed test in a browser. */
+async function writeSampleItems(store: string, dataset: PublishedDataset) {
+  const items: Array<{ id: string; prefix: string }> = [];
+  const { goodsDetailShards, gtnhVersion } = dataset.manifest;
+  for (let index = 3; index < goodsDetailShards.length; index += 17) {
+    const { goods } = await dataset.shard(goodsDetailShards[index]!);
+    const craftable = (goods as Row[]).filter(
+      ({ productionShards, listRefs }) =>
+        productionShards || (listRefs as Record<string, string> | undefined)?.productionShards,
+    );
+    const item = craftable[Math.floor((craftable.length * ((index * 37) % 100)) / 100)];
+    if (item) items.push({ id: item.id, prefix: goodsDetailShards[index]!.prefix });
+  }
+  await writeFile(join(store, 'work', `${gtnhVersion}.items.json`), JSON.stringify(items));
+}
+
 if (process.argv[1] && join(process.argv[1]) === import.meta.filename) {
   const [store, version, only] = process.argv.slice(2);
   if (!store || !version) throw new Error('Usage: verify.ts <store> <version> [data|icons]');
@@ -247,6 +263,7 @@ if (process.argv[1] && join(process.argv[1]) === import.meta.filename) {
   if (only !== 'icons') {
     await verifyData(dataset, reader, numbersFile);
     await writeHashes(store, reader);
+    await writeSampleItems(store, dataset);
   }
   if (only !== 'data') await verifyIcons(dataset, reader, numbersFile);
   await close();

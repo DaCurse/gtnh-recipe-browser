@@ -29,7 +29,7 @@ export function chooseMoment(areas: readonly number[]): number {
 }
 
 /** Average difference of the visible pixels, 0 to 255. */
-export function pictureDistance(left: Uint32Array, right: Uint32Array): number {
+function pictureDistance(left: Uint32Array, right: Uint32Array): number {
   let sum = 0;
   let visible = 0;
   for (let index = 0; index < left.length; index++) {

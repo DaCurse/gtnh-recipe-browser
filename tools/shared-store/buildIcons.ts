@@ -36,6 +36,9 @@ export interface VersionIcons {
   packs: Uint8Array[];
 }
 
+/** Raise when `IconLibrary` or the icon codec changes, so a kept library is not reused. */
+const CACHE_LAYOUT = 2;
+
 const FACADE = /^(?:Facade: |Cable Facade - )(.*?)(?: \(Hollow\))?$/;
 
 /** Icons in the order of their items. A facade follows the block it copies. */
@@ -235,7 +238,11 @@ export async function cachedIconLibrary(
   processes: number,
   stills: readonly Still[] = [],
 ): Promise<IconLibrary> {
-  const key = JSON.stringify([datasets.map(({ manifest }) => manifest.datasetId), stills]);
+  const key = JSON.stringify([
+    CACHE_LAYOUT,
+    datasets.map(({ manifest }) => manifest.datasetId),
+    stills,
+  ]);
   const index = join(workDirectory, `icons-${datasets[0]!.manifest.gtnhVersion}.json`);
   const data = join(workDirectory, `icons-${datasets[0]!.manifest.gtnhVersion}.packs`);
   try {
