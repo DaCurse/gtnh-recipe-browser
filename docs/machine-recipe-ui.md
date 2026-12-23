@@ -2,22 +2,23 @@
 
 Recipes are drawn with the game's own slot positions, textures and progress bars.
 
-- `SlotSurface.svelte` draws the 18×18 ModularUI slots, as a tiled grid or as positioned cells with overlays. Icons inside it
-  have no frame of their own. A single `ItemIcon` uses the same frame, and landing page icons keep their outline.
+- `SlotSurface.svelte` draws the 18×18 ModularUI slots, as a tiled grid or as positioned cells with overlays. A single
+  `ItemIcon` uses the same frame, and landing page icons keep their outline.
 - `RecipeGrid` handles cycling, choosers, tooltips and links for every layout.
 - A slot is 48px. Wide layouts scroll inside the card on narrow screens.
 
 ## Where layouts come from
 
-`src/lib/generated/machine-ui.json` and its images were captured once from the 2.9.0 client, with GT5-Unofficial 5.09.54.265:
+`src/lib/generated/machine-ui.json` and its images were captured once from the 2.9.0 client, with GT5-Unofficial
+5.09.54.265:
 
 - It has 172 recipe maps of 55 frontend classes, read from `RecipeMap.ALL_RECIPE_MAPS`, the slot getters, overlays and
   the real `createNEITemplate` widgets, including special progress paths.
 - 166 of the 178 exported recipe types match. The rest are mostly crafting and aspects.
 - The capture tool fitted only that release and is gone. Commit `3786e465` still has it in `tools/machine-ui-export`.
 
-A machine uses its captured layout only when `machineUiFor` finds the same release, mod, name, size and slots. Otherwise it keeps
-the exported grid. That is the case for:
+A machine uses its captured layout only when `machineUiFor` finds the same release, mod, name, size and slots. Otherwise
+it keeps the exported grid. That is the case for:
 
 - New or changed machines of later releases, and types that aren't GregTech's
 - Different layouts with the same name. Identical ones may share a name
@@ -58,7 +59,6 @@ Sources in GT5-Unofficial 5.09.54.265:
 - Assembly Line paths move separately. Round bars fill in four quarters, as in
   [ModularUI](https://github.com/GTNewHorizons/ModularUI/blob/1.3.4/src/main/java/com/gtnewhorizons/modularui/common/widget/ProgressBar.java).
 - They pause off screen and in hidden tabs. With reduced motion they stand still at half.
-- They are decoration, not a machine's state.
 
 ## Eye of Harmony
 
@@ -66,9 +66,9 @@ Its recipes hold stacks of one. The real amounts are in `mSpecialItems`, and the
 
 - The capture has all 43 `EyeOfHarmonyRecipe` records: amounts, solid mass, fluids, gas and base time.
 - `recipeFrontendPresentation.ts` loads them only for these recipes, also in chains, and only applies them when every
-  output matches. The dataset itself doesn't change.
-- Star matter is an optional boost, not an `NC` ingredient.
-- It needs fluids that have no slot in the game, so it keeps the exported grid.
+  output matches.
+- Star matter is an optional boost.
+- It keeps the exported grid, which has a place for the fluids that the game leaves out.
 
 Sources:
 [EyeOfHarmonyFrontend](https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.265/src/main/java/tectech/recipe/EyeOfHarmonyFrontend.java),
@@ -76,16 +76,15 @@ Sources:
 
 ## Thaumcraft
 
-`thaumcraftUi.ts` follows **Aspect Recipe Index 1.1.6**. It keeps Thaumcraft's artwork visible instead of drawing slots.
+`thaumcraftUi.ts` follows **Aspect Recipe Index 1.1.6**. Thaumcraft's artwork takes the place of slots.
 
-- **Infusion:** the center item is at (75,63). Components form a clockwise ring of 40px radius that starts at the top, with
-  Minecraft's own sine table. `componentFillOrder` gives their order back.
+- **Infusion:** the center item is at (75,63). Components form a clockwise ring of 40px radius that starts at the top,
+  with Minecraft's own sine table. `componentFillOrder` gives their order back.
 - **Aspects:** most first, in rows of up to seven.
 - **Arcane crafting:** the grid is at x 47, 75, 103 and y 38, 65, 92, with the output above and vis below.
 - If the version, type or shape doesn't match, the exported grid is used.
-- Research and instability aren't shown, because the export doesn't have them.
 
-The texture is Thaumcraft's own, not Shadow UI's. This extracts it unchanged, checks the jar and records its origin:
+The texture is Thaumcraft's own. This extracts it unchanged, checks the jar and records its origin:
 
 ```sh
 npm run ui:thaumcraft -- --jar <mods/Thaumcraft-1.7.10-4.2.3.5.jar>
@@ -99,21 +98,22 @@ and `ThaumcraftRecipeProcessor.componentFillOrder` and `PrintAspects` in the exp
 
 ## Captured NEI pages
 
-Every export draws each handler's empty page with Shadow UI. When a release adds or changes a tab, pack those pictures and
-commit the result:
+Every export draws each handler's empty page with Shadow UI. When a release adds or changes a tab, pack those pictures
+and commit the result:
 
 ```sh
 npm run ui:nei-art -- <version>
 ```
 
-- The app picks a picture by handler class and tab name. The same index has the tab icons that are textures, not items.
+- The app picks a picture by handler class and tab name. The same index has the tab icons that are textures.
 - Item positions mean the item inside the slot. Tank positions mean the fluid itself.
 - The picture shows a handler's first page. Handlers that build their background from the recipe, such as Bee Produce or
   Villager Trades, are in `BACKGROUNDS` in `src/lib/special/nativePages.ts`, which places the parts per page.
 - Tanks, power bars, branches and research icons that a handler draws itself are captured by
   `BrowserNeiRegistryCapture.drawnByHandler`. `tools/ui-art/research-icons.py` packs the research icons.
 - Amounts stay with their alternatives, so they change together.
-- `BrowserOreDiagramExporter` records diagrams. Material tools and parts, ore processing and world-gen loot share one renderer.
+- `BrowserOreDiagramExporter` records diagrams. Material tools and parts, ore processing and world-gen loot share one
+  renderer.
 - The two Multiblock Structure handlers need an open recipe window and have no picture.
 
 [Comparing tabs with NEI](nei-tab-checklist.md#looking-at-each-page) explains how to check a tab.
@@ -129,15 +129,18 @@ npm run ui:nei-art -- <version>
 
 ## Fonts
 
-- They derive from Idrees Hassan's Minecraft-Font (OFL 1.1). Sources and hashes are in `assets/source/minecraft-pixel-font`.
+- They derive from Idrees Hassan's Minecraft-Font (OFL 1.1). Sources and hashes are in
+  `assets/source/minecraft-pixel-font`.
 - `tools/build-minecraft-font.py` puts the spacing on whole pixels at 9px and 18px and keeps the glyph shapes. Both
   fonts together are about 14 KB with the license.
-- At 9px and 18px the edges are sharp. The font before had 44 levels of blur at 16px. Browser zoom and display scaling can still
-  soften them.
+- At 9px and 18px the edges are sharp. The font before had 44 levels of blur at 16px. Browser zoom and display scaling
+  can still soften them.
 
 ## Checks
 
-- `tests/machine-ui.test.ts`: tower order, the three Assembly Line paths, layout matching, duplicate names, atlas limits, tiers
-- `npm run test:browser -- machine-ui`: labels, exported grids, links, narrow screens and the number of images, with real data
+- `tests/machine-ui.test.ts`: tower order, the three Assembly Line paths, layout matching, duplicate names, atlas
+  limits, tiers
+- `npm run test:browser -- machine-ui`: labels, exported grids, links, narrow screens and the number of images, with
+  real data
 
 Browser checks that need the item list start at `?page=items`, because the root is the landing page.

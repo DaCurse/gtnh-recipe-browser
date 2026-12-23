@@ -2,8 +2,8 @@
 
 The site sends a fixed list of anonymous usage events and the feedback people write to PostHog.
 
-**Both are off by default.** The source names no PostHog project. A build reports only when it is given a project and
-the site's address, and only while it is served from that address. Forks, previews and local builds send nothing.
+**Both are off by default.** A build reports when it is given a project and the site's address, and is served from that
+address. Forks, previews and local builds stay silent.
 
 ## Settings
 
@@ -11,7 +11,7 @@ Vite reads these at build time, from the environment or an untracked `.env` file
 
 | Variable                   | Required | Meaning                                                                                                |
 | -------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `VITE_POSTHOG_TOKEN`       | yes      | The project token (`phc_...`). It is public by design: it names the project and gives no read access.  |
+| `VITE_POSTHOG_TOKEN`       | yes      | The project token (`phc_...`). It is public by design: it only names the project.                      |
 | `VITE_SITE_URL`            | yes      | The site's address, ending in `/`. Pages served from anywhere else stay silent.                        |
 | `VITE_POSTHOG_HOST`        | no       | `https://us.i.posthog.com` by default. Use `https://eu.i.posthog.com` for an EU project.               |
 | `VITE_FEEDBACK_WORKER_URL` | no       | HTTPS address of a [feedback worker](#feedback-worker). Without it, feedback goes straight to PostHog. |
@@ -21,8 +21,6 @@ Vite reads these at build time, from the environment or an untracked `.env` file
 
 ## Set up a fork
 
-No source changes are needed.
-
 1. Create a PostHog project and copy its token.
 2. In the fork, open Settings > Secrets and variables > Actions > Variables. Add `VITE_POSTHOG_TOKEN` and
    `VITE_SITE_URL`, for example `https://you.github.io/gtnh-recipe-browser/`. Add `VITE_POSTHOG_HOST` for an EU project.
@@ -31,7 +29,7 @@ No source changes are needed.
 
 On other hosts, set the same variables in the build environment.
 
-The official repository uses variables, not secrets, because the token is in the public files anyway:
+The official repository's variables:
 
 | Variable                   | Value                                            |
 | -------------------------- | ------------------------------------------------ |
@@ -42,10 +40,10 @@ The official repository uses variables, not secrets, because the token is in the
 
 ## Privacy
 
-- Events contain no free text except cleaned-up search terms, no NBT, no URL fragments and no person profiles.
-- `item_viewed` names the item and its dataset ID. Page addresses are sent without either.
+- The only free text in events is cleaned-up search terms. NBT, URL fragments and person profiles are left out.
+- `item_viewed` names the item and its dataset ID. Page addresses leave both out.
 - Feedback is sent only as `feedback_submitted`, without GeoIP and with a random ID per message. A retry uses the same
-  ID, so it never counts twice.
+  ID, so it counts once.
 - Analytics also stop for Do Not Track and Global Privacy Control.
 
 ## How sending is guarded
@@ -57,9 +55,7 @@ that has them, on a page under `VITE_SITE_URL`. Everything that can reach PostHo
   worker's `/visit`
 - `sendSubmission`, to the worker or to PostHog
 - The feedback outbox. What is already queued stays on the device
-- The Feedback button and invitation. `npm run dev` shows them for UI work but sends nothing
-
-The search worker and the service worker never contact PostHog.
+- The Feedback button and invitation. `npm run dev` shows them for UI work and sends nothing
 
 `tests/reporting-isolation.test.ts` covers the official site, forks with and without a project, a copied build, another
 project on the official address, and local development. It also fails when a `phc_` token appears in `src/`.
@@ -67,7 +63,7 @@ project on the official address, and local development. It also fails when a `ph
 ## Feedback worker
 
 `tools/feedback-worker/` is a Cloudflare Worker for browsers that can't reach PostHog. It passes on feedback and records
-a visit without any properties. It accepts only requests from its `SITE_ORIGIN` and keeps the token as a secret.
+a bare visit. It accepts requests from its `SITE_ORIGIN` and keeps the token as a secret.
 
 To deploy one, run in that folder:
 

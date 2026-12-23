@@ -1,8 +1,8 @@
 # GregTech ores
 
-GT5-Unofficial contains the maintained GTNEIOrePlugin in `src/main/java/gtneioreplugin`. Use that copy, at the release's commit
-([example](https://github.com/GTNewHorizons/GT5-Unofficial/tree/529b5f42291b3bf6eceb020453f59eab12aee594/src/main/java/gtneioreplugin)),
-not the old standalone plugin.
+GT5-Unofficial contains the maintained GTNEIOrePlugin in `src/main/java/gtneioreplugin`. Use that copy, at the release's
+commit
+([example](https://github.com/GTNewHorizons/GT5-Unofficial/tree/529b5f42291b3bf6eceb020453f59eab12aee594/src/main/java/gtneioreplugin)).
 
 It is the source for ore veins, small ores, underground fluids, dimension blocks, ore variants and their tooltips. Ore
 _processing_ and the tabs of other mods are in [NEI views](nei-special-integrations.md).
@@ -24,12 +24,12 @@ _processing_ and the tabs of other mods are in [NEI views](nei-special-integrati
 
 - Always four layers, even if an old export lacks one. Each has its ore block, role and material. Height and weight are
   below them.
-- The chance in a dimension is `randomWeight / sum(randomWeight of all veins there)`, not the weight itself.
+- The chance in a dimension is `randomWeight / sum(randomWeight of all veins there)`.
 - A height that differs in a dimension stays with that dimension.
 
 **Small ores**
 
-- In this order: the block with its ore dictionary, height, amount per chunk, drops, dimensions. They have no chance.
+- In this order: the block with its ore dictionary, height, amount per chunk, drops, dimensions.
 
 **Dimensions**
 
@@ -40,4 +40,4 @@ _processing_ and the tabs of other mods are in [NEI views](nei-special-integrati
 
 1. Find its `PluginGT5*` handler and helper classes.
 2. Follow the handler's item lookup, tooltip math and order in the exporter and in a page of its own.
-3. Keep the raw registry fields, so a later page needs no new export.
+3. Keep the raw registry fields, so a later page can use this export.

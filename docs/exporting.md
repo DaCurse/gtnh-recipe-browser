@@ -7,11 +7,11 @@ npm run export -- 2.9.3
 ```
 
 It downloads the client, runs it without a window, reads the game's data, builds the dataset and questbook, and compares
-the pages with the game's. Nobody has to watch it. Nothing becomes public without `--activate`.
+the pages with the game's. It runs unattended. `--activate` makes the result public.
 
 - **Time:** about 16 minutes, 9 of them in the game.
 - **If it fails:** fix the cause and run the same command again. It continues at the step that failed.
-- **Options:** `npm run export -- --help`. A normal export needs none.
+- **Options:** `npm run export -- --help`.
 
 ## Rules
 
@@ -32,7 +32,8 @@ the pages with the game's. Nobody has to watch it. Nothing becomes public withou
 - The submodules: `git submodule update --init --recursive`
 - Chrome, Edge or Playwright's Chromium
 - 8 GB of free disk space and 3 GB of free memory. The game uses up to 6 GB.
-- On Linux, `xvfb-run`. On Windows, Git also supplies `bash`, `patch` and `unzip`, and the game runs on a hidden desktop.
+- On Linux, `xvfb-run`. On Windows, Git also supplies `bash`, `patch` and `unzip`, and the game runs on a hidden
+  desktop.
 
 ## Steps
 
@@ -63,8 +64,8 @@ Everything is in `.export-work/runs/<version>/`, which Git ignores:
 | `browser/`                                      | Every checked page next to the game's picture           |
 | `processed/`, `sidecar/`, `pack/`, `questbook/` | Results of the later steps                              |
 
-One broken NEI handler doesn't stop the export. Its page is missing, `report.json` lists the problem, and the checks
-decide whether it matters.
+The export continues past a broken NEI handler. `report.json` lists the missing page, and the checks decide whether it
+matters.
 
 ## Checks
 
@@ -79,8 +80,8 @@ A dataset is staged only when:
 - `verify-pack` accepts the hashes, layout, references and 100 icons.
 - After a change to the pack builder, two builds of the same input are identical.
 
-**When the `browser` step fails,** `logs/browser.log` names each page and what it lacks. Look at its picture, fix the app
-or the capture, and check again with `npm run export:check -- <version> '<tab>'`.
+**When the `browser` step fails,** `logs/browser.log` names each page and what it lacks. Look at its picture, fix the
+app or the capture, and check again with `npm run export:check -- <version> '<tab>'`.
 
 **When tabs need a comparison,** follow [Comparing tabs with NEI](nei-tab-checklist.md#looking-at-each-page).
 
@@ -91,7 +92,7 @@ or the capture, and check again with `npm run export:check -- <version> '<tab>'`
    - `npm run dev:staged` treats every staged dataset as public.
    - `npm run staging` does the same with a production build, which is what visitors get.
    - Add `-- --lan` to open it on a phone. Offline use and downloads need HTTPS, for example a tunnel.
-2. Make it the public dataset of its version: `npm run export -- <version> --activate`. Unchanged steps don't run again.
+2. Make it the public dataset of its version: `npm run export -- <version> --activate`.
 3. Run `npm run quality`, commit and push.
 4. When it is deployed, check that every file loads:
 
@@ -140,12 +141,12 @@ of the exporter.
 
 ### Timing
 
-Three things in the game depend on timing. The export settles them, so later steps don't have to:
+Three things in the game depend on timing. The export settles them:
 
 - **Order of tabs.** NEI loads plugins in parallel, so handlers of equal priority change places. `settleOrder` sorts
   them: those without a plugin first, then by plugin class.
-- **Facades.** Applied Energistics looks for them once, and an interrupted search leaves a short list.
-  `rebuildFacades` repeats it and fails if there are none.
+- **Facades.** Applied Energistics looks for them once, and an interrupted search leaves a short list. `rebuildFacades`
+  repeats it and fails if there are none.
 - **Research.** Thaumcraft sends it after the world opens. `researchArrived` waits until it is complete.
 
 The special adapters also create items before the exporter's plugins listen. `early-items.patch` tells the plugins
@@ -158,7 +159,6 @@ afterwards, so those items get aspects too.
   `getTagCompound().toString()`. The export fails if an item still comes out twice.
 - Old links keep working through `src/lib/generated/item-spellings.json`. If an exporter update changes IDs again, run
   `npm run build:item-spellings -- <old data.bin> <new data.bin>` with the `processed/data.bin` of both runs.
-- Numeric NEI indexes and tooltip changes don't change an item's identity.
 
 ### Item numbers
 
@@ -182,7 +182,8 @@ diagram export therefore also asks about everything in the ore dictionary.
 - Records follow the order of NEI's pages. `follow_native_order` in `nei_registry.py` matches them by the goods on each
   page and prints the ones without a page.
 
-Where each mod defines its pages: [GregTech ores](gtneioreplugin-integration.md), [other tabs](nei-special-integrations.md).
+Where each mod defines its pages: [GregTech ores](gtneioreplugin-integration.md),
+[other tabs](nei-special-integrations.md).
 
 ## Questbook
 
@@ -192,13 +193,13 @@ Where each mod defines its pages: [GregTech ores](gtneioreplugin-integration.md)
 - The site has one questbook per release, tied to the public dataset. `public/quests` changes only with `--activate`.
 - `RuntimeQuestItems` resolves every item, fluid and icon with BetterQuesting's own decoder. What the game can't resolve
   stays unavailable, with a note in its tooltip. Don't replace it with guesses, other icons or hand-made art.
-- An empty ore dictionary shows its configured base item, without a chooser.
+- An empty ore dictionary shows its configured base item.
 - Deleted quests are logged, and only their requirements and positions are left out.
 - The build fails if an item is missing from the inventory or the dataset.
 - Files that no quest index uses any more are removed.
-- Navigation button icons are cropped from the dataset's own icons.
-  `assets/source/navigation-icons/provenance.json` records where they came from.
-- 2.8.0 has no native export report. It reuses the original icons and lists unresolved items in its audit.
+- Navigation button icons are cropped from the dataset's own icons. `assets/source/navigation-icons/provenance.json`
+  records where they came from.
+- 2.8.0 predates the native export report. It reuses the original icons and lists unresolved items in its audit.
 
 How quests link to items: [Links between quests and items](quest-item-navigation.md). Check the result with
 `npm run test:browser -- quest-links questbook`.
@@ -211,7 +212,7 @@ The processor lists one machine per tier. `machine-crafters.json` has the full l
 ## Layout and size
 
 - The layout is built from every dataset in `public/data`, extended with the new records and checked against each of
-  them. Older previews of the same version don't count, because the new dataset replaces them.
+  them. Older previews of the same version are skipped, because the new dataset replaces them.
 - Published prefixes are permanent. The rules are in [Partitions](architecture.md#partitions).
 - Keep the worker takeover hook and the version migration, so visitors with old data still reach the current format.
 

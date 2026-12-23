@@ -19,21 +19,24 @@ It follows NEI's **extended mode with spaces as AND**, at
 | `?`        | One character                           |                   |
 | `*`        | One or more characters                  |                   |
 
-From NEI: [`ItemInfo`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/api/ItemInfo.java#L162)
+From NEI:
+[`ItemInfo`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/api/ItemInfo.java#L162)
 (prefixes, colors),
 [`SearchTextFormatter`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchTextFormatter.java)
 (other colors),
 [`SearchTokenParser`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchTokenParser.java)
-and [`SearchField`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchField.java)
+and
+[`SearchField`](https://github.com/GTNewHorizons/NotEnoughItems/blob/0185cd64b10ed30af47d09e17d5e6062b09226f5/src/main/java/codechicken/nei/SearchField.java)
 (matching). No upstream code is copied, and colors use the app's `fmt-*` classes.
 
 **Different from NEI:**
 
-- Words without a prefix search names, tooltips, variant labels and identifiers. Case, punctuation and accents don't matter.
+- Words without a prefix search names, tooltips, variant labels and identifiers. Case, punctuation and accents are
+  ignored.
 - All words must match the same variant of an item.
 - `&` searches exported identifiers. Item numbers differ between game instances.
 - Not supported: `%subset`, regular expressions, and the recipe and grouping syntax of Extended+.
-- Recipe filters and quest search use plain text, so they don't show the syntax guide.
+- Recipe filters and quest search use plain text.
 
 ## Order of results
 
@@ -58,7 +61,8 @@ A query with any syntax keeps NEI's order.
 - Equally close words are ranked: whole words, then the same first letter (`polution` is pollution, not solution), then
   the more common word.
 - The word index is built on first use and dropped with the catalog.
-- The item list says which words were replaced and dots them in the search box. `catalog_search` reports `typo_corrected`.
+- The item list says which words were replaced and dots them in the search box. `catalog_search` reports
+  `typo_corrected`.
 
 ## Order of items
 
@@ -70,14 +74,14 @@ The numbers come from `catalog-order.json`, a file made with the dataset and pub
 - It is tied to the dataset's ID and source hash, and checked before items are grouped.
 - It also lists the item types that the game [numbers with their metadata](exporting.md#item-numbers).
 - It counts toward downloads, storage size and deletion.
-- The prepared catalog's key includes its hash, so an old order can't stay.
+- The prepared catalog's key includes its hash, so a new order takes effect at once.
 
 ## Ore dictionary search
 
-- `$` loads the dataset's ingredient groups on first use, reads the `o:` names from them, and stores a second, richer search index. Groups
-  without a name are left out.
+- `$` loads the dataset's ingredient groups on first use, reads the `o:` names from them, and stores a second, richer
+  search index. Groups without a name are left out.
 - Requests share one load. A failed one can be tried again. The index stays in use until the user leaves the catalog.
-- Both indexes have their own versioned keys. Plain searches don't start matching ore names because of it.
+- Both indexes have their own versioned keys.
 
 ## The search box
 
