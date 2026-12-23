@@ -23,7 +23,7 @@ describe('what the game adds to tooltips with F3+H', () => {
   it('leaves out metadata that is only wear', () => {
     expect(gameNumber(entry('i:minecraft:iron_pickaxe:249', 257, false))).toBe('#0257');
   });
-  it('marks items by whether their metadata tells them apart', async () => {
+  it('marks items by whether their metadata tells them apart', () => {
     const items = [
       'i:minecraft:wool:0',
       'i:minecraft:wool:14',
@@ -33,7 +33,7 @@ describe('what the game adds to tooltips with F3+H', () => {
       'i:minecraft:apple:32767',
       'f:minecraft:water',
     ].map((id) => ({ ...entry(id), name: id, tooltip: [], color: '', glyph: '' }) as CatalogEntry);
-    await markSubtypes(items);
+    markSubtypes(items);
     expect(items.map(({ hasSubtypes }) => hasSubtypes)).toEqual([
       true,
       true,

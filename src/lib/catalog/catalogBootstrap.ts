@@ -55,7 +55,7 @@ export async function prepareBootstrapCatalog(
   report(92, 'Preparing items');
   const resolved = materializeCatalog(manifest, manifestUrl, catalog, false);
   await applyCatalogOrder(resolved.entries, manifest, manifestUrl, readAsset);
-  await markSubtypes(resolved.entries);
+  markSubtypes(resolved.entries);
   clearBootstrapRelations(resolved.entries);
   const browse = buildCatalogBrowseEntries(resolved.entries);
   return {

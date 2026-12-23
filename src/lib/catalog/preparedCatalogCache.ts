@@ -54,7 +54,7 @@ function decodeJson<T>(value: ArrayBuffer): T {
 
 // Bump when materialization, variant grouping, or search normalization changes.
 export function preparedCatalogKey(manifest: DatasetManifest, manifestUrl: string): string {
-  return `prepared-v7:${assetDigest(new TextEncoder().encode(JSON.stringify([manifestUrl, manifest, catalogOrderAsset(manifest, manifestUrl)?.sha256])))}`;
+  return `prepared-v8:${assetDigest(new TextEncoder().encode(JSON.stringify([manifestUrl, manifest, catalogOrderAsset(manifest, manifestUrl)?.sha256])))}`;
 }
 
 /** Small JSON records avoid huge, blocking native structured-clone operations on slow devices. */
