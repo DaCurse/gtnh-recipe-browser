@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { openDatasetSource, type DatasetDescription } from '../lib/dataset/datasetSource';
+import { openDatasetSource } from '../lib/dataset/datasetSource';
+import type { StoreVersion } from '../lib/dataset/store/storeFormat';
 import { RecipeChainGraph } from '../lib/finder/recipeChain';
 
 let graph: RecipeChainGraph | undefined;
@@ -7,7 +8,7 @@ let generation = 0;
 let pending: AbortController | undefined;
 self.onmessage = (
   event: MessageEvent<
-    | { type: 'init'; datasetId: string; description: DatasetDescription; url: string }
+    | { type: 'init'; datasetId: string; description: StoreVersion; url: string }
     | {
         type: 'search';
         id: number;

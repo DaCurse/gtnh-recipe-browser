@@ -12,14 +12,12 @@ import type {
 } from './datasetSchema';
 import type { StoreVersion } from './store/storeFormat';
 
-/** What a version's description file holds: a shared store version, or a format 7 manifest. */
-export type DatasetDescription = StoreVersion | DatasetManifest;
 export type LoadReport = (percent: number, stage: string) => void;
 export type PackedGroup = PackedOreDictionary | PackedIngredientGroup;
 
 /** Reads one version from the network or from this device. Everything it returns is verified. */
 export interface DatasetSource {
-  readonly description: DatasetDescription;
+  readonly description: StoreVersion;
   readonly url: string;
   readonly manifest: DatasetManifest;
   readonly cacheVersion: number;
@@ -45,13 +43,10 @@ export interface DatasetSource {
 }
 
 export async function openDatasetSource(
-  description: DatasetDescription,
+  description: StoreVersion,
   url: string,
   datasetId: string,
 ): Promise<DatasetSource> {
-  const Source =
-    'storeVersion' in description
-      ? (await import('./store/storeSource')).StoreDataset
-      : (await import('./packSource')).PackDataset;
-  return new Source(description as never, url, datasetId);
+  const { StoreDataset } = await import('./store/storeSource');
+  return new StoreDataset(description, url, datasetId);
 }

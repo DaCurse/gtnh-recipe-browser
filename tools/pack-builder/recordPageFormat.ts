@@ -1,10 +1,8 @@
 import { decode } from '@msgpack/msgpack';
-import type { AssetDescriptor } from '../types';
+import type { RecordPageSelection } from '../../src/lib/dataset/datasetSchema';
+import type { AssetDescriptor } from '../../src/lib/types';
 
 export const RECORD_PAGE_TARGET_BYTES = 4 * 1024 * 1024;
-
-/** A run of complete encoded values in an immutable compressed record page. */
-export type RecordPageSelection = [pageIndex: number, first: number, count: number];
 
 interface SelectionDescriptor {
   segments?: RecordPageSelection[] | string;

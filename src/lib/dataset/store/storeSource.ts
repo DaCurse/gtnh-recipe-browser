@@ -66,7 +66,7 @@ function partAsset({ files }: StoreVersion, part: StorePart): DatasetAsset {
 }
 
 /** The place of an icon number on the sheets of a manifest. */
-export function iconPlace(version: Pick<StoreVersion, 'sheets'>, icon: number) {
+function iconPlace(version: Pick<StoreVersion, 'sheets'>, icon: number) {
   const { sheet, index } = findIcon(version, icon);
   return { sheetId: `icons-${sheet.first}`, index };
 }

@@ -4,7 +4,6 @@
   import StorageBar from './StorageBar.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Window from '../ui/Window.svelte';
-  import { isOfflinePack } from './datasetVersions';
   import { hasCachedAsset } from './storage';
   import { questVersions } from '../questbook/repository';
   import { questbook } from '../questbook/state.svelte';
@@ -118,7 +117,6 @@
         {@const current = currentDatasetId === managed.version.datasetId}
         {@const installing = manager.installingDatasetId === managed.version.datasetId}
         {@const switching = manager.switchingDatasetId === managed.version.datasetId}
-        {@const updatable = isOfflinePack(managed.state) && managed.newRevisionAvailable}
         {@const size = manager.sizes?.versions[managed.version.datasetId]}
         <article class="dataset" class:active={current}>
           <div class="dataset-title">
@@ -149,11 +147,6 @@
               onclick={() => manager.switchDataset(managed.version)}
               >{switching ? 'Switching…' : current ? 'Selected' : 'Use version'}</button
             >
-            {#if updatable && !installing}<button
-                class="mc-button small"
-                disabled={busy}
-                onclick={() => manager.updateDownload(managed.version)}>Update</button
-              >{/if}
             {#if managed.state?.status !== 'complete'}
               {#if installing}<button
                   class="mc-button small"

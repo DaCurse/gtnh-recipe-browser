@@ -9,7 +9,7 @@ import {
   decodeRecordPage,
   recordPageSelections,
   RECORD_PAGE_TARGET_BYTES,
-} from '../../src/lib/dataset/recordPages';
+} from './recordPageFormat';
 import { decode } from '@msgpack/msgpack';
 import sharp from 'sharp';
 import { sharedIconPixelsEquivalent, atlasSpriteSize } from './sharedIcons';

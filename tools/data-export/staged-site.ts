@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
-import { recordPageSelections } from '../../src/lib/dataset/recordPages';
+import { recordPageSelections } from '../pack-builder/recordPageFormat';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
 import { storedVersions } from '../shared-store/storeFiles';
 import { storeIndex } from '../shared-store/versionsIndex';

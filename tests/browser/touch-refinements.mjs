@@ -189,6 +189,9 @@ try {
   await desktopPage.goto(itemUrl.href);
   await desktopPage.locator('.ingredient').first().waitFor({ timeout: 45_000 });
   await desktopPage.locator('.ingredient').first().hover();
+  await desktopPage
+    .locator('.floating-tooltip .minecraft-tooltip:not(.tooltip-skeleton)')
+    .waitFor();
   await desktopPage.locator('.floating-tooltip .tooltip-action').waitFor();
   assert.equal(
     await desktopPage

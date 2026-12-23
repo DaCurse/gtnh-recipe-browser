@@ -21,7 +21,7 @@ import {
   type PreparedCatalog,
 } from '../catalog/preparedCatalogCache';
 import { fetchJsonNetworkFirst, fetchVerified, yieldToBrowser } from './datasetAssets';
-import { openDatasetSource, type DatasetDescription, type DatasetSource } from './datasetSource';
+import { openDatasetSource, type DatasetSource } from './datasetSource';
 import type {
   DatasetAsset,
   DatasetManifest,
@@ -37,6 +37,8 @@ import { ingredientMatchesEntry } from '../items/oreDictionary';
 import type { ChainReference } from '../finder/recipeChain';
 import { applyGoodsDetail, descriptorForStableId } from './entryShards';
 import { installOfflineAssets, missingBytes } from './offline';
+import { noteOldDownloads } from './renewal';
+import type { StoreVersion } from './store/storeFormat';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
 import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation';
@@ -70,7 +72,6 @@ import type { SpecialRecord, SpecialViewType } from '../special/specialData';
 import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
   isLegacyDatasetState,
-  isOfflinePack,
   preferredDatasetId,
   startupDatasetSelection,
   replacementDatasetActive,
@@ -161,29 +162,17 @@ export interface RecipeLoadProgress {
   batch: Recipe[];
 }
 
-const indexUrl = (name: string) => new URL(`./${name}`, document.baseURI).href;
-
-/** The list of versions that an app before the shared store saved on this device. */
-async function savedPackIndex(): Promise<{ value: VersionsIndex; url: string } | null> {
-  return getCachedMetadata<VersionsIndex>(`versions:${indexUrl('versions-v7.json')}`);
-}
+const versionsUrl = () => new URL('./versions-v8.json', document.baseURI).href;
 
 async function savedVersionsIndex(): Promise<{ value: VersionsIndex; url: string } | null> {
-  const url = indexUrl('versions-v8.json');
-  return (await getCachedMetadata<VersionsIndex>(`versions:${url}`)) ?? savedPackIndex();
+  return getCachedMetadata<VersionsIndex>(`versions:${versionsUrl()}`);
 }
 
 async function loadVersionsIndex(
   cachedWaitMs?: number,
 ): Promise<{ value: VersionsIndex; url: string }> {
-  const url = indexUrl('versions-v8.json');
-  try {
-    return await fetchJsonNetworkFirst<VersionsIndex>(url, `versions:${url}`, cachedWaitMs);
-  } catch (error) {
-    const saved = await savedPackIndex();
-    if (saved) return saved;
-    throw error;
-  }
+  const url = versionsUrl();
+  return fetchJsonNetworkFirst<VersionsIndex>(url, `versions:${url}`, cachedWaitMs);
 }
 
 type RecipeShardDescriptor = DatasetManifest['recipeShards'][number];
@@ -292,7 +281,7 @@ export class DatasetRepository {
   }
 
   /** What a worker needs to read this dataset itself. */
-  get location(): { description: DatasetDescription; url: string; datasetId: string } {
+  get location(): { description: StoreVersion; url: string; datasetId: string } {
     const { description, url } = this.source;
     return { description, url, datasetId: this.datasetId };
   }
@@ -433,13 +422,6 @@ export class DatasetRepository {
     return withAbort(source.entry(id, report, signal), signal);
   }
 
-  /** Fails unless a version can be downloaded now. */
-  static async checkAvailable({ packManifestUrl }: DatasetVersion): Promise<void> {
-    const { url } = await loadVersionsIndex();
-    const response = await fetch(new URL(packManifestUrl, url), { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Unable to load this version: HTTP ${response.status}`);
-  }
-
   /** Everything that offline use of a version needs. */
   static async offlineAssets(version: DatasetVersion): Promise<readonly DatasetAsset[]> {
     const { url: indexUrl } = await loadVersionsIndex(0);
@@ -457,7 +439,7 @@ export class DatasetRepository {
   }
 
   private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {
-    const description = await fetchJsonNetworkFirst<DatasetDescription>(url, `manifest:${url}`, 0);
+    const description = await fetchJsonNetworkFirst<StoreVersion>(url, `manifest:${url}`, 0);
     return openDatasetSource(description.value, description.url, datasetId);
   }
 
@@ -487,6 +469,7 @@ export class DatasetRepository {
       !versionsResult.value.versions.some((version) => version.datasetId === datasetId)
     )
       versionsResult = await loadVersionsIndex();
+    await noteOldDownloads(installed);
     const versions = versionsResult.value;
     const applied = startup ? await getCachedMetadata<number>('dataset-rollout-epoch') : null;
     const selection = startup
@@ -507,14 +490,13 @@ export class DatasetRepository {
         !dataset.datasetId.includes('-v6-'),
     );
     const selected =
-      published && !isOfflinePack(installedSelection)
-        ? published
-        : installedSelection && {
-            datasetId: installedSelection.datasetId,
-            gtnhVersion: installedSelection.gtnhVersion,
-            revision: installedSelection.revision,
-            packManifestUrl: installedSelection.manifestUrl,
-          };
+      published ??
+      (installedSelection && {
+        datasetId: installedSelection.datasetId,
+        gtnhVersion: installedSelection.gtnhVersion,
+        revision: installedSelection.revision,
+        packManifestUrl: installedSelection.manifestUrl,
+      });
     if (!selected) throw new Error('No published GTNH datasets are available');
     progressContext.gtnhVersion = selected.gtnhVersion;
     report(5, 'Opening this version');

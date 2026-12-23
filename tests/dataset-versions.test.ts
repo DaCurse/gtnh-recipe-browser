@@ -4,7 +4,6 @@ import {
   unseenGtnhVersion,
   hasRevisionUpdate,
   CURRENT_DATASET_CACHE_VERSION,
-  PACK_DATASET_CACHE_VERSION,
   isLegacyDatasetState,
   legacyDatasetStatesFor,
   preferredDatasetId,
@@ -89,7 +88,7 @@ describe('dataset revision availability', () => {
     const missingMarker = { ...stored('old-missing-marker'), cacheVersion: undefined };
     const oldCacheVersion = {
       ...stored('old-cache-version'),
-      cacheVersion: PACK_DATASET_CACHE_VERSION - 1,
+      cacheVersion: CURRENT_DATASET_CACHE_VERSION - 1,
     };
 
     expect(isLegacyDatasetState(current)).toBe(false);
@@ -100,19 +99,6 @@ describe('dataset revision availability', () => {
         (state) => state.datasetId,
       ),
     ).toEqual(['old-missing-marker', 'old-cache-version']);
-  });
-
-  it('offers an update for a complete offline copy in the old format', () => {
-    const inStore = { ...version('current'), packManifestUrl: './store/current.json' };
-    const offers = (state: Partial<DatasetState>) =>
-      reconcileDatasetVersions(
-        [inStore],
-        [{ ...stored('current', true), cacheVersion: PACK_DATASET_CACHE_VERSION, ...state }],
-      )[0]!.newRevisionAvailable;
-    expect(offers({})).toBe(true);
-    // Everything else moves to the store when it is opened.
-    expect(offers({ status: 'partial' })).toBe(false);
-    expect(offers({ cacheVersion: CURRENT_DATASET_CACHE_VERSION })).toBe(false);
   });
 
   it('automatically selects the published replacement for a stale active revision', () => {

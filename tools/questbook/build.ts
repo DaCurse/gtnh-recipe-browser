@@ -5,9 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { decode, encode } from '@msgpack/msgpack';
 import sharp from 'sharp';
-import { prepareBootstrapCatalog } from '../../src/lib/catalog/catalogBootstrap';
 import { ingredientGroupPreview } from '../../src/lib/catalog/catalogMaterialization';
+import { preparePackCatalog } from '../pack-builder/packCatalog';
 import { readLogicalAsset } from '../pack-builder/recordPages';
+import { publishedOrder } from '../shared-store/published';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
 import type {
   DatasetAsset,
@@ -121,11 +122,11 @@ const readAsset = async (asset: DatasetAsset) => {
     throw new Error(`Invalid quest build asset ${asset.id}`);
   return bytes;
 };
-const prepared = await prepareBootstrapCatalog(
+const prepared = await preparePackCatalog(
   manifest,
   'https://quest-build.invalid/' + relative(publicRoot, manifestPath).replaceAll('\\', '/'),
-  () => {},
   readAsset,
+  await publishedOrder(publicRoot, { manifest }),
 );
 const entries = new Map(prepared.resolved.entries.map((entry) => [entry.id, entry]));
 // Hydrate real NBT and complete tooltip formatting using the existing pack codec.

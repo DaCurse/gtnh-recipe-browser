@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { launchBrowser, publishedVersions } from './harness.mjs';
+
+/* global indexedDB */
+const [appUrl, pictures] = process.argv.slice(2);
+const { versions } = await publishedVersions(appUrl);
+const [replaced, unfinished] = ['2.8.0', '2.9.1'].map((name) =>
+  versions.find(({ gtnhVersion }) => gtnhVersion === name),
+);
+
+/** Leaves the records that an older version of the app would have stored. */
+function saveOldRecords([replaced, unfinished]) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('gtnh-recipe-browser');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const transaction = request.result.transaction(
+        ['datasets', 'assets', 'asset-index'],
+        'readwrite',
+      );
+      const store = (name) => transaction.objectStore(name);
+      const byteLength = 5 * 1024 ** 2;
+      for (const { datasetId, gtnhVersion, revision, packManifestUrl } of [replaced, unfinished]) {
+        const sha256 = `old-${gtnhVersion}`;
+        store('assets').put({ sha256, bytes: new ArrayBuffer(byteLength), byteLength });
+        store('asset-index').put({ sha256, byteLength });
+        store('datasets').put({
+          ...{ datasetId, gtnhVersion, revision, manifestUrl: packManifestUrl },
+          ...{ cacheVersion: 3, active: false, displayName: gtnhVersion, updatedAt: 1 },
+          ...{ storedBytes: byteLength, totalBytes: byteLength, assetHashes: [sha256] },
+          status: gtnhVersion === replaced.gtnhVersion ? 'complete' : 'partial',
+        });
+      }
+      transaction.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
+/** The stored versions with their format and state, and the old files that are left. */
+function stored() {
+  return new Promise((resolve) => {
+    const request = indexedDB.open('gtnh-recipe-browser');
+    request.onsuccess = () => {
+      const transaction = request.result.transaction(['datasets', 'assets']);
+      const datasets = transaction.objectStore('datasets').getAll();
+      const assets = transaction.objectStore('assets').getAllKeys();
+      transaction.oncomplete = () => {
+        request.result.close();
+        resolve({
+          versions: Object.fromEntries(
+            datasets.result.map((row) => [row.gtnhVersion, [row.cacheVersion, row.status]]),
+          ),
+          oldFiles: assets.result.filter((key) => key.startsWith('old-')),
+        });
+      };
+    };
+  });
+}
+
+const browser = await launchBrowser();
+try {
+  const page = await browser.newPage({
+    serviceWorkers: 'block',
+    viewport: { width: 390, height: 844 },
+  });
+  await page.route('https://**.posthog.com/**', (route) => route.abort());
+  const notice = page.getByRole('complementary', { name: 'Smaller downloads' });
+  const ready = async () => {
+    await page.getByRole('button', { name: /Change version/ }).click();
+    await page.getByRole('button', { name: 'Selected', exact: true }).waitFor();
+  };
+
+  await page.goto(appUrl);
+  await ready();
+  assert.equal(await notice.count(), 0, 'A new visitor has nothing to replace');
+  await page.evaluate(saveOldRecords, [replaced, unfinished]);
+
+  // The replacement can't be reached at first. It continues on the next visit.
+  await page.route('**/store/2.8.0-*.data', (route) => route.abort());
+  await page.reload();
+  await notice.getByText('Your 2.8.0 download is being replaced').waitFor({ timeout: 60000 });
+  await notice.getByText('instead of 5.0 MB').waitFor();
+  if (pictures) await page.screenshot({ path: `${pictures}/notice.png` });
+  await page.waitForTimeout(1000);
+  const interrupted = await page.evaluate(stored);
+  assert.deepEqual(interrupted.oldFiles, []);
+  assert.equal(interrupted.versions['2.9.1'], undefined, 'An unfinished download is deleted');
+  assert.notEqual(interrupted.versions['2.8.0']?.[1], 'complete');
+
+  await page.unroute('**/store/2.8.0-*.data');
+  await page.reload();
+  await notice.getByRole('button', { name: 'Cool!' }).click({ timeout: 60000 });
+  await notice.waitFor({ state: 'detached' });
+  await ready();
+  const row = page.locator('article.dataset').filter({
+    has: page.getByRole('heading', { name: '2.8.0', exact: true }),
+  });
+  await row.getByText('Available offline', { exact: true }).waitFor({ timeout: 120000 });
+  assert.deepEqual((await page.evaluate(stored)).versions['2.8.0'], [4, 'complete']);
+
+  await page.reload();
+  await ready();
+  assert.equal(await notice.count(), 0, 'It is told once');
+  console.log('Old downloads are deleted and downloaded again, and the visitor is told once.');
+} finally {
+  await browser.close();
+}

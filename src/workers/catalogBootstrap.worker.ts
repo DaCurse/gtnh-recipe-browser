@@ -1,7 +1,8 @@
-import { openDatasetSource, type DatasetDescription } from '../lib/dataset/datasetSource';
+import { openDatasetSource } from '../lib/dataset/datasetSource';
+import type { StoreVersion } from '../lib/dataset/store/storeFormat';
 
 self.onmessage = async (
-  event: MessageEvent<{ description: DatasetDescription; url: string; datasetId: string }>,
+  event: MessageEvent<{ description: StoreVersion; url: string; datasetId: string }>,
 ) => {
   self.onmessage = null;
   try {

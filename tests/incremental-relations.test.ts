@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { compactRelations, expandRelations } from '../src/lib/dataset/packedRelations';
 import { goodsIdentityFromId } from '../src/lib/items/goodsIdentity';
-import { compactRecordPageSelections, recordPageSelections } from '../src/lib/dataset/recordPages';
+import {
+  compactRecordPageSelections,
+  recordPageSelections,
+} from '../tools/pack-builder/recordPageFormat';
 import {
   minecraftFormattingSpans,
   parseMinecraftHtml,

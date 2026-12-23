@@ -37,14 +37,13 @@ UI code reads through `DatasetRepository` and `types.ts`. Behind the repository:
 
 | Module                      | Job                                                        |
 | --------------------------- | ---------------------------------------------------------- |
-| `datasetSource.ts`          | Opens a version in the store, or a kept old copy           |
+| `datasetSource.ts`          | Opens a version in the store                               |
 | `datasetSchema.ts`          | Shapes of the manifest and the MessagePack records         |
 | `datasetAssets.ts`          | Verified reads from network or cache, decompression        |
 | `storage.ts`                | IndexedDB: verified files and a small index of their sizes |
 | `preparedCatalogCache.ts`   | Ready-to-use catalogs and search documents, as JSON chunks |
 | `catalogMaterialization.ts` | Light entries for browsing and search                      |
 | `packedRelations.ts`        | Shares repeated relation lists                             |
-| `recordPages.ts`            | Rebuilds complete logical files from pages                 |
 | `recipeMaterialization.ts`  | Turns packed recipes into the ones the UI shows            |
 | `specialData.ts`            | Records of the special NEI views                           |
 
@@ -82,7 +81,7 @@ All versions share one store of data and icons, so a version adds only what is n
 [dataset store](dataset-store.md), listed in `versions-v8.json`.
 
 The export builds each version in format 7 first, which the rest of this section describes. `versions-v7.json` lists
-these for open copies of the older app.
+these for the export and for open copies of the older app.
 
 ### Files
 

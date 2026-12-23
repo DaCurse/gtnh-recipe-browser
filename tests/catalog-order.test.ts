@@ -1,27 +1,16 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { gunzipSync, gzipSync } from 'node:zlib';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { compareCatalogOrder } from '../src/lib/catalog/catalogOrder';
-import {
-  applyCatalogOrder,
-  readCatalogOrder,
-  catalogOrderAsset,
-} from '../src/lib/catalog/catalogOrderIndex';
+import { applyCatalogOrder } from '../src/lib/catalog/catalogOrderIndex';
 import { markSubtypes } from '../src/lib/catalog/itemSubtypes';
 import { buildCatalogBrowseEntries } from '../src/lib/catalog/catalogVariants';
 import { buildCatalogOrder } from '../tools/catalog-order';
+import { publishedOrder } from '../tools/shared-store/published';
 import type { DecodedRepository } from '../tools/pack-builder/model';
 import type { GeneratedPackManifest } from '../tools/pack-builder/manifest';
-import type { DatasetManifest } from '../src/lib/dataset/datasetSchema';
 import type { CatalogEntry } from '../src/lib/types';
 import versions from '../public/versions-v7.json';
 
-const fetchAsset = vi.hoisted(() => vi.fn());
-vi.mock('../src/lib/dataset/datasetAssets', async (original) => ({
-  ...(await original<typeof import('../src/lib/dataset/datasetAssets')>()),
-  fetchVerified: fetchAsset,
-}));
 const entry = (id: string, numericId: number, damage = 0): CatalogEntry => ({
   id,
   numericId,
@@ -76,30 +65,13 @@ describe('numeric catalogue order', () => {
     source.items[1]!.numericId = 2;
     expect(() => buildCatalogOrder(source, manifest)).toThrow('Conflicting registry ID');
   });
-  it('takes the item types with variants from the export when it lists them', async () => {
-    const manifest = JSON.parse(
-      await readFile(`public/${versions.versions[0]!.packManifestUrl}`, 'utf8'),
-    ) as DatasetManifest;
-    fetchAsset.mockResolvedValue(
-      gzipSync(
-        JSON.stringify({
-          schemaVersion: 1,
-          datasetId: manifest.datasetId,
-          sourceDataSha256: manifest.source?.dataSha256,
-          registryIds: {},
-          subtypes: ['i:fixture:snowball'],
-        }),
-      ),
-    );
+  it('takes the item types with variants from the export when it lists them', () => {
     // Neither is what the guess for older datasets would say.
     const items = [
       { ...entry('i:fixture:snowball:0', 1), internalName: 'snowball' },
       { ...entry('i:fixture:paper:5', 2, 5), internalName: 'paper' },
     ];
-    applyCatalogOrder(
-      items,
-      (await readCatalogOrder(manifest, 'https://example.test/data/x/pack-manifest.json'))!,
-    );
+    applyCatalogOrder(items, { registryIds: [], subtypes: ['i:fixture:snowball'] });
     markSubtypes(items);
     expect(items.map(({ hasSubtypes }) => hasSubtypes)).toEqual([true, false]);
   });
@@ -107,25 +79,14 @@ describe('numeric catalogue order', () => {
     const active = versions.versions.find((version) => version.gtnhVersion === '2.9.0')!;
     const manifest = JSON.parse(
       await readFile(`public/${active.packManifestUrl}`, 'utf8'),
-    ) as DatasetManifest;
-    const url = 'https://example.test/browser/data/2.9.0/pack-manifest.json';
-    const asset = catalogOrderAsset(manifest, url)!;
-    const bytes = await readFile(`public/assets/sha256/${asset.sha256}`);
-    expect(bytes.length).toBe(asset.bytes);
-    expect(createHash('sha256').update(bytes).digest('hex')).toBe(asset.sha256);
-    expect(JSON.parse(gunzipSync(bytes).toString()).sourceDataSha256).toBe(
-      manifest.source?.dataSha256,
-    );
-    fetchAsset.mockResolvedValue(bytes);
+    ) as GeneratedPackManifest;
     const items = [entry('i:minecraft:dirt:0', 999), entry('i:minecraft:stone:0', 999)];
-    applyCatalogOrder(items, (await readCatalogOrder(manifest, url))!);
+    applyCatalogOrder(items, (await publishedOrder('public', { manifest }))!);
     expect(items.sort(compareCatalogOrder).map((item) => [item.id, item.numericId])).toEqual([
       ['i:minecraft:stone:0', 1],
       ['i:minecraft:dirt:0', 3],
     ]);
-    expect(asset.url).toBe(`https://example.test/browser/assets/sha256/${asset.sha256}`);
-    await expect(
-      readCatalogOrder({ ...manifest, source: { dataSha256: 'wrong' } }, url),
-    ).rejects.toThrow('does not match');
+    const other = { ...manifest, source: { ...manifest.source, dataSha256: 'wrong' } };
+    await expect(publishedOrder('public', { manifest: other })).rejects.toThrow('another export');
   });
 });

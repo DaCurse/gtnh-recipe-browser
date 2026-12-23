@@ -1,7 +1,9 @@
 import type { DatasetVersion, RecipeLayout } from '../types';
-import type { RecordPageSelection } from './recordPages';
 import type { PackedRelationList } from './packedRelations';
 import type { MinecraftFormattingSpan } from '../ui/minecraftText';
+
+/** A run of complete encoded values in an immutable compressed record page. */
+export type RecordPageSelection = [pageIndex: number, first: number, count: number];
 
 export interface VersionsIndex {
   schemaVersion: number;
@@ -372,15 +374,6 @@ export interface PackedRecipe {
     circuitConflicts: number;
     specialValue: number;
   } | null;
-}
-
-export interface PackedShard {
-  schemaVersion: 5;
-  kind: 'recipeShard';
-  logicalId: string;
-  recipeTypeId: string;
-  prefix: string;
-  recipes: PackedRecipe[];
 }
 
 export interface PackedSpecialRecord {

@@ -3,22 +3,9 @@ import type { DatasetState, DatasetVersion, ManagedDataset } from '../types';
 
 /** Rows of datasets in the shared store. */
 export const CURRENT_DATASET_CACHE_VERSION = 4;
-/** Rows of format 7 datasets, which stay usable offline. */
-export const PACK_DATASET_CACHE_VERSION = 3;
-
-/** Old browser rows predate explicit cache-format bookkeeping. */
+/** Rows of older formats. The app deletes them. */
 export function isLegacyDatasetState(state: Pick<DatasetState, 'cacheVersion'>): boolean {
-  return (
-    state.cacheVersion !== CURRENT_DATASET_CACHE_VERSION &&
-    state.cacheVersion !== PACK_DATASET_CACHE_VERSION
-  );
-}
-
-/** A complete offline copy in format 7 stays in use until the visitor updates it. */
-export function isOfflinePack(
-  state: Pick<DatasetState, 'cacheVersion' | 'status'> | undefined,
-): boolean {
-  return state?.cacheVersion === PACK_DATASET_CACHE_VERSION && state.status === 'complete';
+  return state.cacheVersion !== CURRENT_DATASET_CACHE_VERSION;
 }
 
 /**
@@ -131,9 +118,7 @@ export function reconcileDatasetVersions(
       version,
       state,
       stale: Boolean(state && !publishedIds.has(version.datasetId)),
-      newRevisionAvailable:
-        publishedReplacement?.datasetId === version.datasetId ||
-        (isOfflinePack(state) && !version.packManifestUrl.endsWith('pack-manifest.json')),
+      newRevisionAvailable: publishedReplacement?.datasetId === version.datasetId,
     };
   });
 }

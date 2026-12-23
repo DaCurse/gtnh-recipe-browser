@@ -90,7 +90,7 @@ export async function readIconSheet(file: string, columns: number): Promise<Icon
 
 export async function publishedOrder(
   publicDirectory: string,
-  { manifest }: PublishedDataset,
+  { manifest }: Pick<PublishedDataset, 'manifest'>,
 ): Promise<CatalogOrder | undefined> {
   const { releases } = JSON.parse(
     await readFile('src/lib/generated/catalog-order.json', 'utf8'),
@@ -98,10 +98,15 @@ export async function publishedOrder(
   const release = releases[manifest.datasetId];
   if (!release) return undefined;
   const bytes = await readFile(join(publicDirectory, 'assets', 'sha256', release.sha256));
-  const { registryIds, subtypes } = JSON.parse(gunzipSync(bytes).toString('utf8')) as {
+  const { sourceDataSha256, registryIds, subtypes } = JSON.parse(
+    gunzipSync(bytes).toString('utf8'),
+  ) as {
+    sourceDataSha256: string;
     registryIds: Record<string, number>;
     subtypes?: string[];
   };
+  if (sourceDataSha256 !== manifest.source?.dataSha256)
+    throw new Error(`The item order of ${manifest.datasetId} is from another export`);
   return { registryIds: Object.entries(registryIds), ...(subtypes && { subtypes }) };
 }
 

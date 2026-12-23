@@ -4,11 +4,12 @@ import { errorDetails } from './loadDiagnostics';
 import { formatBytes } from '../ui/formatBytes';
 import {
   hasRevisionUpdate,
-  isOfflinePack,
+  isLegacyDatasetState,
   reconcileDatasetVersions,
   unseenGtnhVersion,
 } from './datasetVersions';
 import { missingBytes, storageShortfall } from './offline';
+import { savedRenewal, saveRenewal, settleRenewal, type Renewal } from './renewal';
 import {
   estimateStorage,
   cachedAssetSizes,
@@ -25,11 +26,11 @@ import type {
   OfflineInstallProgress,
 } from '../types';
 
-/** Offline copies from before versions shared their data, and what replacing them saves. */
-export interface UpdateOffer {
-  versions: DatasetVersion[];
+/** Old downloads that are being replaced, and what they take before and after. */
+export interface RenewalNotice {
+  versions: string[];
   storedBytes: number;
-  updatedBytes: number;
+  newBytes: number;
 }
 
 interface DatasetManagerCallbacks {
@@ -39,21 +40,12 @@ interface DatasetManagerCallbacks {
 }
 
 const SEEN_VERSION_KEY = 'gtnh-version-seen';
-const UPDATE_OFFER_KEY = 'gtnh-shared-data-offer';
 
-function readSetting(key: string): string | undefined {
+function readSeenVersion(): string | undefined {
   try {
-    return localStorage.getItem(key) ?? undefined;
+    return localStorage.getItem(SEEN_VERSION_KEY) ?? undefined;
   } catch {
     return undefined;
-  }
-}
-
-function saveSetting(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* Storage is optional. */
   }
 }
 
@@ -68,9 +60,9 @@ export class DatasetManagerState {
   installProgress = $state<OfflineInstallProgress>();
   storageUsage = $state<number>();
   sizes = $state.raw<VersionSizes>();
-  updateOffer = $state.raw<UpdateOffer>();
-  private updateOfferAnswered = Boolean(readSetting(UPDATE_OFFER_KEY));
-  private seenVersion = $state(readSetting(SEEN_VERSION_KEY));
+  renewalNotice = $state.raw<RenewalNotice>();
+  private renewing = false;
+  private seenVersion = $state(readSeenVersion());
   private installController: AbortController | null = null;
 
   constructor(private readonly callbacks: DatasetManagerCallbacks) {}
@@ -95,7 +87,11 @@ export class DatasetManagerState {
   private acknowledgeVersions() {
     if (!this.newVersion) return;
     this.seenVersion = this.newVersion;
-    saveSetting(SEEN_VERSION_KEY, this.seenVersion);
+    try {
+      localStorage.setItem(SEEN_VERSION_KEY, this.seenVersion);
+    } catch {
+      /* Storage is optional. */
+    }
   }
 
   show() {
@@ -170,43 +166,53 @@ export class DatasetManagerState {
     ].filter((stage) => stage.totalBytes > 0);
   }
 
-  /** Asks once whether to replace offline copies in the old format. */
-  private async offerUpdate(assetSizes: ReadonlyMap<string, number>) {
-    if (this.updateOfferAnswered || this.updateOffer || this.installingDatasetId) return;
-    if (!navigator.onLine) return;
-    const old = this.datasets.filter(
-      (managed) => isOfflinePack(managed.state) && managed.newRevisionAvailable,
+  /**
+   * Deletes what older versions of the app stored, which this one can't read, and downloads
+   * the versions that were available offline again. Continues on the next visit if interrupted.
+   */
+  private async renewDownloads() {
+    // A version that opened is proof that the new data can be reached.
+    if (this.renewing || !navigator.onLine || !this.callbacks.getRepository()) return;
+    this.renewing = true;
+    try {
+      const renewal = await savedRenewal();
+      const old = this.datasetRecords.filter(isLegacyDatasetState);
+      for (const state of old) await removeDataset(state.datasetId);
+      if (old.length) await this.refreshRecords();
+      const versions = (renewal?.pending ?? []).flatMap((gtnhVersion) =>
+        this.availableDatasets.filter((version) => version.gtnhVersion === gtnhVersion),
+      );
+      if (renewal?.notice) await this.showRenewalNotice(renewal.notice);
+      for (const version of versions) {
+        if (!(await this.install(version))) return;
+        await settleRenewal(version.gtnhVersion);
+      }
+    } catch (error) {
+      console.warn('Unable to replace old downloads', error);
+    } finally {
+      this.renewing = false;
+    }
+  }
+
+  private async showRenewalNotice({ versions, storedBytes }: NonNullable<Renewal['notice']>) {
+    const published = this.availableDatasets.filter(({ gtnhVersion }) =>
+      versions.includes(gtnhVersion),
     );
-    if (!old.length) return;
-    const versions = old.map((managed) => managed.version);
-    const packs = await Promise.all(
-      versions.map((version) => DatasetRepository.offlineAssets(version)),
+    if (!published.length) return;
+    const assets = await Promise.all(
+      published.map((version) => DatasetRepository.offlineAssets(version)),
     );
-    const hashes = new Set(old.flatMap((managed) => managed.state?.assetHashes ?? []));
-    const storedBytes = [...hashes].reduce((sum, hash) => sum + (assetSizes.get(hash) ?? 0), 0);
-    if (this.open || this.updateOfferAnswered) return;
-    this.updateOffer = {
-      versions,
+    this.renewalNotice = {
+      versions: published.map(({ gtnhVersion }) => gtnhVersion),
       storedBytes,
-      updatedBytes: missingBytes(packs.flat(), new Map()),
+      newBytes: missingBytes(assets.flat(), new Map()),
     };
   }
 
-  async answerUpdateOffer(update: boolean) {
-    const versions = this.updateOffer?.versions ?? [];
-    this.updateOffer = undefined;
-    this.updateOfferAnswered = true;
-    saveSetting(UPDATE_OFFER_KEY, update ? 'updated' : 'kept');
-    if (!update) return;
-    this.open = true;
-    this.acknowledgeVersions();
-    await this.refresh();
-    for (const version of versions) {
-      await this.updateDownload(version);
-      const state = this.datasetRecords.find((record) => record.datasetId === version.datasetId);
-      // A failed or canceled update leaves the other copies as they are.
-      if (state?.status !== 'complete' || isOfflinePack(state)) return;
-    }
+  async closeRenewalNotice() {
+    this.renewalNotice = undefined;
+    const saved = await savedRenewal();
+    if (saved) await saveRenewal({ pending: saved.pending });
   }
 
   async refreshAvailability() {
@@ -219,15 +225,16 @@ export class DatasetManagerState {
       this.availableDatasets = versions;
       this.datasetRecords = records;
       if (this.open) void this.measureSizes(assetSizes);
-      else await this.offerUpdate(assetSizes);
+      void this.renewDownloads();
     } catch (error) {
       console.warn('Unable to refresh available GTNH datasets', error);
       this.datasetRecords = await listDatasets();
     }
   }
 
-  async install(version: DatasetVersion) {
-    if (this.installingDatasetId) return;
+  /** Whether the download is settled: complete, or canceled by the visitor. */
+  async install(version: DatasetVersion): Promise<boolean> {
+    if (this.installingDatasetId) return false;
     this.error = '';
     this.installProgress = undefined;
     this.installingDatasetId = version.datasetId;
@@ -276,46 +283,18 @@ export class DatasetManagerState {
       );
       if (repository?.datasetId === version.datasetId) await installer.activate();
       await this.refresh();
+      return true;
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        this.error = errorDetails(error);
-      }
+      const canceled = error instanceof DOMException && error.name === 'AbortError';
+      if (!canceled) this.error = errorDetails(error);
       await this.refreshRecords();
+      return canceled;
     } finally {
       if (this.installingDatasetId === version.datasetId) {
         this.installingDatasetId = '';
         this.installController = null;
       }
     }
-  }
-
-  /** Replaces an offline copy in the old format. Both have the same ID, so the old one goes first. */
-  async updateDownload(version: DatasetVersion) {
-    if (this.installingDatasetId) return;
-    this.error = '';
-    this.installProgress = undefined;
-    this.installingDatasetId = version.datasetId;
-    const controller = new AbortController();
-    this.installController = controller;
-    try {
-      await DatasetRepository.checkAvailable(version);
-      if (controller.signal.aborted) return;
-      await removeDataset(version.datasetId);
-      await this.refreshRecords();
-      if (
-        this.callbacks.getRepository()?.datasetId === version.datasetId &&
-        !(await this.callbacks.loadDataset(version, true))
-      )
-        return;
-      if (controller.signal.aborted) return;
-    } catch (error) {
-      this.error = errorDetails(error);
-      return;
-    } finally {
-      this.installingDatasetId = '';
-      this.installController = null;
-    }
-    await this.install(version);
   }
 
   cancelInstall() {
@@ -361,6 +340,7 @@ export class DatasetManagerState {
     this.error = '';
     try {
       await removeDataset(state.datasetId);
+      await settleRenewal(state.gtnhVersion);
       await this.refresh();
     } catch (error) {
       this.error = errorDetails(error);

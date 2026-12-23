@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { RecordPageSelection } from '../../src/lib/dataset/recordPages';
+import type { RecordPageSelection } from '../../src/lib/dataset/datasetSchema';
 
 /** An object of an older dataset is reused only if the new one needs this share of it. */
 export const MIN_REUSED_SHARE = 0.5;

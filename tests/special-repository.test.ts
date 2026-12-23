@@ -15,6 +15,9 @@ import {
 } from '../src/lib/dataset/storage';
 import { sharedPrefixLayoutFingerprint } from '../tools/pack-builder/sharedLayout';
 import { buildRecordPages } from '../tools/pack-builder/recordPages';
+import { addVersion } from '../tools/shared-store/addVersion';
+import { PublishedDataset } from '../tools/shared-store/published';
+import { MOVING_PART } from '../src/lib/dataset/store/storeFormat';
 
 const temporaryPacks: string[] = [];
 
@@ -42,12 +45,10 @@ describe('canonical DatasetRepository special shards', () => {
     await mkdir(join(root, 'assets', 'sha256'), { recursive: true });
     const datasetId = `special-repository-${crypto.randomUUID()}`;
     const goodsId = 'i:fixture:shared';
-    const assetValues: Array<{ id: string; bytesValue: Buffer; sha256: string }> = [];
     const asset = async (id: string, value: unknown) => {
       const bytes = gzipSync(encode(value), { level: 9 });
       const sha256 = createHash('sha256').update(bytes).digest('hex');
       await writeFile(join(root, 'assets', 'sha256', sha256), bytes);
-      assetValues.push({ id, bytesValue: bytes, sha256 });
       return {
         id,
         url: `../../assets/sha256/${sha256}`,
@@ -148,6 +149,8 @@ describe('canonical DatasetRepository special shards', () => {
       kind: 'goodsDetails',
       logicalId: 'goods-details-root',
       prefix: '',
+      lists: [],
+      goodsTooltips: [],
       goods: [
         {
           id: goodsId,
@@ -223,8 +226,8 @@ describe('canonical DatasetRepository special shards', () => {
           id: 'recipe:fixture',
           recipeTypeId,
           gt: null,
-          inputs: [{ kind: 'oreDict', goodsId: 'o:fixture', amount: 1, slot: 0 }],
-          outputs: [{ kind: 'item', goodsId, amount: 1, slot: 0 }],
+          inputs: [{ kind: 'oreDict', goodsId: 'o:fixture', amount: 1, probability: 1, slot: 0 }],
+          outputs: [{ kind: 'item', goodsId, amount: 1, probability: 1, slot: 0 }],
         },
       ],
     });
@@ -332,14 +335,6 @@ describe('canonical DatasetRepository special shards', () => {
       '../..',
       [],
     );
-    assetValues.length = 0;
-    for (const page of recordPages) {
-      assetValues.push({
-        id: page.id,
-        bytesValue: await readFile(join(root, 'assets', 'sha256', page.sha256)),
-        sha256: page.sha256,
-      });
-    }
     const manifest = {
       formatVersion: 7,
       datasetId,
@@ -359,22 +354,28 @@ describe('canonical DatasetRepository special shards', () => {
       recipeShards: [recipeDescriptor],
       goodsDetailShards: [detailDescriptor],
       ingredientGroupShards: [groupDescriptor],
-      iconSheets: [],
+      // Nothing uses this sheet. It only says how large the icons are.
+      iconSheets: [{ id: 'sheet', url: 'sheet', sha256: 'sheet', bytes: 0, columns: 16 }],
       specialDataShards: [specialDescriptor],
       totals: {
         searchableEntries: 1,
-        recipes: 0,
+        recipes: 1,
         specialRecords: 1,
         assets: recordPages.length,
-        offlineBytes: [...assetValues].reduce(
-          (total, candidate) => total + candidate.bytesValue.byteLength,
-          0,
-        ),
+        offlineBytes: 0,
       },
     };
+    const packDirectory = join(root, 'data', datasetId);
+    await mkdir(packDirectory, { recursive: true });
+    await writeFile(join(packDirectory, 'pack-manifest.json'), JSON.stringify(manifest));
+    const store = join(root, 'store');
+    const { name, version } = await addVersion(await PublishedDataset.open(root, datasetId), {
+      store,
+    });
     const baseUrl = 'https://shared-fixture.test/';
     vi.stubGlobal('document', { baseURI: baseUrl });
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const network = globalThis.fetch;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url === `${baseUrl}versions-v8.json`) {
         return response(
@@ -386,23 +387,20 @@ describe('canonical DatasetRepository special shards', () => {
                 datasetId,
                 gtnhVersion: 'fixture',
                 revision: 'shared',
-                packManifestUrl: 'packs/manifest.json',
+                packManifestUrl: `store/${name}`,
               },
             ],
           }),
           'application/json',
         );
       }
-      if (url === `${baseUrl}packs/manifest.json`)
-        return response(url, JSON.stringify(manifest), 'application/json');
-      const candidate = assetValues.find(
-        (value) =>
-          new URL(`../../assets/sha256/${value.sha256}`, `${baseUrl}packs/manifest.json`).href ===
-          url,
-      );
-      return candidate
-        ? new Response(candidate.bytesValue as unknown as BodyInit, { status: 200 })
-        : new Response('not found', { status: 404 });
+      if (url === `${baseUrl}store/${name}`)
+        return response(url, JSON.stringify(version), 'application/json');
+      // The decompressor loads itself from a data URL.
+      if (!url.startsWith(baseUrl)) return network(input, init);
+      const [, first, last] = /bytes=(\d+)-(\d+)/.exec(new Headers(init?.headers).get('range')!)!;
+      const bytes = await readFile(join(root, url.slice(baseUrl.length)));
+      return new Response(bytes.subarray(Number(first), Number(last) + 1), { status: 206 });
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -413,43 +411,39 @@ describe('canonical DatasetRepository special shards', () => {
     expect(loadPercents).toEqual([...loadPercents].sort((left, right) => left - right));
     expect(loadPercents.at(-1)).toBe(100);
     expect(repository.specialViewTypes.map((view) => view.id)).toEqual(['meteor-ritual']);
-    expect(repository.offlineBytes).toBe(manifest.totals.offlineBytes);
-    const pageUrls = (family: string) =>
-      new Set(
-        recordPages
-          .filter((page) => page.family === family)
-          .map((page) => new URL(page.url, `${baseUrl}packs/manifest.json`).href),
-      );
-    const lazyUrls = new Set([
-      ...pageUrls('goods-details'),
-      ...pageUrls('ingredient-groups'),
-      ...pageUrls('recipes'),
-      ...pageUrls('special'),
-    ]);
-    expect(fetchMock.mock.calls.some(([url]) => lazyUrls.has(String(url)))).toBe(false);
+    expect(repository.offlineBytes).toBe(
+      version.parts
+        .filter(({ key }) => key !== MOVING_PART)
+        .reduce((total, { length }) => total + length, 0),
+    );
+    /** The parts of the store that were requested. */
+    const reads = () =>
+      fetchMock.mock.calls.flatMap(([, init]) => {
+        const range = /bytes=(\d+)-/.exec(new Headers(init?.headers).get('range') ?? '');
+        return range ? version.parts.filter(({ offset }) => offset === Number(range[1])) : [];
+      });
+    const wasRead = (kind: string) => reads().some(({ key }) => key.startsWith(kind));
+    const lazy = ['details', 'ingredient-groups', 'recipe-root', 'special-meteor'];
+    expect(lazy.filter(wasRead)).toEqual([]);
     expect(repository.entries[0]?.specialProductionShards).toBeUndefined();
     const abortedDetail = new AbortController();
     abortedDetail.abort();
     await expect(repository.entryFor(goodsId, abortedDetail.signal)).rejects.toMatchObject({
       name: 'AbortError',
     });
-    expect(fetchMock.mock.calls.some(([url]) => lazyUrls.has(String(url)))).toBe(false);
+    expect(lazy.filter(wasRead)).toEqual([]);
     let releaseDetail!: () => void;
     const detailGate = new Promise<void>((resolve) => {
       releaseDetail = resolve;
     });
     const originalFetch = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation(async (input) => {
-      if (pageUrls('goods-details').has(String(input))) await detailGate;
-      return originalFetch(input);
+    fetchMock.mockImplementation(async (input, init) => {
+      if (wasRead('details')) await detailGate;
+      return originalFetch(input, init);
     });
     const navigation = new AbortController();
     const pendingDetail = repository.entryFor(goodsId, navigation.signal);
-    await vi.waitFor(() =>
-      expect(fetchMock.mock.calls.some(([url]) => pageUrls('goods-details').has(String(url)))).toBe(
-        true,
-      ),
-    );
+    await vi.waitFor(() => expect(wasRead('details')).toBe(true));
     navigation.abort();
     await expect(pendingDetail).rejects.toMatchObject({ name: 'AbortError' });
     releaseDetail();
@@ -474,9 +468,7 @@ describe('canonical DatasetRepository special shards', () => {
     expect(await getDataset(legacyId)).toBeNull();
     expect(await getDataset(otherLegacyId)).not.toBeNull();
     await removeDataset(otherLegacyId);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/assets/sha256/'))).toBe(
-      false,
-    );
+    expect(reads()).toEqual([]);
     expect(warm.entries[0]?.specialProductionShards).toBeUndefined();
     expect((await repository.recipesFor(goodsId, 'recipes'))[0]?.inputs[0]?.alternatives).toEqual([
       goodsId,
@@ -508,7 +500,7 @@ describe('canonical DatasetRepository special shards', () => {
     await repository.activate();
     const rolloutId = 'fixture-rc';
     let targetAvailable = false;
-    fetchMock.mockImplementation(async (input) => {
+    fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === `${baseUrl}versions-v8.json`) {
         return response(
@@ -521,29 +513,32 @@ describe('canonical DatasetRepository special shards', () => {
                 datasetId: rolloutId,
                 gtnhVersion: 'fixture-rc',
                 revision: 'rc',
-                packManifestUrl: 'packs/rc.json',
+                packManifestUrl: 'store/rc.json',
               },
               {
                 datasetId,
                 gtnhVersion: 'fixture',
                 revision: 'shared',
-                packManifestUrl: 'packs/manifest.json',
+                packManifestUrl: `store/${name}`,
               },
             ],
           }),
           'application/json',
         );
       }
-      if (url === `${baseUrl}packs/rc.json`) {
+      if (url === `${baseUrl}store/rc.json`) {
         return targetAvailable
           ? response(
               url,
-              JSON.stringify({ ...manifest, datasetId: rolloutId, gtnhVersion: 'fixture-rc' }),
+              JSON.stringify({
+                ...version,
+                manifest: { ...version.manifest, datasetId: rolloutId, gtnhVersion: 'fixture-rc' },
+              }),
               'application/json',
             )
           : new Response('unavailable', { status: 503 });
       }
-      return originalFetch(input);
+      return originalFetch(input, init);
     });
     const deferred = await DatasetRepository.load(datasetId, undefined, true);
     expect(deferred.datasetId).toBe(datasetId);

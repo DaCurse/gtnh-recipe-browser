@@ -5,14 +5,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { compressRecords } from './compressionCache';
 import { encode, decode } from '@msgpack/msgpack';
+import type { RecordPageSelection } from '../../src/lib/dataset/datasetSchema';
 import {
   assembleRecordPages,
   compactRecordPageSelections,
   decodeRecordPage,
   recordPageSelections,
   RECORD_PAGE_TARGET_BYTES,
-  type RecordPageSelection,
-} from '../../src/lib/dataset/recordPages';
+} from './recordPageFormat';
 import {
   MIN_REUSED_SHARE,
   type GeneratedPackManifest,
