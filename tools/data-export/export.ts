@@ -3,28 +3,27 @@ import { existsSync } from 'node:fs';
 import { appendFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
-import { pruneChainIndexes, stagedDatasets } from '../chain-index';
-import { retireCompanionReleases } from '../pack-builder/companionRelease';
 import { EXPORT_FILES, gameArguments, runGame } from './client';
 import { buildExporter } from './exporter-build';
 import { assertNativeTabs } from './nei-tabs';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
-import { removeVersions } from '../shared-store/storeFiles';
+import { removeVersions, storedVersions } from '../shared-store/storeFiles';
+import { readVersionsIndex } from '../shared-store/versionsIndex';
 import { tabsToReview } from './nei-reference';
 import {
   buildDataset,
   buildSidecar,
   findRegressions,
-  publishedSummary,
-  packLineage,
+  packLayout,
   PROCESSOR_FILES,
   runProcessor,
   SIDECAR_FILES,
+  storedSummary,
   supersededPreviews,
   validateExport,
   type ExportSummary,
 } from './processing';
-import { nextRolloutEpoch, type VersionsIndex } from './lib';
+import { nextRolloutEpoch } from './lib';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
 import { updateWornItems } from './worn-items';
@@ -35,7 +34,7 @@ const USAGE = `Export a GTNH release into a verified browser dataset.
   npm run export -- <version> [options]
 
 Downloads the official client, runs it without a visible window, builds the
-pack, checks it, stages it under public/data and compares its pages with the
+pack, checks it, stages it in public/store and compares its pages with the
 game's in a browser. It never touches the public version index. Running the same command again continues after a failure and
 repeats only the steps whose inputs changed.
 
@@ -93,9 +92,7 @@ async function referenceSummaries(
     JSON.parse(await readFile(join(root, 'tools/data-export/releases.json'), 'utf8')) as object,
   ).sort(compareGtnhVersions);
   const earlier = releases.slice(0, releases.indexOf(version) + 1).reverse();
-  const index = JSON.parse(
-    await readFile(join(root, 'public/versions-v7.json'), 'utf8'),
-  ) as VersionsIndex;
+  const index = await readVersionsIndex(join(root, 'public'));
   const references = [];
   const recorded = earlier.find((name) => existsSync(join(root, SUMMARIES, `${name}.json`)));
   if (recorded)
@@ -113,7 +110,7 @@ async function referenceSummaries(
     references.push({
       version: published.gtnhVersion,
       source: `the public ${published.gtnhVersion}`,
-      summary: await publishedSummary(root, published.datasetId),
+      summary: await storedSummary(join(root, 'public/store'), published.datasetId),
     });
   return references;
 }
@@ -280,7 +277,7 @@ async function main(): Promise<number> {
       () => updateWornItems(root, at('export/nesql-db.script')),
     );
 
-    const lineage = await packLineage(root, version);
+    const layout = await packLayout(root, version);
     const builderKey = await fingerprint(root, {
       files: ['tools/pack-builder/builder.ts', 'package-lock.json'],
       imports: true,
@@ -294,7 +291,7 @@ async function main(): Promise<number> {
         values: [
           version,
           builderKey,
-          lineage,
+          layout,
           await stages.outputs('processor'),
           sidecar['sidecar/special.json'],
           sidecar['sidecar/machine-crafters.json'],
@@ -308,7 +305,7 @@ async function main(): Promise<number> {
           workDirectory,
           exportDirectory,
           version,
-          lineage,
+          layout,
           builderKey,
           toolchain,
           log,
@@ -337,45 +334,6 @@ async function main(): Promise<number> {
       );
 
     if (!values['no-stage']) {
-      if (!existsSync(join(root, 'public/data', pack.datasetId))) fresh.add('stage');
-      await stages.run('stage', `${pack.datasetId} ${builderKey}`, [], async () => {
-        const publicRoot = join(root, 'public');
-        const previews = (await supersededPreviews(root, version)).filter(
-          (id) => id !== pack.datasetId,
-        );
-        // Superseded previews were never public. Their partitions must not bind this pack.
-        for (const id of previews)
-          await rm(join(publicRoot, 'data', id), { recursive: true, force: true });
-        await removeVersions(join(publicRoot, 'store'), ({ manifest }) =>
-          previews.includes(manifest.datasetId),
-        );
-        await retireCompanionReleases(
-          join(root, 'src/lib/generated/catalog-order.json'),
-          previews,
-          join(root, 'assets/source/catalog-order'),
-        );
-        if (!existsSync(join(publicRoot, 'data', pack.datasetId)))
-          await run(
-            toolchain,
-            process.execPath,
-            [
-              join(root, 'node_modules/tsx/dist/cli.mjs'),
-              join(root, 'tools/data-export/publish.ts'),
-              ...['--pack', at('pack'), '--mode', 'stage'],
-            ],
-            { cwd: root, log: at('logs/stage.log') },
-          );
-        await pruneChainIndexes(publicRoot, await stagedDatasets(publicRoot));
-        await mkdir(join(root, SUMMARIES), { recursive: true });
-        await writeFile(
-          join(root, SUMMARIES, `${version}.json`),
-          `${JSON.stringify(pack.summary, null, 2)}\n`,
-        );
-      });
-      report.staged = `public/data/${pack.datasetId}`;
-      const index = JSON.parse(
-        await readFile(join(root, 'public/versions-v7.json'), 'utf8'),
-      ) as VersionsIndex;
       const tool = (stage: string, file: string, args: string[], environment?: NodeJS.ProcessEnv) =>
         run(
           toolchain,
@@ -383,6 +341,28 @@ async function main(): Promise<number> {
           [join(root, 'node_modules/tsx/dist/cli.mjs'), join(root, file), ...args],
           { cwd: root, log: at(`logs/${stage}.log`), environment },
         );
+      const store = join(root, 'public/store');
+      const stored = (await storedVersions(store)).some(
+        (entry) => entry.version.manifest.datasetId === pack.datasetId,
+      );
+      if (!stored) fresh.add('stage');
+      const publish = (stage: string, args: string[]) =>
+        tool(stage, 'tools/data-export/publish.ts', ['--mode', stage, ...args]);
+      await stages.run('stage', `${pack.datasetId} ${builderKey}`, [], async () => {
+        const previews = (await supersededPreviews(root, version)).filter(
+          (id) => id !== pack.datasetId,
+        );
+        // Superseded previews were never public. Their partitions must not bind this pack.
+        await removeVersions(store, ({ manifest }) => previews.includes(manifest.datasetId));
+        await publish('stage', ['--pack', at('pack')]);
+        await mkdir(join(root, SUMMARIES), { recursive: true });
+        await writeFile(
+          join(root, SUMMARIES, `${version}.json`),
+          `${JSON.stringify(pack.summary, null, 2)}\n`,
+        );
+      });
+      report.staged = 'public/store';
+      const index = await readVersionsIndex(join(root, 'public'));
       const questbook = (output: string) =>
         tool(
           'questbook',
@@ -420,8 +400,8 @@ async function main(): Promise<number> {
           );
         await questbook(join(root, 'public'));
         const epoch = nextRolloutEpoch(index, version);
-        await tool('activate', 'tools/data-export/publish.ts', [
-          ...['--pack', at('pack'), '--mode', 'activate'],
+        await publish('activate', [
+          ...['--dataset', pack.datasetId],
           ...(epoch === undefined ? [] : ['--rollout-epoch', String(epoch)]),
         ]);
         report.activated = true;

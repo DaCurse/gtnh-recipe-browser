@@ -246,7 +246,7 @@ describe('published local 2.9.0 quest dataset', () => {
     };
     // One questbook for every public release.
     const releases = JSON.parse(
-      readFileSync(new URL('../versions-v7.json', root), 'utf8'),
+      readFileSync(new URL('../versions-v8.json', root), 'utf8'),
     ) as VersionsIndex;
     expect(index.versions.map((version) => version.version).sort()).toEqual(
       releases.versions.map((release) => release.gtnhVersion).sort(),

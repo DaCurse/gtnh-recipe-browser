@@ -4,17 +4,44 @@ import { decode } from '@msgpack/msgpack';
 import { describe, expect, it } from 'vitest';
 import { sheetPath } from '../src/lib/dataset/store/storeFormat';
 import type { QuestLinksData } from '../src/lib/questbook/linksTypes';
-import type { VersionsIndex } from '../tools/data-export/lib';
+import blockColors from '../src/lib/generated/block-colors.json';
+import { colorScoreDigits } from '../src/lib/search/blockColors';
 import { storedVersions } from '../tools/shared-store/storeFiles';
-import { storeIndex } from '../tools/shared-store/versionsIndex';
+import {
+  readVersionsIndex,
+  stagedVersions,
+  withActivated,
+} from '../tools/shared-store/versionsIndex';
 
 const json = <T>(path: string) => JSON.parse(readFileSync(`public/${path}`, 'utf8')) as T;
 const stored = await storedVersions('public/store');
+const index = await readVersionsIndex('public');
 
 describe('published dataset store', () => {
-  it('lists the same versions as the format 7 index', () => {
-    const index = json<VersionsIndex>('versions-v7.json');
-    expect(json('versions-v8.json')).toEqual(storeIndex(index, stored));
+  it('lists versions as the store describes them', () => {
+    for (const entry of index.versions) {
+      const found = stored.find(({ version }) => version.manifest.datasetId === entry.datasetId)!;
+      const [listed] = withActivated({ ...index, versions: [] }, found).versions;
+      expect({ ...listed, publishedAt: entry.publishedAt }).toEqual(entry);
+    }
+  });
+
+  it('knows the colors of every icon, for the color search', () => {
+    const staged = stagedVersions(index, stored);
+    const { sheets, profiles } = blockColors as {
+      sheets: Record<string, string>;
+      profiles: string;
+    };
+    for (const entry of stored.filter((candidate) => !staged.includes(candidate)))
+      for (const { sha256, count } of entry.version.sheets)
+        expect(sheets[sha256]?.length, `${entry.name} ${sha256}`).toBe(count * 3);
+    const codes = new Set(Object.values(sheets).flatMap((codes) => codes.match(/.../g) ?? []));
+    const highest = Math.max(
+      ...[...codes].map((code) =>
+        [...code].reduce((value, digit) => value * 64 + colorScoreDigits.indexOf(digit), 0),
+      ),
+    );
+    expect(profiles).toHaveLength((highest + 1) * 16);
   });
 
   it('has every file that its versions need', () => {

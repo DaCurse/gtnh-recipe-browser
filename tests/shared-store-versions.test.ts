@@ -7,9 +7,9 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoreDataset } from '../src/lib/dataset/store/storeSource';
 import { addVersion } from '../tools/shared-store/addVersion';
-import type { IconPixels, PublishedDataset } from '../tools/shared-store/published';
+import type { IconPixels, PackDataset } from '../tools/shared-store/packDataset';
 import { removeVersions, sha256, storedVersions } from '../tools/shared-store/storeFiles';
-import { storeIndex } from '../tools/shared-store/versionsIndex';
+import { stagedVersions, withActivated } from '../tools/shared-store/versionsIndex';
 
 // libvips otherwise keeps sheets open across cleanup on Windows.
 sharp.cache(false);
@@ -24,10 +24,13 @@ const io = (goodsId: string, slot: number) => ({
   probability: 1,
 });
 
-/** A dataset with items named by `names`. Each turns the previous one into itself. */
-function dataset(gtnhVersion: string, revision: string, names: string[]): PublishedDataset {
+/**
+ * A dataset with items named by `names`. Each turns the previous one into itself.
+ * `shade` changes every icon by that much.
+ */
+function dataset(gtnhVersion: string, revision: string, names: string[], shade = 0): PackDataset {
   const id = (name: string) => `i:test:${name}:0`;
-  const sheet = sha256(new TextEncoder().encode(names.join()));
+  const sheet = sha256(new TextEncoder().encode(`${names.join()}${shade}`));
   const shards: Record<string, Record<string, unknown>> = {
     goods: {
       goods: names.map((name, index) => ({
@@ -87,14 +90,17 @@ function dataset(gtnhVersion: string, revision: string, names: string[]): Publis
   return {
     manifest,
     iconSize: SIZE,
+    order: async () => ({ registryIds: [] }),
     goods: async () => structuredClone(shards.goods!.goods),
     shard: read,
     shards: (assets: Array<{ logicalId: string }>) => Promise.all(assets.map(read)),
     sheet: async () =>
       Array.from({ length: 256 }, (_, index) =>
-        icon(names[index] ? parseInt(sha256(Buffer.from(names[index]!)).slice(0, 6), 16) : 0),
+        icon(
+          names[index] ? parseInt(sha256(Buffer.from(names[index]!)).slice(0, 6), 16) + shade : 0,
+        ),
       ),
-  } as unknown as PublishedDataset;
+  } as unknown as PackDataset;
 }
 
 describe('adding versions to a store', () => {
@@ -153,7 +159,7 @@ describe('adding versions to a store', () => {
     );
 
   it('keeps older files as they are and returns every version', async () => {
-    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
     const files = async () =>
       Object.fromEntries(
         await Promise.all(
@@ -165,7 +171,7 @@ describe('adding versions to a store', () => {
         ),
       );
     const before = await files();
-    const added = await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), { store });
+    const added = await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), store);
     expect(await files()).toMatchObject(before);
     // The old sheet is used again, and one more has the new picture.
     expect(added.version.sheets.map(({ first, count }) => [first, count])).toEqual([
@@ -184,9 +190,9 @@ describe('adding versions to a store', () => {
   });
 
   it('replaces a version that others build on', async () => {
-    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
-    await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), { store });
-    await addVersion(dataset('1.0', 'c', ['iron', 'lead', 'tin']), { store });
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
+    await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), store);
+    await addVersion(dataset('1.0', 'c', ['iron', 'lead', 'tin']), store);
     const removed = await removeVersions(
       store,
       ({ manifest }) => manifest.datasetId === '1.0-v7-ra',
@@ -200,12 +206,31 @@ describe('adding versions to a store', () => {
     expect((await readdir(store, { recursive: true })).sort()).toEqual(['icons']);
   });
 
+  it('stores no picture again that only the renderer changed', async () => {
+    const names = ['iron', 'gold', 'tin'];
+    const first = await addVersion(dataset('1.0', 'a', names), store);
+    const same = await addVersion(dataset('1.1', 'b', names, 0x010101), store);
+    expect(same.version.sheets).toEqual(first.version.sheets);
+    const redrawn = await addVersion(dataset('1.2', 'c', names, 0x101010), store);
+    expect(redrawn.version.sheets.at(-1)).toMatchObject({ first: 3, count: 3 });
+  });
+
+  it('prefers pictures on the sheet that a version needs most', async () => {
+    const names = ['iron', 'gold', 'tin'];
+    const first = await addVersion(dataset('1.0', 'a', names), store);
+    const second = await addVersion(dataset('1.1', 'b', ['iron'], 0x030303), store);
+    expect(second.version.sheets).not.toEqual(first.version.sheets);
+    // Iron looks like both earlier pictures, gold and tin only like the first.
+    const third = await addVersion(dataset('1.2', 'c', names, 0x010101), store);
+    expect(third.version.sheets).toEqual(first.version.sheets);
+  });
+
   it('takes back a dataset that was removed', async () => {
-    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
-    await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), { store });
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
+    await addVersion(dataset('1.1', 'b', ['iron', 'zinc', 'tin']), store);
     await removeVersions(store, ({ manifest }) => manifest.gtnhVersion === '1.0');
-    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), { store });
-    await addVersion(dataset('1.2', 'd', ['lead', 'gold']), { store });
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
+    await addVersion(dataset('1.2', 'd', ['lead', 'gold']), store);
     expect((await read('1.0')).items).toEqual(expected(['iron', 'gold', 'tin']));
     expect((await read('1.1')).items).toEqual(expected(['iron', 'zinc', 'tin']));
     expect((await read('1.2')).items).toEqual(expected(['lead', 'gold']));
@@ -213,30 +238,24 @@ describe('adding versions to a store', () => {
 
   it('reads from a server that always sends whole files', async () => {
     ranges = false;
-    await addVersion(dataset('2.0', 'a', ['copper', 'silver']), { store });
+    await addVersion(dataset('2.0', 'a', ['copper', 'silver']), store);
     expect((await read('2.0')).items).toEqual(expected(['copper', 'silver']));
   });
 
   it('lists each version with its download sizes', async () => {
-    await addVersion(dataset('1.0', 'a', ['iron', 'gold']), { store });
-    const stored = await storedVersions(store);
-    const entry = {
-      datasetId: '1.0-v7-ra',
-      gtnhVersion: '1.0',
-      revision: 'a',
-      publishedAt: '',
-      packManifestUrl: './data/1.0-v7-ra/pack-manifest.json',
-      catalogBytes: 0,
-      offlineBytes: 0,
-    };
-    const index = { schemaVersion: 1 as const, generatedAt: '', versions: [entry] };
-    const [version] = storeIndex(index, stored).versions;
-    expect(version!.packManifestUrl).toBe(`./store/${stored[0]!.name}`);
-    const source = new StoreDataset(stored[0]!.version, 'https://test/store/x.json', '1.0-v7-ra');
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold']), store);
+    const [stored] = await storedVersions(store);
+    const empty = { schemaVersion: 1 as const, generatedAt: '', versions: [] };
+    expect(stagedVersions(empty, [stored!])).toEqual([stored]);
+    const index = withActivated(empty, stored!, 3);
+    expect(stagedVersions(index, [stored!])).toEqual([]);
+    expect(index.rollout).toEqual({ epoch: 3, targetDatasetId: '1.0-v7-ra' });
+    const [version] = index.versions;
+    expect(version!.packManifestUrl).toBe(`./store/${stored!.name}`);
+    const source = new StoreDataset(stored!.version, 'https://test/store/x.json', '1.0-v7-ra');
     expect(version!.offlineBytes).toBe(
       source.assets.reduce((total, { bytes }) => total + bytes, 0),
     );
     expect(version!.catalogBytes).toBeGreaterThan(0);
-    expect(() => storeIndex(index, [])).toThrow('has no 1.0-v7-ra');
   });
 });

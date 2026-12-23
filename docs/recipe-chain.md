@@ -61,11 +61,8 @@ cell → diesel from outside.
 ## The index
 
 The graph is the `chains` part of the [dataset store](dataset-store.md): the inputs, outputs and tools of every recipe,
-and the members of every group. It is made from the published, hash-checked recipe, group and goods files. Unknown
+and the members of every group. It is made from the hash-checked recipe, group and goods files. Unknown
 references, duplicate recipes, wrong amounts or chances, and missing recipes stop the build.
-
-`npm run build:chain-index` builds the same graph as separate files for format 7, listed in
-[`recipe-chain-index.json`](../public/recipe-chain-index.json). The export runs it for you.
 
 ## In the browser
 

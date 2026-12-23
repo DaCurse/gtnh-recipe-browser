@@ -80,27 +80,15 @@ UI code reads through `DatasetRepository` and `types.ts`. Behind the repository:
 All versions share one store of data and icons, so a version adds only what is new. The app reads the
 [dataset store](dataset-store.md), listed in `versions-v8.json`.
 
-The export builds each version in format 7 first, which the rest of this section describes. `versions-v7.json` lists
-these for the export and for open copies of the older app.
+The export builds a version as a **pack** first, in its work folder, and adds that to the store. The rest of this section
+describes the pack.
 
 ### Files
 
-- **A manifest is complete on its own.**
-- **Files are named by their SHA-256** in `public/assets/sha256/`. Datasets share identical files.
 - **Pages** are 4 MiB gzip files with a MessagePack array of encoded records. **Shards** are logical lists of records
   picked from pages. A shard's ID is separate from the hash of its content.
 - The manifest picks records with base64 varint triples. Page hashes and rebuilt shard hashes are both verified.
 - `part` and order fields are for display.
-
-### Reuse between datasets
-
-- A new build keeps the location of unchanged records and writes only new records to new pages.
-- Removed records are left out of the selection. Their unused bytes stay in the page.
-- A recipe page, special page or icon sheet that is less than half used is left behind, and its needed content is
-  written again.
-- Pages with old startup records may be replaced to meet the startup size limit.
-- Reuse stays within one load family: bootstrap, goods details, ingredient groups, recipes, special. Details and groups
-  also stay within their partition, so selecting an item opens few pages.
 - NEI pages are stored compactly (`packedSpecial.ts`): long goods lists are shared, and fields that follow from others
   are left out.
 
@@ -109,16 +97,15 @@ these for the export and for open copies of the older app.
 Recipes are split within their recipe type. Goods and special records use the same prefix routing, a hash-prefix tree.
 
 - **Published prefixes are permanent.** A later dataset may add descendants, but never merges, reassigns or rebuilds a
-  prefix. Publishing compares the prefix map with every existing manifest and refuses a violation or a changed size
-  target.
+  prefix, so versions keep sharing parts of the store. The export builds on the prefixes of every stored version and
+  refuses a violation or a changed size target.
 - A partition with one record above the size target is marked `oversizedSingleton`. If that record is a secondary index,
   make it a record family of its own.
 
 ### Icons
 
 - Identical pictures are stored once, in WebP sheets 1024px wide. The catalog maps an owner to a sheet and cell.
-- Icons are 64px, as the game export draws them. 2.8.0 has 32px icons. The manifest states the size.
-- Changed icons get new cells in new sheets, so old ones stay valid.
+- Icons are 64px, as the game export draws them. 2.8.0 has 32px icons.
 
 ## Storage in the browser
 
@@ -215,7 +202,7 @@ The graph is a part of the dataset store. It loads with this page. See
 - The feature that uses a worker starts, cancels and ends it.
 - When a file takes on unrelated work, make a new module.
 - Keep all raw exporter fields, shown or hidden.
-- Never import from `public/data/` or a submodule.
+- Never import from `public/store/` or a submodule.
 - Keep browser storage and UI modules out of `tools/`.
 - Reusable test builders go in `tests/support/`, fixed compatibility data in `tests/fixtures/`.
 - `npm run quality` must pass. For `npm run deadcode`, name real dynamic entry points instead of ignoring folders.

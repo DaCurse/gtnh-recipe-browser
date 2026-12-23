@@ -9,7 +9,6 @@ export default defineConfig(
     'dist/**',
     'node_modules/**',
     '.export-work/**',
-    'public/data/**',
     'tests/fixtures/**',
     'gtnh@ShadowTheAge/**',
   ]),

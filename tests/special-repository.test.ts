@@ -16,7 +16,7 @@ import {
 import { sharedPrefixLayoutFingerprint } from '../tools/pack-builder/sharedLayout';
 import { buildRecordPages } from '../tools/pack-builder/recordPages';
 import { addVersion } from '../tools/shared-store/addVersion';
-import { PublishedDataset } from '../tools/shared-store/published';
+import { PackDataset } from '../tools/shared-store/packDataset';
 import { MOVING_PART } from '../src/lib/dataset/store/storeFormat';
 
 const temporaryPacks: string[] = [];
@@ -333,7 +333,6 @@ describe('canonical DatasetRepository special shards', () => {
       [...descriptors, detailDescriptor, groupDescriptor, recipeDescriptor, specialDescriptor],
       join(root, 'assets', 'sha256'),
       '../..',
-      [],
     );
     const manifest = {
       formatVersion: 7,
@@ -365,13 +364,12 @@ describe('canonical DatasetRepository special shards', () => {
         offlineBytes: 0,
       },
     };
-    const packDirectory = join(root, 'data', datasetId);
-    await mkdir(packDirectory, { recursive: true });
-    await writeFile(join(packDirectory, 'pack-manifest.json'), JSON.stringify(manifest));
-    const store = join(root, 'store');
-    const { name, version } = await addVersion(await PublishedDataset.open(root, datasetId), {
-      store,
-    });
+    await writeFile(join(root, 'pack-manifest.json'), JSON.stringify(manifest));
+    await writeFile(
+      join(root, 'catalog-order.json'),
+      JSON.stringify({ sourceDataSha256: 'fixture', registryIds: {} }),
+    );
+    const { name, version } = await addVersion(await PackDataset.open(root), join(root, 'store'));
     const baseUrl = 'https://shared-fixture.test/';
     vi.stubGlobal('document', { baseURI: baseUrl });
     const network = globalThis.fetch;

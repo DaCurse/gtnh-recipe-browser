@@ -69,12 +69,10 @@ A query with any syntax keeps NEI's order.
 Items are sorted by their number, then metadata, like NEI. Fluids follow, because their numbers are separate. Unknown
 numbers come last. Item families and the order of ore stones stay together.
 
-The numbers come from `catalog-order.json`, a file made with the dataset and published beside it:
+The numbers are the `order` part of the [dataset store](dataset-store.md):
 
-- It is tied to the dataset's ID and source hash, and checked before items are grouped.
+- The export checks that it belongs to the same game data as the items.
 - It also lists the item types that the game [numbers with their metadata](exporting.md#item-numbers).
-- It counts toward downloads, storage size and deletion.
-- The prepared catalog's key includes its hash, so a new order takes effect at once.
 
 ## Ore dictionary search
 

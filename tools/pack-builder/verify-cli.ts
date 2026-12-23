@@ -9,7 +9,7 @@ function argument(name: string): string | undefined {
 const packDirectory = argument('pack');
 if (!packDirectory) {
   console.error(
-    'Usage: npm run verify-pack -- --pack <directory> [--asset-directory <directory>] [--data <data.bin>] [--layout <shared-layout.json>] [--atlas <atlas.webp>] [--special-data <browser-nei-special.json>] [--machine-crafters <machine-crafters.json>] [--sprite-samples <count>]',
+    'Usage: npm run verify-pack -- --pack <directory> [--data <data.bin>] [--layout <shared-layout.json>] [--atlas <atlas.webp>] [--special-data <browser-nei-special.json>] [--machine-crafters <machine-crafters.json>] [--sprite-samples <count>]',
   );
   process.exit(2);
 }
@@ -17,7 +17,6 @@ if (!packDirectory) {
 try {
   const result = await verifyPack({
     packDirectory,
-    assetDirectory: argument('asset-directory'),
     dataPath: argument('data'),
     layoutPath: argument('layout'),
     atlasPath: argument('atlas'),

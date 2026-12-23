@@ -11,9 +11,9 @@ import {
   iconCells,
   readIconSheet,
   type IconPixels,
-  type PublishedDataset,
+  type PackDataset,
   type Shard,
-} from './published';
+} from './packDataset';
 import { pixelHash } from './stills';
 import { inParallel, sha256 } from './storeFiles';
 
@@ -47,7 +47,7 @@ function orderOwners(owners: readonly IconOwner[]): IconOwner[] {
     .map(({ owner }) => owner);
 }
 
-async function readOwners(dataset: PublishedDataset): Promise<IconOwner[]> {
+async function readOwners(dataset: PackDataset): Promise<IconOwner[]> {
   const owners: IconOwner[] = await dataset.goods();
   for (const asset of dataset.manifest.catalogAssets) {
     if (asset.role !== 'specialMetadata') continue;
@@ -114,7 +114,7 @@ export class LineIcons {
    * icons. `stills` has the moving items that show an icon the line already has.
    */
   async add(
-    dataset: PublishedDataset,
+    dataset: PackDataset,
     stills: ReadonlyMap<string, number>,
     threads: number,
   ): Promise<(place: { sheetId: string; index: number }, goodsId?: string) => number> {

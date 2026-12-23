@@ -1,4 +1,4 @@
-/** The values of every part of one published version. */
+/** The values of every part of one version. */
 import type { GoodsTable } from '../../src/lib/dataset/store/columns';
 import type { DatasetManifest } from '../../src/lib/dataset/datasetSchema';
 import {
@@ -6,8 +6,8 @@ import {
   type CatalogOrder,
   type ChainsPart,
 } from '../../src/lib/dataset/store/storeFormat';
-import { chainGraph } from '../chain-index';
-import type { IconPlace, PublishedDataset, Shard } from './published';
+import { chainGraph } from './chainGraph';
+import type { IconPlace, PackDataset, Shard } from './packDataset';
 import { joinMasks, nameMask, type SearchMask } from './searchMasks';
 import { inlineRelations, inlineSpecial, mapIcons } from './shardTransform';
 
@@ -60,7 +60,7 @@ const withoutPlaces = (assets: ReadonlyArray<object>) =>
     ),
   );
 
-export function storedManifest({ manifest }: PublishedDataset): DatasetManifest {
+export function storedManifest({ manifest }: PackDataset): DatasetManifest {
   return {
     ...manifest,
     recordPages: [],
@@ -73,7 +73,7 @@ export function storedManifest({ manifest }: PublishedDataset): DatasetManifest 
   } as unknown as DatasetManifest;
 }
 
-export async function chainsPart(dataset: PublishedDataset): Promise<ChainsPart> {
+export async function chainsPart(dataset: PackDataset): Promise<ChainsPart> {
   const { ids, groups, recipes, shards } = await chainGraph(dataset.manifest, (asset) =>
     dataset.shard(asset),
   );
@@ -94,12 +94,12 @@ export async function chainsPart(dataset: PublishedDataset): Promise<ChainsPart>
 interface PartOptions {
   goods: GoodsTable;
   iconNumber: (place: IconPlace, goodsId: string | undefined) => number;
-  /** The registry IDs that sort the item list. Older exports don't have them. */
-  order?: CatalogOrder;
+  /** The registry IDs that sort the item list. */
+  order: CatalogOrder;
 }
 
 export async function* partValues(
-  dataset: PublishedDataset,
+  dataset: PackDataset,
   { goods: goodsTable, iconNumber, order }: PartOptions,
 ): AsyncGenerator<[key: string, value: unknown]> {
   const { manifest } = dataset;
@@ -109,7 +109,7 @@ export async function* partValues(
   const numberIcons = (value: unknown) =>
     mapIcons(value, (place, goodsId) => iconNumber(place as IconPlace, goodsId));
 
-  if (order) yield ['order', order];
+  yield ['order', order];
   const catalog = async (role: string) =>
     dataset.shards(manifest.catalogAssets.filter((asset) => asset.role === role));
   const tooltips = new Map(

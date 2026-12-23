@@ -51,16 +51,16 @@ the pages with the game's. `--activate` makes the result public.
 
 A step runs again only when something it depends on changed.
 
-| Step         | What it does                                                        | Runs again when this changes                             |
-| ------------ | ------------------------------------------------------------------- | -------------------------------------------------------- |
-| `game`       | Runs the game and writes its data                                   | The client archive, exporter code, game arguments        |
-| `sidecar`    | Turns captured NEI pages into records                               | The game output, the NEI scripts                         |
-| `processor`  | Runs the upstream processor                                         | The tables, icons, kept goods, processor patches         |
-| `worn-items` | Lists items whose metadata is wear                                  | The game output                                          |
-| `pack`       | Builds the dataset                                                  | Anything above, the pack builder, the published datasets |
-| `stage`      | Adds the dataset to `public/data` and the [store](dataset-store.md) | The dataset                                              |
-| `questbook`  | Builds the quests and their item links                              | The game output, the dataset, the questbook builder      |
-| `browser`    | Compares the pages with the game                                    | Always runs                                              |
+| Step         | What it does                                                          | Runs again when this changes                             |
+| ------------ | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| `game`       | Runs the game and writes its data                                     | The client archive, exporter code, game arguments        |
+| `sidecar`    | Turns captured NEI pages into records                                 | The game output, the NEI scripts                         |
+| `processor`  | Runs the upstream processor                                           | The tables, icons, kept goods, processor patches         |
+| `worn-items` | Lists items whose metadata is wear                                    | The game output                                          |
+| `pack`       | Builds the dataset                                                    | Anything above, the pack builder, the published datasets |
+| `stage`      | Adds the dataset to the [store](dataset-store.md) and checks it there | The dataset                                              |
+| `questbook`  | Builds the quests and their item links                                | The game output, the dataset, the questbook builder      |
+| `browser`    | Compares the pages with the game                                      | Always runs                                              |
 
 `--keep-game` uses the last game run although the exporter changed. Use it when only later steps have something new.
 
@@ -115,14 +115,13 @@ app or the capture, and check again with `npm run export:check -- <version> '<ta
 
 `--activate` does this:
 
-- Writes the questbook to `public/quests` and the dataset to `versions-v7.json` and `versions-v8.json`, with one dataset per version.
+- Writes the questbook to `public/quests` and the dataset to `versions-v8.json`, with one dataset per version.
 - For a new latest version, moves returning visitors to it once and puts a dot on the version button.
 - Removes the version's old dataset and files that nothing uses.
+- Reads the colors of all icons for the color search.
 
-Staging and activation also build the Recipe Chain index. `npm run build:chain-index` rebuilds it for every version.
-
-**When two releases change, export and activate the older one first.** Files are reused from the version's own public
-dataset and the release before it. A staged dataset of that earlier release is preferred.
+**When two releases change, export and activate the older one first.** A version is stored as what changed since those
+added before it.
 
 ## A new release
 
@@ -223,7 +222,7 @@ The processor lists one machine per tier. `machine-crafters.json` has the full l
 
 ## Layout and size
 
-- The layout is built from every dataset in `public/data`, extended with the new records and checked against each of
+- The layout is built from every version in `public/store`, extended with the new records and checked against each of
   them. Older previews of the same version are skipped, because the new dataset replaces them.
 - Published prefixes are permanent. The rules are in [Partitions](architecture.md#partitions).
 - Keep the worker takeover hook and the version migration, so visitors with old data still reach the current format.

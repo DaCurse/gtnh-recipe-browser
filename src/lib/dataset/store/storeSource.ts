@@ -1,9 +1,4 @@
 import { ZSTDDecoder } from 'zstddec';
-import {
-  assembleCatalog,
-  prepareCatalogEntries,
-  unpackBootstrapGood,
-} from '../../catalog/catalogBootstrap';
 import { materializeCatalog } from '../../catalog/catalogMaterialization';
 import type { PreparedCatalog } from '../../catalog/preparedCatalogCache';
 import type { ChainGraph } from '../../finder/recipeChain';
@@ -12,7 +7,6 @@ import { fetchVerified } from '../datasetAssets';
 import type {
   DatasetAsset,
   DatasetManifest,
-  PackedCatalogMetadata,
   PackedGoods,
   PackedGoodsDetail,
   PackedRecipe,
@@ -20,15 +14,11 @@ import type {
 } from '../datasetSchema';
 import type { DatasetSource, LoadReport, PackedGroup } from '../datasetSource';
 import { CURRENT_DATASET_CACHE_VERSION } from '../datasetVersions';
-import { applyGoodsDetail, completeGoodsDetails, descriptorForStableId } from '../entryShards';
-import { expandRelations } from '../packedRelations';
+import { applyGoodsDetail, descriptorForStableId } from '../entryShards';
 import { expandSpecialRecords, type CompactSpecialRecord } from '../packedSpecial';
 import { recordDatasetAssets } from '../storage';
 import {
-  findIcon,
   MOVING_PART,
-  SHEET_PIXELS,
-  sheetPath,
   STORE_VERSION,
   type CatalogOrder,
   type ChainsPart,
@@ -37,22 +27,17 @@ import {
   type StorePart,
   type StoreVersion,
 } from './storeFormat';
+import {
+  prepareStoreCatalog,
+  storedDetails,
+  storedGroups,
+  storeManifest,
+  unpackStoredGood,
+} from './storeCatalog';
 import { StoreReader } from './storeReader';
 
 const decoder = new ZSTDDecoder();
 let decoderReady: Promise<void> | undefined;
-
-type StoredRecord = Record<string, unknown> & { id: string };
-
-/** The store keeps shared lists in the records that use them. */
-function withLists<T extends { id: string }>(records: readonly unknown[]): T[] {
-  return (records as Array<StoredRecord & { listRefs?: object }>).map(
-    ({ listRefs, ...record }) => ({
-      ...record,
-      ...listRefs,
-    }),
-  ) as unknown as T[];
-}
 
 function partAsset({ files }: StoreVersion, part: StorePart): DatasetAsset {
   return {
@@ -63,12 +48,6 @@ function partAsset({ files }: StoreVersion, part: StorePart): DatasetAsset {
     sha256: part.sha256,
     encoding: 'identity',
   };
-}
-
-/** The place of an icon number on the sheets of a manifest. */
-function iconPlace(version: Pick<StoreVersion, 'sheets'>, icon: number) {
-  const { sheet, index } = findIcon(version, icon);
-  return { sheetId: `icons-${sheet.first}`, index };
 }
 
 function validate(version: StoreVersion, datasetId: string): void {
@@ -114,15 +93,7 @@ export class StoreDataset implements DatasetSource {
   ) {
     validate(description, datasetId);
     this.catalogKey = `store-v1:${url}`;
-    const iconSheets = description.sheets.map((sheet) => ({
-      id: `icons-${sheet.first}`,
-      url: sheetPath(sheet),
-      bytes: sheet.bytes,
-      sha256: sheet.sha256,
-      encoding: 'identity' as const,
-      columns: SHEET_PIXELS / description.iconSize,
-    }));
-    this.manifest = { ...description.manifest, iconSheets };
+    this.manifest = storeManifest(description);
     this.reader = new StoreReader(description, {
       read: async (part) => {
         const asset = partAsset(description, part);
@@ -139,7 +110,7 @@ export class StoreDataset implements DatasetSource {
       ...description.parts
         .filter(({ key }) => key !== MOVING_PART)
         .map((part) => partAsset(description, part)),
-      ...iconSheets,
+      ...this.manifest.iconSheets,
     ];
     this.catalogHashes = new Set(this.catalogParts().map(({ sha256 }) => sha256));
   }
@@ -158,19 +129,6 @@ export class StoreDataset implements DatasetSource {
     return value;
   }
 
-  /** An icon is stored as its number. */
-  private withIcon<T extends object>(value: T): T {
-    const { icon } = value as { icon?: number | null };
-    return { ...value, icon: typeof icon === 'number' ? iconPlace(this.description, icon) : null };
-  }
-
-  private unpackGood({ tooltipId: tooltip, ...good }: StoredRecord): PackedGoods {
-    return unpackBootstrapGood(
-      this.withIcon(good) as Parameters<typeof unpackBootstrapGood>[0],
-      tooltip as string | null,
-    );
-  }
-
   async buildCatalog(report: LoadReport): Promise<PreparedCatalog> {
     const parts = this.catalogParts();
     const total = parts.reduce((sum, { length }) => sum + length, 0);
@@ -186,31 +144,16 @@ export class StoreDataset implements DatasetSource {
     ]);
     this.onLoaded = undefined;
     report(80, 'Preparing items');
-    const metadata = start.metadata.map(
-      ({ obsoleteRecipeRemaps: remaps, specialServiceIcons: icons, ...shard }) => ({
-        ...shard,
-        ...(remaps ? { obsoleteRecipeRemaps: Object.fromEntries(remaps as []) } : {}),
-        ...(icons
-          ? { specialServiceIcons: (icons as object[]).map((icon) => this.withIcon(icon)) }
-          : {}),
-      }),
-    ) as unknown as PackedCatalogMetadata[];
-    const catalog = assembleCatalog(
-      this.manifest.datasetId,
-      start.goods.map((good) => this.unpackGood(good)),
-      metadata,
-    );
+    const catalog = prepareStoreCatalog(this.description, this.url, start, order);
     report(92, 'Preparing items');
-    return prepareCatalogEntries(this.manifest, this.url, catalog, order);
+    return catalog;
   }
 
   async details(id: string): Promise<ReadonlyMap<string, PackedGoodsDetail>> {
     const key = await this.reader.detailsKey(id);
     let pending = this.detailParts.get(key);
     if (!pending) {
-      pending = this.read<DetailsPart>(key).then(({ goods, goodsTooltips }) =>
-        completeGoodsDetails(withLists(goods), goodsTooltips as never),
-      );
+      pending = this.read<DetailsPart>(key).then(storedDetails);
       this.detailParts.set(key, pending);
       void pending.catch(() => this.detailParts.delete(key));
     }
@@ -221,7 +164,7 @@ export class StoreDataset implements DatasetSource {
     logicalId,
   }: DatasetManifest['ingredientGroupShards'][number]): Promise<PackedGroup[]> {
     const { ingredientGroups } = await this.read<{ ingredientGroups: unknown[] }>(logicalId);
-    return expandRelations(withLists<PackedGroup>(ingredientGroups));
+    return storedGroups(ingredientGroups);
   }
 
   async recipes({ logicalId }: DatasetManifest['recipeShards'][number]): Promise<PackedRecipe[]> {
@@ -300,13 +243,13 @@ export class StoreDataset implements DatasetSource {
       const group = shard && (await this.groups(shard)).find((entry) => entry.id === id);
       if (!group) return undefined;
       const shown = group.itemIds.map(find).find((member) => member?.icon !== null);
-      return materialize(shown ? [this.unpackGood(shown)] : [], group).at(-1);
+      return materialize(shown ? [unpackStoredGood(this.description, shown)] : [], group).at(-1);
     }
     const good = find(id);
     if (!good) return undefined;
     const detail = (await this.details(id)).get(id);
     if (!detail) throw new Error(`No details of ${id}`);
-    const [entry] = materialize([this.unpackGood(good)]);
+    const [entry] = materialize([unpackStoredGood(this.description, good)]);
     return applyGoodsDetail(entry!, detail);
   }
 }

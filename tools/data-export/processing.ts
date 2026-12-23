@@ -12,16 +12,18 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { decode } from '@msgpack/msgpack';
-import type { PackedGoods, PackedRecipe } from '../../src/lib/dataset/datasetSchema';
-import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
+import type {
+  DatasetManifest,
+  PackedGoods,
+  PackedRecipe,
+} from '../../src/lib/dataset/datasetSchema';
 import { buildPack } from '../pack-builder/builder';
 import { openCompressionCache } from '../pack-builder/compressionCache';
 import { decodeFormat5 } from '../pack-builder/decoder';
 import { nbtIdentity } from '../../src/lib/items/nbt';
-import type { GeneratedPackManifest, ImmutableAsset } from '../pack-builder/manifest';
+import type { StartPart } from '../../src/lib/dataset/store/storeFormat';
+import type { GeneratedPackManifest } from '../pack-builder/manifest';
 import type { DecodedRepository } from '../pack-builder/model';
-import { readLogicalAsset } from '../pack-builder/recordPages';
 import {
   assertSharedLayoutExtension,
   DEFAULT_SHARED_LAYOUT_TARGETS,
@@ -33,14 +35,11 @@ import {
 import { expandGtOreSpecialData } from '../pack-builder/specialOreAliases';
 import { repairSpecialServiceIcons } from '../pack-builder/specialServiceIcons';
 import { verifyPack, type VerifyPackResult } from '../pack-builder/verifier';
+import { openStore, storedVersions, type StoredVersion } from '../shared-store/storeFiles';
+import { readVersionsIndex, stagedVersions } from '../shared-store/versionsIndex';
 import type { QuestItemReference } from '../questbook/references';
 import { assertSharpIcons } from './icon-sharpness';
-import {
-  auditRenderedItemPaths,
-  directoryDigest,
-  validateCombinedTooltipSchema,
-  type VersionsIndex,
-} from './lib';
+import { auditRenderedItemPaths, directoryDigest, validateCombinedTooltipSchema } from './lib';
 import { validateQuestExport, validateQuestGoods, type QuestExportReport } from './quest-items';
 import { readSpecialSidecar, validateCropsNhSeedReferences, type SpecialData } from './special';
 import { capture, run, type Toolchain } from './toolchain';
@@ -343,34 +342,33 @@ function summarize(repository: DecodedRepository, special: SpecialData): ExportS
   };
 }
 
-/** The same counts for a dataset in `public`, except its NEI pages. */
-export async function publishedSummary(root: string, datasetId: string): Promise<ExportSummary> {
-  const manifest = await json<GeneratedPackManifest>(
-    join(root, 'public/data', datasetId, 'pack-manifest.json'),
+/** The same counts for a version in the store, except its NEI pages. */
+export async function storedSummary(store: string, datasetId: string): Promise<ExportSummary> {
+  const stored = (await storedVersions(store)).find(
+    ({ version }) => version.manifest.datasetId === datasetId,
   );
-  const read = async (asset: ImmutableAsset): Promise<unknown> =>
-    decode(await readLogicalAsset(asset, manifest, join(root, 'public/assets/sha256')));
-  const names = new Map<string, string>();
-  const goods: string[] = [];
-  for (const asset of manifest.catalogAssets) {
-    const catalog = (await read(asset)) as {
-      goods?: Array<{ id: string }>;
-      recipeTypes?: Array<{ id: string; category: string; name: string }>;
+  if (!stored) throw new Error(`The store has no ${datasetId}`);
+  const { reader, close } = openStore(store, stored.version);
+  try {
+    const { goods, metadata } = (await reader.part('start')) as StartPart;
+    const types = metadata.flatMap(
+      ({ recipeTypes }) =>
+        (recipeTypes ?? []) as Array<{ id: string; category: string; name: string }>,
+    );
+    const names = new Map(types.map((type) => [type.id, `${type.category}/${type.name}`]));
+    const recipes: string[] = [];
+    for (const { logicalId } of stored.version.manifest.recipeShards)
+      for (const recipe of ((await reader.part(logicalId)) as { recipes: PackedRecipe[] }).recipes)
+        recipes.push(names.get(recipe.recipeTypeId)!);
+    return {
+      items: goods.filter(({ id }) => id.startsWith('i:')).length,
+      fluids: goods.filter(({ id }) => id.startsWith('f:')).length,
+      recipes: count(recipes),
+      special: {},
     };
-    for (const type of catalog.recipeTypes ?? [])
-      names.set(type.id, `${type.category}/${type.name}`);
-    if (asset.role === 'goods') for (const { id } of catalog.goods ?? []) goods.push(id);
+  } finally {
+    await close();
   }
-  const recipes: string[] = [];
-  for (const asset of manifest.recipeShards)
-    for (const recipe of ((await read(asset)) as { recipes: PackedRecipe[] }).recipes)
-      recipes.push(names.get(recipe.recipeTypeId)!);
-  return {
-    items: goods.filter((id) => id.startsWith('i:')).length,
-    fluids: goods.filter((id) => id.startsWith('f:')).length,
-    recipes: count(recipes),
-    special: {},
-  };
 }
 
 /**
@@ -396,30 +394,19 @@ export function findRegressions(
   return lost;
 }
 
-function prefixes(manifest: GeneratedPackManifest): SharedPrefixLayout {
-  const { schemaVersion, targets } = manifest.sharedLayout;
-  return { schemaVersion, targets, ...manifest.sharedLayout.prefixes };
-}
+type LayoutManifest = Pick<GeneratedPackManifest, 'sharedLayout'>;
 
-async function datasetManifests(root: string): Promise<GeneratedPackManifest[]> {
-  const directory = join(root, 'public/data');
-  const manifests: GeneratedPackManifest[] = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
-    const path = join(directory, entry.name, 'pack-manifest.json');
-    if (!existsSync(path)) continue;
-    const manifest = await json<GeneratedPackManifest>(path);
-    if (manifest.formatVersion === 7) manifests.push(manifest);
-  }
-  return manifests.sort((left, right) => left.datasetId.localeCompare(right.datasetId));
+function prefixes({ sharedLayout }: LayoutManifest): SharedPrefixLayout {
+  const { schemaVersion, targets } = sharedLayout;
+  return { schemaVersion, targets, ...sharedLayout.prefixes };
 }
 
 /**
- * The partition layout this pack must extend. Datasets already in public/data
- * are the only authority: whatever they use has to stay valid, so the union of
- * their prefixes is the base, and it is checked against every one of them.
+ * The partition layout this pack must extend. Versions share the parts of the
+ * store that have the same prefixes, so the union of the prefixes of every stored
+ * version is the base, and it is checked against each of them.
  */
-export function baseLayout(manifests: readonly GeneratedPackManifest[]): SharedPartitionLayout {
+export function baseLayout(manifests: readonly LayoutManifest[]): SharedPartitionLayout {
   const layout: SharedPartitionLayout = {
     schemaVersion: 1,
     targets: { ...(manifests[0]?.sharedLayout.targets ?? DEFAULT_SHARED_LAYOUT_TARGETS) },
@@ -448,51 +435,28 @@ export function baseLayout(manifests: readonly GeneratedPackManifest[]): SharedP
   return layout;
 }
 
-/**
- * Datasets a browser most likely has already: this version, then the one before it.
- * A staged dataset of the earlier version stands in for its active one, because it
- * replaces that one before or together with the new release.
- */
-export function reuseCandidates(
-  manifests: readonly GeneratedPackManifest[],
-  activeIds: readonly string[],
-  version: string,
-): string[] {
-  const isActive = (manifest: GeneratedPackManifest) => activeIds.includes(manifest.datasetId);
-  const same = manifests.find((manifest) => manifest.gtnhVersion === version && isActive(manifest));
-  const earlier = manifests
-    .filter((manifest) => compareGtnhVersions(manifest.gtnhVersion, version) < 0)
-    .sort(
-      (left, right) =>
-        compareGtnhVersions(right.gtnhVersion, left.gtnhVersion) ||
-        Number(isActive(left)) - Number(isActive(right)),
-    )[0];
-  return [same, earlier].flatMap((manifest) => (manifest ? [manifest.datasetId] : []));
-}
-
 /** Staged datasets of this version that were never activated. The next one replaces them. */
 export async function supersededPreviews(root: string, version: string): Promise<string[]> {
-  const index = await json<VersionsIndex>(join(root, 'public/versions-v7.json'));
-  const active = new Set(index.versions.map((entry) => entry.datasetId));
-  return (await datasetManifests(root))
-    .filter((manifest) => manifest.gtnhVersion === version && !active.has(manifest.datasetId))
-    .map((manifest) => manifest.datasetId);
+  const staged = stagedVersions(
+    await readVersionsIndex(join(root, 'public')),
+    await storedVersions(join(root, 'public/store')),
+  );
+  return staged
+    .map((entry) => entry.version.manifest)
+    .filter(({ gtnhVersion }) => gtnhVersion === version)
+    .map(({ datasetId }) => datasetId);
 }
 
-export async function packLineage(root: string, version: string) {
+const storedLayout = ({ version }: StoredVersion) =>
+  version.manifest as DatasetManifest & LayoutManifest;
+
+export async function packLayout(root: string, version: string): Promise<SharedPartitionLayout> {
   const previews = await supersededPreviews(root, version);
-  const manifests = (await datasetManifests(root)).filter(
-    (manifest) => !previews.includes(manifest.datasetId),
+  return baseLayout(
+    (await storedVersions(join(root, 'public/store')))
+      .map(storedLayout)
+      .filter(({ datasetId }) => !previews.includes(datasetId)),
   );
-  const index = await json<VersionsIndex>(join(root, 'public/versions-v7.json'));
-  return {
-    layout: baseLayout(manifests),
-    reuse: reuseCandidates(
-      manifests,
-      index.versions.map((entry) => entry.datasetId),
-      version,
-    ),
-  };
 }
 
 export interface PackResult {
@@ -510,7 +474,8 @@ export async function buildDataset(options: {
   workDirectory: string;
   exportDirectory: string;
   version: string;
-  lineage: { layout: SharedPartitionLayout; reuse: string[] };
+  /** The layout of the stored versions, which this one extends. */
+  layout: SharedPartitionLayout;
   /** Hash of the pack builder; a new one is built twice to prove it is deterministic. */
   builderKey: string;
   toolchain: Toolchain;
@@ -523,7 +488,6 @@ export async function buildDataset(options: {
   const specialDataPath = at('sidecar/special.json');
   const machineCraftersPath = at('sidecar/machine-crafters.json');
   const layoutPath = at('shared-layout.json');
-  const reusePacks = options.lineage.reuse.map((id) => join(root, 'public/data', id));
   const data = await readFile(dataPath);
   const repository = decodeFormat5(data);
   validateRepository(
@@ -539,7 +503,7 @@ export async function buildDataset(options: {
     layoutPath,
     `${JSON.stringify(
       extendSharedLayout(
-        options.lineage.layout,
+        options.layout,
         [repository],
         [expandGtOreSpecialData(repairSpecialServiceIcons(special, repository), repository)],
       ),
@@ -574,7 +538,6 @@ export async function buildDataset(options: {
           ...['--data', dataPath, '--atlas', atlasPath, '--gtnh-version', version],
           ...['--output', second, '--layout', layoutPath],
           ...['--special-data', specialDataPath, '--machine-crafters', machineCraftersPath],
-          ...(reusePacks.length ? ['--reuse-packs', reusePacks.join(',')] : []),
         ],
         { cwd: root, log: at('logs/repeat-build.log') },
       )
@@ -587,7 +550,6 @@ export async function buildDataset(options: {
     ...inputs,
     gtnhVersion: version,
     outputDirectory: first,
-    reusePacks,
     onNeiLinkReport: (report) => {
       unlinkedHandlers = report.unlinkedGtHandlers.map(String);
       unlinkedRecipeTypes = report.unlinkedRecipeTypes.map(String);

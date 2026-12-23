@@ -3,7 +3,7 @@
  * out here follows from the rest and is put back by the matching `restore`.
  */
 import { createHash } from 'node:crypto';
-import type { Shard } from './published';
+import type { Shard } from './packDataset';
 
 const digest = (text: string) => createHash('sha256').update(text).digest('hex');
 type Row = Record<string, unknown>;

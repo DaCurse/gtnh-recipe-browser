@@ -1,23 +1,21 @@
 import { readFile, readdir, mkdir, writeFile, copyFile, unlink } from 'node:fs/promises';
-import { resolve, join, dirname, relative } from 'node:path';
+import { resolve, join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
-import { decode, encode } from '@msgpack/msgpack';
+import { encode } from '@msgpack/msgpack';
 import sharp from 'sharp';
 import { ingredientGroupPreview } from '../../src/lib/catalog/catalogMaterialization';
-import { preparePackCatalog } from '../pack-builder/packCatalog';
-import { readLogicalAsset } from '../pack-builder/recordPages';
-import { publishedOrder } from '../shared-store/published';
+import {
+  prepareStoreCatalog,
+  storedDetails,
+  storedGroups,
+} from '../../src/lib/dataset/store/storeCatalog';
+import type { CatalogOrder, DetailsPart, StartPart } from '../../src/lib/dataset/store/storeFormat';
+import { openStore, storedVersions } from '../shared-store/storeFiles';
+import { readVersionsIndex } from '../shared-store/versionsIndex';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
-import type {
-  DatasetAsset,
-  DatasetManifest,
-  PackedGoodsDetailsShard,
-  PackedIngredientGroupsShard,
-} from '../../src/lib/dataset/datasetSchema';
 import { parseMinecraftCodes, restoreMinecraftFormatting } from '../../src/lib/ui/minecraftText';
-import { expandRelations } from '../../src/lib/dataset/packedRelations';
 import type { CatalogEntry } from '../../src/lib/types';
 import type { SpecialGoods } from '../../src/lib/special/specialData';
 import type { QuestPack, QuestVersion, QuestVersions } from '../../src/lib/questbook/types';
@@ -26,7 +24,6 @@ import { parseQuestJson, readQuest, readChapter, type NbtObject, type SourceStac
 import { nbtIdentity } from '../../src/lib/items/nbt';
 import { itemNavigationResolver } from '../../src/lib/items/itemNavigation';
 import { writeQuestLinks } from './links';
-import { useStoreIcons } from './storeIcons';
 import { writeNavigationIcons } from './navigationIcons';
 import { writeQuestFrames } from './frames';
 import { decodeFormat5 } from '../pack-builder/decoder';
@@ -95,58 +92,44 @@ if (rendererPath && commit(rendererPath) !== RENDERER_COMMIT)
   throw new Error('Expected the pinned BetterQuesting renderer commit');
 if (stagedDatasetId && !/^[\w.-]+-v7-r[\da-f]+$/.test(stagedDatasetId))
   throw new Error('Invalid staged dataset ID');
-const versions = JSON.parse(await readFile(join(publicRoot, 'versions-v7.json'), 'utf8'));
-const recipeVersion = versions.versions.find(
-  (version: { gtnhVersion: string }) => version.gtnhVersion === questVersion,
+const versions = await readVersionsIndex(publicRoot);
+const datasetId =
+  stagedDatasetId ??
+  versions.versions.find(({ gtnhVersion }) => gtnhVersion === questVersion)?.datasetId;
+const store = join(publicRoot, 'store');
+const stored = (await storedVersions(store)).find(
+  ({ version }) => version.manifest.datasetId === datasetId,
 );
-const manifestUrl = stagedDatasetId
-  ? `data/${stagedDatasetId}/pack-manifest.json`
-  : recipeVersion?.packManifestUrl;
-if (!manifestUrl) throw new Error(`Missing ${questVersion} item dataset`);
-const manifestPath = join(publicRoot, manifestUrl);
-const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as DatasetManifest &
-  GeneratedPackManifest;
-if (
-  manifest.gtnhVersion !== questVersion ||
-  (stagedDatasetId && manifest.datasetId !== stagedDatasetId)
-)
-  throw new Error(`Recipe manifest does not match the requested GTNH ${questVersion} dataset`);
-const readAsset = async (asset: DatasetAsset) => {
-  const store = join(publicRoot, 'assets/sha256');
-  if (asset.segments) return readLogicalAsset(asset, manifest, store);
-  const bytes = await readFile(join(store, asset.sha256));
-  if (
-    bytes.length !== asset.bytes ||
-    createHash('sha256').update(bytes).digest('hex') !== asset.sha256
-  )
-    throw new Error(`Invalid quest build asset ${asset.id}`);
-  return bytes;
-};
-const prepared = await preparePackCatalog(
-  manifest,
-  'https://quest-build.invalid/' + relative(publicRoot, manifestPath).replaceAll('\\', '/'),
-  readAsset,
-  await publishedOrder(publicRoot, { manifest }),
+if (!stored) throw new Error(`Missing ${questVersion} item dataset`);
+const manifest = stored.version.manifest as (typeof stored)['version']['manifest'] &
+  Pick<GeneratedPackManifest, 'source'>;
+if (manifest.gtnhVersion !== questVersion)
+  throw new Error(`${manifest.datasetId} is not a dataset of GTNH ${questVersion}`);
+const { reader, close } = openStore(store, stored.version);
+const prepared = prepareStoreCatalog(
+  stored.version,
+  `https://quest-build.invalid/store/${stored.name}`,
+  (await reader.part('start')) as StartPart,
+  reader.has('order') ? ((await reader.part('order')) as CatalogOrder) : undefined,
 );
 const entries = new Map(prepared.resolved.entries.map((entry) => [entry.id, entry]));
-// Hydrate real NBT and complete tooltip formatting using the existing pack codec.
-for (const descriptor of manifest.goodsDetailShards) {
-  const value = decode(await readAsset(descriptor)) as PackedGoodsDetailsShard;
-  const formats = new Map((value.goodsTooltips ?? []).map((row) => [row.id, row.formats]));
-  for (const detail of value.goods) {
-    const entry = entries.get(detail.id);
-    if (!entry) throw new Error(`Unknown detail entry ${detail.id}`);
+// Add the real NBT and the complete tooltip formatting.
+for (const { key } of stored.version.parts.filter((part) => part.key.startsWith('details-')))
+  for (const [id, detail] of storedDetails((await reader.part(key)) as DetailsPart)) {
+    const entry = entries.get(id);
+    if (!entry) throw new Error(`Unknown detail entry ${id}`);
     entry.nbt = detail.nbt;
-    entry.productionCount = detail.productionCount;
-    entry.usageCount = detail.usageCount;
-    entry.specialProductionCount = detail.specialProductionCount;
-    entry.specialUsageCount = detail.specialUsageCount;
+    entry.productionCount = detail.productionCount || undefined;
+    entry.usageCount = detail.usageCount || undefined;
+    entry.specialProductionCount = detail.specialProductionCount || undefined;
+    entry.specialUsageCount = detail.specialUsageCount || undefined;
     entry.rawTooltip = detail.tooltip ?? entry.rawTooltip;
-    const spans = formats.get(detail.id);
-    if (spans?.length)
-      entry.formattedTooltip = restoreMinecraftFormatting(entry.rawTooltip ?? '', spans);
+    if (detail.tooltipFormats?.length)
+      entry.formattedTooltip = restoreMinecraftFormatting(
+        entry.rawTooltip ?? '',
+        detail.tooltipFormats,
+      );
   }
-}
 if (processedDataPath) {
   const data = await readFile(processedDataPath);
   const atlas = await readFile(join(dirname(processedDataPath), 'atlas.png'));
@@ -161,13 +144,14 @@ if (processedDataPath) {
     entry.nbt = item.nbt;
   }
 }
-for (const descriptor of manifest.ingredientGroupShards) {
-  const value = decode(await readAsset(descriptor)) as PackedIngredientGroupsShard;
-  for (const group of expandRelations(value.ingredientGroups, value.lists)) {
+for (const { logicalId } of manifest.ingredientGroupShards) {
+  const { ingredientGroups } = (await reader.part(logicalId)) as { ingredientGroups: unknown[] };
+  for (const group of storedGroups(ingredientGroups)) {
     const entry = entries.get(group.id);
     if (entry) Object.assign(entry, ingredientGroupPreview(group.itemIds, entries));
   }
 }
+await close();
 const baseItems = new Map<string, CatalogEntry[]>();
 const registryItems = new Map<string, CatalogEntry[]>();
 for (const entry of entries.values()) {
@@ -417,8 +401,8 @@ const versionPath = join(outputRoot, 'quests/versions.json');
 const previous = JSON.parse(await readFile(versionPath, 'utf8')) as QuestVersions;
 const retained = [...previous.versions.filter((row) => row.version !== questVersion), version].sort(
   (a, b) =>
-    versions.versions.findIndex((row: { gtnhVersion: string }) => row.gtnhVersion === a.version) -
-    versions.versions.findIndex((row: { gtnhVersion: string }) => row.gtnhVersion === b.version),
+    versions.versions.findIndex((row) => row.gtnhVersion === a.version) -
+    versions.versions.findIndex((row) => row.gtnhVersion === b.version),
 );
 await writeFile(
   versionPath,
@@ -428,7 +412,6 @@ const retainedFiles = new Set(retained.map((row) => `${row.sha256}.mpk`));
 for (const filename of await readdir(join(outputRoot, 'quests')))
   if (/^[a-f0-9]{64}\.mpk$/.test(filename) && !retainedFiles.has(filename))
     await unlink(join(outputRoot, 'quests', filename));
-await useStoreIcons(join(outputRoot, 'quests'), publicRoot);
 await mkdir('.pack-output', { recursive: true });
 await writeFile(
   `.pack-output/quest-unresolved-${questVersion}.json`,

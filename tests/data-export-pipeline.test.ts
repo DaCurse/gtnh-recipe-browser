@@ -7,7 +7,6 @@ import {
   findRegressions,
   findSplitItems,
   retainedGoods,
-  reuseCandidates,
   type ExportSummary,
 } from '../tools/data-export/processing';
 import { hasSharpPixels } from '../tools/data-export/icon-sharpness';
@@ -163,24 +162,13 @@ describe('export checks', () => {
 });
 
 describe('dataset lineage', () => {
-  it('extends every published dataset without being told which one to use', () => {
+  it('extends the layout of every stored version', () => {
     const layout = baseLayout([
       manifest('2.9.1', ['', '0'], { macerator: [''] }),
       manifest('2.9.2', ['', '0', '0a'], { scanner: [''] }),
     ]);
     expect(layout.goods).toEqual(['', '0', '0a']);
     expect(Object.keys(layout.recipeTypes)).toEqual(['macerator', 'scanner']);
-  });
-
-  it('reuses assets from this release and the one before it', () => {
-    const versions = ['2.9.0-RC-2', '2.9.0', '2.9.2', '2.10.0'];
-    const manifests = versions.map((version) => manifest(version, ['']));
-    const active = manifests.map((entry) => entry.datasetId);
-    expect(reuseCandidates(manifests, active, '2.9.2')).toEqual(['2.9.2-v7-r1', '2.9.0-v7-r1']);
-    expect(reuseCandidates(manifests, active, '2.9.3')).toEqual(['2.9.2-v7-r1']);
-    expect(reuseCandidates(manifests, ['2.9.0-RC-2-v7-r1'], '2.9.0')).toEqual(['2.9.0-RC-2-v7-r1']);
-    const staged = { ...manifest('2.9.2', ['']), datasetId: '2.9.2-v7-staged' };
-    expect(reuseCandidates([...manifests, staged], active, '2.9.3')).toEqual(['2.9.2-v7-staged']);
   });
 });
 

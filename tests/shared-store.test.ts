@@ -6,7 +6,7 @@ import { dropCalculatedIds, restoreCalculatedIds } from '../src/lib/dataset/stor
 import { groupSimilarRecords, restoreRecordOrder } from '../src/lib/dataset/store/recordOrder';
 import { decodeColumns, encodeColumns } from '../src/lib/dataset/store/columns';
 import { nameMask } from '../tools/shared-store/searchMasks';
-import { chooseMoment, groupDrawings, visibleArea } from '../tools/shared-store/stills';
+import { chooseMoment, groupDrawings, looksSame, visibleArea } from '../tools/shared-store/stills';
 import { decompressWith } from '../src/lib/dataset/store/zstd';
 
 const ids = ['i:a:one:0', 'i:a:two:0', 'g:group'];
@@ -77,6 +77,29 @@ it('computes the upstream search mask of a name', () => {
   expect(nameMask('A1')).toEqual(nameMask('a₁'));
   expect(nameMask('&lt;a')).toEqual(nameMask('<a'));
   expect(nameMask('ab')).not.toEqual(nameMask('ba'));
+});
+
+describe('icons that only the renderer changed', () => {
+  const drawn = new Uint32Array(64 * 64).fill(0xff402820);
+
+  it('counts one shade as the same picture', () => {
+    expect(
+      looksSame(
+        drawn,
+        drawn.map((pixel) => pixel + 0x010101),
+      ),
+    ).toBe(true);
+    expect(
+      looksSame(
+        drawn,
+        drawn.map((pixel) => pixel + 0x030303),
+      ),
+    ).toBe(false);
+  });
+
+  it('does not hide a small edit behind the average', () => {
+    expect(looksSame(drawn, drawn.with(0, 0xff402850))).toBe(false);
+  });
 });
 
 describe('one picture for moving items', () => {

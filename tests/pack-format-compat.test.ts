@@ -72,7 +72,7 @@ describe('canonical format-7 generated packs', () => {
           };
         }),
       );
-      const recordPages = await buildRecordPages(assets, directory, '../..', []);
+      const recordPages = await buildRecordPages(assets, directory, '../..');
       const targets = {
         recipes: 1024,
         goods: 1024,

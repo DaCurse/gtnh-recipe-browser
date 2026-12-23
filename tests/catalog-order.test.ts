@@ -1,15 +1,14 @@
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { compareCatalogOrder } from '../src/lib/catalog/catalogOrder';
 import { applyCatalogOrder } from '../src/lib/catalog/catalogOrderIndex';
 import { markSubtypes } from '../src/lib/catalog/itemSubtypes';
 import { buildCatalogBrowseEntries } from '../src/lib/catalog/catalogVariants';
 import { buildCatalogOrder } from '../tools/catalog-order';
-import { publishedOrder } from '../tools/shared-store/published';
+import { openStore, storedVersions } from '../tools/shared-store/storeFiles';
+import type { CatalogOrder } from '../src/lib/dataset/store/storeFormat';
 import type { DecodedRepository } from '../tools/pack-builder/model';
 import type { GeneratedPackManifest } from '../tools/pack-builder/manifest';
 import type { CatalogEntry } from '../src/lib/types';
-import versions from '../public/versions-v7.json';
 
 const entry = (id: string, numericId: number, damage = 0): CatalogEntry => ({
   id,
@@ -75,18 +74,17 @@ describe('numeric catalogue order', () => {
     markSubtypes(items);
     expect(items.map(({ hasSubtypes }) => hasSubtypes)).toEqual([true, false]);
   });
-  it('binds the published companion to the export and puts Stone first without hardcoding an order', async () => {
-    const active = versions.versions.find((version) => version.gtnhVersion === '2.9.0')!;
-    const manifest = JSON.parse(
-      await readFile(`public/${active.packManifestUrl}`, 'utf8'),
-    ) as GeneratedPackManifest;
+  it('puts Stone first in a published version without hardcoding an order', async () => {
+    const { version } = (await storedVersions('public/store')).find(
+      (entry) => entry.version.manifest.gtnhVersion === '2.9.0',
+    )!;
+    const { reader, close } = openStore('public/store', version);
     const items = [entry('i:minecraft:dirt:0', 999), entry('i:minecraft:stone:0', 999)];
-    applyCatalogOrder(items, (await publishedOrder('public', { manifest }))!);
+    applyCatalogOrder(items, (await reader.part('order')) as CatalogOrder);
+    await close();
     expect(items.sort(compareCatalogOrder).map((item) => [item.id, item.numericId])).toEqual([
       ['i:minecraft:stone:0', 1],
       ['i:minecraft:dirt:0', 3],
     ]);
-    const other = { ...manifest, source: { ...manifest.source, dataSha256: 'wrong' } };
-    await expect(publishedOrder('public', { manifest: other })).rejects.toThrow('another export');
   });
 });

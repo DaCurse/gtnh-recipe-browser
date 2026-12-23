@@ -6,7 +6,6 @@
   NODE_VERSION = "22"
 
 # Shared links encode their state in the query string, which Netlify forwards.
-# Keep old immutable assets available for already-installed offline clients.
 [[redirects]]
   from = "/"
   to = "https://dacurse.github.io/gtnh-recipe-browser/"
@@ -25,12 +24,12 @@
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
-  for = "/versions-v7.json"
+  for = "/versions-v8.json"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
-  for = "/data/*"
+  for = "/store/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 

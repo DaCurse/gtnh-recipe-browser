@@ -1,14 +1,11 @@
 import { contentRevision } from '../tools/pack-builder/manifest';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   argumentsMap,
-  assertImmutableManifestBytes,
   auditRenderedItemPaths,
-  referencedSharedObjectHashes,
-  unreferencedSharedObjectNames,
   validateCombinedTooltipSchema,
   nextRolloutEpoch,
   withPublishedVersion,
@@ -16,61 +13,10 @@ import {
 } from '../tools/data-export/lib';
 
 describe('data export tooling', () => {
-  it('retains only physical objects owned by supported published manifests', () => {
-    const first = 'a'.repeat(64);
-    const second = 'b'.repeat(64);
-    const orphan = 'c'.repeat(64);
-    const manifests = [
-      {
-        formatVersion: 7,
-        recordPages: [{ sha256: first }],
-        iconSheets: [{ sha256: second }],
-      },
-      {
-        formatVersion: 4,
-        recordPages: [{ sha256: orphan }],
-        iconSheets: [],
-      },
-    ];
-
-    expect(referencedSharedObjectHashes(manifests)).toEqual(new Set([first, second]));
-    expect(unreferencedSharedObjectNames([orphan, second, first], manifests)).toEqual([orphan]);
-    expect(() => unreferencedSharedObjectNames(['not-a-hash'], manifests)).toThrow(/filename/);
-  });
-
   it('parses paired CLI arguments and rejects incomplete input', () => {
     expect(argumentsMap(['--version', '2.9.0-beta-2']).get('version')).toBe('2.9.0-beta-2');
     expect(() => argumentsMap(['--version'])).toThrow(/Invalid argument/);
   });
-  it('retains registered companion objects only while their owning dataset is published', () => {
-    const asset = 'd'.repeat(64),
-      orphan = 'e'.repeat(64);
-    const manifests = [{ formatVersion: 7, datasetId: 'current', recordPages: [], iconSheets: [] }];
-    const companions = [{ datasetId: 'current', assets: [{ sha256: asset }] }];
-    expect(unreferencedSharedObjectNames([asset, orphan], manifests, companions)).toEqual([orphan]);
-    expect(
-      unreferencedSharedObjectNames([asset, orphan], manifests, [
-        { ...companions[0]!, datasetId: 'retired' },
-      ]),
-    ).toEqual([asset, orphan]);
-    expect(() =>
-      referencedSharedObjectHashes(manifests, [
-        { datasetId: 'current', assets: [{ sha256: 'invalid' }] },
-      ]),
-    ).toThrow(/companion SHA/);
-  });
-
-  it('rejects changing bytes behind an immutable dataset URL', () => {
-    const original = new TextEncoder().encode('{"formatVersion":4}');
-    const identical = new TextEncoder().encode('{"formatVersion":4}');
-    const changed = new TextEncoder().encode('{"formatVersion":6}');
-
-    expect(() => assertImmutableManifestBytes(original, identical, 'dataset')).not.toThrow();
-    expect(() => assertImmutableManifestBytes(original, changed, 'dataset')).toThrow(
-      /publish a new dataset ID/,
-    );
-  });
-
   it('names a dataset after all of its content', () => {
     const content = { formatVersion: 7, recordPages: [{ sha256: 'a' }] } as unknown as Parameters<
       typeof contentRevision
@@ -241,7 +187,7 @@ describe('data export tooling', () => {
           gtnhVersion: '2.8.0',
           revision: '1',
           publishedAt: 'old',
-          packManifestUrl: './data/2.8.0-r1/pack-manifest.json',
+          packManifestUrl: './store/2.8.0-r1.json',
           catalogBytes: 10,
           offlineBytes: 20,
         },
@@ -252,7 +198,7 @@ describe('data export tooling', () => {
       gtnhVersion: '2.9.0-beta-2',
       revision: '2',
       publishedAt: 'now',
-      packManifestUrl: './data/2.9.0-beta-2-r2/pack-manifest.json',
+      packManifestUrl: './store/2.9.0-beta-2-r2.json',
       catalogBytes: 30,
       offlineBytes: 40,
     };
@@ -299,24 +245,6 @@ describe('data export tooling', () => {
     expect(index.rollout).toEqual({ epoch: 5, targetDatasetId: '2.9.2-v7-new' });
   });
 
-  it('keeps the current format index on format-safe immutable dataset URLs', async () => {
-    const index = JSON.parse(
-      await readFile(join(process.cwd(), 'public/versions-v7.json'), 'utf8'),
-    ) as VersionsIndex;
-    expect(index.versions.length).toBeGreaterThan(0);
-    expect(
-      (await readdir(join(process.cwd(), 'public/data'))).some((name) => name.includes('-v6-')),
-    ).toBe(false);
-    for (const version of index.versions) {
-      expect(version.datasetId).toContain('-v7-');
-      expect(version.packManifestUrl).toBe(`./data/${version.datasetId}/pack-manifest.json`);
-      const manifest = JSON.parse(
-        await readFile(join(process.cwd(), 'public', version.packManifestUrl.slice(2)), 'utf8'),
-      ) as { datasetId?: string; formatVersion?: number };
-      expect(manifest).toMatchObject({ datasetId: version.datasetId, formatVersion: 7 });
-    }
-  });
-
   it('replaces the previous revision for the same GTNH version', () => {
     const existing: VersionsIndex = {
       schemaVersion: 1,
@@ -327,7 +255,7 @@ describe('data export tooling', () => {
           gtnhVersion: '2.9.0-beta-2',
           revision: 'old',
           publishedAt: 'old',
-          packManifestUrl: './data/2.9.0-beta-2-old/pack-manifest.json',
+          packManifestUrl: './store/2.9.0-beta-2-old.json',
           catalogBytes: 10,
           offlineBytes: 20,
         },
@@ -336,7 +264,7 @@ describe('data export tooling', () => {
           gtnhVersion: '2.8.0',
           revision: '1',
           publishedAt: 'old',
-          packManifestUrl: './data/2.8.0-r1/pack-manifest.json',
+          packManifestUrl: './store/2.8.0-r1.json',
           catalogBytes: 30,
           offlineBytes: 40,
         },
@@ -347,7 +275,7 @@ describe('data export tooling', () => {
       gtnhVersion: '2.9.0-beta-2',
       revision: 'new',
       publishedAt: 'now',
-      packManifestUrl: './data/2.9.0-beta-2-new/pack-manifest.json',
+      packManifestUrl: './store/2.9.0-beta-2-new.json',
       catalogBytes: 50,
       offlineBytes: 60,
     };

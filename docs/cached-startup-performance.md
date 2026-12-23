@@ -10,13 +10,12 @@ keeping it fast.
 - An item's page stays on screen while its details load. A tab the user picked lists what has arrived.
 - Fast browsing matters more than a smaller download.
 - Item icons keep their full size. The small header image is optimized on its own.
-- When retiring old datasets, keep the worker takeover, the version migration and the addresses of the remaining files.
+- When retiring old datasets, keep the worker takeover and the version migration.
 
 ## Measuring
 
 ```sh
 npm run test:browser -- cached-startup item-loading startup-responsiveness
-npm run profile:incremental -- <url> <pack-dir> <path of playwright-core> 4
 ```
 
 - Use a production build.

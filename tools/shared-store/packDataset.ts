@@ -1,7 +1,6 @@
-/** Reads the format-7 datasets in `public/`, which the shared store is built from. */
+/** Reads a dataset as the pack builder writes it, which the shared store is made from. */
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { decode } from '@msgpack/msgpack';
 import sharp from 'sharp';
 import type { GeneratedPackManifest, ImmutableAsset } from '../pack-builder/manifest';
@@ -18,17 +17,35 @@ export interface IconPlace {
 
 export type Shard = Record<string, unknown>;
 
-export class PublishedDataset {
+export class PackDataset {
+  private readonly assets: string;
+
   private constructor(
     readonly manifest: GeneratedPackManifest,
-    private readonly assets: string,
-  ) {}
+    private readonly directory: string,
+  ) {
+    this.assets = join(directory, 'assets', 'sha256');
+  }
 
-  static async open(publicDirectory: string, datasetId: string): Promise<PublishedDataset> {
+  static async open(directory: string): Promise<PackDataset> {
     const manifest = JSON.parse(
-      await readFile(join(publicDirectory, 'data', datasetId, 'pack-manifest.json'), 'utf8'),
+      await readFile(join(directory, 'pack-manifest.json'), 'utf8'),
     ) as GeneratedPackManifest;
-    return new PublishedDataset(manifest, join(publicDirectory, 'assets', 'sha256'));
+    return new PackDataset(manifest, directory);
+  }
+
+  /** What decides the order of the item list. */
+  async order(): Promise<CatalogOrder> {
+    const { sourceDataSha256, registryIds, subtypes } = JSON.parse(
+      await readFile(join(this.directory, 'catalog-order.json'), 'utf8'),
+    ) as {
+      sourceDataSha256: string;
+      registryIds: Record<string, number>;
+      subtypes?: string[];
+    };
+    if (sourceDataSha256 !== this.manifest.source.dataSha256)
+      throw new Error(`The item order of ${this.manifest.datasetId} is from another export`);
+    return { registryIds: Object.entries(registryIds), ...(subtypes && { subtypes }) };
   }
 
   /** The exact bytes of a logical shard, checked against the manifest. */
@@ -88,30 +105,8 @@ export async function readIconSheet(file: string, columns: number): Promise<Icon
   });
 }
 
-export async function publishedOrder(
-  publicDirectory: string,
-  { manifest }: Pick<PublishedDataset, 'manifest'>,
-): Promise<CatalogOrder | undefined> {
-  const { releases } = JSON.parse(
-    await readFile('src/lib/generated/catalog-order.json', 'utf8'),
-  ) as { releases: Record<string, { sha256: string } | undefined> };
-  const release = releases[manifest.datasetId];
-  if (!release) return undefined;
-  const bytes = await readFile(join(publicDirectory, 'assets', 'sha256', release.sha256));
-  const { sourceDataSha256, registryIds, subtypes } = JSON.parse(
-    gunzipSync(bytes).toString('utf8'),
-  ) as {
-    sourceDataSha256: string;
-    registryIds: Record<string, number>;
-    subtypes?: string[];
-  };
-  if (sourceDataSha256 !== manifest.source?.dataSha256)
-    throw new Error(`The item order of ${manifest.datasetId} is from another export`);
-  return { registryIds: Object.entries(registryIds), ...(subtypes && { subtypes }) };
-}
-
-/** `sheet:cell` with the full hash of the sheet, for a published icon reference. */
-export function iconCells({ manifest }: PublishedDataset) {
+/** `sheet:cell` with the full hash of the sheet, for an icon reference. */
+export function iconCells({ manifest }: PackDataset) {
   const sheets = new Map(
     manifest.iconSheets.flatMap(({ id, sha256 }) => [
       [id, sha256],

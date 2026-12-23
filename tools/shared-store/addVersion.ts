@@ -9,7 +9,6 @@ import { groupSimilarRecords } from '../../src/lib/dataset/store/recordOrder';
 import {
   MOVING_PART,
   STORE_VERSION,
-  type CatalogOrder,
   type MovingItem,
   type StartPart,
   type StoreFile,
@@ -18,8 +17,8 @@ import {
 } from '../../src/lib/dataset/store/storeFormat';
 import { LineIcons } from './icons';
 import { partValues, storedManifest } from './partValues';
-import { compareGoodsIds, iconCells, type IconPixels, type PublishedDataset } from './published';
-import { chooseCaptures, isMoving, pictureDistance, pixelHash } from './stills';
+import { compareGoodsIds, iconCells, type IconPixels, type PackDataset } from './packDataset';
+import { chooseCaptures, isMoving, looksSame, pictureDistance, pixelHash } from './stills';
 import {
   inParallel,
   lineOf,
@@ -52,7 +51,7 @@ function zstd(bytes: Uint8Array, prefix?: Uint8Array): Promise<Buffer> {
 }
 
 /** Goods and groups that the line doesn't have yet, in the order of their new numbers. */
-async function newGoods(dataset: PublishedDataset, known: ReadonlySet<string>): Promise<string[]> {
+async function newGoods(dataset: PackDataset, known: ReadonlySet<string>): Promise<string[]> {
   const goods = await dataset.goods();
   const groups = await dataset.shards(dataset.manifest.ingredientGroupShards);
   const ids = [...goods, ...groups.flatMap((shard) => shard.ingredientGroups as typeof goods)];
@@ -61,14 +60,8 @@ async function newGoods(dataset: PublishedDataset, known: ReadonlySet<string>): 
 
 type LineReader = ReturnType<typeof openStore>;
 
-/** What moving items show in a version that continues a line. */
-async function continueStills(
-  dataset: PublishedDataset,
-  line: readonly LineReader[],
-  icons: LineIcons,
-): Promise<{ moving: MovingItem[]; stills: Map<string, number> }> {
-  const { moving } = (await line.at(-1)!.reader.part(MOVING_PART)) as { moving: MovingItem[] };
-  const limits = new Map(moving.map(({ id, limit }) => [id, limit]));
+/** The icons that items had in the versions of a line, oldest first. */
+async function iconHistory(line: readonly LineReader[]): Promise<Map<string, number[]>> {
   const history = new Map<string, number[]>();
   for (const { reader } of line)
     for (const { id, icon } of ((await reader.part('start')) as StartPart).goods)
@@ -77,7 +70,11 @@ async function continueStills(
         if (seen) seen.push(icon);
         else history.set(id, [icon]);
       }
+  return history;
+}
 
+/** The items on each sheet of a pack that an earlier version has too. */
+async function knownOwners(dataset: PackDataset, history: ReadonlyMap<string, number[]>) {
   const cellOf = iconCells(dataset);
   const owners = new Map<string, Array<{ id: string; index: number }>>();
   for (const { id, icon } of await dataset.goods()) {
@@ -88,6 +85,74 @@ async function continueStills(
     if (cells) cells.push(entry);
     else owners.set(sheet, [entry]);
   }
+  return owners;
+}
+
+type Owners = Awaited<ReturnType<typeof knownOwners>>;
+
+/**
+ * Lets an icon that looks the same as an earlier one of its item count as that one. Of
+ * several, it takes the one on the sheet that has the most icons for this version, so
+ * that the version needs few sheets.
+ */
+async function matchLookalikes(
+  dataset: PackDataset,
+  owners: Owners,
+  history: ReadonlyMap<string, number[]>,
+  icons: LineIcons,
+): Promise<void> {
+  const pictures = new Map<string, IconPixels>();
+  /** The new pictures to compare each older icon with. */
+  const candidates = new Map<number, Set<string>>();
+  const matches = new Map<string, Set<number>>();
+  for (const sheet of dataset.manifest.iconSheets) {
+    const cells = owners.get(sheet.sha256);
+    if (!cells) continue;
+    const pixels = await dataset.sheet(sheet);
+    for (const { id, index } of cells) {
+      const hash = pixelHash(pixels[index]!);
+      const exact = icons.numbers.get(hash);
+      const found = matches.get(hash) ?? new Set<number>();
+      matches.set(hash, exact === undefined ? found : found.add(exact));
+      for (const icon of new Set(history.get(id)!)) {
+        if (icon === exact) continue;
+        pictures.set(hash, pixels[index]!);
+        const hashes = candidates.get(icon) ?? new Set<string>();
+        candidates.set(icon, hashes.add(hash));
+      }
+    }
+  }
+  await icons.read((icon, pixels) => {
+    for (const hash of candidates.get(icon) ?? [])
+      if (looksSame(pictures.get(hash)!, pixels)) matches.get(hash)!.add(icon);
+  });
+  const sheetOf = new Map<number, number>();
+  for (const { first, count } of icons.sheets)
+    for (let icon = first; icon < first + count; icon++) sheetOf.set(icon, first);
+  const uses = new Map<number, number>();
+  for (const found of matches.values())
+    for (const icon of found) {
+      const sheet = sheetOf.get(icon)!;
+      uses.set(sheet, (uses.get(sheet) ?? 0) + 1);
+    }
+  const usesOf = (icon: number) => uses.get(sheetOf.get(icon)!)!;
+  for (const [hash, found] of matches) {
+    const [best] = [...found].sort((a, b) => usesOf(b) - usesOf(a) || a - b);
+    if (best !== undefined) icons.numbers.set(hash, best);
+  }
+}
+
+/** What moving items show in a version that continues a line. */
+async function continueStills(
+  dataset: PackDataset,
+  line: readonly LineReader[],
+  icons: LineIcons,
+): Promise<{ moving: MovingItem[]; stills: Map<string, number> }> {
+  const { moving } = (await line.at(-1)!.reader.part(MOVING_PART)) as { moving: MovingItem[] };
+  const limits = new Map(moving.map(({ id, limit }) => [id, limit]));
+  const history = await iconHistory(line);
+  const owners = await knownOwners(dataset, history);
+  await matchLookalikes(dataset, owners, history, icons);
   const captured = new Map<string, IconPixels>();
   for (const sheet of dataset.manifest.iconSheets) {
     const cells = owners.get(sheet.sha256);
@@ -139,15 +204,7 @@ function prefixCandidates(line: readonly LineReader[], key: string) {
   return candidates.filter(({ chain }) => chain.length <= MAX_PREFIXES);
 }
 
-interface AddOptions {
-  store: string;
-  order?: CatalogOrder;
-}
-
-export async function addVersion(
-  dataset: PublishedDataset,
-  { store, order }: AddOptions,
-): Promise<StoredVersion> {
+export async function addVersion(dataset: PackDataset, store: string): Promise<StoredVersion> {
   const { gtnhVersion, datasetId } = dataset.manifest;
   await mkdir(join(store, 'icons'), { recursive: true });
   const stored = await storedVersions(store);
@@ -195,7 +252,7 @@ export async function addVersion(
     const usedIcons = new Set<number>();
     const values = partValues(dataset, {
       goods,
-      order,
+      order: await dataset.order(),
       iconNumber: (place, goodsId) => {
         const icon = iconNumber(place, goodsId);
         usedIcons.add(icon);

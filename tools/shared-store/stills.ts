@@ -4,7 +4,7 @@
  * in every version. The versions of a line serve as the moments to choose from.
  */
 import { createHash } from 'node:crypto';
-import type { IconPixels } from './published';
+import type { IconPixels } from './packDataset';
 
 /** An item whose picture changed at least this often is moving, not only redrawn. */
 const MOVING_CHANGES = 2;
@@ -12,6 +12,11 @@ const MOVING_CHANGES = 2;
 const SAME_LOOK = 4;
 /** Captures this many times further apart than usual for the item are different drawings. */
 const REDRAWN = 2;
+/**
+ * The game draws the same icon a little differently in every export. These bounds
+ * are below what can be seen: the average of all channels, that of alpha, and one channel.
+ */
+const NOISE = { average: 2, alpha: 0.5, channel: 16 };
 /** The first picture stays unless it shows less than this share of the best one. */
 const CLEARLY_LESS = 0.6;
 
@@ -46,6 +51,24 @@ export function pictureDistance(left: Uint32Array, right: Uint32Array): number {
     );
   }
   return visible ? sum / visible : 0;
+}
+
+/** Whether two pictures differ only by what the renderer does differently every time. */
+export function looksSame(left: Uint32Array, right: Uint32Array): boolean {
+  let total = 0;
+  let alpha = 0;
+  for (let index = 0; index < left.length; index++) {
+    const a = left[index]!;
+    const b = right[index]!;
+    if (a === b) continue;
+    for (let shift = 0; shift < 32; shift += 8) {
+      const difference = Math.abs(((a >>> shift) & 255) - ((b >>> shift) & 255));
+      if (difference > NOISE.channel) return false;
+      total += difference;
+      if (shift === 24) alpha += difference;
+    }
+  }
+  return total / left.length / 4 <= NOISE.average && alpha / left.length <= NOISE.alpha;
 }
 
 /**

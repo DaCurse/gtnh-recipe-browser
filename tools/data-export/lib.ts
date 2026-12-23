@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
@@ -20,65 +20,6 @@ export interface VersionsIndex {
   generatedAt: string;
   versions: VersionsIndexEntry[];
   rollout?: { epoch: number; targetDatasetId: string };
-}
-
-interface SharedObjectManifest {
-  formatVersion: number;
-  datasetId?: string;
-  recordPages?: Array<{ sha256: string }>;
-  iconSheets?: Array<{ sha256: string }>;
-}
-interface SharedObjectCompanion {
-  datasetId: string;
-  assets: Array<{ sha256: string }>;
-}
-
-const FULL_SHA256 = /^[a-f0-9]{64}$/;
-
-/** Collect physical objects referenced by published manifests and their companions. */
-export function referencedSharedObjectHashes(
-  manifests: readonly SharedObjectManifest[],
-  companions: readonly SharedObjectCompanion[] = [],
-): Set<string> {
-  const hashes = new Set<string>();
-  const datasets = new Set<string>();
-  for (const manifest of manifests) {
-    if (manifest.formatVersion !== 6 && manifest.formatVersion !== 7) continue;
-    if (manifest.datasetId) datasets.add(manifest.datasetId);
-    if (!Array.isArray(manifest.recordPages) || !Array.isArray(manifest.iconSheets)) {
-      throw new Error(`Format-${manifest.formatVersion} manifest is missing physical object lists`);
-    }
-    for (const asset of [...manifest.recordPages, ...manifest.iconSheets]) {
-      if (!FULL_SHA256.test(asset.sha256)) {
-        throw new Error(`Invalid shared object SHA-256 ${String(asset.sha256)}`);
-      }
-      hashes.add(asset.sha256);
-    }
-  }
-  for (const companion of companions) {
-    if (!datasets.has(companion.datasetId)) continue;
-    for (const asset of companion.assets) {
-      if (!FULL_SHA256.test(asset.sha256))
-        throw new Error(`Invalid companion SHA-256 ${String(asset.sha256)}`);
-      hashes.add(asset.sha256);
-    }
-  }
-  return hashes;
-}
-
-/** Return immutable objects which no currently published manifest owns. */
-export function unreferencedSharedObjectNames(
-  objectNames: readonly string[],
-  manifests: readonly SharedObjectManifest[],
-  companions: readonly SharedObjectCompanion[] = [],
-): string[] {
-  const referenced = referencedSharedObjectHashes(manifests, companions);
-  return objectNames
-    .filter((name) => {
-      if (!FULL_SHA256.test(name)) throw new Error(`Invalid shared object filename ${name}`);
-      return !referenced.has(name);
-    })
-    .sort();
 }
 
 export function argumentsMap(args: string[]): Map<string, string> {
@@ -104,31 +45,6 @@ export async function sha256File(path: string): Promise<string> {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   return hash.digest('hex');
-}
-
-export async function assertPathMissing(path: string, label: string): Promise<void> {
-  try {
-    await stat(path);
-    throw new Error(`${label} already exists: ${path}`);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-  }
-}
-
-/** Immutable dataset URLs may be retried only with byte-identical manifests. */
-export function assertImmutableManifestBytes(
-  existing: Uint8Array,
-  incoming: Uint8Array,
-  datasetId: string,
-): void {
-  if (
-    existing.length !== incoming.length ||
-    existing.some((byte, index) => byte !== incoming[index])
-  ) {
-    throw new Error(
-      `Dataset ${datasetId} already has different immutable manifest bytes; publish a new dataset ID`,
-    );
-  }
 }
 
 export async function validateCombinedTooltipSchema(

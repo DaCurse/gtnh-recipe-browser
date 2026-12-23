@@ -12,7 +12,7 @@ import {
 } from './recordPageFormat';
 import { decode } from '@msgpack/msgpack';
 import sharp from 'sharp';
-import { sharedIconPixelsEquivalent, atlasSpriteSize } from './sharedIcons';
+import { sharedIconPixelHash, atlasSpriteSize } from './sharedIcons';
 import { parseMachineCrafters } from '../../src/lib/recipes/machineCrafters';
 import { recipeTypeMachineCapabilities } from '../../src/lib/recipes/recipePresentation';
 import type { PackedRecipeType, PackedSpecialShard } from '../../src/lib/dataset/datasetSchema';
@@ -39,12 +39,8 @@ function localFilename(asset: ImmutableAsset): string {
   return basename(new URL(asset.url, 'https://local.invalid/').pathname);
 }
 
-function localAssetPath(
-  packDirectory: string,
-  asset: ImmutableAsset,
-  assetDirectory?: string,
-): string {
-  const root = assetDirectory ?? join(packDirectory, 'assets', 'sha256');
+function localAssetPath(packDirectory: string, asset: ImmutableAsset): string {
+  const root = join(packDirectory, 'assets', 'sha256');
   return join(root, localFilename(asset));
 }
 
@@ -77,8 +73,6 @@ function specialRecordGoodsIds(record: SpecialRecord): string[] {
 
 export interface VerifyPackOptions {
   packDirectory: string;
-  /** Global object-store directory for a published pack. */
-  assetDirectory?: string;
   /** Optional processed source data for owner-aware sprite sampling. */
   dataPath?: string;
   /** Optional full persistent layout paired with dataPath. */
@@ -228,9 +222,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
         `${asset.id}: gzip payload must not use a .gz suffix because HTTP servers may transparently decode it`,
       );
     }
-    const bytes = await readFile(
-      localAssetPath(options.packDirectory, asset, options.assetDirectory),
-    );
+    const bytes = await readFile(localAssetPath(options.packDirectory, asset));
     if (bytes.byteLength !== asset.bytes) {
       throw new Error(`${asset.id}: expected ${asset.bytes} bytes, read ${bytes.byteLength}`);
     }
@@ -307,7 +299,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
     const raw = await readLogicalAsset(
       descriptor,
       manifest,
-      options.assetDirectory ?? join(options.packDirectory, 'assets', 'sha256'),
+      join(options.packDirectory, 'assets', 'sha256'),
     );
     verifyShardSize(
       { ...descriptor, bytes: gzipSync(raw, { level: 9 }).length },
@@ -359,7 +351,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
     const raw = await readLogicalAsset(
       descriptor,
       manifest,
-      options.assetDirectory ?? join(options.packDirectory, 'assets', 'sha256'),
+      join(options.packDirectory, 'assets', 'sha256'),
     );
     verifyShardSize(
       { ...descriptor, bytes: gzipSync(raw, { level: 9 }).length },
@@ -445,7 +437,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
     const raw = await readLogicalAsset(
       descriptor,
       manifest,
-      options.assetDirectory ?? join(options.packDirectory, 'assets', 'sha256'),
+      join(options.packDirectory, 'assets', 'sha256'),
     );
     const sizeDescriptor = { ...descriptor, bytes: gzipSync(raw, { level: 9 }).length };
     const catalog = decode(raw) as DecodedCatalog;
@@ -600,7 +592,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
     const raw = await readLogicalAsset(
       descriptor,
       manifest,
-      options.assetDirectory ?? join(options.packDirectory, 'assets', 'sha256'),
+      join(options.packDirectory, 'assets', 'sha256'),
     );
     const value = decode(raw) as DecodedDetails;
     if (
@@ -634,7 +626,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
     const raw = await readLogicalAsset(
       descriptor,
       manifest,
-      options.assetDirectory ?? join(options.packDirectory, 'assets', 'sha256'),
+      join(options.packDirectory, 'assets', 'sha256'),
     );
     const value = decode(raw) as DecodedGroups;
     if (
@@ -702,7 +694,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
 
   for (const descriptor of manifest.iconSheets) {
     const metadata = await sharp(
-      await readFile(localAssetPath(options.packDirectory, descriptor, options.assetDirectory)),
+      await readFile(localAssetPath(options.packDirectory, descriptor)),
     ).metadata();
     const expectedSize = descriptor.columns * descriptor.spriteSize;
     if (
@@ -812,9 +804,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
         if (!sheet) throw new Error(`No icon sheet contains sampled icon slot ${slot}`);
         let decodedSheet = decodedSheets.get(sheet.id);
         if (!decodedSheet) {
-          const result = await sharp(
-            await readFile(localAssetPath(options.packDirectory, sheet, options.assetDirectory)),
-          )
+          const result = await sharp(await readFile(localAssetPath(options.packDirectory, sheet)))
             .ensureAlpha()
             .raw()
             .toBuffer({ resolveWithObject: true });
@@ -847,7 +837,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
             );
           }
         }
-        if (!sharedIconPixelsEquivalent(sourceSprite, targetSprite)) {
+        if (sharedIconPixelHash(sourceSprite) !== sharedIconPixelHash(targetSprite)) {
           throw new Error(
             `Repacked sprite slot ${slot} is not equivalent to source owner ${ownerId}`,
           );

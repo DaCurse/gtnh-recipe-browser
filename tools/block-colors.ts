@@ -1,7 +1,10 @@
 import { blockColorPalette, colorScoreDigits } from '../src/lib/search/blockColors';
 import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
-import sharp from 'sharp';
+import { writeFile } from 'node:fs/promises';
+import { SHEET_PIXELS, sheetPath } from '../src/lib/dataset/store/storeFormat';
+import { readIconSheet } from './shared-store/packDataset';
+import { storedVersions } from './shared-store/storeFiles';
+import { readVersionsIndex } from './shared-store/versionsIndex';
 
 function coordinates(r: number, g: number, b: number) {
   // Separate brightness from chroma so shadows don't dominate hue matching.
@@ -37,48 +40,40 @@ for (let key = 0; key < nearest.length; key++) {
   runnerUpShare[key] = Math.round(128 * Math.max(0, 1 - gap / 32));
 }
 
-/** Only public datasets: the app loads these colors as one file, so previews would cost every visitor. */
+/**
+ * The colors of every icon, for the color search. Only of public versions: the app loads
+ * them as one file, so previews would cost every visitor.
+ */
 export async function buildBlockColors(root = process.cwd()) {
   const profiles = new Map<string, number>();
   const sheets: Record<string, string> = {};
-  const { versions } = JSON.parse(
-    await readFile(join(root, 'public/versions-v7.json'), 'utf8'),
-  ) as { versions: { datasetId: string }[] };
-  for (const dataset of versions.map(({ datasetId }) => datasetId).sort()) {
-    const manifest = JSON.parse(
-      await readFile(join(root, `public/data/${dataset}/pack-manifest.json`), 'utf8'),
-    ) as {
-      iconSheets: { sha256: string; columns: number; spriteSize: number; iconCount: number }[];
-    };
-    for (const { sha256, columns, spriteSize, iconCount } of manifest.iconSheets) {
-      if (sheets[sha256]) continue;
-      const { data, info } = await sharp(join(root, `public/assets/sha256/${sha256}`))
-        .ensureAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true });
+  const { versions } = await readVersionsIndex(join(root, 'public'));
+  const store = join(root, 'public/store');
+  const stored = await storedVersions(store);
+  for (const { datasetId } of versions.sort((a, b) => (a.datasetId < b.datasetId ? -1 : 1))) {
+    const { version } = stored.find((entry) => entry.version.manifest.datasetId === datasetId)!;
+    for (const sheet of version.sheets) {
+      if (sheets[sheet.sha256]) continue;
+      const icons = await readIconSheet(
+        join(store, sheetPath(sheet)),
+        SHEET_PIXELS / version.iconSize,
+      );
       let result = '';
-      for (let index = 0; index < iconCount; index++) {
+      for (const icon of icons.slice(0, sheet.count)) {
         const votes = new Uint32Array(16);
-        const left = (index % columns) * spriteSize;
-        const top = Math.floor(index / columns) * spriteSize;
-        for (let y = top; y < top + spriteSize; y++)
-          for (let x = left; x < left + spriteSize; x++) {
-            const offset = (y * info.width + x) * 4;
-            const key =
-              ((data[offset]! >> 3) << 10) |
-              ((data[offset + 1]! >> 3) << 5) |
-              (data[offset + 2]! >> 3);
-            const alpha = data[offset + 3]!;
-            if (alpha >= 128) {
-              // Rendered cube sides are darker than the material. Give brighter
-              // visible faces more influence without dropping all shadow colors.
-              const brightness = (data[offset]! + 2 * data[offset + 1]! + data[offset + 2]!) / 4;
-              const weight = Math.round(alpha * (0.15 + (brightness / 255) ** 2));
-              const share = runnerUpShare[key]!;
-              votes[nearest[key]!]! += weight * (256 - share);
-              votes[runnerUp[key]!]! += weight * share;
-            }
-          }
+        for (const pixel of icon) {
+          const [red, green, blue] = [pixel & 255, (pixel >>> 8) & 255, (pixel >>> 16) & 255];
+          const alpha = pixel >>> 24;
+          if (alpha < 128) continue;
+          const key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
+          // Rendered cube sides are darker than the material. Give brighter
+          // visible faces more influence without dropping all shadow colors.
+          const brightness = (red + 2 * green + blue) / 4;
+          const weight = Math.round(alpha * (0.15 + (brightness / 255) ** 2));
+          const share = runnerUpShare[key]!;
+          votes[nearest[key]!]! += weight * (256 - share);
+          votes[runnerUp[key]!]! += weight * share;
+        }
         const total = votes.reduce((sum, vote) => sum + vote, 0);
         // Store each coverage score in a single hex digit.
         const profile = Array.from(votes, (vote) =>
@@ -91,7 +86,7 @@ export async function buildBlockColors(root = process.cwd()) {
           colorScoreDigits[(code >> 6) & 63]! +
           colorScoreDigits[code & 63]!;
       }
-      sheets[sha256] = result;
+      sheets[sheet.sha256] = result;
     }
   }
   await writeFile(

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
-import { readdir, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { join, normalize } from 'node:path';
 import { parseArgs } from 'node:util';
 import { spawn } from 'node:child_process';
 import { build, preview, type Plugin } from 'vite';
+import { storedVersions } from '../shared-store/storeFiles';
 import { stagedSite } from './staged-site';
 
 const USAGE = `Open a dataset in the browser and compare it with what NEI showed during its export.
@@ -61,7 +62,11 @@ async function main(): Promise<number> {
   const { plugin, datasetIds } = await stagedSite();
   const owned = (ids: readonly string[]) =>
     ids.filter((id) => id.startsWith(`${version}-v7-`)).at(-1);
-  const datasetId = owned(datasetIds) ?? owned(await readdir('public/data'));
+  const datasetId =
+    owned(datasetIds) ??
+    owned(
+      (await storedVersions('public/store')).map(({ version: { manifest } }) => manifest.datasetId),
+    );
   if (!datasetId) throw new Error(`No dataset of ${version}; run npm run export -- ${version}`);
   const run = join('.export-work/runs', version);
   const outDir = join(process.cwd(), '.export-work/browser-check');

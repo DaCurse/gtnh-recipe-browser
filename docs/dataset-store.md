@@ -29,6 +29,8 @@ Published files never change. Names contain a hash, so a corrected file gets a n
 ## Icons
 
 - A line numbers every different picture once. A version adds sheets with its new pictures and uses the older sheets.
+- **Invisible differences don't count.** The game draws the same icon one shade differently in every export. Such an icon
+  keeps the picture that the item had before.
 - **Moving items share one picture.** An export catches them at a random moment. The store keeps one real capture, unless
   the item was redrawn. `stills.ts` tells the two apart by how much the captures differ.
 
@@ -42,13 +44,14 @@ Published files never change. Names contain a hash, so a corrected file gets a n
 
 ## Tools
 
-The export builds a dataset in format 7 first. Staging it adds it to the store with `addVersion.ts`.
+The export builds a version as a pack in `.export-work/runs/<version>/pack`. Staging adds it to the store with
+`addVersion.ts` and then checks it. To repeat the check:
 
 ```sh
-npx tsx tools/shared-store/verify.ts <store> [version]
+npx tsx tools/shared-store/verify.ts public/store .export-work/runs/<version>/pack
 ```
 
-This rebuilds every shard and compares its SHA-256 and all icons' pixels with the format 7 dataset.
+This rebuilds every shard, compares its SHA-256 with the pack, and compares all icons.
 
 - A version is appended. Files of older versions stay as they are.
 - Replacing a version appends the new one. Data of the old one stays while other versions build on it.

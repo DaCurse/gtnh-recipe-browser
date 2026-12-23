@@ -280,14 +280,6 @@ export interface PackedCatalogGoods {
   >;
 }
 
-export interface PackedCatalogGoodsSearch {
-  schemaVersion: 6;
-  kind: 'goodsSearch';
-  logicalId: string;
-  prefix: string;
-  tooltips: Array<{ id: string; text: string }>;
-}
-
 interface PackedCatalogRecipeTypes {
   schemaVersion: 6;
   kind: 'recipeTypes';

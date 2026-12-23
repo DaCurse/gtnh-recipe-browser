@@ -1,10 +1,23 @@
-/** The version list of the app that reads the shared store. */
+/** The version list of the app. It names the published versions of the store. */
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MOVING_PART, type StoreVersion } from '../../src/lib/dataset/store/storeFormat';
 import { StoreReader } from '../../src/lib/dataset/store/storeReader';
-import type { VersionsIndex } from '../data-export/lib';
-import { storedVersions, type StoredVersion } from './storeFiles';
+import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
+import { withPublishedVersion, type VersionsIndex } from '../data-export/lib';
+import type { StoredVersion } from './storeFiles';
+
+const indexPath = (publicRoot: string) => join(publicRoot, 'versions-v8.json');
+
+export async function readVersionsIndex(publicRoot: string): Promise<VersionsIndex> {
+  return JSON.parse(await readFile(indexPath(publicRoot), 'utf8')) as VersionsIndex;
+}
+
+export async function writeVersionsIndex(publicRoot: string, index: VersionsIndex): Promise<void> {
+  const path = indexPath(publicRoot);
+  await writeFile(`${path}.tmp`, `${JSON.stringify(index, null, 2)}\n`);
+  await rename(`${path}.tmp`, path);
+}
 
 function sizes(version: StoreVersion): { catalogBytes: number; offlineBytes: number } {
   const reader = new StoreReader(version, {
@@ -22,24 +35,38 @@ function sizes(version: StoreVersion): { catalogBytes: number; offlineBytes: num
   };
 }
 
-/** The same versions and rollout as in `index`, read from the store. */
-export function storeIndex(index: VersionsIndex, stored: readonly StoredVersion[]): VersionsIndex {
-  return {
-    ...index,
-    versions: index.versions.map((entry) => {
-      const found = stored.find(({ version }) => version.manifest.datasetId === entry.datasetId);
-      if (!found) throw new Error(`The store has no ${entry.datasetId}`);
-      return { ...entry, packManifestUrl: `./store/${found.name}`, ...sizes(found.version) };
-    }),
-  };
+/** Versions in the store that the list does not name, oldest release first. */
+export function stagedVersions(
+  index: VersionsIndex,
+  stored: readonly StoredVersion[],
+): StoredVersion[] {
+  const published = new Set(index.versions.map(({ datasetId }) => datasetId));
+  return stored
+    .filter(({ version }) => !published.has(version.manifest.datasetId))
+    .sort((left, right) =>
+      compareGtnhVersions(left.version.manifest.gtnhVersion, right.version.manifest.gtnhVersion),
+    );
 }
 
-export async function writeStoreIndex(publicRoot: string): Promise<void> {
-  const index = JSON.parse(
-    await readFile(join(publicRoot, 'versions-v7.json'), 'utf8'),
-  ) as VersionsIndex;
-  const next = storeIndex(index, await storedVersions(join(publicRoot, 'store')));
-  const path = join(publicRoot, 'versions-v8.json');
-  await writeFile(`${path}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
-  await rename(`${path}.tmp`, path);
+/** The list once a stored version is public. It replaces the one of the same GTNH version. */
+export function withActivated(
+  index: VersionsIndex,
+  { name, version }: StoredVersion,
+  rolloutEpoch?: number,
+): VersionsIndex {
+  const now = new Date().toISOString();
+  const { datasetId, gtnhVersion, revision } = version.manifest;
+  return withPublishedVersion(
+    index,
+    {
+      datasetId,
+      gtnhVersion,
+      revision,
+      publishedAt: now,
+      packManifestUrl: `./store/${name}`,
+      ...sizes(version),
+    },
+    now,
+    rolloutEpoch,
+  );
 }

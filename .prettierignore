@@ -2,7 +2,6 @@ node_modules/
 dist/
 .export-work/
 .pack-output/
-public/data/
 public/quests/
 public/store/
 public/assets/

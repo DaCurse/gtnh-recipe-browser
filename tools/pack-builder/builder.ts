@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, stat, writeFile, readdir, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { compressRecords } from './compressionCache';
-import { decode, encode } from '@msgpack/msgpack';
+import { encode } from '@msgpack/msgpack';
 import { buildSharedIcons } from './sharedIcons';
 import { decodeFormat5 } from './decoder';
-import { buildRecordPages, readLogicalAsset, readReusePacks } from './recordPages';
+import { buildRecordPages } from './recordPages';
 import type {
   DecodedAnonymousIngredientGroup,
   DecodedGoodsBase,
@@ -72,7 +72,6 @@ import {
 const ICONS_PER_SHEET = 1024;
 
 export interface BuildPackOptions {
-  reusePacks?: string[];
   dataPath: string;
   atlasPath: string;
   gtnhVersion: string;
@@ -1309,9 +1308,6 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   const machineCrafters = machineCraftersBytes
     ? parseMachineCrafters(JSON.parse(machineCraftersBytes.toString()))
     : undefined;
-  // The published manifest lives at public/data/<dataset>/pack-manifest.json,
-  // so ../../assets/sha256 is the immutable global object store.  The local
-  // verifier resolves the same object by filename without interpreting URLs.
   const baseUrl = options.baseUrl ?? '../..';
   const repository = sharedRepository(originalRepository);
   // Datasets exported with the NEI registry capture carry NEI's handler list;
@@ -1326,7 +1322,6 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     }
     options.onNeiLinkReport?.(neiLink.report);
   }
-  const reuse = await readReusePacks(options.reusePacks ?? []);
   const ownerIcons = new Map<string, number>();
   for (const entry of [...repository.items, ...repository.fluids])
     ownerIcons.set(entry.id, entry.iconId);
@@ -1342,33 +1337,6 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   const icons = await buildSharedIcons({
     atlasPath: options.atlasPath,
     owners: [...ownerIcons].map(([id, iconId]) => ({ id, iconId })),
-    previous: await Promise.all(
-      reuse.map(async (pack) => {
-        const ownerSlots = new Map<string, { sheetId: string; index: number }>();
-        for (const descriptor of pack.manifest.catalogAssets.filter(
-          (asset) => asset.role === 'goods',
-        )) {
-          const payload = decode(
-            await readLogicalAsset(descriptor, pack.manifest, pack.assetsDirectory),
-          ) as {
-            kind: string;
-            goods: Array<{ id: string; icon: { sheetId: string; index: number } | null }>;
-          };
-          if (payload.kind !== 'goods' || !Array.isArray(payload.goods)) {
-            throw new Error(`${pack.manifest.datasetId}: invalid reusable bootstrap goods asset`);
-          }
-          for (const goods of payload.goods)
-            if (goods.icon) {
-              const sheet = pack.manifest.iconSheets.find((sheet) =>
-                sheet.sha256.startsWith(goods.icon!.sheetId),
-              );
-              if (!sheet) throw new Error(`Unknown reusable icon sheet ${goods.icon.sheetId}`);
-              ownerSlots.set(goods.id, { ...goods.icon, sheetId: sheet.sha256 });
-            }
-        }
-        return { manifest: pack.manifest, assetDirectory: pack.assetsDirectory, ownerSlots };
-      }),
-    ),
     outputDirectory: staging,
     baseUrl,
   });
@@ -1406,7 +1374,6 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     ],
     assetsDirectory,
     baseUrl,
-    reuse,
   );
   const allAssets = [...recordPages, ...iconSheets];
   const retained = new Set(allAssets.map((asset) => asset.sha256));
