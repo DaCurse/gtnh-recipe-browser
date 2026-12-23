@@ -1,14 +1,15 @@
 --- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
 +++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
-@@ -8,6 +8,7 @@
+@@ -8,6 +8,8 @@
  import com.github.dcysteine.nesql.exporter.render.RenderJob;
  import com.github.dcysteine.nesql.exporter.util.IdPrefixUtil;
  import com.github.dcysteine.nesql.exporter.util.IdUtil;
 +import com.github.dcysteine.nesql.exporter.util.ItemNbt;
++import com.github.dcysteine.nesql.exporter.util.ItemTooltip;
  import com.github.dcysteine.nesql.exporter.util.ItemUtil;
  import com.github.dcysteine.nesql.exporter.util.StringUtil;
  import com.github.dcysteine.nesql.sql.base.item.Item;
-@@ -49,7 +50,7 @@
+@@ -49,7 +51,7 @@
  
          String nbt = "";
          if (itemStack.hasTagCompound()) {

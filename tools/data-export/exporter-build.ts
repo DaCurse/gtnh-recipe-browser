@@ -39,6 +39,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/AspectRecipeScanMixin.java', 'mixins'],
   ['tools/data-export/overlay/BrowserIconWriter.java', 'render'],
   ['tools/data-export/overlay/ItemNbt.java', 'util'],
+  ['tools/data-export/overlay/ItemTooltip.java', 'util'],
   ['tools/data-export/overlay/RuntimeQuestItems.java', 'special'],
   ['tools/data-export/overlay/RuntimeSpecialAdapter.java', 'special'],
   ['tools/data-export/overlay/BrowserNeiHandlerExporter.java', 'main'],

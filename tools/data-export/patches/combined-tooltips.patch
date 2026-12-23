@@ -23,19 +23,17 @@ index d3b6aa4..81408c8 100644
  import java.util.HashMap;
  import java.util.List;
  import java.util.stream.Collectors;
-@@ -52,8 +51,9 @@ public class ItemFactory extends EntityFactory<Item, String> {
+@@ -52,8 +51,7 @@ public class ItemFactory extends EntityFactory<Item, String> {
  
          try {
              @SuppressWarnings("unchecked")
 -            List<String> tooltip =
 -                    new ArrayList<>(((List<String>) itemStack.getTooltip(Minecraft.getMinecraft().thePlayer, true)));
-+            String tooltip =
-+                    ((List<String>) itemStack.getTooltip(Minecraft.getMinecraft().thePlayer, true))
-+                            .stream().collect(Collectors.joining("\n"));
++            String tooltip = ItemTooltip.text(itemStack);
  
              item = new Item(
                      id,
-@@ -90,7 +90,7 @@ public class ItemFactory extends EntityFactory<Item, String> {
+@@ -90,7 +88,7 @@ public class ItemFactory extends EntityFactory<Item, String> {
                      ItemUtil.getItemId(itemStack),
                      itemDamage,
                      nbt,
@@ -44,7 +42,7 @@ index d3b6aa4..81408c8 100644
                      itemStack.getMaxStackSize(),
                      itemStack.getMaxDamage(),
                      new HashMap<>());
-@@ -105 +105 @@ public class ItemFactory extends EntityFactory<Item, String> {
+@@ -105 +103 @@ public class ItemFactory extends EntityFactory<Item, String> {
 -            RenderDispatcher.INSTANCE.addJob(RenderJob.ofItem(itemStack));
 +            RenderDispatcher.INSTANCE.addJob(RenderJob.ofItem(itemStack, item.getImageFilePath()));
 diff --git a/src/main/java/com/github/dcysteine/nesql/sql/base/item/Item.java b/src/main/java/com/github/dcysteine/nesql/sql/base/item/Item.java
