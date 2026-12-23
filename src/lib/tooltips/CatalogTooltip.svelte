@@ -4,6 +4,7 @@
   import MinecraftText from '../ui/MinecraftText.svelte';
   import NbtTree from '../items/NbtTree.svelte';
   import { keyboardModifiers } from '../ui/keyboardModifiers.svelte';
+  import { gameNumber, registryName } from './advancedInfo';
   import type { CatalogEntry } from '../types';
 
   let {
@@ -19,6 +20,8 @@
     colorScores?: string;
   } = $props();
 
+  const number = $derived(gameNumber(entry));
+  const registry = $derived(registryName(entry));
   const oreNames = $derived((entry.oreDictionaryIds ?? []).map(oreDictionaryName));
 
   const visibleColors = $derived(
@@ -39,11 +42,11 @@
 >
   <div class="tooltip-header">
     <MinecraftText lines={entry.formattedName} raw={entry.rawName} fallback={entry.name} />
+    {#if number}<span class="tooltip-number">{number}</span>{/if}
   </div>
   {#if oreNames.length}
     <div class="tooltip-keys" class:held={keyboardModifiers.ctrl}>[ctrl]</div>
   {/if}
-  <div class="tooltip-debug">{entry.id}</div>
   {#if entry.formula || entry.rawTooltip || entry.formattedTooltip?.length || entry.tooltip.length}
     <div class="tooltip-text">
       {#if entry.formula}<span class="tooltip-formula">{entry.formula}</span>{/if}
@@ -80,6 +83,7 @@
       />
     </div>
   {/if}
+  {#if registry}<div class="tooltip-registry">{registry}</div>{/if}
   <div class="tooltip-mod">{entry.mod}</div>
   {#if action}
     <div class="tooltip-action">
@@ -136,7 +140,8 @@
   .tooltip-keys.held {
     color: var(--mc-6);
   }
-  .minecraft-tooltip.compact .tooltip-debug,
+  .minecraft-tooltip.compact .tooltip-number,
+  .minecraft-tooltip.compact .tooltip-registry,
   .minecraft-tooltip.compact .tooltip-mod {
     display: none;
   }

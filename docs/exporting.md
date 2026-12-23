@@ -132,6 +132,9 @@ spelling keep working through `src/lib/generated/item-spellings.json`. If an upd
 changes item IDs again, add the new pairs with `npm run build:item-spellings -- <old data.bin> <new data.bin>`, using the
 `processed/data.bin` of both runs.
 
+Tooltips show an item's number like the game does with F3+H on, with metadata only where it tells items apart. The
+`worn-items` step lists the item types whose metadata is wear in `src/lib/generated/worn-items.json`.
+
 Special records come in the order NEI shows their pages. `follow_native_order` in `nei_registry.py` matches them by the
 goods on each page and prints the records that have no page.
 

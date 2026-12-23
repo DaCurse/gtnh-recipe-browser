@@ -127,8 +127,9 @@
   .item-head.compact :global(.tooltip-header) {
     line-height: 1.15;
   }
-  .item-head.compact :global(.tooltip-debug) {
-    line-height: 12px;
+  .item-head.compact :global(.tooltip-registry) {
+    margin-top: 2px;
+    line-height: 1.1;
   }
   .item-head.compact :global(.tooltip-text) {
     margin-top: 0;

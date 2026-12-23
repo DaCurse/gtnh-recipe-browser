@@ -70,7 +70,7 @@ export function decodeGoodsDetails(
 export function applyGoodsDetail(target: CatalogEntry, detail: PackedGoodsDetail): CatalogEntry {
   return {
     ...target,
-    numericId: detail.numericId,
+    numericId: detail.numericId ?? target.numericId,
     unlocalizedName: detail.unlocalizedName,
     nbt: detail.nbt ?? target.nbt,
     rawTooltip: detail.tooltip ?? target.rawTooltip,

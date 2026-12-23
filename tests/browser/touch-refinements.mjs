@@ -160,7 +160,7 @@ try {
     0,
   );
   assert.equal(
-    await dialog.locator('.tooltip-debug').evaluate((node) => getComputedStyle(node).userSelect),
+    await dialog.locator('.tooltip-registry').evaluate((node) => getComputedStyle(node).userSelect),
     'none',
   );
   assert.equal(await page.evaluate(() => document.getSelection()?.toString()), '');

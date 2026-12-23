@@ -21,6 +21,8 @@ export interface CatalogEntry {
   unlocalizedName?: string;
   numericId?: number;
   damage?: number;
+  /** Its metadata tells items apart. Unknown for an entry loaded without the catalog. */
+  hasSubtypes?: boolean;
   nbt?: string | null;
   /** Show the exact variant data as a structured tooltip section. */
   showNbt?: boolean;

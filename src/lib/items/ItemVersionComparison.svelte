@@ -41,6 +41,8 @@
 >
   {#snippet preview(entry: CatalogEntry)}
     <ItemIcon {entry} size={64} />
-    <CatalogTooltipContent {entry} />
+    <CatalogTooltipContent
+      entry={{ ...entry, hasSubtypes: repository.catalogEntriesById.get(id)?.hasSubtypes }}
+    />
   {/snippet}
 </VersionComparison>

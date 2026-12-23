@@ -26,6 +26,7 @@ import {
 import { nextRolloutEpoch, type VersionsIndex } from './lib';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
+import { updateWornItems } from './worn-items';
 import { acquireLock, capture, checkResources, discoverToolchain, run } from './toolchain';
 
 const USAGE = `Export a GTNH release into a verified browser dataset.
@@ -266,6 +267,16 @@ async function main(): Promise<number> {
           toolchain,
           log: at('logs/processor.log'),
         }),
+    );
+
+    await stages.run(
+      'worn-items',
+      await fingerprint(root, {
+        files: ['tools/data-export/worn-items.ts'],
+        values: [gameOutputs['export/nesql-db.script']],
+      }),
+      [],
+      () => updateWornItems(root, at('export/nesql-db.script')),
     );
 
     const lineage = await packLineage(root, version);
