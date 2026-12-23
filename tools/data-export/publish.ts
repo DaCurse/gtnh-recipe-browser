@@ -311,7 +311,7 @@ for (const datasetId of replacedDatasetIds) {
     throw new Error(`Retired dataset escapes public/data: ${datasetId}`);
   await rm(retiredDirectory, { recursive: true, force: true });
 }
-for (const file of ['ore-diagrams.json', 'catalog-order.json']) {
+for (const file of ['catalog-order.json']) {
   await retireCompanionReleases(
     join(repositoryRoot, 'src/lib/generated', file),
     replacedDatasetIds,

@@ -68,8 +68,7 @@ The ore-processing tab uses **NEI Custom Diagram**, not GTNEIOrePlugin. Its
 chooses each optional route, and `LayoutHandler` supplies the slot groups and lines. The export records every diagram it
 builds, together with the items that open it.
 
-2.9.0 predates that capture. Its 331 diagrams are a companion that `oreDiagram.ts` loads for exactly that dataset; see
-[`assets/source/ore-diagrams`](../assets/source/ore-diagrams/README.md). Releases with neither have no such tab.
+Datasets without the capture, such as 2.8.0, have no such tab.
 
 The renderer uses the native positions, labels, arrows, alternatives and Shadow UI slot textures at a fixed size, and
 phones scroll it sideways. Two diagrams share a row when both fit.

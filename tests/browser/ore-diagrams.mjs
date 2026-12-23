@@ -38,6 +38,21 @@ try {
   await page.locator('.recipe-pagination').waitFor();
   const diagrams = await download();
   assert(diagrams.length > 300, `Only ${diagrams.length} diagrams`);
+  for (const { id, payload } of diagrams) {
+    const { slots, groups, paths } = payload.nativeScene;
+    assert(
+      paths.every(({ a, b }) => a[0] === b[0] || a[1] === b[1]),
+      `${id} has a slanted line`,
+    );
+    assert(
+      groups.every(
+        ({ pos, components }) =>
+          components.length > 0 &&
+          slots.some((slot) => slot.pos[0] === pos[0] && slot.pos[1] === pos[1]),
+      ),
+      `${id} has items without a slot`,
+    );
+  }
   const cases = [
     [
       'chemical-baths',

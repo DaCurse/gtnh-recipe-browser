@@ -2,13 +2,7 @@ import { trackEvent } from '../analytics';
 import { meteorOreMaterial } from '../special/specialMatching';
 import { onMount, untrack } from 'svelte';
 import { recipeViewCount } from './recipeCounts';
-import {
-  loadOreDiagramIndex,
-  oreDiagramMatches,
-  oreSceneBounds,
-  type OreDiagramIndex,
-  type OreScene,
-} from '../special/oreDiagram';
+import { oreSceneBounds, type OreScene } from '../special/oreDiagram';
 import { RECIPE_UI_SCALE } from './machineUi';
 import { toRecipeSearchCatalogEntry, toRecipeSearchRecord } from './recipeSearch';
 import {
@@ -109,7 +103,6 @@ export class RecipeBrowserState {
   }
 
   private loadedRecipeCounts = $state<Record<string, number>>({});
-  private oreDiagramIndex = $state.raw<OreDiagramIndex>();
   private loadedSpecialCounts = $state<Record<string, number>>({});
   private recipeDebouncePending = $state(false);
   private recipeWorkerPending = $state(false);
@@ -402,7 +395,6 @@ export class RecipeBrowserState {
       .map((viewType) => ({
         ...viewType,
         iconId:
-          (viewType.id === 'gt-ore-processing' ? this.oreDiagramIndex?.iconId : undefined) ??
           viewType.iconId ??
           (viewType.serviceIconId ? serviceIcons.get(viewType.serviceIconId)?.goodsId : undefined),
         glyph: viewType.glyph ?? serviceIcons.get(viewType.serviceIconId ?? '')?.label.slice(0, 1),
@@ -411,9 +403,7 @@ export class RecipeBrowserState {
       .filter(
         (viewType) =>
           isSpecialViewEnabled(viewType.id) ||
-          (viewType.id === 'gt-ore-processing' &&
-            (this.hasPackedOreScenes ||
-              this.oreDiagramIndex?.datasetId === this.context.repository().datasetId)),
+          (viewType.id === 'gt-ore-processing' && this.hasPackedOreScenes),
       )
       .filter(() => mode !== 'machineUsages')
       .filter((viewType) => {
@@ -545,8 +535,7 @@ export class RecipeBrowserState {
     const extra = this.context.extraSpecial?.();
     if (extra?.specialViewTypes?.some((type) => type.id === viewType))
       return extra.countFor?.(selected.id, view, viewType) ?? 0;
-    if (viewType === 'gt-ore-processing' && !this.hasPackedOreScenes)
-      return oreDiagramMatches(this.oreDiagramIndex, selected, view).length;
+    if (viewType === 'gt-ore-processing' && !this.hasPackedOreScenes) return 0;
     if (this.nativeTabCounts?.[viewType] !== undefined) return this.nativeTabCounts[viewType];
     const counts =
       view === 'recipes' ? selected.specialProductionCounts : selected.specialUsageCounts;
@@ -756,20 +745,7 @@ export class RecipeBrowserState {
     this.recipeLoading = true;
     this.recipeError = '';
     try {
-      if (this.oreDiagramIndex?.datasetId !== repository.datasetId)
-        this.oreDiagramIndex = undefined;
-      const pendingIndex = loadOreDiagramIndex(repository.datasetId).catch(() => undefined);
-      const entry = repository.entryFor(entryId, controller.signal);
-      if (this.specialType === 'gt-ore-processing') {
-        const [, index] = await Promise.all([entry, pendingIndex]);
-        if (request === this.recipeRequest) this.oreDiagramIndex = index;
-      } else {
-        await entry;
-        // Ordinary recipe chunks must not wait for an optional diagram index.
-        void pendingIndex.then((index) => {
-          if (request === this.recipeRequest) this.oreDiagramIndex = index;
-        });
-      }
+      await repository.entryFor(entryId, controller.signal);
       // Catalog counts include filled containers for fluids and only the
       // exact host stone for meteors. Recount the affected native views.
       const meteor = view === 'recipes' && meteorOreMaterial(entryId) !== undefined;
@@ -980,11 +956,6 @@ export class RecipeBrowserState {
           }
         }
         if (loaded.length === 0 && replaced.size === 0) {
-          // Special pages belong to the same Recipes/Usages direction. Wait
-          // for the optional native index only when ordinary recipes are empty.
-          const index = await loadOreDiagramIndex(repository.datasetId).catch(() => undefined);
-          if (request !== this.recipeRequest) return;
-          this.oreDiagramIndex = index;
           const firstSpecial = this.tabs.find((tab) => tab.kind === 'special');
           if (firstSpecial) this.selectSpecialType(firstSpecial.key, false);
         }

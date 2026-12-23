@@ -25,10 +25,7 @@ export async function prunePublishedObjects(
   }
   const companions: Array<{ datasetId: string; assets: Array<{ sha256: string }> }> = [];
   const archivedCompanions: string[] = [];
-  for (const directory of [
-    'assets/source/ore-diagrams/releases',
-    'assets/source/catalog-order/releases',
-  ]) {
+  for (const directory of ['assets/source/catalog-order/releases']) {
     const files = await readdir(join(repositoryRoot, directory)).catch((error) => {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       return [] as string[];
@@ -37,7 +34,7 @@ export async function prunePublishedObjects(
       ...files.filter((file) => file.endsWith('.json')).map((file) => join(directory, file)),
     );
   }
-  for (const path of ['assets/source/ore-diagrams/provenance.json', ...archivedCompanions]) {
+  for (const path of archivedCompanions) {
     const companion = JSON.parse(await readFile(join(repositoryRoot, path), 'utf8')) as {
       datasetId: string;
       baseManifestSha256: string;

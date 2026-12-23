@@ -43,8 +43,8 @@ const SPECIAL_CATEGORIES = [
   'gt-lenses',
 ] as const;
 
-// Legacy inferred ore graphs remain disabled. RecipeBrowserState enables the
-// native replacement only after loading an index bound to the exact dataset.
+// Ore graphs in older datasets were inferred from recipes. RecipeBrowserState
+// shows this view only for datasets with the diagrams the game drew.
 // BetterQuesting's own tab lists what a new player has unlocked, a handful of
 // quests. The Quests tab shows all of them on the same page.
 const DISABLED_SPECIAL_VIEW_TYPES = new Set(['gt-ore-processing', 'nei-bq_quest']);

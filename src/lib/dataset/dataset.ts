@@ -56,7 +56,6 @@ import { installOfflineAssets } from './offline';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
 import { applyFrontendPresentation } from '../recipes/recipeFrontendPresentation';
-import { hasNativeOreDiagrams, nativeOreRecords } from '../special/oreDiagram';
 import {
   machineCanProcessVoltage,
   machineCapabilitiesByCrafter,
@@ -1248,19 +1247,6 @@ export class DatasetRepository {
   ): Promise<SpecialRecord[]> {
     if (view === 'machineUsages') return [];
     await this.entryFor(entryId, signal);
-    if (viewType === 'gt-ore-processing' && hasNativeOreDiagrams(this.datasetId)) {
-      const entry = this.entriesById.get(entryId);
-      if (!entry) {
-        onProgress?.({ loadedShards: 0, totalShards: 0, batch: [] });
-        return [];
-      }
-      const records = await withAbort(
-        nativeOreRecords(this.datasetId, entry, view, (id) => this.entriesById.get(id)),
-        signal,
-      );
-      onProgress?.({ loadedShards: 1, totalShards: 1, batch: records });
-      return records;
-    }
     const fallbackId =
       view === 'recipes' ? this.goodsDetails.get(entryId)?.productionOreDictionaryId : undefined;
     if (fallbackId) await this.entryFor(fallbackId, signal);
@@ -1331,14 +1317,6 @@ export class DatasetRepository {
     }) => void,
     signal?: AbortSignal,
   ): Promise<SpecialRecord[]> {
-    if (viewType === 'gt-ore-processing' && hasNativeOreDiagrams(this.datasetId)) {
-      const records = await withAbort(
-        nativeOreRecords(this.datasetId, undefined, view, (id) => this.entriesById.get(id)),
-        signal,
-      );
-      onProgress?.({ loadedShards: 1, totalShards: 1, batch: records });
-      return records;
-    }
     return this.specialFromShards(
       this.specialShardIdsForViewType(viewType),
       view,
