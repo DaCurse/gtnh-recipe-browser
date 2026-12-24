@@ -150,6 +150,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: [
         'favicon.ico',
         'assets/machine-ui/*.png',
+        'assets/navigation/*.png',
         'assets/item-filter/*.png',
         'assets/stone-background.png',
         'assets/gtnh-logo.png',
