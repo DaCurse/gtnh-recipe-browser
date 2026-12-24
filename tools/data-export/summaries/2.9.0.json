@@ -1,5 +1,5 @@
 {
-  "items": 143019,
+  "items": 143020,
   "fluids": 1475,
   "recipes": {
     "avaritia/Compressor": 1140,
@@ -172,7 +172,7 @@
     "minecraft/Crafting (Shapeless)": 6052,
     "thaumcraft/Arcane Infusion": 713,
     "thaumcraft/Crucible": 778,
-    "thaumcraft/Item aspects": 74226,
+    "thaumcraft/Item aspects": 74227,
     "thaumcraft/Magical Crafting (Shaped)": 586,
     "thaumcraft/Magical Crafting (Shapeless)": 41
   },

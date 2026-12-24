@@ -1,5 +1,5 @@
 {
-  "items": 144836,
+  "items": 144837,
   "fluids": 1474,
   "recipes": {
     "avaritia/Compressor": 1132,
@@ -297,7 +297,7 @@
     "nei-tconstruct.plugins.nei.RecipeHandlerAlloying": 7,
     "nei-tconstruct.plugins.nei.RecipeHandlerCastingBasin": 16,
     "nei-tconstruct.plugins.nei.RecipeHandlerDryingRack": 10,
-    "nei-tconstruct.plugins.nei.RecipeHandlerToolMaterials": 3460,
+    "nei-tconstruct.plugins.nei.RecipeHandlerToolMaterials": 3462,
     "nei-team.chisel.compat.nei.RecipeHandlerChisel": 345,
     "nei-thaumcraft.aspects": 69,
     "nei-thaumcraft.wands": 1600,
