@@ -114,7 +114,8 @@ npm run ui:nei-art -- <version>
 - Amounts stay with their alternatives, so they change together.
 - `BrowserOreDiagramExporter` records diagrams. Material tools and parts, ore processing and world-gen loot share one
   renderer.
-- The two Multiblock Structure handlers need an open recipe window and have no picture.
+- The two Multiblock Structure handlers need an open recipe window and have no picture. The app draws
+  [the structures](multiblocks.md) in 3D.
 
 [Comparing tabs with NEI](nei-tab-checklist.md#looking-at-each-page) explains how to check a tab.
 

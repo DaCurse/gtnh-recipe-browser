@@ -158,6 +158,16 @@ public final class ExportAutomationController {
         return;
       }
 
+      // This run records the multiblocks only.
+      if (BrowserMultiblockCapture.enabled()) {
+        if (phase != Phase.EXPORTING) writeStatus(Phase.EXPORTING, "Recording multiblocks", null);
+        if (!BrowserMultiblockCapture.tick()) return;
+        ExportProgress.step("done");
+        writeStatus(Phase.COMPLETE, "Multiblocks recorded", null);
+        exitClient(0);
+        return;
+      }
+
       if (!playerPrepared) {
         playerPrepared = true;
         ExportProgress.step("player");

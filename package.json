@@ -24,6 +24,7 @@
     "verify-pack": "tsx tools/pack-builder/verify-cli.ts",
     "export:check": "tsx tools/data-export/browser-check.ts",
     "export": "tsx tools/data-export/export.ts",
+    "export:multiblocks": "tsx tools/data-export/export-multiblocks.ts",
     "nei:review": "tsx tools/data-export/nei-reference.ts",
     "smoke:deploy": "node tests/deployment/deployment-smoke.mjs",
     "test:python": "python -m unittest discover -s tests",

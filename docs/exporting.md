@@ -21,6 +21,8 @@ npm run export -- 2.9.3
 It downloads the client, runs it without a window, reads the game's data, builds the dataset and questbook, and compares
 the pages with the game's. `--activate` makes the result public.
 
+The structures of the Multiblock Structure tab have [their own command](multiblocks.md#exporting).
+
 - **Time:** about 16 minutes, 9 of them in the game.
 - **If it fails:** fix the cause and run the same command again. It continues at the step that failed.
 - **Options:** `npm run export -- --help`.

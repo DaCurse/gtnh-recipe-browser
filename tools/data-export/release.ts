@@ -32,6 +32,9 @@ const COMPILE_MODS: ReadonlyArray<{ modId: string; jar: RegExp; coordinate?: str
   { modId: 'Roguelike', jar: /^roguelike-.*\.jar$/i },
   { modId: 'TwilightForest', jar: /^TwilightForest-.*\.jar$/i },
   { modId: 'unimixins', jar: /^\W*unimixins-all-.*\.jar$/i },
+  { modId: 'blockrenderer6343', jar: /^blockrenderer6343-.*\.jar$/i },
+  { modId: 'structurelib', jar: /^structurelib-.*\.jar$/i },
+  { modId: 'gtnhlib', jar: /^gtnhlib-.*\.jar$/i },
   // GregTech's published metadata names a Galacticraft build that Maven no longer has.
   {
     modId: 'GalacticraftCore',
@@ -70,7 +73,7 @@ async function digest(path: string): Promise<{ bytes: number; sha256: string }> 
 
 /** The version in `<name>-<version>.jar`, which every GTNH release build follows. */
 function jarVersion(jar: string): string {
-  const version = /^\W*[A-Za-z]+-(.+)\.jar$/.exec(jar)?.[1];
+  const version = /^\W*[A-Za-z][A-Za-z0-9]*-(.+)\.jar$/.exec(jar)?.[1];
   if (!version) throw new Error(`Cannot read a version from ${jar}`);
   return version;
 }

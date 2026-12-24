@@ -247,6 +247,62 @@ export function gameArguments(release: Release): string[] {
   ];
 }
 
+/** Gives a new client the assets an earlier one downloaded. */
+async function restoreAssets(
+  options: ClientOptions,
+  game: string,
+): Promise<{ keep: () => Promise<void> }> {
+  const cache = join(options.cacheDirectory, 'asset-director', options.release.archive.sha256);
+  const assets = join(game, 'assets/asset_director');
+  if (existsSync(cache)) await cp(cache, assets, { recursive: true });
+  return {
+    keep: async () => {
+      if (!existsSync(assets) || existsSync(cache)) return;
+      await cp(assets, `${cache}.tmp`, {
+        recursive: true,
+        filter: (path) => !path.endsWith('.part'),
+      });
+      await rename(`${cache}.tmp`, cache);
+    },
+  };
+}
+
+/**
+ * Start a fresh client that only records multiblocks into the export folder.
+ * Without names it records every multiblock.
+ */
+export async function runMultiblockGame(
+  options: ClientOptions,
+  names: readonly string[],
+): Promise<GameRun> {
+  await removeTree(options.exportDirectory);
+  await mkdir(options.exportDirectory, { recursive: true });
+  options.log('game: unpacking a disposable client');
+  const client = await prepareClient(options);
+  try {
+    const assets = await restoreAssets(options, join(client, '.minecraft'));
+    const outcome = await attempt(
+      options,
+      client,
+      [
+        ...gameArguments(options.release),
+        `-Dnesql.multiblocks.directory=${options.exportDirectory}`,
+        ...(names.length ? [`-Dnesql.multiblocks.names=${names.join('|')}`] : []),
+      ],
+      1,
+    );
+    await assets.keep();
+    if ('failure' in outcome) throw new Error(`The game failed: ${outcome.failure}`);
+    return {
+      problems: outcome.status.problems ?? [],
+      steps: outcome.status.steps ?? [],
+      attempts: 1,
+    };
+  } finally {
+    await removeTree(client);
+  }
+}
+
 /**
  * Start a fresh client, let it export itself, collect the files and delete it.
  * A run that fails is repeated once. If it hung inside one NEI handler, the
@@ -259,9 +315,7 @@ export async function runGame(options: ClientOptions): Promise<GameRun> {
   options.log('game: unpacking a disposable client');
   const client = await prepareClient(options);
   const game = join(client, '.minecraft');
-  const assetCache = join(options.cacheDirectory, 'asset-director', options.release.archive.sha256);
-  const assets = join(game, 'assets/asset_director');
-  if (existsSync(assetCache)) await cp(assetCache, assets, { recursive: true });
+  const assets = await restoreAssets(options, game);
   const quests = await collectQuests(options, game);
   const references = await questItemReferences(quests);
   if (!references.length) throw new Error('The client contains no quest item references');
@@ -292,13 +346,7 @@ export async function runGame(options: ClientOptions): Promise<GameRun> {
   for (let number = 1; number <= 2; number++) {
     const outcome = await attempt(options, client, jvmArguments, number);
     // Downloads made by the client are worth keeping even when the export fails.
-    if (existsSync(assets) && !existsSync(assetCache)) {
-      await cp(assets, `${assetCache}.tmp`, {
-        recursive: true,
-        filter: (path) => !path.endsWith('.part'),
-      });
-      await rename(`${assetCache}.tmp`, assetCache);
-    }
+    await assets.keep();
     if ('status' in outcome) {
       const repository = join(game, 'nesql', REPOSITORY);
       for (const name of [

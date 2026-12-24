@@ -53,6 +53,7 @@ New UI must look like it was always part of the app. Before styling anything, fi
 | Pop-up                     | `ui/Window.svelte`                                   |
 | Search or filter           | `ui/SearchField.svelte`                              |
 | Dropdown, checkbox         | `ui/Select.svelte`, `ui/Checkbox.svelte`             |
+| Slider                     | `ui/Slider.svelte`                                   |
 | Pages                      | `ui/Pager.svelte` with `pageRange`                   |
 | Loading                    | `ui/LoadingProgress.svelte`, `ui/ProgressBar.svelte` |
 | Nothing to show, or failed | `ui/EmptyState.svelte`                               |

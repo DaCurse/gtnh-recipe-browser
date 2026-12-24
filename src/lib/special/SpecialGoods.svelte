@@ -415,6 +415,7 @@
                     class="special-amount"
                     class:non-consumable={amount === 0 && entry.kind !== 'fluid'}
                     class:fluid-amount={entry.kind === 'fluid'}
+                    class:long={joined && String(amount).length > 3}
                     >{amount === 0 && entry.kind !== 'fluid'
                       ? 'NC'
                       : ranged
@@ -646,6 +647,11 @@
   .special-amount {
     right: 1px;
     bottom: 1px;
+  }
+  /* As in the game, so that they stay in their slot. */
+  .special-amount.long {
+    font-size: 13.5px;
+    line-height: 14px;
   }
   .special-amount.non-consumable {
     left: 1px;

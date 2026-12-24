@@ -19,6 +19,7 @@ import {
 } from '../special/specialData';
 import type { DatasetRepository, MachineList } from '../dataset/dataset';
 import type { CatalogEntry, Recipe, RecipeView, SpecialScope } from '../types';
+import { isMultiblockView } from '../multiblocks/repository';
 import type { PackedNeiHandler } from '../dataset/datasetSchema';
 
 /** One tab of the recipe screen: an NEI handler, or an app-only view after them. */
@@ -56,7 +57,8 @@ interface RecipeBrowserContext {
   /** Recipe filter from the link; it only applies to recipe tabs. */
   recipeFilter?: () => string;
   onSpecialNavigation?: (specialType: string, specialScope: SpecialScope) => void;
-  extraSpecial?: () => SpecialRepository | undefined;
+  /** Data that comes apart from the dataset: quests and multiblocks. */
+  extraSpecial?: () => readonly SpecialRepository[];
 }
 
 export class RecipeBrowserState {
@@ -84,6 +86,8 @@ export class RecipeBrowserState {
   readonly recipePageSize = 20;
   private oreColumns = $state(1);
   get specialPageSize(): number {
+    // The game shows one multiblock per page, and each needs a 3D view.
+    if (isMultiblockView(this.specialType)) return 1;
     return this.specialType === 'gt-ore-processing' ? this.oreColumns : 20;
   }
   get oreCardWidth(): number {
@@ -423,9 +427,13 @@ export class RecipeBrowserState {
       (repository.specialServiceIcons ?? []).map((icon) => [icon.id, icon]),
     );
     const mode = this.context.mode();
+    const extra = (this.context.extraSpecial?.() ?? []).flatMap(
+      ({ specialViewTypes }) => specialViewTypes ?? [],
+    );
+    const replaced = new Set(extra.map(({ id }) => id));
     const views = [
-      ...(repository.specialViewTypes ?? []),
-      ...(this.context.extraSpecial?.()?.specialViewTypes ?? []),
+      ...(repository.specialViewTypes ?? []).filter(({ id }) => !replaced.has(id)),
+      ...extra,
     ]
       .map((viewType) => ({
         ...viewType,
@@ -456,10 +464,13 @@ export class RecipeBrowserState {
   }
 
   specialProvider(viewType = this.specialType): SpecialRepository {
-    const extra = this.context.extraSpecial?.();
-    return extra?.specialViewTypes?.some((type) => type.id === viewType)
-      ? extra
-      : specialRepository(this.context.repository());
+    return this.extraProvider(viewType) ?? specialRepository(this.context.repository());
+  }
+
+  private extraProvider(viewType: string): SpecialRepository | undefined {
+    return this.context
+      .extraSpecial?.()
+      .find(({ specialViewTypes }) => specialViewTypes?.some(({ id }) => id === viewType));
   }
 
   get visibleSpecialRecords(): SpecialRecord[] {
@@ -544,7 +555,9 @@ export class RecipeBrowserState {
       this.loadedRecipeCounts[`${selected.id}:${view}`],
       listed.reduce((total, { count }) => total + count, 0) +
         (this.specialCount(view, 'gt-ore-processing') ?? 0) +
-        (this.specialCount(view, 'quests') ?? 0),
+        (this.context.extraSpecial?.() ?? [])
+          .flatMap(({ specialViewTypes }) => specialViewTypes ?? [])
+          .reduce((total, { id }) => total + (this.specialCount(view, id) ?? 0), 0),
     );
   }
 
@@ -563,9 +576,8 @@ export class RecipeBrowserState {
         `${this.context.repository().datasetId}:${selected.id}:${view}:${viewType}`
       ];
     if (loadedCount !== undefined) return loadedCount;
-    const extra = this.context.extraSpecial?.();
-    if (extra?.specialViewTypes?.some((type) => type.id === viewType))
-      return extra.countFor?.(selected.id, view, viewType) ?? 0;
+    const extra = this.extraProvider(viewType);
+    if (extra) return extra.countFor?.(selected.id, view, viewType) ?? 0;
     if (viewType === 'gt-ore-processing' && !this.hasPackedOreScenes) return 0;
     if (this.nativeTabCounts?.[viewType] !== undefined) return this.nativeTabCounts[viewType];
     const counts =
@@ -699,8 +711,8 @@ export class RecipeBrowserState {
     void this.refresh();
   }
 
-  /** Quests load on their own. If they came last and nothing else lists the item, show them. */
-  openLateQuests() {
+  /** Extra data loads on its own. If it came last and nothing else lists the item, show it. */
+  openLateSpecial() {
     if (this.lastRecipeContextKey !== this.contextKey || this.recipeLoading || this.recipeError)
       return;
     if (this.showingSpecial || this.type) return;

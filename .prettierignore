@@ -3,6 +3,7 @@ dist/
 .export-work/
 .pack-output/
 public/quests/
+public/multiblocks/
 public/store/
 public/assets/
 assets/source/

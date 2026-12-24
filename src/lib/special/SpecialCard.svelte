@@ -14,6 +14,9 @@
   import { handlerIconUrl } from '../recipes/neiHandlerArt';
   import { machineUiTheme } from '../recipes/machineUi';
   import type { PackedNeiHandler } from '../dataset/datasetSchema';
+  import type { MultiblockPayload, MultiblockRepository } from '../multiblocks/repository';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import LoadingProgress from '../ui/LoadingProgress.svelte';
 
   let {
     record,
@@ -26,6 +29,8 @@
     questLinks,
     openQuest,
     questLinksLoading = false,
+    multiblocks,
+    filter = '',
   }: {
     record: SpecialRecord;
     handler?: PackedNeiHandler;
@@ -37,6 +42,8 @@
     questLinks?: QuestLinksRepository;
     openQuest?: (id: string) => void;
     questLinksLoading?: boolean;
+    multiblocks?: MultiblockRepository;
+    filter?: string;
   } = $props();
   const category = $derived(specialCategory(record.category) ?? record.category);
   // NEI heads a page with its handler's name. The world-gen tables of datasets
@@ -46,6 +53,8 @@
       ? record.title.replace(/^(?:Forge|Twilight) Loot:\s*/i, '')
       : undefined,
   );
+  const loadMultiblockView = () => import('../multiblocks/MultiblockView.svelte');
+  const multiblock = $derived(category === 'multiblock' ? multiblocks : undefined);
   const iconId = $derived(handler?.iconGoodsId ?? viewType?.iconId);
   const iconEntry = $derived(iconId ? resolve(iconId) : undefined);
   const texture = $derived(handlerIconUrl(handler));
@@ -56,6 +65,7 @@
 
 <article
   class="special-card nei-panel"
+  class:multiblock
   data-record-id={record.id}
   style:--recipe-text={machineUiTheme.textColor}
   style:--recipe-title={machineUiTheme.titleColor}
@@ -78,7 +88,9 @@
       {/if}
     </button>
     <div>
-      {#if title}
+      {#if multiblock}
+        <h2>{record.title}</h2>
+      {:else if title}
         <span class="special-eyebrow">{iconLabel}</span>
         <h2>{title}</h2>
       {:else}
@@ -88,16 +100,37 @@
     </div>
   </header>
   <div class="special-card-body">
-    <NeiHandlerPage
-      {record}
-      {category}
-      {iconLabel}
-      {resolve}
-      {navigate}
-      {questLinks}
-      {openQuest}
-      {questLinksLoading}
-    />
+    {#if multiblock}
+      {#await loadMultiblockView()}
+        <LoadingProgress title="Loading blocks…" />
+      {:then { default: MultiblockView }}
+        <MultiblockView
+          payload={record.payload as MultiblockPayload}
+          repository={multiblock}
+          {filter}
+          {resolve}
+          {navigate}
+        />
+      {:catch error}
+        <EmptyState
+          error
+          title="The multiblock didn’t load"
+          text="Check your connection and open the page again."
+          details={String(error)}
+        />
+      {/await}
+    {:else}
+      <NeiHandlerPage
+        {record}
+        {category}
+        {iconLabel}
+        {resolve}
+        {navigate}
+        {questLinks}
+        {openQuest}
+        {questLinksLoading}
+      />
+    {/if}
   </div>
 </article>
 
@@ -107,6 +140,12 @@
     max-width: 550px;
     min-width: 0;
     justify-self: start;
+  }
+  /* The 3D view takes the width that recipes share. */
+  .special-card.multiblock {
+    grid-column: 1/-1;
+    max-width: 1020px;
+    justify-self: stretch;
   }
   .special-card-head {
     min-height: 48px;

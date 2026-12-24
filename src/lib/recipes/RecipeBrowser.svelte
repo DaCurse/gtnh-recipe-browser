@@ -27,6 +27,11 @@
   import SpecialCard from '../special/SpecialCard.svelte';
   import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
+  import {
+    isMultiblockView,
+    loadMultiblocks,
+    type MultiblockRepository,
+  } from '../multiblocks/repository';
   import type { CatalogEntry, RecipeView, SpecialScope } from '../types';
 
   let {
@@ -87,7 +92,31 @@
       .finally(() => {
         if (cancelled) return;
         questLinksReady = true;
-        browserState.openLateQuests();
+        browserState.openLateSpecial();
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  let multiblocks = $state.raw<MultiblockRepository>();
+  let multiblocksReady = $state(false);
+  $effect(() => {
+    const { gtnhVersion } = repository;
+    let cancelled = false;
+    multiblocks = undefined;
+    multiblocksReady = false;
+    void loadMultiblocks(gtnhVersion, (id) => entryById.get(id)?.name)
+      .then((loaded) => {
+        if (!cancelled) multiblocks = loaded;
+      })
+      .catch(() => {
+        /* Recipes work without the multiblocks. */
+      })
+      .finally(() => {
+        if (cancelled) return;
+        multiblocksReady = true;
+        browserState.openLateSpecial();
       });
     return () => {
       cancelled = true;
@@ -101,10 +130,13 @@
     mode: () => mode,
     active: () => active,
     detailReady: () =>
-      !itemDataLoading && !itemDataError && (specialType !== 'quests' || questLinksReady),
+      !itemDataLoading &&
+      !itemDataError &&
+      (specialType !== 'quests' || questLinksReady) &&
+      (!isMultiblockView(specialType) || multiblocksReady),
     extraSpecial: () => {
       void questLinksRevision;
-      return questLinks;
+      return [questLinks, multiblocks].filter((extra) => extra !== undefined);
     },
     specialType: () => specialType,
     specialScope: () => specialScope,
@@ -547,6 +579,8 @@
         viewType={specialTypes.find((tab) => tab.id === browserState.specialType)}
         resolve={(id) => entryById.get(id) ?? questLinks?.items.get(id)}
         navigate={(id, view) => navigate(questLinks?.destination(id) ?? id, view)}
+        {multiblocks}
+        filter={browserState.specialFilter}
         {questLinks}
         questLinksLoading={!questLinksReady}
         openQuest={(id) => {

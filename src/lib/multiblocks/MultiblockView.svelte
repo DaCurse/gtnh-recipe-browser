@@ -1,0 +1,484 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import SpecialGoods from '../special/SpecialGoods.svelte';
+  import type { SpecialGoods as Goods, SpecialResolver } from '../special/specialData';
+  import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
+  import FloatingTooltip from '../tooltips/FloatingTooltip.svelte';
+  import type { RecipeView } from '../types';
+  import EmptyState from '../ui/EmptyState.svelte';
+  import LoadingProgress from '../ui/LoadingProgress.svelte';
+  import Slider from '../ui/Slider.svelte';
+  import { OrbitCamera } from './camera';
+  import { viewGestures } from './pointerGestures';
+  import { StructureRenderer, type TextureLayers } from './renderer';
+  import type { MultiblockPayload, MultiblockRepository } from './repository';
+  import type { Structure } from './structure';
+
+  let {
+    payload,
+    repository,
+    filter,
+    resolve,
+    navigate,
+  }: {
+    payload: MultiblockPayload;
+    repository: MultiblockRepository;
+    /** Blocks that don't match are faded, as with the game's recipe search. */
+    filter: string;
+    resolve: SpecialResolver;
+    navigate: (id: string, view: RecipeView) => void;
+  } = $props();
+
+  const SLOT = 48;
+  const KEY_TURN = 10;
+
+  let loaded = $state.raw<{ structure: Structure; pictures: TextureLayers }>();
+  let error = $state('');
+  let attempt = $state(0);
+  let settings = $state.raw<number[]>([]);
+  /** 0 shows all layers. */
+  let layer = $state(0);
+  let showHatches = $state(false);
+  let selected = $state<number>();
+  let hovered = $state.raw<{ index: number; x: number; y: number }>();
+  let sceneHeight = $state(0);
+  let renderer = $state.raw<StructureRenderer>();
+  /** Counts lost graphics contexts, each of which needs a new canvas. */
+  let restarts = $state(0);
+  const camera = new OrbitCamera();
+  let radius = 1;
+  let aspect = 1;
+  /** The camera has its first position, which needs the size of the picture. */
+  let fitted = false;
+  let frame = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onScreen = true;
+
+  /** An item opens the multiblock with the tier or channels it is for. */
+  function openingSettings(structure: Structure): number[] {
+    const values = structure.defaults();
+    const { tier, channels } = payload;
+    if (!tier) return values;
+    return structure.data.controls.map(({ key, min, max }, index) => {
+      const meant = channels.length ? channels.includes(key) : key === 'tier';
+      return meant ? Math.max(min, Math.min(max, tier)) : values[index]!;
+    });
+  }
+
+  $effect(() => {
+    void attempt;
+    const { multiblock } = payload;
+    let cancelled = false;
+    error = '';
+    const { marks } = repository.index;
+    void (async () => {
+      const structure = await repository.structure(multiblock);
+      const pictures = await repository.textures([
+        ...structure.data.sprites,
+        marks.hovered,
+        marks.selected,
+        marks.both,
+      ]);
+      if (cancelled) return;
+      settings = openingSettings(structure);
+      fitted = false;
+      loaded = { structure, pictures };
+    })().catch((reason: unknown) => {
+      if (!cancelled) error = reason instanceof Error ? reason.message : String(reason);
+    });
+    return () => {
+      cancelled = true;
+      loaded = undefined;
+    };
+  });
+
+  const structure = $derived(loaded?.structure);
+  const cells = $derived(structure?.cells(settings));
+  const accepts = $derived(structure?.accepts(settings));
+  const bounds = $derived(cells && structure!.bounds(cells));
+  const layers = $derived(bounds ? bounds.max[1] - bounds.min[1] + 1 : 0);
+  const level = $derived(bounds && layer ? bounds.min[1] + Math.min(layer, layers) - 1 : undefined);
+  const components = $derived(cells ? structure!.components(cells, level) : []);
+  const componentGoods = $derived(
+    components.map(({ goods, amount }): Goods => ({ goodsId: goods, amount })),
+  );
+  const hasHatches = $derived(structure?.data.elements.some(({ dot }) => dot > 0) ?? false);
+  /** Palette entries that the filter fades. None if nothing here matches it. */
+  const faded = $derived.by((): ((entry: number) => boolean) | undefined => {
+    const query = filter.trim().toLocaleLowerCase();
+    if (!query || !structure) return undefined;
+    const matches = structure.data.blocks.map(({ picked, name }) => {
+      const goods = structure.data.goods[picked];
+      const text = `${name} ${(goods && resolve(goods)?.name) ?? ''}`;
+      return text.toLocaleLowerCase().includes(query);
+    });
+    if (!matches.includes(true)) return undefined;
+    return (entry) => !matches[structure.data.palette[(entry - 1) * 2]!];
+  });
+  const candidates = $derived.by((): Goods[] => {
+    const element =
+      selected === undefined ? undefined : structure?.element(accepts?.[selected] ?? 0);
+    return (element?.slots ?? []).flatMap((slot) => {
+      // Items that NEI hides are not in the dataset.
+      const alternatives = slot
+        .map((goods) => structure!.data.goods[goods]!)
+        .filter((goods) => resolve(goods));
+      const [goodsId] = alternatives;
+      return goodsId ? [{ goodsId, ...(alternatives.length > 1 ? { alternatives } : {}) }] : [];
+    });
+  });
+  /** From the right edge to the left, as many below each other as fit. */
+  const candidatePositions = $derived.by(() => {
+    const rows = Math.max(1, Math.floor((sceneHeight - 16) / SLOT));
+    const columns = Math.ceil(candidates.length / rows);
+    return candidates.map((_, index) => ({
+      pos: [(columns - 1 - Math.floor(index / rows)) * 18, (index % rows) * 18] as [number, number],
+    }));
+  });
+  const tooltip = $derived.by(() => {
+    const entry = hovered ? (cells?.[hovered.index] ?? 0) : 0;
+    if (!entry) return undefined;
+    const block = structure!.block(entry);
+    const dot = structure!.element(accepts?.[hovered!.index] ?? 0)?.dot;
+    const hint = dot ? structure!.data.hints[dot] : undefined;
+    const goods = structure!.data.goods[block.picked];
+    return {
+      name: block.name,
+      entry: goods ? resolve(goods) : undefined,
+      notes: dot ? [`Hint dot: ${dot}`, ...(hint ? [`Valid hatches: ${hint}`] : [])] : [],
+    };
+  });
+
+  function invalidate() {
+    if (frame || !renderer) return;
+    clearTimeout(timer);
+    frame = requestAnimationFrame((time) => {
+      frame = 0;
+      if (!renderer || !structure || !onScreen) return;
+      const marks = [];
+      const own = structure.data.sprites.length;
+      if (hovered)
+        marks.push({ index: hovered.index, mark: own + (hovered.index === selected ? 2 : 0) });
+      if (selected !== undefined && selected !== hovered?.index)
+        marks.push({ index: selected, mark: own + 1 });
+      const next = renderer.draw({
+        camera,
+        radius,
+        time,
+        hatches: showHatches,
+        marks: marks.map(({ index, mark }) => ({
+          position: structure.position(index),
+          layer: loaded!.pictures.first[mark]!,
+        })),
+      });
+      if (Number.isFinite(next)) timer = setTimeout(invalidate, next);
+    });
+  }
+
+  $effect(() => {
+    if (!renderer || !structure || !cells || !accepts) return;
+    renderer.setFaces(structure.faces(cells, level, faded));
+    renderer.setHatches(structure.hatchFaces(accepts, level));
+    // Far enough for every corner, wherever the view was moved to.
+    radius = Math.hypot(...structure.data.size) * 1.5 + 2;
+    untrack(invalidate);
+  });
+  $effect(() => {
+    void [showHatches, selected, hovered, renderer];
+    untrack(invalidate);
+  });
+
+  function pick(event: PointerEvent): number | undefined {
+    const box = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    if (!cells || !box) return undefined;
+    const ray = camera.ray(
+      event.clientX - box.left,
+      event.clientY - box.top,
+      box.width,
+      box.height,
+    );
+    return structure!.pick(cells, camera.eye, ray, level);
+  }
+
+  function point(event: PointerEvent) {
+    const index = pick(event);
+    hovered = index === undefined ? undefined : { index, x: event.clientX, y: event.clientY };
+  }
+
+  function resetView() {
+    if (bounds) camera.reset(bounds, aspect);
+    invalidate();
+  }
+
+  function change(control: number, value: number) {
+    settings = settings.with(control, value);
+    selected = undefined;
+    hovered = undefined;
+  }
+
+  function press(event: KeyboardEvent) {
+    const turns: Record<string, [number, number]> = {
+      ArrowLeft: [-KEY_TURN, 0],
+      ArrowRight: [KEY_TURN, 0],
+      ArrowUp: [0, KEY_TURN],
+      ArrowDown: [0, -KEY_TURN],
+    };
+    const turn = turns[event.key];
+    if (turn) camera.rotate(...turn);
+    else if (event.key === '+' || event.key === '=') camera.zoom(0.8);
+    else if (event.key === '-') camera.zoom(1.25);
+    else return;
+    event.preventDefault();
+    invalidate();
+  }
+
+  /** Runs the 3D view on its canvas for as long as the page shows it. */
+  function view(source: { structure: Structure; pictures: TextureLayers }) {
+    return (canvas: HTMLCanvasElement) => {
+      let created: StructureRenderer;
+      try {
+        created = new StructureRenderer(canvas, source.structure, source.pictures);
+      } catch (reason) {
+        error = reason instanceof Error ? reason.message : String(reason);
+        return;
+      }
+      const resize = new ResizeObserver(([entry]) => {
+        const { width, height } = entry!.contentRect;
+        const scale = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        aspect = canvas.width / canvas.height;
+        if (fitted) invalidate();
+        else resetView();
+        fitted = true;
+      });
+      const visible = new IntersectionObserver(([entry]) => {
+        onScreen = entry!.isIntersecting;
+        if (onScreen) invalidate();
+      });
+      const lost = (event: Event) => {
+        event.preventDefault();
+        restarts++;
+      };
+      const stop = viewGestures(canvas, {
+        rotate: (x, y) => {
+          hovered = undefined;
+          // As fast as in the game, whose pixels are larger.
+          camera.rotate(x * 0.4, y * 0.4);
+          invalidate();
+        },
+        pan: (x, y) => {
+          hovered = undefined;
+          camera.pan(x, y, canvas.clientHeight);
+          invalidate();
+        },
+        zoom: (factor) => {
+          camera.zoom(factor);
+          invalidate();
+        },
+        hover: point,
+        leave: () => (hovered = undefined),
+        reset: resetView,
+        press: (event) => {
+          const index = pick(event);
+          selected = index === selected ? undefined : index;
+          if (event.pointerType === 'touch' && selected !== undefined) point(event);
+        },
+      });
+      resize.observe(canvas);
+      visible.observe(canvas);
+      canvas.addEventListener('webglcontextlost', lost);
+      renderer = created;
+      return () => {
+        canvas.removeEventListener('webglcontextlost', lost);
+        resize.disconnect();
+        visible.disconnect();
+        stop();
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        frame = 0;
+        renderer = undefined;
+        created.destroy();
+      };
+    };
+  }
+
+  const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+</script>
+
+<svelte:window onpointerdown={() => (hovered = undefined)} />
+
+{#if error}
+  <EmptyState
+    error
+    title="The multiblock didn’t load"
+    text="Check your connection and try again."
+    details={error}
+    retry={() => attempt++}
+  />
+{:else}
+  <div class="multiblock">
+    <div class="components" aria-label="Blocks needed">
+      <SpecialGoods
+        goods={componentGoods}
+        pageSize={999}
+        joined
+        detailNotes={false}
+        {resolve}
+        {navigate}
+      />
+    </div>
+    <div class="scene" bind:clientHeight={sceneHeight}>
+      {#if loaded}
+        {#key restarts}
+          <canvas tabindex="0" aria-label="3D view" onkeydown={press} {@attach view(loaded)}
+          ></canvas>
+        {/key}
+        {#if candidates.length}
+          <div class="candidates">
+            {#key selected}
+              <SpecialGoods
+                goods={candidates}
+                positions={candidatePositions}
+                pageSize={999}
+                hideLabels
+                {resolve}
+                {navigate}
+              />
+            {/key}
+          </div>
+        {/if}
+      {:else}
+        <LoadingProgress title="Loading blocks…" />
+      {/if}
+    </div>
+    {#if loaded}
+      <div class="controls">
+        <div class="sliders">
+          {#each loaded.structure.data.controls as { key, min, max }, control (key)}
+            {@const value = settings[control]!}
+            <!-- Below the lowest value of a channel is "Not set". -->
+            {@const lowest = key === 'tier' ? min : Math.max(0, min - 1)}
+            <Slider
+              label={capitalize(key)}
+              value={value || lowest}
+              min={lowest}
+              {max}
+              text={value ? String(value) : 'Not set'}
+              title={`${min}~${max}`}
+              change={(next) => change(control, key !== 'tier' && next === lowest ? 0 : next)}
+            />
+            {#if key === 'tier'}
+              <Slider
+                label="Layer"
+                value={Math.min(layer, layers)}
+                min={0}
+                max={layers}
+                text={layer ? String(Math.min(layer, layers)) : 'All'}
+                title={`0~${layers}`}
+                change={(next) => {
+                  layer = next;
+                  selected = undefined;
+                  hovered = undefined;
+                }}
+              />
+            {/if}
+          {/each}
+        </div>
+        {#if hasHatches}
+          <button
+            class="mc-button icon-button"
+            aria-pressed={showHatches}
+            title="Toggle hatch position highlight"
+            aria-label="Toggle hatch position highlight"
+            onclick={() => {
+              showHatches = !showHatches;
+              selected = undefined;
+            }}>H</button
+          >
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/if}
+
+{#if tooltip && hovered}
+  {#if tooltip.entry}
+    <FloatingCatalogTooltip
+      entry={tooltip.entry}
+      x={hovered.x}
+      y={hovered.y}
+      notes={tooltip.notes}
+    />
+  {:else}
+    <FloatingTooltip x={hovered.x} y={hovered.y}>
+      {tooltip.name}
+      {#each tooltip.notes as note (note)}<br />{note}{/each}
+    </FloatingTooltip>
+  {/if}
+{/if}
+
+<style>
+  .multiblock {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas: 'components scene' 'components controls';
+    grid-template-rows: auto 1fr;
+    gap: var(--space-3);
+  }
+  .components {
+    grid-area: components;
+    min-width: 0;
+  }
+  .scene {
+    grid-area: scene;
+    position: relative;
+    display: grid;
+    height: min(560px, 62vh);
+    min-height: 300px;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  canvas:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+  .candidates {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+  }
+  .controls {
+    grid-area: controls;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .sliders {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+  }
+  @media (max-width: 800px) {
+    .multiblock {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'scene' 'controls' 'components';
+      grid-template-rows: none;
+    }
+    .scene {
+      height: min(420px, 55vh);
+    }
+  }
+</style>

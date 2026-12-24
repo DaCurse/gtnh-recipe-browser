@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { launchBrowser } from './harness.mjs';
+/* global document, innerWidth */
+const [base, screenshots] = process.argv.slice(2);
+// Draws in software where the computer has no graphics card.
+const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
+if (screenshots) await mkdir(screenshots, { recursive: true });
+
+async function open(options, item) {
+  const context = await browser.newContext({ serviceWorkers: 'block', ...options });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const url = new URL(base);
+  url.searchParams.set('item', item);
+  url.searchParams.set('view', 'recipes');
+  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  const tab = page.locator('.special-tab[aria-label="Multiblock Structure"]');
+  await tab.waitFor({ timeout: 45000 });
+  await tab.click();
+  const view = page.locator('.multiblock canvas');
+  await view.waitFor({ timeout: 45000 });
+  await page.locator('.multiblock .components .special-good').first().waitFor();
+  await view.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500);
+  const picture = async () => (await view.screenshot()).toString('base64');
+  const amounts = () => page.locator('.multiblock .components .special-amount').allInnerTexts();
+  const slider = (name) => page.locator('.multiblock').getByRole('slider', { name });
+  /** A point of the view, given as shares of its size. */
+  const point = async (x, y) => {
+    const box = await view.boundingBox();
+    return [box.x + box.width * x, box.y + box.height * y];
+  };
+  return { context, page, errors, view, picture, amounts, slider, point };
+}
+
+try {
+  {
+    const { context, page, errors, picture, amounts, slider, point } = await open(
+      { viewport: { width: 1280, height: 960 } },
+      'i:gregtech:gt.blockmachines:1000',
+    );
+    // The game's own list for the Electric Blast Furnace: controller, coils, casings, hatches.
+    assert.deepEqual((await amounts()).slice(0, 3), ['1', '16', '10']);
+    const first = await picture();
+    if (screenshots) await page.screenshot({ path: `${screenshots}/desktop.png` });
+
+    await page.mouse.move(...(await point(0.5, 0.5)));
+    await page.locator('.minecraft-tooltip:visible').getByText('Coil Block').first().waitFor();
+    await page.mouse.down();
+    await page.mouse.move(...(await point(0.7, 0.4)), { steps: 5 });
+    await page.mouse.up();
+    assert.notEqual(await picture(), first, 'Dragging turns the multiblock');
+    assert.equal(await page.locator('.candidates').count(), 0, 'Dragging selects nothing');
+
+    const coil = slider('Coil');
+    assert.equal(await coil.getAttribute('aria-valuetext'), 'Not set');
+    await coil.fill('3');
+    assert.equal(await coil.getAttribute('aria-valuetext'), '3');
+    await page.locator('.components [aria-label^="Nichrome Coil Block"]').waitFor();
+    await slider('Layer').fill('2');
+    await page.waitForFunction(
+      () => document.querySelectorAll('.multiblock .components .special-good').length === 1,
+    );
+    assert.deepEqual(await amounts(), ['8']);
+    await slider('Layer').fill('0');
+
+    const plain = await picture();
+    const hatches = page.getByRole('button', { name: 'Toggle hatch position highlight' });
+    await hatches.click();
+    assert.equal(await hatches.getAttribute('aria-pressed'), 'true');
+    assert.notEqual(await picture(), plain, 'H colors the hatch positions');
+    if (screenshots) await page.screenshot({ path: `${screenshots}/hatches.png` });
+
+    await page.locator('.components .special-good').first().click();
+    await page.waitForURL((url) => url.searchParams.get('item')?.includes('gt.blockmachines:1000'));
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  {
+    const { context, page, errors, slider, point } = await open(
+      { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+      'i:gregtech:gt.blockmachines:13106',
+    );
+    await page.touchscreen.tap(...(await point(0.5, 0.68)));
+    await page.locator('.minecraft-tooltip:visible').getByText('Hint dot: 1').waitFor();
+    assert.ok((await page.locator('.candidates .special-good').count()) > 3);
+    if (screenshots) await page.screenshot({ path: `${screenshots}/phone.png` });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'The tab fits a phone',
+    );
+    for (const name of ['Tier', 'Layer', 'Glass', 'Capacitor'])
+      assert.ok((await slider(name).boundingBox()).height >= 40, `${name} is easy to tap`);
+    // The tier makes it taller, and the glass has to follow.
+    await slider('Tier').fill('10');
+    await slider('Glass').fill('5');
+    await page.locator('.components [aria-label^="Iridium"]').waitFor();
+    assert.equal(await page.locator('.components [aria-label*="Glass"]').count(), 1);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}

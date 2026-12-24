@@ -38,7 +38,7 @@ import type { ChainReference } from '../finder/recipeChain';
 import { applyGoodsDetail, descriptorForStableId } from './entryShards';
 import { installOfflineAssets, missingBytes } from './offline';
 import { noteOldData } from './renewal';
-import { savedQuestFiles, withLinkedQuestFiles } from '../questbook/storedFiles';
+import { savedExtraFiles, withLinkedFiles } from './extraFiles';
 import type { StoreVersion } from './store/storeFormat';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
@@ -466,10 +466,10 @@ export class DatasetRepository {
     await keepRuntimeCache(this.datasetId, this.runtimeCacheKey);
     const { url: indexUrl } = await loadVersionsIndex(0);
     const urls = versions.map((version) => new URL(version.packManifestUrl, indexUrl).href);
-    const quests = await savedQuestFiles();
-    const published = [...urls, ...quests].join(' ');
+    const extras = await savedExtraFiles();
+    const published = [...urls, ...extras].join(' ');
     if (!(await needsCleanup(published, urls))) return;
-    const kept = await withLinkedQuestFiles(quests);
+    const kept = await withLinkedFiles(extras);
     for (const { sha256 } of this.assets) kept.add(sha256);
     let unused = await assetsWithoutDataset(kept);
     if (unused.length) {

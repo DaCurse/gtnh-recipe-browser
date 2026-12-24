@@ -9,6 +9,7 @@ Each feature owns its state. A small coordinator connects them.
 | Which machines run a recipe     | [Machine crafters](machine-crafters.md)                                                                                  |
 | Search and the item list        | [Search](search.md), [catalog policy](browser-catalog-policy.md)                                                         |
 | Quests, tooltips, recipe chains | [Quest links](quest-item-navigation.md), [tooltips](tooltip-loading.md), [chains](recipe-chain.md)                       |
+| 3D multiblocks                  | [Multiblock Structure](multiblocks.md)                                                                                   |
 | Files of a dataset              | [Dataset store](dataset-store.md)                                                                                        |
 | Speed                           | [Startup performance](cached-startup-performance.md)                                                                     |
 | Look and controls               | [`AGENTS.md`](../AGENTS.md#ui-conventions), [Minecraft controls](minecraft-controls.md)                                  |
@@ -16,14 +17,14 @@ Each feature owns its state. A small coordinator connects them.
 
 ## Code layout
 
-| Path under `src/`                                                     | Holds                                                                 |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `App.svelte`                                                          | Keeps the screen in step with the address and wires features together |
-| `lib/landing`, `catalog`, `recipes`, `special`, `finder`, `questbook` | One feature each: its views, state and data helpers                   |
-| `lib/items`, `tooltips`                                               | How items look and react everywhere                                   |
-| `lib/search`                                                          | Search syntax and controls                                            |
-| `lib/dataset`, `export`                                               | Loading and storing datasets, downloads                               |
-| `lib/shell`, `ui`                                                     | The app frame, shared controls                                        |
+| Path under `src/`                                                                    | Holds                                                                 |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `App.svelte`                                                                         | Keeps the screen in step with the address and wires features together |
+| `lib/landing`, `catalog`, `recipes`, `special`, `finder`, `questbook`, `multiblocks` | One feature each: its views, state and data helpers                   |
+| `lib/items`, `tooltips`                                                              | How items look and react everywhere                                   |
+| `lib/search`                                                                         | Search syntax and controls                                            |
+| `lib/dataset`, `export`                                                              | Loading and storing datasets, downloads                               |
+| `lib/shell`, `ui`                                                                    | The app frame, shared controls                                        |
 
 - `shell/navigation.ts` turns an address into one `Route` and back.
 - `dataset/datasetSession.svelte.ts` loads the shown dataset. When loads overlap, the last one wins.
@@ -119,7 +120,7 @@ Recipes are split within their recipe type. Goods and special records use the sa
     verified source again.
   - Its key contains the app's projection version and the address of the dataset's description, which has a hash.
   - Only the open version has it. Browsing also works with a full disk.
-- After a start, `removeLeftovers` deletes every file that no stored dataset, published version or questbook uses. It runs
+- After a start, `removeLeftovers` deletes every file that no stored dataset, published version, questbook or multiblock uses. It runs
   when something new was published and after an interrupted replacement.
 - Dataset sizes and download estimates count source files. The browser's own storage number includes the cache.
 - Search data is read or built on the first query. The item list draws 60 tiles at a time.

@@ -50,6 +50,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/BrowserNeiRegistryCapture.java', 'main'],
   ['tools/data-export/overlay/BrowserNeiTabReference.java', 'main'],
   ['tools/data-export/overlay/BrowserOreDiagramExporter.java', 'main'],
+  ['tools/data-export/overlay/BrowserMultiblockCapture.java', 'main'],
 ];
 
 export interface ExporterBuild {
