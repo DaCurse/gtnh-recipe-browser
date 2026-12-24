@@ -119,7 +119,8 @@ export class RecipeBrowserState {
   private recipeRequest = 0;
   /** The tab whose machine list is in allRecipes. */
   private loadedList = '';
-  private ownUsagesLoaded = $state(false);
+  /** The page (`contextKey`) whose own recipes are all in allRecipes. */
+  private loadedPage = $state('');
   private recipeSearchRequest = 0;
   private specialAbortController: AbortController | null = null;
   private specialRequest = 0;
@@ -266,6 +267,21 @@ export class RecipeBrowserState {
 
   get types(): string[] {
     return [...new Set(this.related.map(recipeTabKey))];
+  }
+
+  private get contextKey(): string {
+    const { datasetId } = this.context.repository();
+    return `${datasetId}:${this.context.mode()}:${this.context.selected().id}`;
+  }
+
+  private get ownUsagesLoaded(): boolean {
+    return this.loadedPage === this.contextKey;
+  }
+
+  /** Every tab of the page is there, although an open list can still be growing. */
+  get tabsLoaded(): boolean {
+    if (this.itemDataLoading) return false;
+    return this.showingSpecial ? !this.specialLoading : this.ownUsagesLoaded;
   }
 
   /** What the item runs as a machine. These lists replace its own usages in the same tab. */
@@ -685,9 +701,8 @@ export class RecipeBrowserState {
 
   /** Quests load on their own. If they came last and nothing else lists the item, show them. */
   openLateQuests() {
-    const { datasetId } = this.context.repository();
-    const contextKey = `${datasetId}:${this.context.mode()}:${this.context.selected().id}`;
-    if (this.lastRecipeContextKey !== contextKey || this.recipeLoading || this.recipeError) return;
+    if (this.lastRecipeContextKey !== this.contextKey || this.recipeLoading || this.recipeError)
+      return;
     if (this.showingSpecial || this.type) return;
     const [first] = this.tabs;
     if (first?.kind === 'special') this.selectSpecialType(first.key, false);
@@ -721,7 +736,7 @@ export class RecipeBrowserState {
     const repository = this.context.repository();
     const selected = this.context.selected();
     const mode = this.context.mode();
-    const contextKey = `${repository.datasetId}:${mode}:${selected.id}`;
+    const { contextKey } = this;
     if (this.lastRecipeContextKey !== contextKey) this.nativeTabCounts = undefined;
     if (this.lastRecipeContextKey !== undefined && this.lastRecipeContextKey !== contextKey) {
       this.tabChoiceContext = undefined;
@@ -809,7 +824,7 @@ export class RecipeBrowserState {
     this.recipePage = 0;
     this.loadedList = '';
     if (!specialType) {
-      this.ownUsagesLoaded = false;
+      this.loadedPage = '';
       this.resetRecipeSearch();
     }
     this.recipeError = '';
@@ -935,7 +950,7 @@ export class RecipeBrowserState {
       if (request === this.recipeRequest) {
         loaded.sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
         this.allRecipes = loaded;
-        this.ownUsagesLoaded = true;
+        this.loadedPage = contextKey;
         this.loadedRecipeCounts = {
           ...this.loadedRecipeCounts,
           [`${entryId}:${view}`]: loaded.length,
@@ -974,7 +989,8 @@ export class RecipeBrowserState {
       if (request === this.recipeRequest) {
         this.recipeLoading = false;
         this.specialLoading = false;
-        if (!this.showingSpecial) void this.loadMachineList();
+        // A closed page has no version to load from anymore.
+        if (!controller.signal.aborted && !this.showingSpecial) void this.loadMachineList();
       }
     }
   }

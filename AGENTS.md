@@ -56,6 +56,7 @@ New UI must look like it was always part of the app. Before styling anything, fi
 | Pages                      | `ui/Pager.svelte` with `pageRange`                   |
 | Loading                    | `ui/LoadingProgress.svelte`, `ui/ProgressBar.svelte` |
 | Nothing to show, or failed | `ui/EmptyState.svelte`                               |
+| Explain a change, once     | `ui/GuideBubble.svelte`                              |
 | Close or clear             | `ui/CloseIcon.svelte`                                |
 | Item with actions          | `items/ItemActionRow.svelte`                         |
 | Pick one, then confirm     | Framed rows as in `recipes/DownloadWindow.svelte`    |

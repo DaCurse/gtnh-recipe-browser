@@ -9,7 +9,7 @@ import {
   unseenGtnhVersion,
 } from './datasetVersions';
 import { missingBytes, storageShortfall } from './offline';
-import { savedRenewal, saveRenewal, settleRenewal, type Renewal } from './renewal';
+import { confirmRenewal, savedRenewal, settleRenewal, type Renewal } from './renewal';
 import {
   estimateStorage,
   cachedAssetSizes,
@@ -209,9 +209,11 @@ export class DatasetManagerState {
   }
 
   async closeRenewalNotice() {
-    this.renewalNotice = undefined;
-    const saved = await savedRenewal();
-    if (saved) await saveRenewal({ pending: saved.pending });
+    try {
+      await confirmRenewal();
+    } finally {
+      this.renewalNotice = undefined;
+    }
   }
 
   async refreshAvailability() {

@@ -8,6 +8,8 @@ export interface Renewal {
   pending: string[];
   /** What the visitor is told until they confirm it. Without versions, they only browsed. */
   notice?: { versions: string[]; storedBytes: number };
+  /** They confirmed that Machine Usages is part of Usages. */
+  knowsMove?: boolean;
 }
 
 const KEY = 'download-renewal';
@@ -18,6 +20,23 @@ export async function savedRenewal(): Promise<Renewal | undefined> {
 
 export function saveRenewal(renewal: Renewal): Promise<void> {
   return cacheMetadata(KEY, '', renewal);
+}
+
+/** The visitor confirmed what they were told about their old data. */
+export async function confirmRenewal(): Promise<void> {
+  const saved = await savedRenewal();
+  if (saved) await saveRenewal({ ...saved, notice: undefined });
+}
+
+/** Only visitors from before the move have old data. One message shows at a time. */
+export async function shouldExplainMove(): Promise<boolean> {
+  const saved = await savedRenewal();
+  return saved !== undefined && !saved.notice && !saved.knowsMove;
+}
+
+export async function confirmMove(): Promise<void> {
+  const saved = await savedRenewal();
+  if (saved) await saveRenewal({ ...saved, knowsMove: true });
 }
 
 /** A version that was downloaded again, or that the visitor doesn't want anymore. */
@@ -46,6 +65,7 @@ export async function noteOldData(stored: readonly DatasetState[]): Promise<void
   const sizes = await cachedAssetSizes();
   const hashes = new Set(downloads.flatMap((state) => state.assetHashes ?? []));
   await saveRenewal({
+    ...earlier,
     pending: [...new Set([...versions, ...(earlier?.pending ?? [])])],
     notice: {
       versions,

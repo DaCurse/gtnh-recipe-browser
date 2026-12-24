@@ -1,7 +1,15 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { CURRENT_DATASET_CACHE_VERSION } from '../src/lib/dataset/datasetVersions';
-import { noteOldData, savedRenewal, saveRenewal, settleRenewal } from '../src/lib/dataset/renewal';
+import {
+  confirmMove,
+  confirmRenewal,
+  noteOldData,
+  savedRenewal,
+  saveRenewal,
+  settleRenewal,
+  shouldExplainMove,
+} from '../src/lib/dataset/renewal';
 import { cacheAsset, cacheMetadata } from '../src/lib/dataset/storage';
 import type { DatasetState } from '../src/lib/types';
 
@@ -59,4 +67,18 @@ it('remembers old downloads until they are replaced', async () => {
 
   await settleRenewal('1.3');
   expect(await savedRenewal()).toEqual({ pending: ['1.2'] });
+});
+
+it('explains the move of Machine Usages once, after the message about old data', async () => {
+  expect(await shouldExplainMove()).toBe(false);
+  await noteOldData([stored('1.0')]);
+  expect(await shouldExplainMove()).toBe(false);
+  await confirmRenewal();
+  expect(await shouldExplainMove()).toBe(true);
+  await confirmMove();
+  await settleRenewal('1.0');
+  await noteOldData([stored('1.1')]);
+  await confirmRenewal();
+  expect(await savedRenewal()).toMatchObject({ pending: ['1.1'] });
+  expect(await shouldExplainMove()).toBe(false);
 });

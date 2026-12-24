@@ -11,6 +11,7 @@
   } from '../export/browserExport';
   import type { DatasetRepository } from '../dataset/dataset';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import MachineUsagesGuide from './MachineUsagesGuide.svelte';
   import RecipeCard from './RecipeCard.svelte';
   import { countFontSize } from './countFontSize';
   import { oreDictionaryName } from '../items/oreDictionaryName';
@@ -135,6 +136,10 @@
   const recipeSearchTotal = $derived(browserState.recipeSearchTotal);
   const recipePageCount = $derived(browserState.recipePageCount);
   const recipeSearchPending = $derived(browserState.recipeSearchPending);
+  /** It had a Machine Usages button. */
+  const hadMachineUsages = $derived(
+    Boolean(selected.machineCapabilities?.length) && repository.machineLists(selected).length > 0,
+  );
   const modeTitle = $derived(mode[0]!.toUpperCase() + mode.slice(1));
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
@@ -342,7 +347,12 @@
   <button class="mc-button" class:active={mode === 'recipes'} onclick={() => setMode('recipes')}>
     Recipes {#if recipeCount('recipes') !== undefined}<span>{recipeCount('recipes')}</span>{/if}
   </button>
-  <button class="mc-button" class:active={mode === 'usages'} onclick={() => setMode('usages')}>
+  <button
+    class="mc-button"
+    data-view="usages"
+    class:active={mode === 'usages'}
+    onclick={() => setMode('usages')}
+  >
     Usages {#if recipeCount('usages') !== undefined}<span>{recipeCount('usages')}</span>{/if}
   </button>
   {#if related.length > 0 || browserState.showingSpecial}
@@ -360,6 +370,16 @@
     </button>
   {/if}
 </nav>
+{#if active && !itemDataLoading && hadMachineUsages}
+  {#key selected.id}
+    <MachineUsagesGuide
+      {browserState}
+      {mode}
+      {setMode}
+      tiered={selected.machineCapabilities!.some(({ maxVoltageTier }) => maxVoltageTier != null)}
+    />
+  {/key}
+{/if}
 {#if exportError}
   <p class="pane-note" role="alert">The download didn’t work. {exportError}</p>
 {/if}

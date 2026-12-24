@@ -113,7 +113,9 @@ describe('NEI special browser presentation', () => {
   it('does not carry a special tab into another item or recipe direction', async () => {
     const state = await readFile('src/lib/recipes/recipeBrowserState.svelte.ts', 'utf8');
     expect(state).toContain('private lastRecipeContextKey: string | undefined;');
-    expect(state).toContain('const contextKey = `${repository.datasetId}:${mode}:${selected.id}`;');
+    expect(state).toContain(
+      'return `${datasetId}:${this.context.mode()}:${this.context.selected().id}`;',
+    );
     expect(state).toContain("this.specialType = '';");
     expect(state).toContain("this.specialQuery = '';");
     expect(state).toContain("this.specialFilter = '';");

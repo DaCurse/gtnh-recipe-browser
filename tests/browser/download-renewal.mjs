@@ -131,6 +131,32 @@ try {
   await browsing.ready();
   assert.equal(await browsing.notice.count(), 0, 'It is told once');
 
+  // Then a machine's page shows where its Machine Usages went.
+  const openMachine = async ({ page }, id) => {
+    const url = new URL(appUrl);
+    url.searchParams.set('item', `i:gregtech:gt.blockmachines:${id}`);
+    await page.goto(url.href);
+    await page.locator('.recipe-list article').first().waitFor({ timeout: 60000 });
+    await page.waitForTimeout(500);
+    return page.locator('.bubble');
+  };
+  const guide = await openMachine(browsing, 281);
+  await guide.getByText('Machine Usages is gone').waitFor();
+  const step = async (name, title) => {
+    if (pictures) await browsing.page.screenshot({ path: `${pictures}/guide-${name}.png` });
+    await guide.getByRole('button', { name: title ? 'Next' : 'Got it' }).click();
+    if (title) await guide.getByText(title).waitFor({ timeout: 60000 });
+    else await guide.waitFor({ state: 'detached' });
+  };
+  await step(1, 'Machine recipes');
+  const active = browsing.page.locator('.machine-tab.active');
+  assert.equal(await active.getAttribute('aria-label'), 'TiC Part Extruding');
+  await step(2, 'Other machines');
+  await step(3);
+  assert.equal(await (await openMachine(browsing, 381)).count(), 0, 'It is shown once');
+  const newcomer = await visit();
+  assert.equal(await (await openMachine(newcomer, 281)).count(), 0, 'Newcomers never knew it');
+
   console.log('Old downloads are deleted and downloaded again, and the visitor is told once.');
 } finally {
   await browser.close();
