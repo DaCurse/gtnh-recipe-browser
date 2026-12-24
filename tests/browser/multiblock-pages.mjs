@@ -99,7 +99,8 @@ async function open(page, { name, handler, controller }) {
 
 const queue = [...multiblocks];
 let failed = 0;
-const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
+// Draws on the graphics card, or on the processor if there is none.
+const browser = await launchBrowser({ args: ['--enable-gpu', '--enable-unsafe-swiftshader'] });
 try {
   await Promise.all(
     Array.from({ length: WORKERS }, async () => {

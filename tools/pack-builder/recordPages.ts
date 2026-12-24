@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { compressRecords } from './compressionCache';
-import { encode, decode } from '@msgpack/msgpack';
+import { decode, Encoder } from '@msgpack/msgpack';
 import type { RecordPageSelection } from '../../src/lib/dataset/datasetSchema';
 import {
   assembleRecordPages,
@@ -29,6 +29,10 @@ function collectionHeader(length: number, map = false): Uint8Array {
     length & 255,
   );
 }
+
+/** One for all records, because a new one costs more than most of them. */
+const encoder = new Encoder();
+const encode = (value: unknown) => encoder.encode(value);
 
 /** Split only between complete top-level records; length headers are independent. */
 function recordsOf(value: Record<string, unknown>): Uint8Array[] {

@@ -10,6 +10,8 @@ import blockrenderer6343.integration.nei.MultiblockHandler;
 import blockrenderer6343.integration.structurelib.StructureCompatGuiHandler;
 import blockrenderer6343.integration.structurelib.StructureCompatNEIHandler;
 import codechicken.nei.ItemList;
+import codechicken.nei.PositionedStack;
+import codechicken.nei.recipe.RecipeCatalysts;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -26,6 +28,9 @@ import gregtech.api.interfaces.metatileentity.IMetaTileEntity;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatch;
 import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -51,6 +56,10 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import javax.imageio.ImageIO;
@@ -99,6 +108,11 @@ public final class BrowserMultiblockCapture {
   /** Frames NEI gets to lay out and draw its window. */
   private static final int PICTURE_TICKS = 12;
   private static final int SCAN_TIMEOUT_TICKS = 6_000;
+  /** How long one client tick records. */
+  private static final long TICK_NANOS = 400_000_000L;
+  /** Repeated uses of a remembered model or list that are worked out again to compare. */
+  private static final int COMPARED = 64;
+  private static final int COMPARED_LATER = 256;
 
   private static BrowserMultiblockCapture instance;
 
@@ -160,11 +174,45 @@ public final class BrowserMultiblockCapture {
       initializeSceneRenderer(false);
     }
 
+    /** A build visits positions many times, and only the last element of each counts. */
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void visited(IStructureElement<?> element, long position) {
-      onElementAdded((IStructureElement) element, position);
       ((Map) structureElementMap).put(position, element);
+    }
+
+    /** Which positions are hatches takes long to tell, so each element is asked once. */
+    @Override
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    protected void placeMultiblock() {
+      super.placeMultiblock();
+      Map<Long, Integer> dots;
+      Map<Integer, Set<Long>> groups;
+      try {
+        dots = (Map<Long, Integer>) field(GTGuiMultiblockHandler.class, "dotForPos").get(this);
+        groups = (Map<Integer, Set<Long>>) field(
+          GTGuiMultiblockHandler.class,
+          "hatchGroupPositions"
+        ).get(this);
+      } catch (Exception error) {
+        throw new IllegalStateException(error);
+      }
+      Map<Object, Integer> known = new IdentityHashMap<>();
+      for (Map.Entry<Long, Object> visited : (
+        (Map<Long, Object>) (Map) structureElementMap
+      ).entrySet()) {
+        long position = visited.getKey();
+        Object element = visited.getValue();
+        if (!known.containsKey(element)) {
+          onElementAdded((IStructureElement) element, position);
+          known.put(element, dots.containsKey(position) ? dots.get(position) : null);
+          continue;
+        }
+        Integer dot = known.get(element);
+        if (dot == null) continue;
+        dots.put(position, dot);
+        groups.get(dot).add(position);
+      }
     }
 
     @Override
@@ -247,9 +295,12 @@ public final class BrowserMultiblockCapture {
   private final File directory;
   private final Sprites sprites;
   private final RenderBlocks renderer = new RenderBlocks();
-  private final Map<ItemStack, Integer> itemOrder = new IdentityHashMap<>();
   private final Deque<Multiblock> waiting = new ArrayDeque<>();
   private final Deque<Multiblock> pictures = new ArrayDeque<>();
+  /** How often a remembered model of a block was used, or -1 if they depend on the position. */
+  private final Map<Integer, int[]> modelUses = new HashMap<>();
+  /** A preview lists its blocks as NEI's catalysts, so these are what was there before. */
+  private final Map<MultiblockHandler, List<ItemStack>> catalysts = new LinkedHashMap<>();
   private final JsonArray index = new JsonArray();
   private int listedCount;
   private Preview current;
@@ -289,17 +340,20 @@ public final class BrowserMultiblockCapture {
       listed = true;
       return false;
     }
-    if (!waiting.isEmpty()) {
+    long tickEnd = System.nanoTime() + TICK_NANOS;
+    while (!waiting.isEmpty()) {
       Multiblock multiblock = waiting.poll();
       ExportProgress.step("multiblock " + multiblock.name);
+      FailedSearches.setActive(true);
       try {
         capture(multiblock);
       } catch (Throwable error) {
         ExportProgress.problem("multiblock " + multiblock.name, error);
       } finally {
         current = null;
+        FailedSearches.setActive(false);
       }
-      return false;
+      if (waiting.isEmpty() || System.nanoTime() > tickEnd) return false;
     }
     if (!finished) {
       finished = true;
@@ -318,6 +372,9 @@ public final class BrowserMultiblockCapture {
       picture(pictures.peek());
       return false;
     }
+    minecraft.displayGuiScreen(null);
+    catalysts.forEach(MultiblockHandler::resetPositionedIngredients);
+    ExportProgress.split(new File(directory, "report.json"));
     return true;
   }
 
@@ -336,13 +393,23 @@ public final class BrowserMultiblockCapture {
     return (Map<?, ?>) field(handler, "multiBlockComponents").get(null);
   }
 
+  private void keepCatalysts(MultiblockHandler handler) {
+    List<ItemStack> items = new ArrayList<>();
+    for (PositionedStack catalyst : RecipeCatalysts.getRecipeCatalysts(
+      handler.getOverlayIdentifier()
+    ))
+      items.add(catalyst.item);
+    catalysts.put(handler, items);
+  }
+
   private void list() throws Exception {
-    for (ItemStack stack : ItemList.items) itemOrder.put(stack, itemOrder.size());
     List<Multiblock> all = new ArrayList<>();
     MultiblockHandler gregtech = new GTNEIMultiblockHandler();
+    keepCatalysts(gregtech);
     for (Object constructable : GTNEIMultiblockHandler.multiblocksList)
       all.add(new Multiblock(gregtech, (IConstructable) constructable));
     MultiblockHandler compat = new StructureCompatNEIHandler();
+    keepCatalysts(compat);
     List<Multiblock> others = new ArrayList<>();
     for (IConstructable constructable : (IConstructable[]) field(
       StructureCompatNEIHandler.class,
@@ -364,6 +431,15 @@ public final class BrowserMultiblockCapture {
     Preview preview = multiblock.gregtech() ? new GregTechPreview() : new CompatPreview();
     preview.handler().setOnCandidateChanged(ignored -> {});
     preview.handler().setOnIngredientChanged(ignored -> {});
+    // Nothing shows the list of blocks here.
+    try {
+      field(GuiMultiblockHandler.class, "deferIngredientRefresh").setBoolean(
+        preview.handler(),
+        true
+      );
+    } catch (Exception error) {
+      throw new IllegalStateException(error);
+    }
     return preview;
   }
 
@@ -398,7 +474,8 @@ public final class BrowserMultiblockCapture {
       limits.put(channel, Math.min(MAX_VALUE, maximum));
     }
 
-    JsonArray states = new States(preview, shapes, limits).record();
+    States recorder = new States(preview, shapes, limits);
+    JsonArray states = recorder.record();
 
     JsonObject result = new JsonObject();
     result.addProperty("name", multiblock.name);
@@ -416,6 +493,8 @@ public final class BrowserMultiblockCapture {
     entry.addProperty("name", multiblock.name);
     entry.addProperty("file", file);
     entry.addProperty("milliseconds", (System.nanoTime() - started) / 1_000_000);
+    entry.addProperty("buildMilliseconds", recorder.buildNanos / 1_000_000);
+    entry.addProperty("candidateMilliseconds", shapes.candidateNanos / 1_000_000);
     index.add(entry);
   }
 
@@ -439,9 +518,11 @@ public final class BrowserMultiblockCapture {
     private final Preview preview;
     private final Shapes shapes;
     private final Map<String, Integer> limits;
-    private final Map<Map<String, Integer>, Map<Long, Long>> looks = new LinkedHashMap<>();
-    private final Map<String, Set<Long>> changed = new HashMap<>();
+    private final Map<Map<String, Integer>, Long2LongOpenHashMap> looks = new LinkedHashMap<>();
+    private final Map<String, LongOpenHashSet> changed = new HashMap<>();
     private final JsonArray states = new JsonArray();
+    private final List<Future<String>> packed = new ArrayList<>();
+    long buildNanos;
 
     States(Preview preview, Shapes shapes, Map<String, Integer> limits) {
       this.preview = preview;
@@ -470,6 +551,10 @@ public final class BrowserMultiblockCapture {
         }
         look(all);
       }
+      for (int i = 0; i < packed.size(); i++) states
+        .get(i)
+        .getAsJsonObject()
+        .addProperty("cells", packed.get(i).get());
       return states;
     }
 
@@ -487,46 +572,59 @@ public final class BrowserMultiblockCapture {
 
     /** Whether both sliders together do what each of them does alone. */
     private boolean independent(String shape, int value, String key, int other) throws Exception {
-      Map<Long, Long> alone = look(settings(key, other));
-      Map<Long, Long> expected = new HashMap<>(look(settings(shape, value)));
-      for (Long position : changed(key)) {
-        Long look = alone.get(position);
-        if (look == null) expected.remove(position);
+      Long2LongOpenHashMap alone = look(settings(key, other));
+      Long2LongOpenHashMap expected = new Long2LongOpenHashMap(look(settings(shape, value)));
+      for (LongIterator positions = changed(key).iterator(); positions.hasNext(); ) {
+        long position = positions.nextLong();
+        long look = alone.get(position);
+        if (look == -1) expected.remove(position);
         else expected.put(position, look);
       }
       return expected.equals(look(settings(shape, value, key, other)));
     }
 
     /** The positions that any value of a slider changes. */
-    private Set<Long> changed(String key) throws Exception {
-      Set<Long> positions = changed.get(key);
+    private LongOpenHashSet changed(String key) throws Exception {
+      LongOpenHashSet positions = changed.get(key);
       if (positions != null) return positions;
-      Map<Long, Long> base = look(settings());
-      positions = new HashSet<>();
+      Long2LongOpenHashMap base = look(settings());
+      positions = new LongOpenHashSet();
       for (int value = first(key); value <= limits.get(key); value++) {
-        Map<Long, Long> alone = look(settings(key, value));
-        for (Long position : base.keySet())
-          if (!base.get(position).equals(alone.get(position))) positions.add(position);
-        for (Long position : alone.keySet())
-          if (!base.containsKey(position)) positions.add(position);
+        Long2LongOpenHashMap alone = look(settings(key, value));
+        addDifferences(base, alone, positions);
+        addDifferences(alone, base, positions);
       }
       changed.put(key, positions);
       return positions;
     }
 
-    private Map<Long, Long> look(Map<String, Integer> settings) throws Exception {
-      Map<Long, Long> look = looks.get(settings);
+    private static void addDifferences(
+      Long2LongOpenHashMap from,
+      Long2LongOpenHashMap to,
+      LongOpenHashSet positions
+    ) {
+      for (LongIterator keys = from.keySet().iterator(); keys.hasNext(); ) {
+        long position = keys.nextLong();
+        if (from.get(position) != to.get(position)) positions.add(position);
+      }
+    }
+
+    private Long2LongOpenHashMap look(Map<String, Integer> settings) throws Exception {
+      Long2LongOpenHashMap look = looks.get(settings);
       if (look != null) return look;
       ExportProgress.tick();
+      long started = System.nanoTime();
       preview.show(settings);
-      look = new HashMap<>();
+      buildNanos += System.nanoTime() - started;
+      look = new Long2LongOpenHashMap();
+      look.defaultReturnValue(-1);
       JsonObject set = new JsonObject();
       for (Map.Entry<String, Integer> setting : settings.entrySet())
         set.addProperty(setting.getKey(), setting.getValue());
       JsonObject state = new JsonObject();
       state.add("set", set);
-      state.addProperty("cells", shapes.cells(look, looks.isEmpty()));
       states.add(state);
+      packed.add(PACKERS.submit(packing(shapes.cells(look, looks.isEmpty()))));
       looks.put(settings, look);
       return look;
     }
@@ -586,6 +684,158 @@ public final class BrowserMultiblockCapture {
     return items;
   }
 
+  static boolean onClientThread() {
+    return Minecraft.getMinecraft().func_152345_ab();
+  }
+
+  static boolean isPowerOfTwo(int value) {
+    return (value & (value - 1)) == 0;
+  }
+
+  private static final class Accepted {
+
+    final JsonArray items;
+    int uses;
+    boolean varies;
+
+    Accepted(JsonArray items) {
+      this.items = items;
+    }
+  }
+
+  private static final ExecutorService PACKERS = Executors.newFixedThreadPool(3, task -> {
+    Thread thread = new Thread(task, "Multiblock packer");
+    thread.setDaemon(true);
+    return thread;
+  });
+
+  private static Callable<String> packing(byte[] cells) {
+    return () -> {
+      ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+      Deflater deflater = new Deflater(Deflater.BEST_SPEED);
+      try (DeflaterOutputStream out = new DeflaterOutputStream(bytes, deflater)) {
+        out.write(cells);
+      } finally {
+        deflater.end();
+      }
+      return Base64.getEncoder().encodeToString(bytes.toByteArray());
+    };
+  }
+
+  /** The states of a block and of the 26 around it. */
+  private static final class Neighborhood {
+
+    private final int[] states;
+    private final int hash;
+
+    Neighborhood(int[] states) {
+      this.states = states;
+      this.hash = Arrays.hashCode(states);
+    }
+
+    Integer block() {
+      return states[13];
+    }
+
+    @Override
+    public boolean equals(Object other) {
+      return other instanceof Neighborhood && Arrays.equals(states, ((Neighborhood) other).states);
+    }
+
+    @Override
+    public int hashCode() {
+      return hash;
+    }
+  }
+
+  /** Reads neighborhoods from one built multiblock. */
+  private static final class Neighborhoods {
+
+    /** Larger ones are drawn block by block. */
+    private static final long LARGEST = 1L << 25;
+    private static final int TILE = -1;
+    private static final Map<Block, Map<Integer, Integer>> STATES = new IdentityHashMap<>();
+    private static int states;
+
+    private final int[] grid;
+    private final int left;
+    private final int bottom;
+    private final int back;
+    private final int rows;
+    private final int columns;
+
+    private Neighborhoods(int[] grid, int left, int bottom, int back, int rows, int columns) {
+      this.grid = grid;
+      this.left = left;
+      this.bottom = bottom;
+      this.back = back;
+      this.rows = rows;
+      this.columns = columns;
+    }
+
+    static Neighborhoods of(TrackedDummyWorld world, long[] positions) {
+      int[] low = { Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE };
+      int[] high = { Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE };
+      for (long position : positions)
+        for (int axis = 0; axis < 3; axis++) {
+          int at = coordinate(position, axis);
+          low[axis] = Math.min(low[axis], at);
+          high[axis] = Math.max(high[axis], at);
+        }
+      if (positions.length == 0) return null;
+      long[] size = new long[3];
+      for (int axis = 0; axis < 3; axis++) size[axis] = (long) high[axis] - low[axis] + 3;
+      if (size[0] * size[1] * size[2] > LARGEST) return null;
+      Neighborhoods result = new Neighborhoods(
+        new int[(int) (size[0] * size[1] * size[2])],
+        low[0] - 1,
+        low[1] - 1,
+        low[2] - 1,
+        (int) size[1],
+        (int) size[2]
+      );
+      for (long position : positions) {
+        int x = coordinate(position, 0);
+        int y = coordinate(position, 1);
+        int z = coordinate(position, 2);
+        result.grid[result.index(x, y, z)] =
+          world.getTileEntity(x, y, z) != null
+            ? TILE
+            : STATES.computeIfAbsent(world.getBlock(x, y, z), ignored ->
+                new HashMap<>()
+              ).computeIfAbsent(world.getBlockMetadata(x, y, z), ignored -> ++states);
+      }
+      return result;
+    }
+
+    private static int coordinate(long position, int axis) {
+      return axis == 0
+        ? CoordinatePacker.unpackX(position)
+        : axis == 1
+          ? CoordinatePacker.unpackY(position)
+          : CoordinatePacker.unpackZ(position);
+    }
+
+    private int index(int x, int y, int z) {
+      return ((x - left) * rows + (y - bottom)) * columns + (z - back);
+    }
+
+    /** Null if a tile entity is part of it, because it can have a state of its own. */
+    Neighborhood at(int x, int y, int z) {
+      int[] around = new int[27];
+      int next = 0;
+      for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+        int row = index(x + dx, y + dy, z - 1);
+        for (int dz = 0; dz < 3; dz++) {
+          int state = grid[row + dz];
+          if (state == TILE) return null;
+          around[next++] = state;
+        }
+      }
+      return new Neighborhood(around);
+    }
+  }
+
   /** The different blocks, models and structure elements of one multiblock. */
   private final class Shapes {
 
@@ -601,7 +851,9 @@ public final class BrowserMultiblockCapture {
     private final Map<String, Integer> firstElements = new HashMap<>();
     private final Map<IStructureElement<?>, Map<Integer, Integer>> elementNumbers =
       new IdentityHashMap<>();
-    private final Map<IStructureElement<?>, JsonArray> candidates = new IdentityHashMap<>();
+    private final Map<Object, Accepted> candidates = new HashMap<>();
+    private final Map<Neighborhood, Integer> modelsAround = new HashMap<>();
+    long candidateNanos;
 
     Shapes(Preview preview) {
       this.preview = preview;
@@ -612,17 +864,17 @@ public final class BrowserMultiblockCapture {
      * every block, as 32-bit numbers. Adds block, model and element of each position to the look.
      */
     @SuppressWarnings("unchecked")
-    String cells(Map<Long, Long> look, boolean withDrawn) throws Exception {
+    byte[] cells(Long2LongOpenHashMap look, boolean withDrawn) throws Exception {
       TrackedDummyWorld world = preview.world();
-      List<Long> positions = new ArrayList<>(
-        (Collection<Long>) (Collection<?>) world.blockMap.keySet()
+      long[] positions = world.blockMap.keySet().toLongArray();
+      ByteBuffer cells = ByteBuffer.allocate(positions.length * 28).order(
+        java.nio.ByteOrder.LITTLE_ENDIAN
       );
-      int count = positions.size();
-      ByteBuffer cells = ByteBuffer.allocate(count * 28).order(java.nio.ByteOrder.LITTLE_ENDIAN);
       Map<Long, Integer> dots =
         preview instanceof GregTechPreview
           ? (Map<Long, Integer>) field(GTGuiMultiblockHandler.class, "dotForPos").get(preview)
           : Collections.<Long, Integer>emptyMap();
+      Neighborhoods neighborhoods = withDrawn ? null : Neighborhoods.of(world, positions);
       int done = 0;
       for (long position : positions) {
         if (++done % 4096 == 0) ExportProgress.tick();
@@ -630,28 +882,60 @@ public final class BrowserMultiblockCapture {
         int y = CoordinatePacker.unpackY(position);
         int z = CoordinatePacker.unpackZ(position);
         Block block = world.getBlock(x, y, z);
-        List<int[]> full = quads(world, block, x, y, z, true);
         cells.putInt(x).putInt(y).putInt(z);
-        int kind = blockNumber(world, block, x, y, z, full.isEmpty());
-        int model = modelNumber(full);
-        cells.putInt(kind).putInt(model);
-        cells.putInt(withDrawn ? drawnMask(full, quads(world, block, x, y, z, false)) : -1);
+        int model;
+        int drawn = -1;
+        if (withDrawn) {
+          List<int[]> full = quads(world, block, x, y, z, true);
+          model = modelNumber(full);
+          drawn = drawnMask(full, quads(world, block, x, y, z, false));
+        } else model = modelAt(world, block, x, y, z, neighborhoods);
+        int kind = blockNumber(
+          world,
+          block,
+          x,
+          y,
+          z,
+          models.get(model).getAsJsonArray().size() == 0
+        );
+        cells.putInt(kind).putInt(model).putInt(drawn);
         Integer dot = dots.containsKey(position) ? dots.get(position) : null;
         int element = elementNumber(position, dot == null ? 0 : dot);
         cells.putInt(element);
         long accepted = element < 0 ? 0 : elementContents.get(element) + 1;
         look.put(position, ((long) kind << 44) | ((long) model << 20) | accepted);
       }
-      ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-      try (
-        DeflaterOutputStream out = new DeflaterOutputStream(
-          bytes,
-          new Deflater(Deflater.BEST_SPEED)
-        )
-      ) {
-        out.write(cells.array());
+      return cells.array();
+    }
+
+    /**
+     * The model of a block, which depends on the blocks around it. Some depend
+     * on the position too, which the comparison with a second one tells.
+     */
+    private int modelAt(
+      TrackedDummyWorld world,
+      Block block,
+      int x,
+      int y,
+      int z,
+      Neighborhoods neighborhoods
+    ) {
+      Neighborhood around = neighborhoods == null ? null : neighborhoods.at(x, y, z);
+      if (around == null) return modelNumber(quads(world, block, x, y, z, true));
+      int[] uses = modelUses.computeIfAbsent(around.block(), ignored -> new int[1]);
+      if (uses[0] < 0) return modelNumber(quads(world, block, x, y, z, true));
+      Integer known = modelsAround.get(around);
+      if (known != null && uses[0]++ >= COMPARED && uses[0] % COMPARED_LATER != 0) return known;
+      int model = modelNumber(quads(world, block, x, y, z, true));
+      if (known == null) modelsAround.put(around, model);
+      else if (known != model) {
+        if (uses[0] > COMPARED) ExportProgress.problem(
+          "models of " + Block.blockRegistry.getNameForObject(block),
+          new IllegalStateException("They depend on more than the blocks around them")
+        );
+        uses[0] = -1;
       }
-      return Base64.getEncoder().encodeToString(bytes.toByteArray());
+      return model;
     }
 
     private int blockNumber(
@@ -792,16 +1076,36 @@ public final class BrowserMultiblockCapture {
       byDot.put(dot, number);
       JsonObject entry = new JsonObject();
       if (dot != 0) entry.addProperty("dot", dot);
-      JsonArray accepted = candidates.get(element);
-      if (accepted == null) {
-        accepted = candidates(element, position);
-        candidates.put(element, accepted);
-      }
-      entry.add("candidates", accepted);
+      entry.add("candidates", accepted(element, position));
       elements.add(entry);
       firstElements.putIfAbsent(entry.toString(), number);
       elementContents.add(firstElements.get(entry.toString()));
       return number;
+    }
+
+    /** Elements that hold the same accept the same. */
+    private JsonArray accepted(IStructureElement<?> element, long position) {
+      long started = System.nanoTime();
+      Object content = ContentKey.of(element);
+      Accepted known = candidates.get(content);
+      if (known == null) candidates.put(
+        content,
+        (known = new Accepted(candidates(element, position)))
+      );
+      else if (known.varies || isPowerOfTwo(++known.uses)) {
+        JsonArray now = candidates(element, position);
+        if (!now.equals(known.items) && !known.varies) {
+          known.varies = true;
+          ExportProgress.problem(
+            "candidates of " + element.getClass().getName(),
+            new IllegalStateException("They depend on more than what the element holds")
+          );
+        }
+        candidateNanos += System.nanoTime() - started;
+        return now;
+      }
+      candidateNanos += System.nanoTime() - started;
+      return known.items;
     }
 
     /** The slots a right click on the block opens. Each slot cycles through its items. */
@@ -825,17 +1129,7 @@ public final class BrowserMultiblockCapture {
         ExportProgress.problem("candidates of " + element.getClass().getName(), error);
         return result;
       }
-      Comparator<ItemStack> order = Comparator.comparingInt(stack ->
-        itemOrder.getOrDefault(stack, Integer.MAX_VALUE)
-      );
-      List<List<ItemStack>> sorted = new ArrayList<>();
       for (List<ItemStack> slot : slots) {
-        List<ItemStack> items = new ArrayList<>(slot);
-        items.sort(order);
-        sorted.add(items);
-      }
-      sorted.sort((left, right) -> order.compare(left.get(0), right.get(0)));
-      for (List<ItemStack> slot : sorted) {
         JsonArray items = new JsonArray();
         for (ItemStack stack : slot)
           items.add(new com.google.gson.JsonPrimitive(BrowserNeiRegistryCapture.goodsId(stack)));

@@ -1128,11 +1128,11 @@ public final class BrowserNeiRegistryCapture {
     // Et Futurum rebuilds the furnace list on each item query.
     boolean furnace = all instanceof codechicken.nei.recipe.FurnaceRecipeHandler;
     long deadline = System.nanoTime() + LOOKUP_BUDGET_NANOS * (furnace ? 3 : 1);
-    Map<String, List<Signature>> byLayout = new java.util.HashMap<>();
+    Map<String, Layout> byLayout = new java.util.HashMap<>();
     Map<String, ItemStack> stacks = new LinkedHashMap<>();
     for (int index = 0; index < handler.pages.size(); index++) {
       Signature signature = new Signature(all, index, handler.pages.get(index));
-      byLayout.computeIfAbsent(signature.layout, ignored -> new ArrayList<>()).add(signature);
+      byLayout.computeIfAbsent(signature.layout, ignored -> new Layout()).add(signature);
       for (Slot slot : handler.pages.get(index).slots)
         for (ItemStack item : slot.items) stacks.putIfAbsent(stackKey(item), item);
     }
@@ -1240,7 +1240,7 @@ public final class BrowserNeiRegistryCapture {
 
   private static int assign(
     IRecipeHandler result,
-    Map<String, List<Signature>> byLayout,
+    Map<String, Layout> byLayout,
     Map.Entry<String, ItemStack> stack,
     boolean recipes,
     long deadline,
@@ -1251,15 +1251,16 @@ public final class BrowserNeiRegistryCapture {
     for (int index = 0; index < result.numRecipes(); index++) {
       if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
       Signature query = new Signature(result, index, null);
-      List<Signature> candidates = byLayout.getOrDefault(
-        query.layout,
-        java.util.Collections.emptyList()
-      );
+      Layout layout = byLayout.get(query.layout);
       boolean exactNbt = result.getClass().getName().startsWith("net.bdew.gendustry.nei.");
       boolean found = false;
       // Some handlers show another fuel each time, so without a full match only
       // the ingredients and the result count.
-      for (int others = 1; others >= 0 && !found; others--) for (Signature candidate : candidates) {
+      for (
+        int others = 1;
+        layout != null && others >= 0 && !found;
+        others--
+      ) for (Signature candidate : layout.candidates(query, others == 1)) {
         if (!query.within(candidate, exactNbt, others == 1)) continue;
         found = true;
         assigned.add(candidate.page);
@@ -1271,6 +1272,45 @@ public final class BrowserNeiRegistryCapture {
       if (!found) unmatched++;
     }
     return unmatched;
+  }
+
+  /** The pages with one slot layout, and which of them have an item in a slot. */
+  private static final class Layout {
+
+    private final List<Signature> pages = new ArrayList<>();
+    private final List<Map<String, List<Signature>>> bySlot = new ArrayList<>();
+
+    void add(Signature page) {
+      pages.add(page);
+      for (int slot = 0; slot < page.slotKeys.size(); slot++) {
+        if (bySlot.size() == slot) bySlot.add(new java.util.HashMap<>());
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (String key : page.slotKeys.get(slot)) names.add(name(key));
+        for (String name : names)
+          bySlot
+            .get(slot)
+            .computeIfAbsent(name, ignored -> new ArrayList<>())
+            .add(page);
+      }
+    }
+
+    /** The pages that a query can fit, by the slot whose item the fewest pages have. */
+    List<Signature> candidates(Signature query, boolean withOthers) {
+      List<Signature> fewest = pages;
+      for (int slot = 0; slot < query.slotKeys.size(); slot++) {
+        String[] keys = query.slotKeys.get(slot);
+        if (keys.length == 0 || (!withOthers && query.others.get(slot))) continue;
+        List<Signature> found = bySlot
+          .get(slot)
+          .getOrDefault(name(keys[0]), java.util.Collections.emptyList());
+        if (found.size() < fewest.size()) fewest = found;
+      }
+      return fewest;
+    }
+
+    private static String name(String key) {
+      return key.substring(0, Signature.nameEnd(key));
+    }
   }
 
   /** A recipe's slot layout and per-slot items, independent of the render cycle. */

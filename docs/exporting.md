@@ -21,7 +21,7 @@ npm run export -- 2.9.3
 It downloads the client, runs it without a window, reads the game's data, builds the dataset and questbook, and compares
 the pages with the game's. `--activate` makes the result public.
 
-- **Time:** about 40 minutes, 27 of them in the game.
+- **Time:** about 21 minutes, 10 of them in the game. The first run after an exporter change compiles it, which takes a minute more.
 - **If it fails:** fix the cause and run the same command again. It continues at the step that failed.
 - **Options:** `npm run export -- --help`.
 
@@ -53,18 +53,18 @@ the pages with the game's. `--activate` makes the result public.
 
 A step runs again only when something it depends on changed.
 
-| Step              | What it does                                                                | Runs again when this changes                             |
-| ----------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `game`            | Runs the game and writes its data                                           | The client archive, exporter code, game arguments        |
-| `multiblocks`     | Runs the game again and records the [multiblocks](multiblocks.md#exporting) | The same as `game`, `pictures.json`                      |
-| `multiblock-pack` | Packs the recording and compares every setting with it                      | The recording, `tools/multiblocks/`                      |
-| `sidecar`         | Turns captured NEI pages into records                                       | The game output, the NEI scripts                         |
-| `processor`       | Runs the upstream processor                                                 | The tables, icons, kept goods, processor patches         |
-| `worn-items`      | Lists items whose metadata is wear                                          | The game output                                          |
-| `pack`            | Builds the dataset                                                          | Anything above, the pack builder, the published datasets |
-| `stage`           | Adds the dataset to the [store](dataset-store.md) and checks it there       | The dataset                                              |
-| `questbook`       | Builds the quests and their item links                                      | The game output, the dataset, the questbook builder      |
-| `browser`         | Compares the pages with the game                                            | Always runs                                              |
+| Step              | What it does                                                                           | Runs again when this changes                             |
+| ----------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `game`            | Runs the game and writes its data                                                      | The client archive, exporter code, game arguments        |
+| `multiblocks`     | Records the [multiblocks](multiblocks.md#exporting), in the `game` run if both are due | The same as `game`, `pictures.json`                      |
+| `multiblock-pack` | Packs the recording and compares every setting with it                                 | The recording, `tools/multiblocks/`                      |
+| `sidecar`         | Turns captured NEI pages into records                                                  | The game output, the NEI scripts                         |
+| `processor`       | Runs the upstream processor                                                            | The tables, icons, kept goods, processor patches         |
+| `worn-items`      | Lists items whose metadata is wear                                                     | The game output                                          |
+| `pack`            | Builds the dataset                                                                     | Anything above, the pack builder, the published datasets |
+| `stage`           | Adds the dataset to the [store](dataset-store.md) and checks it there                  | The dataset                                              |
+| `questbook`       | Builds the quests and their item links                                                 | The game output, the dataset, the questbook builder      |
+| `browser`         | Compares the pages with the game                                                       | Always runs                                              |
 
 `--keep-game` uses the last game runs although the exporter changed. Use it when only later steps have something new.
 With `--fresh multiblocks` it records only the multiblocks again.
@@ -140,23 +140,24 @@ added before it.
 `tools/data-export/client.ts` runs the game. Our Java code is in `overlay/` and `patches/`, applied to a throwaway copy
 of the exporter.
 
-| File                                             | Job                                                                                                                                                |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ExportAutomationController`                     | Creates the world, waits for NEI, exports, exits                                                                                                   |
-| `ExportProgress`                                 | Reports every two seconds. After four minutes without progress it saves all thread stacks and ends the game. Also ends it when the command is gone |
-| `BrowserTableStore`                              | Keeps the tables in memory instead of a SQL database, and writes the same script                                                                   |
-| `BrowserIconWriter`                              | Compresses icons on other threads                                                                                                                  |
-| `RuntimeSpecialAdapter`                          | Reads crops, ores, meteors, loot, trades and other special data                                                                                    |
-| `BrowserNeiRegistryCapture`                      | Reads every NEI handler on its own. A failure is listed as a problem. A handler that hangs isn't asked for lookups on the retry                    |
-| `BrowserMultiblockCapture`                       | Records [multiblocks](multiblocks.md#exporting) in a run of its own                                                                                |
-| `BrowserOreDiagramExporter`                      | Reads diagrams and the items that open them                                                                                                        |
-| `BrowserNeiTabReference`, `BrowserNeiPageImages` | Record what NEI shows, for the comparison                                                                                                          |
-| `BrowserNeiHandlerArt`                           | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                         |
-| `ItemTooltip`                                    | Reads tooltips. Adds the enchantments of enchanted books, which Chromatic Tooltips draws itself                                                    |
-| `RecipeOutputIndex`, `AspectRecipeScanMixin`     | Save Thaumcraft from reading every recipe for every item, which takes two minutes                                                                  |
-| `ChestHolidayMixin`                              | Draws chests as chests from 24 to 26 December, when the game shows presents                                                                        |
-| `ThermalPaddingMixin`                            | Draws thermal armor at its brightest instead of partly faded out                                                                                   |
-| `client-options.ts`                              | Turns off what could wait, ask or run in the background, such as AE2's item list                                                                   |
+| File                                                                                | Job                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ExportAutomationController`                                                        | Creates the world, waits for NEI, exports, exits                                                                                                   |
+| `ExportProgress`                                                                    | Reports every two seconds. After four minutes without progress it saves all thread stacks and ends the game. Also ends it when the command is gone |
+| `BrowserTableStore`                                                                 | Keeps the tables in memory instead of a SQL database, and writes the same script                                                                   |
+| `BrowserIconReader`, `BrowserIconWriter`, `PngWriter`                               | Read drawn icons back in batches and compress them on other threads                                                                                |
+| `RuntimeSpecialAdapter`                                                             | Reads crops, ores, meteors, loot, trades and other special data                                                                                    |
+| `BrowserNeiRegistryCapture`                                                         | Reads every NEI handler on its own. A failure is listed as a problem. A handler that hangs isn't asked for lookups on the retry                    |
+| `BrowserMultiblockCapture`, `CandidateTooltips`, `FailedSearches`                   | Record [multiblocks](multiblocks.md#exporting). What the game answered once is asked again only now and then, to compare                           |
+| `BrowserOreDiagramExporter`                                                         | Reads diagrams and the items that open them                                                                                                        |
+| `BrowserNeiTabReference`, `BrowserNeiPageImages`                                    | Record what NEI shows, for the comparison                                                                                                          |
+| `BrowserNeiHandlerArt`                                                              | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                         |
+| `ItemTooltip`                                                                       | Reads tooltips. Adds the enchantments of enchanted books, which Chromatic Tooltips draws itself                                                    |
+| `RecipeOutputIndex`, `AspectRecipeScanMixin`                                        | Save Thaumcraft from reading every recipe for every item, which takes two minutes                                                                  |
+| `OreBlockOrderMixin`, `AnvilOrderMixin`, `PreviewItemSourceMixin`, `AnyFlowerMixin` | Give multiblocks the same blocks and lists in every run                                                                                            |
+| `ChestHolidayMixin`                                                                 | Draws chests as chests from 24 to 26 December, when the game shows presents                                                                        |
+| `ThermalPaddingMixin`                                                               | Draws thermal armor at its brightest instead of partly faded out                                                                                   |
+| `client-options.ts`                                                                 | Turns off what could wait, ask or run in the background, such as AE2's item list                                                                   |
 
 ### Timing
 

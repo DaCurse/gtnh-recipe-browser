@@ -22,7 +22,7 @@ import type { ImmutableAsset } from '../pack-builder/manifest';
 import { sharedPartitionPrefix } from '../pack-builder/sharedLayout';
 import { LineIcons } from './icons';
 import { chainsPart, goodsMasks, groupMask, recipeMask, storedManifest } from './partValues';
-import { iconCells, PackDataset, type IconPixels, type IconPlace, type Shard } from './packDataset';
+import { iconCells, PackDataset, type IconPlace, type Shard } from './packDataset';
 import {
   byId,
   mapIcons,
@@ -31,7 +31,8 @@ import {
   restoreTooltips,
   tooltipId,
 } from './shardTransform';
-import { looksSame, pixelHash } from './stills';
+import type { IconPixels } from './sheets';
+import { looksSame } from './stills';
 import { openStore, sha256, storedVersions } from './storeFiles';
 
 type Row = Record<string, unknown> & { id: string };
@@ -175,39 +176,21 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
   return uses;
 }
 
-/** The pixels of the wanted `sheet:cell`s. */
-async function packPictures(dataset: PackDataset, wanted: ReadonlySet<string>) {
-  const pictures = new Map<string, string>();
-  for (const sheet of dataset.manifest.iconSheets) {
-    const icons = await dataset.sheet(sheet);
-    icons.forEach((icon, index) => {
-      const cell = `${sheet.sha256}:${index}`;
-      if (wanted.has(cell)) pictures.set(cell, pixelHash(icon));
-    });
-  }
-  return pictures;
-}
-
 /** Those whose picture in the store visibly differs from the one in the pack. */
 async function lookingDifferent<T extends { icon: number; cell: string }>(
   dataset: PackDataset,
   icons: LineIcons,
   uses: readonly T[],
 ): Promise<T[]> {
-  const wanted = new Set(uses.map(({ cell }) => cell));
   const pictures = new Map<string, IconPixels>();
-  for (const sheet of wanted.size ? dataset.manifest.iconSheets : [])
-    (await dataset.sheet(sheet)).forEach((pixels, index) => {
-      const cell = `${sheet.sha256}:${index}`;
-      if (wanted.has(cell)) pictures.set(cell, pixels);
-    });
+  for await (const [cell, pixels] of dataset.pictures(new Set(uses.map((use) => use.cell))))
+    pictures.set(cell, pixels.slice());
   const byIcon = Map.groupBy(uses, ({ icon }) => icon);
   const different: T[] = [];
-  if (wanted.size)
-    await icons.read((icon, pixels) => {
-      for (const use of byIcon.get(icon) ?? [])
-        if (!looksSame(pictures.get(use.cell)!, pixels)) different.push(use);
-    });
+  await icons.read(byIcon, (icon, pixels) => {
+    for (const use of byIcon.get(icon)!)
+      if (!looksSame(pictures.get(use.cell)!, pixels)) different.push(use);
+  });
   return different;
 }
 
@@ -218,16 +201,15 @@ async function verifyIcons(
   uses: readonly IconUse[],
   others: readonly StoreVersion[],
 ) {
-  const stored = new Map<number, string>();
   const icons = new LineIcons(reader.version.iconSize, store, reader.version.sheets);
-  await icons.read((icon, pixels) => stored.set(icon, pixelHash(pixels)));
-  const pictures = await packPictures(dataset, new Set(uses.map(({ cell }) => cell)));
+  const stored = await icons.hashes();
+  const pictures = await dataset.pictureHashes(uses.map(({ cell }) => cell.slice(0, 64)));
   const stills = new Map<string, number>();
   const changed = new Map<string, { icon: number; cell: string; goodsId?: string }>();
   for (const { icon, cell, goodsId } of uses) {
     const picture = stored.get(icon);
     if (picture === undefined) throw new Error(`Icon ${icon} is on no sheet of this version`);
-    if (picture === pictures.get(cell)) continue;
+    if (picture === pictures.get(cell.slice(0, 64))![Number(cell.slice(65))]) continue;
     changed.set(`${icon} ${cell}`, { icon, cell, goodsId });
   }
   const { moving } = (await reader.part(MOVING_PART)) as { moving: MovingItem[] };

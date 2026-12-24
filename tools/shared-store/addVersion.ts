@@ -17,8 +17,9 @@ import {
 } from '../../src/lib/dataset/store/storeFormat';
 import { LineIcons } from './icons';
 import { partValues, storedManifest } from './partValues';
-import { compareGoodsIds, iconCells, type IconPixels, type PackDataset } from './packDataset';
-import { chooseCaptures, isMoving, looksSame, pictureDistance, pixelHash } from './stills';
+import { compareGoodsIds, iconCells, type PackDataset } from './packDataset';
+import { chooseCaptures, isMoving, looksSame, pictureDistance } from './stills';
+import type { IconPixels } from './sheets';
 import {
   inParallel,
   lineOf,
@@ -101,30 +102,31 @@ async function matchLookalikes(
   history: ReadonlyMap<string, number[]>,
   icons: LineIcons,
 ): Promise<void> {
-  const pictures = new Map<string, IconPixels>();
+  /** A cell with each new picture that is compared. */
+  const cells = new Map<string, string>();
   /** The new pictures to compare each older icon with. */
   const candidates = new Map<number, Set<string>>();
   const matches = new Map<string, Set<number>>();
-  for (const sheet of dataset.manifest.iconSheets) {
-    const cells = owners.get(sheet.sha256);
-    if (!cells) continue;
-    const pixels = await dataset.sheet(sheet);
-    for (const { id, index } of cells) {
-      const hash = pixelHash(pixels[index]!);
+  for (const [sheet, hashes] of await dataset.pictureHashes(owners.keys())) {
+    for (const { id, index } of owners.get(sheet)!) {
+      const hash = hashes[index]!;
       const exact = icons.numbers.get(hash);
       const found = matches.get(hash) ?? new Set<number>();
       matches.set(hash, exact === undefined ? found : found.add(exact));
       for (const icon of new Set(history.get(id)!)) {
         if (icon === exact) continue;
-        pictures.set(hash, pixels[index]!);
-        const hashes = candidates.get(icon) ?? new Set<string>();
-        candidates.set(icon, hashes.add(hash));
+        cells.set(hash, `${sheet}:${index}`);
+        const compared = candidates.get(icon) ?? new Set<string>();
+        candidates.set(icon, compared.add(hash));
       }
     }
   }
-  await icons.read((icon, pixels) => {
-    for (const hash of candidates.get(icon) ?? [])
-      if (looksSame(pictures.get(hash)!, pixels)) matches.get(hash)!.add(icon);
+  const pictures = new Map<string, IconPixels>();
+  for await (const [cell, pixels] of dataset.pictures(cells.values()))
+    pictures.set(cell, pixels.slice());
+  await icons.read(candidates, (icon, pixels) => {
+    for (const hash of candidates.get(icon)!)
+      if (looksSame(pictures.get(cells.get(hash)!)!, pixels)) matches.get(hash)!.add(icon);
   });
   const sheetOf = new Map<number, number>();
   for (const { first, count } of icons.sheets)
@@ -153,24 +155,25 @@ async function continueStills(
   const history = await iconHistory(line);
   const owners = await knownOwners(dataset, history);
   await matchLookalikes(dataset, owners, history, icons);
-  const captured = new Map<string, IconPixels>();
-  for (const sheet of dataset.manifest.iconSheets) {
-    const cells = owners.get(sheet.sha256);
-    if (!cells) continue;
-    const pixels = await dataset.sheet(sheet);
-    for (const { id, index } of cells) {
-      const known = icons.numbers.get(pixelHash(pixels[index]!));
+  const captured = new Map<string, string>();
+  for (const [sheet, hashes] of await dataset.pictureHashes(owners.keys())) {
+    for (const { id, index } of owners.get(sheet)!) {
+      const known = icons.numbers.get(hashes[index]!);
       const seen = history.get(id)!;
       if (known !== undefined && seen.includes(known)) continue;
-      if (limits.has(id) || isMoving([...seen, -1])) captured.set(id, pixels[index]!);
+      if (limits.has(id) || isMoving([...seen, -1])) captured.set(id, `${sheet}:${index}`);
     }
   }
+  const captures = new Map<string, IconPixels>();
+  for await (const [cell, pixels] of dataset.pictures(new Set(captured.values())))
+    captures.set(cell, pixels.slice());
   const needed = new Set([...captured.keys()].flatMap((id) => history.get(id)!));
   const pictures = new Map<number, IconPixels>();
-  await icons.read((icon, pixels) => needed.has(icon) && pictures.set(icon, pixels));
+  await icons.read(needed, (icon, pixels) => pictures.set(icon, pixels.slice()));
 
   const stills = new Map<string, number>();
-  for (const [id, picture] of captured) {
+  for (const [id, cell] of captured) {
+    const picture = captures.get(cell)!;
     const seen = history.get(id)!;
     const limit = limits.get(id);
     if (limit === undefined) {

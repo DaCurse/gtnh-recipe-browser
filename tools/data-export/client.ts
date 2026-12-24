@@ -18,6 +18,7 @@ import type { ExporterBuild } from './exporter-build';
 import { ensureShadowUi, type Release } from './release';
 import { formatDuration } from './stages';
 import { capture, type Toolchain } from './toolchain';
+import { unpack } from './unpack';
 
 const REPOSITORY = 'browser-export';
 /** Exit codes set by ExportProgress.java. */
@@ -83,6 +84,26 @@ export interface ClientOptions {
   log: (message: string) => void;
 }
 
+/** Where the multiblocks go, and the names of those to photograph in the game. */
+export interface MultiblockRecording {
+  directory: string;
+  pictures: readonly string[];
+}
+
+function recordingArguments({ directory, pictures }: MultiblockRecording): string[] {
+  return [
+    `-Dnesql.multiblocks.directory=${directory}`,
+    `-Dnesql.multiblocks.pictures=${pictures.join('|')}`,
+  ];
+}
+
+/** What a recording reported. The client writes it after everything else. */
+export async function finishedRecording(directory: string, attempts = 1): Promise<GameRun> {
+  const file = join(directory, 'report.json');
+  const report = JSON.parse(await readFile(file, 'utf8')) as Omit<GameRun, 'attempts'>;
+  return { ...report, attempts };
+}
+
 async function readJson<T>(path: string): Promise<T | undefined> {
   try {
     return JSON.parse(await readFile(path, 'utf8')) as T;
@@ -126,8 +147,7 @@ async function prepareClient(options: ClientOptions): Promise<string> {
   await removeTree(client);
   await removeTree(staging);
   await mkdir(staging, { recursive: true });
-  // The archive holds paths that differ only in case; -o lets the last one win on Windows.
-  capture(options.toolchain, 'unzip', ['-q', '-o', release.archive.path, '-d', staging]);
+  await unpack(release.archive.path, staging);
   await rename(join(staging, release.root), client);
   await removeTree(staging);
   const game = join(client, '.minecraft');
@@ -173,6 +193,8 @@ async function attempt(
     '-XX:+UseParallelGC',
     '-Djava.awt.headless=false',
     '-Djava.net.preferIPv4Stack=true',
+    // ContentKey.java compares the filters that Java's own functions join.
+    '--add-opens=java.base/java.util.function=ALL-UNNAMED',
     '-Dnesql.automation.enabled=true',
     `-Dnesql.automation.repository=${REPOSITORY}`,
     `-Dnesql.automation.status=${statusFile}`,
@@ -280,6 +302,7 @@ export async function runMultiblockGame(
   options: ClientOptions,
   pictures: readonly string[],
 ): Promise<GameRun> {
+  const recording = { directory: options.exportDirectory, pictures };
   options.log('multiblocks: unpacking a disposable client');
   const client = await prepareClient(options);
   try {
@@ -293,19 +316,14 @@ export async function runMultiblockGame(
         client,
         [
           ...gameArguments(options.release),
-          `-Dnesql.multiblocks.directory=${options.exportDirectory}`,
-          `-Dnesql.multiblocks.pictures=${pictures.join('|')}`,
+          ...recordingArguments(recording),
+          '-Dnesql.multiblocks.only=true',
         ],
         number,
         'multiblocks',
       );
       await assets.keep();
-      if ('status' in outcome)
-        return {
-          problems: outcome.status.problems ?? [],
-          steps: outcome.status.steps ?? [],
-          attempts: number,
-        };
+      if ('status' in outcome) return finishedRecording(options.exportDirectory, number);
       failures.push(`Attempt ${number}: ${outcome.failure}`);
       options.log(`multiblocks: attempt ${number} failed, ${outcome.failure.split('\n')[0]}`);
     }
@@ -318,9 +336,13 @@ export async function runMultiblockGame(
 /**
  * Start a fresh client, let it export itself, collect the files and delete it.
  * A run that fails is repeated once. If it hung inside one NEI handler, the
- * second attempt skips that handler's lookup and reports it as a problem.
+ * second attempt skips that handler's lookup and reports it as a problem. With
+ * a recording, the same client records the multiblocks first.
  */
-export async function runGame(options: ClientOptions): Promise<GameRun> {
+export async function runGame(
+  options: ClientOptions,
+  recording?: MultiblockRecording,
+): Promise<GameRun> {
   const { exportDirectory, workDirectory } = options;
   await removeTree(exportDirectory);
   await mkdir(exportDirectory, { recursive: true });
@@ -355,8 +377,10 @@ export async function runGame(options: ClientOptions): Promise<GameRun> {
     (error: unknown) => options.log(`game: no NEI artwork, ${String(error)}`),
   );
   const failures: string[] = [];
+  let recordingArgs = recording ? recordingArguments(recording) : [];
   for (let number = 1; number <= 2; number++) {
-    const outcome = await attempt(options, client, jvmArguments, number);
+    if (recording) await removeTree(recording.directory);
+    const outcome = await attempt(options, client, [...jvmArguments, ...recordingArgs], number);
     // Downloads made by the client are worth keeping even when the export fails.
     await assets.keep();
     if ('status' in outcome) {
@@ -381,6 +405,8 @@ export async function runGame(options: ClientOptions): Promise<GameRun> {
     }
     failures.push(`Attempt ${number}: ${outcome.failure}`);
     options.log(`game: attempt ${number} failed, ${outcome.failure.split('\n')[0]}`);
+    // The export comes first. A recording that failed gets a run of its own.
+    if (outcome.step?.startsWith('multiblock')) recordingArgs = [];
     const hung = /^handler (.*)$/s.exec(outcome.step ?? '')?.[1];
     if (hung) {
       await writeFile(skipFile, `${hung}\n`);

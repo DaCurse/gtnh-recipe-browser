@@ -1,5 +1,5 @@
 diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
-index 881a3f8..41a2b6c 100644
+index 881a3f8..311a78c 100644
 --- a/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
 +++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/Exporter.java
 @@ -13,19 +13,15 @@ import com.github.dcysteine.nesql.sql.Plugin;
@@ -63,7 +63,18 @@ index 881a3f8..41a2b6c 100644
  
          boolean renderingImages =
                  ConfigOptions.RENDER_ICONS.get() || ConfigOptions.RENDER_MOBS.get();
-@@ -184,9 +154,6 @@ public final class Exporter {
+@@ -159,7 +129,9 @@ public final class Exporter {
+             Logger.chatMessage(EnumChatFormatting.AQUA + "Initializing renderer.");
+ 
+             URI uri = URI.create("jar:" + imageZipFile.toURI());
+-            Map<String, String> env = ImmutableMap.of("create", "true");
++            // PNG files are compressed already.
++            Map<String, String> env =
++                    ImmutableMap.of("create", "true", "noCompression", "true");
+             try {
+                 imageZipFileSystem = FileSystems.newFileSystem(uri, env);
+             } catch (IOException e) {
+@@ -184,9 +156,6 @@ public final class Exporter {
          activePlugins.keySet().forEach(
                  plugin -> Logger.chatMessage("  " + EnumChatFormatting.YELLOW + plugin.getName()));
          Logger.chatMessage(EnumChatFormatting.AQUA + "Exporting data...");
@@ -73,7 +84,7 @@ index 881a3f8..41a2b6c 100644
          entityManager.persist(new Metadata(activePlugins.keySet()));
  
          // Special adapters run before normal plugin processing.  They read the
-@@ -199,39 +166,32 @@ public final class Exporter {
+@@ -199,39 +168,32 @@ public final class Exporter {
          registry.postProcessPlugins();
  
          Logger.chatMessage(EnumChatFormatting.AQUA + "Data exported!");
@@ -250,7 +261,7 @@ index d3bb0b9..ef759b8 100644
       * This method is kept unsynchronized since it runs on the render thread, and we want it to be
       * fast. This should be safe.
 diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java b/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java
-index ce5a233..7c2e21d 100644
+index ce5a233..13a4350 100644
 --- a/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java
 +++ b/src/main/java/com/github/dcysteine/nesql/exporter/render/Renderer.java
 @@ -2,6 +2,7 @@ package com.github.dcysteine.nesql.exporter.render;
@@ -261,22 +272,27 @@ index ce5a233..7c2e21d 100644
  import com.github.dcysteine.nesql.exporter.main.Logger;
  import com.github.dcysteine.nesql.exporter.main.config.ConfigOptions;
  import cpw.mods.fml.common.eventhandler.EventPriority;
-@@ -20,14 +21,9 @@ import org.lwjgl.opengl.GL11;
+@@ -15,19 +16,11 @@ import net.minecraft.client.shader.Framebuffer;
+ import net.minecraft.entity.Entity;
+ import net.minecraft.util.IIcon;
+ import net.minecraftforge.fluids.FluidStack;
+-import org.lwjgl.BufferUtils;
+ import org.lwjgl.opengl.GL11;
  import org.lwjgl.opengl.GL12;
  import org.lwjgl.opengl.GL30;
  
 -import javax.imageio.ImageIO;
- import java.awt.image.BufferedImage;
+-import java.awt.image.BufferedImage;
 -import java.io.IOException;
 -import java.io.OutputStream;
- import java.nio.ByteBuffer;
+-import java.nio.ByteBuffer;
  import java.nio.file.FileSystem;
 -import java.nio.file.Files;
 -import java.nio.file.Path;
  import java.util.Arrays;
  import java.util.Optional;
  import java.util.function.Consumer;
-@@ -37,7 +33,7 @@ public enum Renderer {
+@@ -37,7 +30,7 @@ public enum Renderer {
      INSTANCE;
  
      public static final String IMAGE_FILE_EXTENSION = ".png";
@@ -285,23 +301,25 @@ index ce5a233..7c2e21d 100644
  
      /** Enum which handles rendering different types / sizes of images. */
      public enum RenderTarget {
-@@ -88,6 +84,7 @@ public enum Renderer {
+@@ -88,6 +81,8 @@ public enum Renderer {
      }
  
      private FileSystem imageZipFileSystem;
 +    private BrowserIconWriter iconWriter;
++    private BrowserIconReader iconReader;
  
      // Used for intermittent logging.
      private int loggingCounter;
-@@ -109,6 +106,7 @@ public enum Renderer {
+@@ -109,6 +104,8 @@ public enum Renderer {
       */
      private void initialize() {
          RenderTarget.forEach(RenderTarget::initialize);
 +        iconWriter = new BrowserIconWriter();
++        iconReader = new BrowserIconReader(iconWriter);
  
          RenderDispatcher.INSTANCE.setRendererState(RenderDispatcher.RendererState.INITIALIZED);
      }
-@@ -118,6 +116,7 @@ public enum Renderer {
+@@ -118,6 +115,7 @@ public enum Renderer {
       */
      private void destroy() {
          RenderTarget.forEach(RenderTarget::destroy);
@@ -309,7 +327,7 @@ index ce5a233..7c2e21d 100644
  
          RenderDispatcher.INSTANCE.setRendererState(RenderDispatcher.RendererState.UNINITIALIZED);
      }
-@@ -159,33 +158,21 @@ public enum Renderer {
+@@ -159,34 +157,27 @@ public enum Renderer {
  
          setupRenderState();
          try {
@@ -344,8 +362,54 @@ index ce5a233..7c2e21d 100644
 -                } catch (IOException e) {
 -                    throw new RuntimeException(e);
 -                }
-+                iconWriter.write(
-+                        imageZipFileSystem.getPath(job.getImageFilePath()), readImage(target));
++                // OpenGL uses inverted y-coordinates compared to our draw methods.
++                // For some reason, mob rendering doesn't need to be flipped.
++                iconReader.read(
++                        imageZipFileSystem.getPath(job.getImageFilePath()),
++                        target.imageDim,
++                        target == RenderTarget.ICON);
              }
++            iconReader.finish();
          } finally {
              teardownRenderState();
+         }
+@@ -253,39 +244,6 @@ public enum Renderer {
+         }
+     }
+ 
+-    /** Returns the rendered image, in {@link BufferedImage#TYPE_INT_ARGB} format. */
+-    private BufferedImage readImage(RenderTarget target) {
+-        int imageDim = target.imageDim;
+-        ByteBuffer imageByteBuffer = BufferUtils.createByteBuffer(4 * imageDim * imageDim);
+-        GL11.glReadPixels(
+-                0, 0, imageDim, imageDim, GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, imageByteBuffer);
+-
+-        int[] pixels = new int[imageDim * imageDim];
+-        imageByteBuffer.asIntBuffer().get(pixels);
+-
+-        // OpenGL uses inverted y-coordinates compared to our draw methods.
+-        // So we must flip the saved image vertically.
+-        //
+-        // Unfortunately, for some reason, the rendering seems to break if we try to invert using
+-        // OpenGL matrix transforms, so let's just do this on the pixel array.
+-        //
+-        // For some reason, mob rendering doesn't need to be flipped.
+-        if (target == RenderTarget.ICON) {
+-            int[] flippedPixels = new int[pixels.length];
+-            for (int i = 0; i < pixels.length; i++) {
+-                int x = i % imageDim;
+-                int y = imageDim - (i / imageDim + 1);
+-                flippedPixels[i] = pixels[x + imageDim * y];
+-            }
+-            pixels = flippedPixels;
+-        }
+-
+-        BufferedImage image =
+-                new BufferedImage(imageDim, imageDim, BufferedImage.TYPE_INT_ARGB);
+-        image.setRGB(0, 0, imageDim, imageDim, pixels, 0, imageDim);
+-        return image;
+-    }
+-
+     private void bindAndClearBuffer(RenderTarget target) {
+         target.bind();
+ 

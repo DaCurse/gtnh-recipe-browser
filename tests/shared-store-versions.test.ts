@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +10,8 @@ import { StoreDataset } from '../src/lib/dataset/store/storeSource';
 import { exportProblem, movedVersions } from '../tools/data-export/rebuild-store';
 import { addVersion } from '../tools/shared-store/addVersion';
 import { buildStore } from '../tools/shared-store/buildStore';
-import type { IconPixels, PackDataset } from '../tools/shared-store/packDataset';
+import type { PackDataset } from '../tools/shared-store/packDataset';
+import type { IconPixels } from '../tools/shared-store/sheets';
 import { removeVersions, sha256, storedVersions } from '../tools/shared-store/storeFiles';
 import { stagedVersions, withActivated } from '../tools/shared-store/versionsIndex';
 
@@ -90,6 +92,14 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
     iconSheets: [{ id: 'sheet', sha256: sheet, columns: 1024 / SIZE }],
   };
   const read = async ({ logicalId }: { logicalId: string }) => structuredClone(shards[logicalId]);
+  // The pictures of a sheet share their memory.
+  const pixels = new Uint32Array(256 * SIZE * SIZE);
+  const pictures = Array.from({ length: 256 }, (_, index) => {
+    const picture = pixels.subarray(index * SIZE * SIZE, (index + 1) * SIZE * SIZE);
+    const color = names[index] && parseInt(sha256(Buffer.from(names[index])).slice(0, 6), 16);
+    picture.set(icon(color ? color + shade : 0));
+    return picture;
+  });
   return {
     manifest,
     iconSize: SIZE,
@@ -98,12 +108,11 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
     shard: read,
     shards: (assets: Array<{ logicalId: string }>) => Promise.all(assets.map(read)),
     multiblocks: async () => [],
-    sheet: async () =>
-      Array.from({ length: 256 }, (_, index) =>
-        icon(
-          names[index] ? parseInt(sha256(Buffer.from(names[index]!)).slice(0, 6), 16) + shade : 0,
-        ),
-      ),
+    pictureHashes: async () =>
+      new Map([[sheet, pictures.map((p) => createHash('sha256').update(p).digest('base64'))]]),
+    pictures: async function* (cells: Iterable<string>) {
+      for (const cell of cells) yield [cell, pictures[Number(cell.slice(65))]];
+    },
   } as unknown as PackDataset;
 }
 

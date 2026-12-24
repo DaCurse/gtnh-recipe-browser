@@ -109,3 +109,21 @@ export async function inParallel<T, R>(
   );
   return results;
 }
+
+/** Yields what `load` returns for each item, in order, with some of the next ones under way. */
+export async function* readAhead<T, R>(
+  items: readonly T[],
+  ahead: number,
+  load: (item: T) => Promise<R>,
+): AsyncGenerator<[T, R]> {
+  const loading: Array<Promise<R>> = [];
+  for (const [index, item] of items.entries()) {
+    while (loading.length < ahead && index + loading.length < items.length) {
+      const next = load(items[index + loading.length]!);
+      // It is awaited below, unless an earlier one fails first.
+      next.catch(() => undefined);
+      loading.push(next);
+    }
+    yield [item, await loading.shift()!];
+  }
+}

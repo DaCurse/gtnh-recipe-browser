@@ -3,13 +3,11 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { decode } from '@msgpack/msgpack';
-import sharp from 'sharp';
 import type { GeneratedPackManifest, ImmutableAsset } from '../pack-builder/manifest';
 import { readLogicalAsset } from '../pack-builder/recordPages';
 import { SHEET_PIXELS, type CatalogOrder } from '../../src/lib/dataset/store/storeFormat';
-
-/** Pixels in memory order (RGBA), with transparent ones as 0. */
-export type IconPixels = Uint32Array<ArrayBuffer>;
+import { readIconSheet, readSheetHashes, type IconPixels } from './sheets';
+import { inParallel, readAhead } from './storeFiles';
 
 export interface IconPlace {
   sheetId: string;
@@ -17,6 +15,9 @@ export interface IconPlace {
 }
 
 export type Shard = Record<string, unknown>;
+
+/** A decoded sheet takes 4 MB. */
+const SHEETS_AHEAD = 12;
 
 export class PackDataset {
   private readonly assets: string;
@@ -81,9 +82,27 @@ export class PackDataset {
     return shards.flatMap(({ goods }) => goods as Array<{ id: string; name: string; icon: null }>);
   }
 
-  /** All cells of an icon sheet. */
-  async sheet({ url, columns }: { url: string; columns: number }): Promise<IconPixels[]> {
-    return readIconSheet(join(this.assets, basename(url)), columns);
+  /** The hash of every cell of these sheets, by the hash of the sheet. */
+  async pictureHashes(sheets: Iterable<string>): Promise<Map<string, string[]>> {
+    const wanted = new Set(sheets);
+    const used = this.manifest.iconSheets.filter(({ sha256 }) => wanted.has(sha256));
+    return new Map(
+      await inParallel(used, SHEETS_AHEAD, async ({ sha256, url, columns }) => {
+        const hashes = await readSheetHashes(join(this.assets, basename(url)), columns);
+        return [sha256, hashes] as const;
+      }),
+    );
+  }
+
+  /** The pictures of these `sheet:cell`s, sheet by sheet, because all need too much memory. */
+  async *pictures(cells: Iterable<string>): AsyncGenerator<[cell: string, pixels: IconPixels]> {
+    const wanted = Map.groupBy(cells, (cell) => cell.slice(0, 64));
+    const used = this.manifest.iconSheets.filter(({ sha256 }) => wanted.has(sha256));
+    const sheets = readAhead(used, SHEETS_AHEAD, ({ url, columns }) =>
+      readIconSheet(join(this.assets, basename(url)), columns),
+    );
+    for await (const [{ sha256 }, icons] of sheets)
+      for (const cell of wanted.get(sha256)!) yield [cell, icons[Number(cell.slice(65))]!];
   }
 
   get iconSize(): number {
@@ -91,30 +110,6 @@ export class PackDataset {
     if (columns.size !== 1) throw new Error('Icon sizes differ in one dataset');
     return SHEET_PIXELS / [...columns][0]!;
   }
-}
-
-/** All cells of a square sheet. */
-export async function readIconSheet(file: string, columns: number): Promise<IconPixels[]> {
-  // Given a path, sharp keeps the file open, and Windows then can't delete it.
-  const { data, info } = await sharp(await readFile(file))
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  if (info.width !== SHEET_PIXELS || info.height !== SHEET_PIXELS)
-    throw new Error(`${basename(file)} has an unexpected size`);
-  const size = info.width / columns;
-  const pixels = new Uint32Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
-  return Array.from({ length: columns ** 2 }, (_, index) => {
-    const icon = new Uint32Array(size * size);
-    const start = Math.floor(index / columns) * size * info.width + (index % columns) * size;
-    for (let row = 0; row < size; row++)
-      icon.set(
-        pixels.subarray(start + row * info.width, start + row * info.width + size),
-        row * size,
-      );
-    for (let pixel = 0; pixel < icon.length; pixel++) if (!(icon[pixel]! >>> 24)) icon[pixel] = 0;
-    return icon;
-  });
 }
 
 /** `sheet:cell` with the full hash of the sheet, for an icon reference. */

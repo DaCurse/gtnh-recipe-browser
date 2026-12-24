@@ -1,8 +1,7 @@
 package com.github.dcysteine.nesql.exporter.render;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
@@ -11,7 +10,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-import javax.imageio.ImageIO;
 
 /**
  * Compresses rendered icons away from the client thread.
@@ -24,6 +22,14 @@ final class BrowserIconWriter {
 
   /** Bounds memory while encoding falls behind rendering. */
   private static final int MAX_PENDING = 1024;
+
+  /** The game, the exporter and the writer need threads too. */
+  private static final int ENCODERS = Math.max(
+    2,
+    Math.min(4, Runtime.getRuntime().availableProcessors() - 4)
+  );
+
+  private static final ThreadLocal<PngWriter> ENCODER = ThreadLocal.withInitial(PngWriter::new);
 
   private static final class Entry {
 
@@ -40,7 +46,7 @@ final class BrowserIconWriter {
 
   private final LinkedBlockingQueue<Entry> pending = new LinkedBlockingQueue<>();
   private final Semaphore permits = new Semaphore(MAX_PENDING);
-  private final ExecutorService encoders = Executors.newFixedThreadPool(3, task -> {
+  private final ExecutorService encoders = Executors.newFixedThreadPool(ENCODERS, task -> {
     Thread thread = new Thread(task, "NESQL icon encoder");
     thread.setDaemon(true);
     return thread;
@@ -50,26 +56,15 @@ final class BrowserIconWriter {
   private int count;
 
   BrowserIconWriter() {
-    // The default stream cache creates a temporary file for every icon.
-    ImageIO.setUseCache(false);
     writer.setDaemon(true);
     writer.start();
   }
 
-  void write(Path path, BufferedImage image) {
+  void write(Path path, IntBuffer pixels, int size, boolean flipped) {
     rethrow();
     permits.acquireUninterruptibly();
     count++;
-    pending.add(
-      new Entry(
-        path,
-        encoders.submit(() -> {
-          ByteArrayOutputStream bytes = new ByteArrayOutputStream(4096);
-          if (!ImageIO.write(image, "PNG", bytes)) throw new IOException("No PNG encoder");
-          return bytes.toByteArray();
-        })
-      )
-    );
+    pending.add(new Entry(path, encoders.submit(() -> ENCODER.get().write(pixels, size, flipped))));
   }
 
   private void store() {

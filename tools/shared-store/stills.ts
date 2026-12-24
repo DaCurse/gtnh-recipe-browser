@@ -3,8 +3,6 @@
  * moving textures at a random moment, so the same item looks a little different
  * in every version. The versions of a line serve as the moments to choose from.
  */
-import { createHash } from 'node:crypto';
-import type { IconPixels } from './packDataset';
 
 /** An item whose picture changed at least this often is moving, not only redrawn. */
 const MOVING_CHANGES = 2;
@@ -118,5 +116,3 @@ export function isMoving(pictures: readonly unknown[]): boolean {
     MOVING_CHANGES
   );
 }
-
-export const pixelHash = (icon: IconPixels) => createHash('sha256').update(icon).digest('base64');

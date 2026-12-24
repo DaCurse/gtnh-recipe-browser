@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
+import { freemem } from 'node:os';
 import { join, normalize } from 'node:path';
 import { parseArgs } from 'node:util';
 import { spawn } from 'node:child_process';
 import { build, preview, type Plugin } from 'vite';
-import { storedVersions } from '../shared-store/storeFiles';
+import { inParallel, storedVersions } from '../shared-store/storeFiles';
 import { stagedSite } from './staged-site';
 
 const USAGE = `Open a dataset in the browser and compare it with what NEI showed during its export.
@@ -21,6 +22,9 @@ the last step of npm run export.
   --accept   Record what the pages differ in now as known, in
              tests/browser/nei-known-differences.json. Look at the pictures first
 `;
+
+/** Free memory that one check needs. With less they run one after the other. */
+const CHECK_BYTES = 2 * 2 ** 30;
 
 /** Datasets are gigabytes, so the check's build reads them in place. */
 const publicFiles: Plugin = {
@@ -92,24 +96,25 @@ async function main(): Promise<number> {
     url.searchParams.set('version', datasetId);
     console.log(`Checking ${datasetId}`);
     const captured = join(run, 'export');
-    // One after the other: together they need more memory than an export leaves free.
-    const tabs =
-      pattern !== '' ||
-      (await check('tests/browser/nei-parity.mjs', [
-        url.href,
-        join(captured, 'nei-reference.json'),
-      ]));
-    const pages = await check('tests/browser/nei-pages.mjs', [
-      url.href,
-      captured,
-      join(run, 'browser'),
-      pattern,
-      values.accept ? '--accept' : '',
-    ]);
-    const multiblocks =
-      pattern !== '' ||
-      (await check('tests/browser/multiblock-pages.mjs', [url.href, run, join(run, 'browser')]));
-    return tabs && pages && multiblocks ? 0 : 1;
+    const checks: Array<() => Promise<boolean>> = [
+      () =>
+        check('tests/browser/nei-pages.mjs', [
+          url.href,
+          captured,
+          join(run, 'browser'),
+          pattern,
+          values.accept ? '--accept' : '',
+        ]),
+    ];
+    if (pattern === '')
+      checks.push(
+        () =>
+          check('tests/browser/nei-parity.mjs', [url.href, join(captured, 'nei-reference.json')]),
+        () => check('tests/browser/multiblock-pages.mjs', [url.href, run, join(run, 'browser')]),
+      );
+    const together = freemem() >= CHECK_BYTES * checks.length;
+    const passed = await inParallel(checks, together ? checks.length : 1, (start) => start());
+    return passed.every(Boolean) ? 0 : 1;
   } finally {
     await server.close();
   }

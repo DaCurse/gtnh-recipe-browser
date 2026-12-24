@@ -80,6 +80,14 @@ public final class ExportProgress {
     );
   }
 
+  /** Writes what a finished part of the run reported to a file of its own. */
+  static synchronized void split(File target) throws IOException {
+    step("next");
+    Files.write(target.toPath(), ("{" + report() + "}\n").getBytes(StandardCharsets.UTF_8));
+    STEPS.clear();
+    PROBLEMS.clear();
+  }
+
   static void finish() {
     finished = true;
   }

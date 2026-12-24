@@ -107,41 +107,42 @@ export function sharedIconPixelHash(pixels: Uint8Array): string {
   return sha256(canonicalSharedIconPixels(pixels));
 }
 
-/** Cut one icon out of an atlas or a sheet. */
-function extractSprite(
-  raw: Uint8Array,
-  columns: number,
-  spriteSize: IconSpriteSize,
-  index: number,
-): Buffer {
-  const rowBytes = spriteSize * RGBA_CHANNELS;
-  const stride = columns * rowBytes;
-  const start = Math.floor(index / columns) * spriteSize * stride + (index % columns) * rowBytes;
-  const result = Buffer.alloc(spriteSize * rowBytes);
-  for (let row = 0; row < spriteSize; row++) {
-    const source = start + row * stride;
-    result.set(raw.subarray(source, source + rowBytes), row * rowBytes);
-  }
-  return canonicalSharedIconPixels(result);
+/** Pictures in rows of `columns` icons. */
+interface IconGrid {
+  pixels: Uint32Array;
+  columns: number;
 }
 
-async function encodeSpritePage(
-  sprites: readonly Buffer[],
-  { spriteSize, columns }: SheetGeometry,
-): Promise<Buffer> {
-  const rowBytes = spriteSize * RGBA_CHANNELS;
-  const stride = columns * rowBytes;
-  const page = Buffer.alloc(stride * SHEET_PIXELS);
-  sprites.forEach((pixels, index) => {
-    const start = Math.floor(index / columns) * spriteSize * stride + (index % columns) * rowBytes;
-    for (let row = 0; row < spriteSize; row++)
-      pixels.copy(page, start + row * stride, row * rowBytes, (row + 1) * rowBytes);
-  });
-  return sharp(page, {
-    raw: { width: SHEET_PIXELS, height: SHEET_PIXELS, channels: RGBA_CHANNELS },
-  })
-    .webp({ lossless: true, effort: 6 })
-    .toBuffer();
+/** Copies one icon to another place. Fully transparent pixels become 0. */
+function copyIcon(
+  size: IconSpriteSize,
+  from: IconGrid,
+  fromIndex: number,
+  to: IconGrid,
+  toIndex: number,
+): void {
+  const startOf = ({ columns }: IconGrid, index: number) =>
+    Math.floor(index / columns) * size * columns * size + (index % columns) * size;
+  const [source, target] = [startOf(from, fromIndex), startOf(to, toIndex)];
+  for (let row = 0; row < size; row++) {
+    const read = source + row * from.columns * size;
+    const write = target + row * to.columns * size;
+    for (let column = 0; column < size; column++) {
+      const pixel = from.pixels[read + column]!;
+      to.pixels[write + column] = pixel >>> 24 ? pixel : 0;
+    }
+  }
+}
+
+function encodeSheet(pixels: Uint32Array): Promise<Buffer> {
+  return (
+    sharp(new Uint8Array(pixels.buffer), {
+      raw: { width: SHEET_PIXELS, height: SHEET_PIXELS, channels: RGBA_CHANNELS },
+    })
+      // The store packs the icons again, so these only need to be written quickly.
+      .webp({ lossless: true, effort: 0 })
+      .toBuffer()
+  );
 }
 
 function ownerMap(owners: readonly SharedIconOwner[]): Map<string, SharedIconOwner> {
@@ -188,21 +189,37 @@ export async function buildSharedIcons({
   if (atlasInfo.height < requiredHeight)
     throw new Error(`Atlas height ${atlasInfo.height} cannot contain icon ${maxIconId}`);
 
-  // The atlas alone fills gigabytes, so icons are cut out again when needed.
+  // The atlas alone fills gigabytes, so its icons are copied when needed, without other buffers.
+  const icons: IconGrid = {
+    pixels: new Uint32Array(atlas.buffer, atlas.byteOffset, atlas.byteLength / RGBA_CHANNELS),
+    columns: ATLAS_COLUMNS,
+  };
+  const single: IconGrid = { pixels: new Uint32Array(spriteSize ** 2), columns: 1 };
   const firstIconIdByHash = new Map<string, number>();
   const hashByOwner = new Map<string, string>();
   const hashByIconId = new Map<number, string>();
   for (const owner of [...owners.values()].sort((left, right) => left.id.localeCompare(right.id))) {
     let hash = hashByIconId.get(owner.iconId);
     if (!hash) {
-      hash = sharedIconPixelHash(extractSprite(atlas, ATLAS_COLUMNS, spriteSize, owner.iconId));
+      copyIcon(spriteSize, icons, owner.iconId, single, 0);
+      hash = sha256(new Uint8Array(single.pixels.buffer));
       hashByIconId.set(owner.iconId, hash);
       if (!firstIconIdByHash.has(hash)) firstIconIdByHash.set(hash, owner.iconId);
     }
     hashByOwner.set(owner.id, hash);
   }
-  const pixelsOf = (hash: string) =>
-    extractSprite(atlas, ATLAS_COLUMNS, spriteSize, firstIconIdByHash.get(hash)!);
+  const sheets = Array.from({ length: ENCODING_BATCH }, (): IconGrid => ({
+    pixels: new Uint32Array(SHEET_PIXELS ** 2),
+    columns,
+  }));
+  const encode = (page: readonly string[], position: number) => {
+    const sheet = sheets[position]!;
+    sheet.pixels.fill(0);
+    page.forEach((hash, index) =>
+      copyIcon(spriteSize, icons, firstIconIdByHash.get(hash)!, sheet, index),
+    );
+    return encodeSheet(sheet.pixels);
+  };
 
   const directory = join(outputDirectory, 'assets', 'sha256');
   await mkdir(directory, { recursive: true });
@@ -217,9 +234,7 @@ export async function buildSharedIcons({
   const places = new Map<string, { sheetId: string; index: number }>();
   for (let first = 0; first < pages.length; first += ENCODING_BATCH) {
     const batch = pages.slice(first, first + ENCODING_BATCH);
-    const encoded = await Promise.all(
-      batch.map((page) => encodeSpritePage(page.map(pixelsOf), geometry)),
-    );
+    const encoded = await Promise.all(batch.map(encode));
     for (const [position, bytes] of encoded.entries()) {
       const page = batch[position]!;
       const sheetId = sha256(bytes);

@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
-import { appendFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
-import { EXPORT_FILES, gameArguments, runGame, runMultiblockGame } from './client';
+import {
+  EXPORT_FILES,
+  finishedRecording,
+  gameArguments,
+  runGame,
+  runMultiblockGame,
+} from './client';
 import { buildExporter } from './exporter-build';
 import { assertNativeTabs } from './nei-tabs';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
@@ -43,11 +49,11 @@ const USAGE = `Export a GTNH release into a verified browser dataset.
   npm run export -- <version> [options]
   npm run export -- --rebuild-store [--activate]
 
-Downloads the official client, runs it without a visible window, once for the
-recipes and once for the multiblocks, builds the pack, checks it, stages it in
-public/store and compares its pages with the game's in a browser. It never
-touches the public version index. Running the same command again continues after
-a failure and repeats only the steps whose inputs changed.
+Downloads the official client, runs it without a visible window, builds the
+pack, checks it, stages it in public/store and compares its pages with the
+game's in a browser. It never touches the public version index. Running the same
+command again continues after a failure and repeats only the steps whose inputs
+changed.
 
   --no-stage         Stop after the pack is built and checked
   --activate         Also make the staged dataset the public one for its version.
@@ -285,52 +291,61 @@ async function main(): Promise<number> {
     });
     const gameKey = values['keep-game'] ? await stages.recordedKey('game') : currentGameKey;
     const exported = [...EXPORT_FILES.map((name) => `export/${name}`), 'export/betterquesting'];
-    const game = await stages.run('game', gameKey, exported, async () => {
-      await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });
-      const result = await runGame({
-        release: gtnh,
-        exporter,
-        toolchain,
-        root,
-        cacheDirectory,
-        workDirectory,
-        exportDirectory,
-        heap: values.heap,
-        log,
-      });
-      return { ...result, checks: await validateExport(exportDirectory, version, toolchain) };
-    });
-    // A run of its own, so a change to one recording does not repeat the other.
     const pictures = 'tools/multiblocks/pictures.json';
+    const pictured = JSON.parse(await readFile(join(root, pictures), 'utf8')) as string[];
     const currentRecordingKey = await fingerprint(root, {
       files: ['tools/data-export/client.ts', 'tools/data-export/client-options.ts', pictures],
       values: [gtnh.archive.sha256, exporter.key, gameArguments(gtnh)],
     });
-    const recording = await stages.run(
-      'multiblocks',
+    const recordingKey =
       values['keep-game'] && !fresh.has('multiblocks')
         ? await stages.recordedKey('multiblocks', currentRecordingKey)
-        : currentRecordingKey,
-      ['multiblocks'],
-      async () => {
-        await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });
-        const result = await runMultiblockGame(
-          {
-            release: gtnh,
-            exporter,
-            toolchain,
-            root,
-            cacheDirectory,
-            workDirectory,
-            exportDirectory: at('multiblocks'),
-            heap: values.heap,
-            log,
-          },
-          JSON.parse(await readFile(join(root, pictures), 'utf8')) as string[],
-        );
+        : currentRecordingKey;
+    // The game records them on the way if both are needed.
+    const recorded = at('multiblocks.recorded');
+    const record = !(await stages.unchanged('multiblocks', recordingKey, ['multiblocks']));
+    await rm(recorded, { recursive: true, force: true });
+    const game = await stages.run('game', gameKey, exported, async () => {
+      await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });
+      const result = await runGame(
+        {
+          release: gtnh,
+          exporter,
+          toolchain,
+          root,
+          cacheDirectory,
+          workDirectory,
+          exportDirectory,
+          heap: values.heap,
+          log,
+        },
+        record ? { directory: recorded, pictures: pictured } : undefined,
+      );
+      return { ...result, checks: await validateExport(exportDirectory, version, toolchain) };
+    });
+    const recording = await stages.run('multiblocks', recordingKey, ['multiblocks'], async () => {
+      if (existsSync(join(recorded, 'report.json'))) {
+        await rename(recorded, at('multiblocks'));
+        const result = await finishedRecording(at('multiblocks'));
         return { ...result, digest: await directoryDigest(at('multiblocks')) };
-      },
-    );
+      }
+      await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });
+      const result = await runMultiblockGame(
+        {
+          release: gtnh,
+          exporter,
+          toolchain,
+          root,
+          cacheDirectory,
+          workDirectory,
+          exportDirectory: at('multiblocks'),
+          heap: values.heap,
+          log,
+        },
+        pictured,
+      );
+      return { ...result, digest: await directoryDigest(at('multiblocks')) };
+    });
     report.problems = [...game.problems, ...recording.problems];
     report.gameSteps = [...game.steps, ...recording.steps];
     // Outside the step, so correcting this check does not start the game again.

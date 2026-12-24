@@ -36,10 +36,17 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/ExportAutomationController.java', 'main'],
   ['tools/data-export/overlay/RecipeOutputIndex.java', 'main'],
   ['tools/data-export/overlay/ExporterMixins.java', 'main'],
+  ['tools/data-export/overlay/AnvilOrderMixin.java', 'mixins'],
+  ['tools/data-export/overlay/AnyFlowerMixin.java', 'mixins'],
   ['tools/data-export/overlay/AspectRecipeScanMixin.java', 'mixins'],
+  ['tools/data-export/overlay/CandidateTooltipMixin.java', 'mixins'],
   ['tools/data-export/overlay/ChestHolidayMixin.java', 'mixins'],
+  ['tools/data-export/overlay/OreBlockOrderMixin.java', 'mixins'],
+  ['tools/data-export/overlay/PreviewItemSourceMixin.java', 'mixins'],
   ['tools/data-export/overlay/ThermalPaddingMixin.java', 'mixins'],
+  ['tools/data-export/overlay/BrowserIconReader.java', 'render'],
   ['tools/data-export/overlay/BrowserIconWriter.java', 'render'],
+  ['tools/data-export/overlay/PngWriter.java', 'render'],
   ['tools/data-export/overlay/ItemNbt.java', 'util'],
   ['tools/data-export/overlay/ItemTooltip.java', 'util'],
   ['tools/data-export/overlay/RuntimeQuestItems.java', 'special'],
@@ -51,6 +58,9 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/BrowserNeiTabReference.java', 'main'],
   ['tools/data-export/overlay/BrowserOreDiagramExporter.java', 'main'],
   ['tools/data-export/overlay/BrowserMultiblockCapture.java', 'main'],
+  ['tools/data-export/overlay/CandidateTooltips.java', 'main'],
+  ['tools/data-export/overlay/ContentKey.java', 'main'],
+  ['tools/data-export/overlay/FailedSearches.java', 'main'],
 ];
 
 export interface ExporterBuild {

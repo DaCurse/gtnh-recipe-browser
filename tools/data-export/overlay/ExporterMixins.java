@@ -17,6 +17,15 @@ public final class ExporterMixins implements ILateMixinLoader {
 
   @Override
   public List<String> getMixins(Set<String> loadedMods) {
-    return Arrays.asList("AspectRecipeScanMixin", "ChestHolidayMixin", "ThermalPaddingMixin");
+    return Arrays.asList(
+      "AnvilOrderMixin",
+      "AnyFlowerMixin",
+      "AspectRecipeScanMixin",
+      "CandidateTooltipMixin",
+      "ChestHolidayMixin",
+      "OreBlockOrderMixin",
+      "PreviewItemSourceMixin",
+      "ThermalPaddingMixin"
+    );
   }
 }

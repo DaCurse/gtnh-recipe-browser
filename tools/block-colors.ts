@@ -2,7 +2,7 @@ import { blockColorPalette, colorScoreDigits } from '../src/lib/search/blockColo
 import { join } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { SHEET_PIXELS, sheetPath } from '../src/lib/dataset/store/storeFormat';
-import { readIconSheet } from './shared-store/packDataset';
+import { readIconSheet } from './shared-store/sheets';
 import { storedVersions } from './shared-store/storeFiles';
 import { readVersionsIndex } from './shared-store/versionsIndex';
 

@@ -76,7 +76,7 @@ In `.export-work/runs/<version>/`:
 | `multiblocks/pictures/`    | The game's tab for those in `tools/multiblocks/pictures.json`, as it opens and with H |
 | `browser/multiblock-*.png` | The same next to the app's                                                            |
 
-To record again without the main game run: `npm run export -- <version> --keep-game --fresh multiblocks`.
+To record only the multiblocks again: `npm run export -- <version> --keep-game --fresh multiblocks`.
 
 ## Known differences
 

@@ -71,6 +71,7 @@ public final class ExportAutomationController {
   private int researchTicks;
   private boolean worldStarted;
   private boolean neiLoadRequested;
+  private boolean recorded;
   private boolean playerPrepared;
   private boolean exportStarted;
   private volatile Phase phase = Phase.BOOTING;
@@ -158,10 +159,18 @@ public final class ExportAutomationController {
         return;
       }
 
-      // This run records the multiblocks only.
-      if (BrowserMultiblockCapture.enabled()) {
+      if (BrowserMultiblockCapture.enabled() && !recorded) {
+        boolean only = Boolean.getBoolean("nesql.multiblocks.only");
         if (phase != Phase.EXPORTING) writeStatus(Phase.EXPORTING, "Recording multiblocks", null);
-        if (!BrowserMultiblockCapture.tick()) return;
+        try {
+          if (!BrowserMultiblockCapture.tick()) return;
+        } catch (Throwable error) {
+          if (only) throw error;
+          // The export is fine without. The launcher then records them in a run of their own.
+          Logger.MOD.error("Recording the multiblocks failed", error);
+        }
+        recorded = true;
+        if (!only) return;
         ExportProgress.step("done");
         writeStatus(Phase.COMPLETE, "Multiblocks recorded", null);
         exitClient(0);

@@ -113,6 +113,12 @@ export class Stages {
     return result;
   }
 
+  /** Whether a step would reuse its previous result. */
+  async unchanged(stage: string, key: string, outputs: readonly string[]): Promise<boolean> {
+    const record = join(this.directory, 'stages', `${stage}.json`);
+    return !this.fresh.has(stage) && (await this.read(record, key, outputs)) !== undefined;
+  }
+
   /** The key a step last finished with, for keeping its result after a tool changed. */
   async recordedKey(stage: string, otherwise?: string): Promise<string> {
     const path = join(this.directory, 'stages', `${stage}.json`);

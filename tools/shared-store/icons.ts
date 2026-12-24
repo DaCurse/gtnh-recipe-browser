@@ -6,16 +6,11 @@ import { mkdir, open, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { SHEET_PIXELS, sheetPath, type StoreSheet } from '../../src/lib/dataset/store/storeFormat';
-import {
-  compareGoodsIds,
-  iconCells,
-  readIconSheet,
-  type IconPixels,
-  type PackDataset,
-  type Shard,
-} from './packDataset';
-import { pixelHash } from './stills';
+import { compareGoodsIds, iconCells, type PackDataset, type Shard } from './packDataset';
+import { readIconSheet, readSheetHashes, type IconPixels } from './sheets';
 import { inParallel, sha256 } from './storeFiles';
+
+const SHEETS_AT_ONCE = 12;
 
 interface IconOwner {
   id: string;
@@ -77,17 +72,35 @@ export class LineIcons {
     return SHEET_PIXELS / this.size;
   }
 
-  async read(use: (icon: number, pixels: IconPixels) => void): Promise<void> {
-    await inParallel(this.sheets, 4, async (sheet) => {
+  /** The pixels of these icons. */
+  async read(
+    wanted: { has(icon: number): boolean },
+    use: (icon: number, pixels: IconPixels) => void,
+  ): Promise<void> {
+    await inParallel(this.sheets, SHEETS_AT_ONCE, async (sheet) => {
+      const numbers = Array.from({ length: sheet.count }, (_, index) => sheet.first + index);
+      const used = numbers.filter((icon) => wanted.has(icon));
+      if (!used.length) return;
       const icons = await readIconSheet(join(this.store, sheetPath(sheet)), this.columns);
-      for (let index = 0; index < sheet.count; index++) use(sheet.first + index, icons[index]!);
+      for (const icon of used) use(icon, icons[icon - sheet.first]!);
     });
+  }
+
+  /** The hash of every icon's pixels, by its number. */
+  async hashes(): Promise<Map<number, string>> {
+    const sheets = await inParallel(this.sheets, SHEETS_AT_ONCE, async (sheet) => {
+      const hashes = await readSheetHashes(join(this.store, sheetPath(sheet)), this.columns);
+      return hashes
+        .slice(0, sheet.count)
+        .map((hash, index): [number, string] => [sheet.first + index, hash]);
+    });
+    return new Map(sheets.flat());
   }
 
   /** Reads the pictures of the line's earlier versions. */
   static async open(size: number, store: string, sheets: StoreSheet[]): Promise<LineIcons> {
     const icons = new LineIcons(size, store, sheets);
-    await icons.read((icon, pixels) => icons.numbers.set(pixelHash(pixels), icon));
+    for (const [icon, hash] of await icons.hashes()) icons.numbers.set(hash, icon);
     return icons;
   }
 
@@ -128,14 +141,6 @@ export class LineIcons {
       const cell = icon && shown(icon, goodsId);
       if (typeof cell === 'string' && !firstPlace.has(cell)) firstPlace.set(cell, place);
     });
-    const cellsBySheet = new Map<string, number[]>();
-    for (const cell of firstPlace.keys()) {
-      const hash = cell.slice(0, 64);
-      const cells = cellsBySheet.get(hash);
-      if (cells) cells.push(Number(cell.slice(65)));
-      else cellsBySheet.set(hash, [Number(cell.slice(65))]);
-    }
-
     // New pictures wait in a file, because all of them together need too much memory.
     const added = new Map<string, { place: number; position: number }>();
     const cellHashes = new Map<string, string>();
@@ -143,22 +148,23 @@ export class LineIcons {
     await mkdir(join(this.store, 'icons'), { recursive: true });
     const raw = await open(file, 'w+');
     try {
-      const sheets = new Map(dataset.manifest.iconSheets.map((sheet) => [sheet.sha256, sheet]));
-      for (const [hash, cells] of cellsBySheet) {
-        const icons = await dataset.sheet(sheets.get(hash)!);
-        for (const index of cells) {
-          const cell = `${hash}:${index}`;
-          const pixels = pixelHash(icons[index]!);
-          cellHashes.set(cell, pixels);
-          if (this.numbers.has(pixels)) continue;
-          const place = firstPlace.get(cell)!;
-          const known = added.get(pixels);
-          if (known) known.place = Math.min(known.place, place);
-          else {
-            added.set(pixels, { place, position: added.size });
-            await raw.write(new Uint8Array(icons[index]!.buffer));
-          }
+      const hashes = await dataset.pictureHashes([...firstPlace.keys()].map((c) => c.slice(0, 64)));
+      const cells: string[] = [];
+      for (const [cell, place] of firstPlace) {
+        const pixels = hashes.get(cell.slice(0, 64))![Number(cell.slice(65))]!;
+        cellHashes.set(cell, pixels);
+        if (this.numbers.has(pixels)) continue;
+        const known = added.get(pixels);
+        if (known) known.place = Math.min(known.place, place);
+        else {
+          added.set(pixels, { place, position: -1 });
+          cells.push(cell);
         }
+      }
+      let written = 0;
+      for await (const [cell, { buffer, byteOffset, byteLength }] of dataset.pictures(cells)) {
+        added.get(cellHashes.get(cell)!)!.position = written++;
+        await raw.write(new Uint8Array(buffer, byteOffset, byteLength));
       }
       const ordered = [...added].sort(([, left], [, right]) => left.place - right.place);
       const first = this.count;
