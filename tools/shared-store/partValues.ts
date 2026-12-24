@@ -216,4 +216,5 @@ export async function* partValues(
   for (const asset of manifest.specialDataShards)
     yield [asset.logicalId, inlineSpecial(await dataset.shard(asset))];
   yield ['chains', await chainsPart(dataset)];
+  yield* await dataset.multiblocks();
 }

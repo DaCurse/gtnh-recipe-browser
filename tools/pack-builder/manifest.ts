@@ -102,6 +102,8 @@ export interface GeneratedPackManifest {
     atlasSha256: string;
     /** Digest of the validated exporter input; the raw sidecar is not published. */
     specialDataSha256?: string;
+    /** `multiblocks.mpk` in the pack, whose parts go into the store as they are. */
+    multiblocksSha256?: string;
   };
   catalogAssets: CatalogAsset[];
   goodsDetailShards: GoodsDetailShardAsset[];

@@ -1,18 +1,29 @@
+/** Turns the recording of a game version into the multiblock parts of its dataset. */
+import { createHash } from 'node:crypto';
 import {
-  encodeRuns,
+  LIBRARY_PART,
+  MULTIBLOCKS_PART,
+  NO_SIDE,
   SIDES,
+  structuresPart,
   UNIT,
-  type MultiblockBlock,
-  type MultiblockData,
-  type MultiblockGrid,
-  type MultiblockLayer,
-  type MultiblockSprite,
+  type MultiblockIndex,
+  type MultiblockKind,
+  type MultiblockLibrary,
+  type MultiblockModel,
+  type MultiblockShape,
+  type MultiblockStructure,
+  type MultiblockStructures,
 } from '../../src/lib/multiblocks/format';
-import { NO_SIDE, Structure } from '../../src/lib/multiblocks/structure';
+import { SHAPE_BITS, Structure } from '../../src/lib/multiblocks/structure';
+import { findRoles, packGrid } from './grids';
 import { CELL_VALUES, stateCells, type RawMultiblock } from './raw';
 
 export interface PackReport {
   name: string;
+  /** NEI handler class, which decides the tab. */
+  handler: string;
+  controller: string;
   blocks: number;
   states: number;
   /** Settings whose blocks the packed data gets wrong, with the number of blocks. */
@@ -21,16 +32,24 @@ export interface PackReport {
   candidateDifferences: number;
   /** Faces next to see-through blocks that the game draws differently. */
   faceDifferences: number;
-  /** Blocks whose moving parts the game draws on top, or that it draws only in that way. */
-  missing: string[];
+  /** Blocks that the game draws only with a special renderer, so they are not visible here. */
+  invisible: string[];
 }
+
+export interface PackedMultiblocks {
+  /** Everything but the textures, by the name of the dataset part. */
+  parts: Map<string, unknown>;
+  reports: PackReport[];
+}
+
+type Triple = [number, number, number];
 
 /** Gives every different value a number, in order of appearance. */
 class Numbering<T> {
   readonly values: T[] = [];
   private readonly numbers = new Map<string, number>();
 
-  of(value: T, key = String(value)): number {
+  of(value: T, key = JSON.stringify(value)): number {
     let number = this.numbers.get(key);
     if (number === undefined) {
       number = this.values.length;
@@ -52,243 +71,387 @@ function quadSide(quad: readonly number[]): number {
   return NO_SIDE;
 }
 
-function packQuad(quad: readonly number[], sprite: number): number[] {
-  const values = [sprite, quadSide(quad)];
-  for (let corner = 0; corner < 4; corner++) {
-    const at = 2 + corner * 6;
-    const color = quad[at + 5]!;
-    values.push(...quad.slice(at, at + 5), color & 0xffff, color >>> 16);
-  }
-  return values;
+function shapeOf(quad: readonly number[]): MultiblockShape {
+  const corners = [2, 8, 14, 20];
+  return {
+    side: quadSide(quad),
+    corners: corners.flatMap((at) => quad.slice(at, at + 5)),
+    colors: corners.map((at) => quad[at + 5]! >>> 0),
+  };
 }
 
-/**
- * Turns the recorded states into a base, and for every slider the blocks it
- * changes. Every recorded state is then rebuilt from that and compared.
- */
-export function packStructure(
-  raw: RawMultiblock,
-  sprite: (number: number) => MultiblockSprite,
-): { data: MultiblockData; report: PackReport } {
-  const states = raw.states.map(({ set, cells }) => ({ set, cells: stateCells(cells) }));
-  const low = [Infinity, Infinity, Infinity];
-  const high = [-Infinity, -Infinity, -Infinity];
-  for (const { cells } of states)
+/** A model as recorded: a shape and a texture for each quad. */
+interface Look {
+  shapes: number[];
+  sprites: number[];
+  key: string;
+}
+
+interface Kind {
+  block: Omit<MultiblockKind, 'models' | 'sprites' | 'joins'>;
+  looks: Map<string, Look>;
+  /** Faces between two blocks of the kind: how many the game drew and left out. */
+  drawn: number;
+  left: number;
+}
+
+interface State {
+  set: Record<string, number>;
+  settings: number[];
+  /** Kinds and elements count from 1. */
+  kinds: Uint16Array;
+  looks: Uint16Array;
+  elements: Uint16Array;
+}
+
+interface Recorded {
+  raw: Pick<RawMultiblock, 'name' | 'handler' | 'controller' | 'controls' | 'hints'>;
+  components: RawMultiblock['components'];
+  size: Triple;
+  looks: Look[];
+  states: State[];
+  report: PackReport;
+}
+
+function boundsOf(name: string, states: readonly Int32Array[]): { low: Triple; size: Triple } {
+  const low: Triple = [Infinity, Infinity, Infinity];
+  const high: Triple = [-Infinity, -Infinity, -Infinity];
+  for (const cells of states)
     for (let at = 0; at < cells.length; at += CELL_VALUES)
       for (let axis = 0; axis < 3; axis++) {
         low[axis] = Math.min(low[axis]!, cells[at + axis]!);
         high[axis] = Math.max(high[axis]!, cells[at + axis]!);
       }
-  if (low[0] === Infinity) throw new Error(`${raw.name} has no blocks`);
-  const size = high.map((value, axis) => value - low[axis]! + 1) as [number, number, number];
-  if (size.some((length) => length > 1024)) throw new Error(`${raw.name} is too large: ${size}`);
-  const [width, height, depth] = size;
-  const volume = width * height * depth;
+  const size = high.map((value, axis) => value - low[axis]! + 1) as Triple;
+  if (size.some((length) => length > 1024)) throw new Error(`${name} is too large: ${size}`);
+  return { low, size };
+}
 
-  const goods = new Numbering<string>();
-  const sprites = new Numbering<number>();
-  const quads = new Numbering<number[]>();
-  const models = new Numbering<number[]>();
-  const modelNumbers = raw.models.map((model) => {
-    const list = model.map((quad) => {
-      if (quad[0]! < 0) throw new Error(`${raw.name} uses a texture outside the block textures`);
-      const packed = packQuad(quad, sprites.of(quad[0]!));
-      return quads.of(packed, packed.join());
+/** The first of some positions along x, then z, then y. */
+const place = ([width, , depth]: Triple, [x, y, z]: Triple) => (y * depth + z) * width + x;
+
+const GROUPS = 16;
+
+/** By controller, so a new multiblock leaves the others where they are. */
+const groupOf = (controller: string): number =>
+  createHash('sha256').update(controller).digest().readUInt32BE() % GROUPS;
+
+export class MultiblockPacker {
+  private readonly shapes = new Numbering<MultiblockShape>();
+  private readonly kinds = new Numbering<Kind>();
+  private readonly elements = new Numbering<{ dot: number; slots: number[] }>();
+  private readonly slots = new Numbering<string[]>();
+  private readonly recorded: Recorded[] = [];
+
+  /** `sprite` gives the number that a recorded texture has in the dataset. */
+  constructor(private readonly sprite: (recorded: number) => number) {}
+
+  /** Returns false for a multiblock that the game shows without any blocks. */
+  add(raw: RawMultiblock): boolean {
+    if (!raw.blocks.length) return false;
+    if (this.recorded.some((other) => other.raw.controller === raw.controller))
+      throw new Error(`${raw.name} has the controller of another multiblock`);
+    const looks = raw.models.map((model): Look => {
+      const sprites = model.map(([texture]) => {
+        if (texture! < 0) throw new Error(`${raw.name} uses a texture outside the block textures`);
+        return this.sprite(texture!);
+      });
+      const shapes = model.map((quad) => this.shapes.of(shapeOf(quad)));
+      return { shapes, sprites, key: `${shapes.join()}|${sprites.join()}` };
     });
-    return models.of(list, list.join());
-  });
-  const elements = new Numbering<{ dot: number; slots: number[][] }>();
-  // Some multiblocks build equal elements anew for every setting.
-  const elementNumbers = raw.elements.map(({ dot = 0, candidates }) => {
-    const element = { dot, slots: candidates.map((slot) => slot.map((id) => goods.of(id))) };
-    return elements.of(element, JSON.stringify(element)) + 1;
-  });
-  const palette = new Numbering<[number, number]>();
-  const recorded = states.map(({ set, cells }) => {
-    const blocks = new Uint16Array(volume);
-    const accepts = new Uint16Array(volume);
-    for (let at = 0; at < cells.length; at += CELL_VALUES) {
-      const [x, y, z] = [0, 1, 2].map((axis) => cells[at + axis]! - low[axis]!);
-      const position = (y! * depth + z!) * width + x!;
-      blocks[position] = palette.of([cells[at + 3]!, modelNumbers[cells[at + 4]!]!]) + 1;
-      accepts[position] = elementNumbers[cells[at + 6]!] ?? 0;
-    }
-    return { settings: raw.controls.map(({ key }) => set[key] ?? 0), blocks, accepts };
-  });
-  if (palette.values.length > 0xffff) throw new Error(`${raw.name} has too many different blocks`);
+    const kinds = raw.blocks.map((block) => {
+      // A placed machine drops with its settings, which make no other item of it.
+      const item = block.item?.startsWith(`${block.picked}:`) ? block.picked : block.item;
+      const entry: Kind['block'] = {
+        item: item ?? null,
+        amount: block.amount ?? 1,
+        group: block.group,
+        picked: block.picked ?? block.item ?? null,
+        opaque: block.opaque,
+        name: block.name ?? block.pickedName ?? '',
+      };
+      return this.kinds.of(
+        { block: entry, looks: new Map(), drawn: 0, left: 0 },
+        JSON.stringify([entry, block.block, block.meta]),
+      );
+    });
+    // Some multiblocks build equal elements anew for every setting.
+    const elements = raw.elements.map(({ dot = 0, candidates }) =>
+      this.elements.of({ dot, slots: candidates.map((slot) => this.slots.of(slot)) }),
+    );
+    const cells = raw.states.map((state) => stateCells(state.cells));
+    const { low, size } = boundsOf(raw.name, cells);
+    const volume = size[0] * size[1] * size[2];
+    const states = raw.states.map(({ set }, index): State => {
+      const state: State = {
+        set,
+        settings: raw.controls.map(({ key }) => set[key] ?? 0),
+        kinds: new Uint16Array(volume),
+        looks: new Uint16Array(volume),
+        elements: new Uint16Array(volume),
+      };
+      const numbers = cells[index]!;
+      for (let at = 0; at < numbers.length; at += CELL_VALUES) {
+        const position = place(
+          size,
+          low.map((value, axis) => numbers[at + axis]! - value) as Triple,
+        );
+        const kind = kinds[numbers[at + 3]!]!;
+        const look = looks[numbers[at + 4]!]!;
+        this.kinds.values[kind]!.looks.set(look.key, look);
+        state.kinds[position] = kind + 1;
+        state.looks[position] = numbers[at + 4]!;
+        state.elements[position] = numbers[at + 6]! < 0 ? 0 : elements[numbers[at + 6]!]! + 1;
+      }
+      return state;
+    });
+    this.recorded.push({
+      raw,
+      components: raw.components,
+      size,
+      looks,
+      states,
+      report: {
+        name: raw.name,
+        handler: raw.handler,
+        controller: raw.controller,
+        blocks: cells[0]!.length / CELL_VALUES,
+        states: states.length,
+        mismatches: [],
+        candidateDifferences: 0,
+        faceDifferences: this.countFaces(raw, cells[0]!, low, size, kinds),
+        invisible: [
+          ...new Set(
+            raw.blocks.flatMap(({ drawsNothingElse, name, block }) =>
+              drawsNothingElse ? [name ?? block] : [],
+            ),
+          ),
+        ],
+      },
+    });
+    return true;
+  }
 
-  const blocks = raw.blocks.map((block): MultiblockBlock => ({
-    // A placed machine drops with its settings, which make no other item of it.
-    goods: block.item
-      ? goods.of(block.item.startsWith(`${block.picked}:`) ? block.picked! : block.item)
-      : -1,
-    amount: block.amount ?? 1,
-    group: block.group,
-    picked: (block.picked ?? block.item) ? goods.of((block.picked ?? block.item)!) : -1,
-    opaque: block.opaque,
-    joins: false,
-    name: block.name ?? block.pickedName ?? '',
+  /**
+   * The game leaves out faces that touch a solid block. Glass and the like also
+   * leave them out next to their own kind, which shows in the recorded faces.
+   * Returns how many other faces are missing.
+   */
+  private countFaces(
+    raw: RawMultiblock,
+    cells: Int32Array,
+    low: Triple,
+    size: Triple,
+    kinds: readonly number[],
+  ): number {
+    const blocks = new Int32Array(size[0] * size[1] * size[2]).fill(-1);
+    const position = (at: number, side?: number) => {
+      const target = low.map(
+        (value, axis) => cells[at + axis]! - value + (side === undefined ? 0 : SIDES[side]![axis]!),
+      ) as Triple;
+      return target.every((value, axis) => value >= 0 && value < size[axis]!)
+        ? place(size, target)
+        : -1;
+    };
+    for (let at = 0; at < cells.length; at += CELL_VALUES) blocks[position(at)] = cells[at + 3]!;
+    const sides = raw.models.map((model) => model.map(quadSide));
+    let other = 0;
+    for (let at = 0; at < cells.length; at += CELL_VALUES) {
+      const mask = cells[at + 5]!;
+      if (mask === -1) continue;
+      const own = kinds[cells[at + 3]!]!;
+      for (const [quad, side] of sides[cells[at + 4]!]!.entries()) {
+        const target = side === NO_SIDE ? -1 : position(at, side);
+        const neighbor = target < 0 ? -1 : blocks[target]!;
+        if (neighbor >= 0 && raw.blocks[neighbor]!.opaque) continue;
+        const shown = (mask >> quad) & 1;
+        if (neighbor >= 0 && kinds[neighbor] === own)
+          this.kinds.values[own]![shown ? 'drawn' : 'left']++;
+        else if (!shown) other++;
+      }
+    }
+    return other;
+  }
+
+  /**
+   * Kinds that differ only in their textures share a set of models. It has what
+   * any of them showed, because another setting can give a glass the
+   * connections that only another glass had in the recording. The game registers
+   * the textures of each glass in the same order, which pairs them up.
+   */
+  private modelSets(): {
+    sets: MultiblockModel[][];
+    numbers: Array<{ models: number; sprites: number[]; looks: Map<string, number> }>;
+  } {
+    const sets = new Map<string, { models: Map<string, MultiblockModel>; number: number }>();
+    const kinds = this.kinds.values.map(({ looks }) => {
+      const list = [...looks.values()];
+      const sprites = [...new Set(list.flatMap((look) => look.sprites))].sort((a, b) => a - b);
+      const outlines = [...new Set(list.map(({ shapes }) => shapes.join()))].sort();
+      const key = `${sprites.length}|${outlines.join('|')}`;
+      const set = sets.get(key) ?? { models: new Map(), number: sets.size };
+      sets.set(key, set);
+      const models = list.map((look) => {
+        const model = {
+          shapes: look.shapes,
+          textures: look.sprites.map((sprite) => sprites.indexOf(sprite)),
+        };
+        const name = JSON.stringify(model);
+        set.models.set(name, model);
+        return [look.key, name] as const;
+      });
+      return { set, sprites, models };
+    });
+    const places = [...sets.values()].map(({ models }) =>
+      [...models].sort(
+        ([, left], [, right]) =>
+          compare(left.shapes, right.shapes) || compare(left.textures, right.textures),
+      ),
+    );
+    return {
+      sets: places.map((models) => models.map(([, model]) => model)),
+      numbers: kinds.map(({ set, sprites, models }) => {
+        const order = new Map(places[set.number]!.map(([name], index) => [name, index]));
+        return {
+          models: set.number,
+          sprites,
+          looks: new Map(models.map(([key, name]) => [key, order.get(name)!])),
+        };
+      }),
+    };
+  }
+
+  finish(options: {
+    sprites: MultiblockLibrary['sprites'];
+    marks: MultiblockLibrary['marks'];
+  }): PackedMultiblocks {
+    if (this.shapes.values.length > 1 << SHAPE_BITS)
+      throw new Error(`${this.shapes.values.length} shapes are more than faces can refer to`);
+    const { sets, numbers } = this.modelSets();
+    const library: MultiblockLibrary = {
+      shapes: this.shapes.values,
+      modelSets: sets,
+      kinds: this.kinds.values.map(({ block, drawn, left }, index) => ({
+        ...block,
+        joins: left > drawn,
+        models: numbers[index]!.models,
+        sprites: numbers[index]!.sprites,
+      })),
+      sprites: options.sprites,
+      elements: this.elements.values,
+      slots: this.slots.values,
+      marks: options.marks,
+    };
+    const groups = new Map<number, MultiblockStructure[]>();
+    const index: MultiblockIndex = { multiblocks: [], items: [] };
+    const items = new Map<string, MultiblockIndex['items'][number]['uses']>();
+    for (const [multiblock, recorded] of this.recorded.entries()) {
+      const { raw, states } = recorded;
+      const looks = states.map(({ kinds, looks }) =>
+        looks.map((look, position) => {
+          const kind = kinds[position]!;
+          return kind ? numbers[kind - 1]!.looks.get(recorded.looks[look]!.key)! : 0;
+        }),
+      );
+      const structure = packStructure(recorded, looks);
+      check(new Structure(structure, library), recorded, looks);
+      const group = groupOf(raw.controller);
+      groups.set(group, [...(groups.get(group) ?? []), structure]);
+      const kinds = new Set(states[0]!.kinds);
+      kinds.delete(0);
+      index.multiblocks.push({
+        name: raw.name,
+        handler: raw.handler,
+        controller: raw.controller,
+        group,
+        contents: [...new Set([...kinds].flatMap((kind) => library.kinds[kind - 1]!.item ?? []))],
+      });
+      for (const [goods, tier = 0, ...channels] of recorded.components)
+        items.set(goods, [...(items.get(goods) ?? []), { multiblock, tier, channels }]);
+    }
+    index.items = [...items].map(([goods, uses]) => ({ goods, uses }));
+    const parts = new Map<string, unknown>([
+      [MULTIBLOCKS_PART, index],
+      [LIBRARY_PART, library],
+    ]);
+    for (const [group, structures] of [...groups].sort(([left], [right]) => left - right))
+      parts.set(structuresPart(group), { structures } satisfies MultiblockStructures);
+    return { parts, reports: this.recorded.map(({ report }) => report) };
+  }
+}
+
+/** `looks` are the model numbers in the set of the kind, for every state and position. */
+function packStructure(
+  { raw, size, states }: Recorded,
+  looks: readonly Uint16Array[],
+): MultiblockStructure {
+  const [kinds, models, elements] = [0, 1, 2].map(() => new Numbering<number>()) as [
+    Numbering<number>,
+    Numbering<number>,
+    Numbering<number>,
+  ];
+  const grids = states.map(({ settings, ...state }, index) => ({
+    settings,
+    blocks: state.kinds.map((kind) => (kind ? kinds.of(kind - 1) + 1 : 0)),
+    looks: looks[index]!.map((look, position) => (state.kinds[position] ? models.of(look) : 0)),
+    accepts: state.elements.map((element) => (element ? elements.of(element - 1) + 1 : 0)),
   }));
-  const faces = learnJoins(raw, states, blocks, low, size);
-  const data: MultiblockData = {
-    schemaVersion: 1,
-    name: raw.name,
+  const { roles, pick } = findRoles(
+    size[0] * size[1] * size[2],
+    grids.flatMap(({ blocks, looks, accepts }) => [blocks, looks, accepts]),
+  );
+  const pack = (name: 'blocks' | 'looks' | 'accepts') =>
+    packGrid(grids.map((state) => ({ settings: state.settings, grid: pick(state[name]) })));
+  return {
+    controller: raw.controller,
     size,
     controls: raw.controls.map(({ key, min, max, defined }) => ({ key, min, max, defined })),
-    hints: raw.hints,
-    blocks,
-    elements: elements.values,
-    goods: goods.values,
-    palette: palette.values.flat(),
-    cells: packGrid(recorded.map(({ settings, blocks }) => ({ settings, grid: blocks }))),
-    accepts: packGrid(recorded.map(({ settings, accepts }) => ({ settings, grid: accepts }))),
+    hints: Object.entries(raw.hints).map(([dot, text]) => ({ dot: Number(dot), text })),
+    kinds: kinds.values,
     models: models.values,
-    quads: new Uint8Array(Int16Array.from(quads.values.flat()).buffer),
-    sprites: sprites.values.map(sprite),
-  };
-
-  const structure = new Structure(data);
-  const count = (left: Uint16Array, right: Uint16Array) =>
-    left.reduce((total, entry, at) => total + Number(entry !== right[at]), 0);
-  const mismatches: PackReport['mismatches'] = [];
-  let candidateDifferences = 0;
-  for (const [index, { settings, blocks, accepts }] of recorded.entries()) {
-    const different = count(structure.cells(settings), blocks);
-    if (different) mismatches.push({ set: states[index]!.set, blocks: different });
-    if (count(structure.accepts(settings), accepts)) candidateDifferences++;
-  }
-  return {
-    data,
-    report: {
-      name: raw.name,
-      blocks: recorded[0]!.blocks.reduce((count, entry) => count + Number(entry > 0), 0),
-      states: states.length,
-      mismatches,
-      candidateDifferences,
-      faceDifferences: faces,
-      missing: [
-        ...new Set(
-          raw.blocks.flatMap((block) =>
-            block.specialRenderer
-              ? [`${block.name ?? block.block}${block.drawsNothingElse ? ' (invisible)' : ''}`]
-              : [],
-          ),
-        ),
-      ],
-    },
+    elements: elements.values,
+    roles,
+    blocks: pack('blocks'),
+    looks: pack('looks'),
+    accepts: pack('accepts'),
   };
 }
 
-/**
- * The first state is the base. Every slider gets the positions it changes, and
- * its own list of them for each value of another slider that moves its blocks.
- */
-function packGrid(
-  states: ReadonlyArray<{ settings: number[]; grid: Uint16Array }>,
-): MultiblockGrid {
-  const { settings: first, grid: base } = states[0]!;
-  const found = new Map(states.map(({ settings, grid }) => [settings.join(), grid]));
-  const layers: MultiblockLayer[] = [];
-  for (const control of first.keys()) {
-    const from = first[control]! + 1;
-    /** The slider's recorded values while everything else stays. */
-    const valuesFrom = (settings: number[]): Uint16Array[] => {
-      const values: Uint16Array[] = [];
-      while (true) {
-        const grid = found.get(settings.with(control, from + values.length).join());
-        if (!grid) return values;
-        values.push(grid);
-      }
-    };
-    const plain = valuesFrom(first);
-    const changes = changedPositions(base, plain);
-    if (changes.includes(1)) layers.push(layer(control, from, changes, plain));
-    for (let other = 0; other < control; other++)
-      for (let value = first[other]! + 1; ; value++) {
-        const settings = first.with(other, value);
-        const start = found.get(settings.join());
-        if (!start) break;
-        const moved = valuesFrom(settings);
-        // Fewer were recorded where both sliders do what they do alone.
-        if (moved.length < plain.length) continue;
-        const follows = moved.every((grid, index) =>
-          grid.every((entry, at) => entry === (changes[at] ? plain[index]! : start)[at]),
-        );
-        if (!follows)
-          layers.push({
-            ...layer(control, from, changedPositions(start, moved), moved),
-            when: [other, value],
-          });
-      }
-  }
-  return { runs: encodeRuns(base), layers };
-}
-
-function changedPositions(base: Uint16Array, values: readonly Uint16Array[]): Uint8Array {
-  const changed = new Uint8Array(base.length);
-  for (const grid of values)
-    for (let at = 0; at < base.length; at++) if (grid[at] !== base[at]) changed[at] = 1;
-  return changed;
-}
-
-function layer(
-  control: number,
-  from: number,
-  changed: Uint8Array,
-  values: readonly Uint16Array[],
-): MultiblockLayer {
-  return {
-    control,
-    from,
-    positions: encodeRuns(changed),
-    values: values.map((grid) => encodeRuns(grid.filter((_, at) => changed[at]))),
-  };
-}
-
-/**
- * The game leaves out faces that touch a solid block. Glass and the like also
- * leave them out next to their own kind, which shows in the recorded faces.
- * Returns how many faces the two rules get wrong.
- */
-function learnJoins(
-  raw: RawMultiblock,
-  states: ReadonlyArray<{ cells: Int32Array }>,
-  blocks: MultiblockBlock[],
-  low: readonly number[],
-  size: readonly [number, number, number],
-): number {
-  const [width, height, depth] = size;
-  const kinds = new Int32Array(width * height * depth).fill(-1);
-  const { cells } = states[0]!;
-  const place = (at: number, side?: number) => {
-    const [x, y, z] = [0, 1, 2].map(
-      (axis) => cells[at + axis]! - low[axis]! + (side === undefined ? 0 : SIDES[side]![axis]!),
-    ) as [number, number, number];
-    const inside = x >= 0 && y >= 0 && z >= 0 && x < width && y < height && z < depth;
-    return inside ? (y * depth + z) * width + x : -1;
-  };
-  for (let at = 0; at < cells.length; at += CELL_VALUES) kinds[place(at)] = cells[at + 3]!;
-  const sides = raw.models.map((model) => model.map(quadSide));
-  /** Faces between two blocks of one kind: how many the game drew and left out. */
-  const drawn = new Uint32Array(blocks.length);
-  const left = new Uint32Array(blocks.length);
-  let other = 0;
-  for (let at = 0; at < cells.length; at += CELL_VALUES) {
-    const mask = cells[at + 5]!;
-    if (mask === -1) continue;
-    const kind = cells[at + 3]!;
-    for (const [quad, side] of sides[cells[at + 4]!]!.entries()) {
-      const target = side === NO_SIDE ? -1 : place(at, side);
-      const neighbor = target < 0 ? -1 : kinds[target]!;
-      if (neighbor >= 0 && blocks[neighbor]!.opaque) continue;
-      const shown = (mask >> quad) & 1;
-      if (neighbor === kind) (shown ? drawn : left)[kind]!++;
-      else if (!shown) other++;
+/** Rebuilds every recorded setting from the packed structure. */
+function check(
+  structure: Structure,
+  { states, report }: Recorded,
+  looks: readonly Uint16Array[],
+): void {
+  const { library, data } = structure;
+  for (const [index, { set, settings, kinds, elements }] of states.entries()) {
+    let blocks = 0;
+    for (const [position, entry] of structure.cells(settings).entries()) {
+      const kind = kinds[position]!;
+      if (!kind && !entry) continue;
+      const expected = kind ? library.kinds[kind - 1]! : undefined;
+      const right =
+        entry &&
+        expected &&
+        structure.kind(entry) === expected &&
+        structure.model(entry) === library.modelSets[expected.models]![looks[index]![position]!];
+      if (!right) blocks++;
     }
+    // The first setting is stored as it is.
+    if (blocks && !index) throw new Error(`${report.name} was packed wrongly: ${blocks} blocks`);
+    if (blocks) report.mismatches.push({ set, blocks });
+    const accepted = structure.accepts(settings);
+    if (
+      accepted.some(
+        (element, at) => (element ? data.elements[element - 1]! + 1 : 0) !== elements[at],
+      )
+    )
+      report.candidateDifferences++;
   }
-  for (const [kind, block] of blocks.entries()) {
-    block.joins = left[kind]! > drawn[kind]!;
-    other += Math.min(left[kind]!, drawn[kind]!);
-  }
-  return other;
+}
+
+function compare(left: readonly number[], right: readonly number[]): number {
+  for (const [index, value] of left.entries())
+    if (value !== right[index]) return value - (right[index] ?? -1);
+  return left.length - right.length;
 }

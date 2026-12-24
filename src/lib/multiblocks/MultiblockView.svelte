@@ -9,6 +9,7 @@
   import LoadingProgress from '../ui/LoadingProgress.svelte';
   import Slider from '../ui/Slider.svelte';
   import { OrbitCamera } from './camera';
+  import type { MultiblockKind } from './format';
   import { viewGestures } from './pointerGestures';
   import { StructureRenderer, type TextureLayers } from './renderer';
   import type { MultiblockPayload, MultiblockRepository } from './repository';
@@ -70,15 +71,9 @@
     const { multiblock } = payload;
     let cancelled = false;
     error = '';
-    const { marks } = repository.index;
     void (async () => {
       const structure = await repository.structure(multiblock);
-      const pictures = await repository.textures([
-        ...structure.data.sprites,
-        marks.hovered,
-        marks.selected,
-        marks.both,
-      ]);
+      const pictures = await repository.textures(structure);
       if (cancelled) return;
       settings = openingSettings(structure);
       fitted = false;
@@ -102,27 +97,26 @@
   const componentGoods = $derived(
     components.map(({ goods, amount }): Goods => ({ goodsId: goods, amount })),
   );
-  const hasHatches = $derived(structure?.data.elements.some(({ dot }) => dot > 0) ?? false);
-  /** Palette entries that the filter fades. None if nothing here matches it. */
-  const faded = $derived.by((): ((entry: number) => boolean) | undefined => {
+  const hasHatches = $derived(structure?.hasHatches ?? false);
+  /** The blocks that the filter fades. None if nothing here matches it. */
+  const faded = $derived.by((): ((kind: MultiblockKind) => boolean) | undefined => {
     const query = filter.trim().toLocaleLowerCase();
     if (!query || !structure) return undefined;
-    const matches = structure.data.blocks.map(({ picked, name }) => {
-      const goods = structure.data.goods[picked];
-      const text = `${name} ${(goods && resolve(goods)?.name) ?? ''}`;
-      return text.toLocaleLowerCase().includes(query);
-    });
-    if (!matches.includes(true)) return undefined;
-    return (entry) => !matches[structure.data.palette[(entry - 1) * 2]!];
+    const matches = new Set(
+      structure.data.kinds
+        .map((number) => structure.library.kinds[number]!)
+        .filter(({ picked, name }) =>
+          `${name} ${(picked && resolve(picked)?.name) ?? ''}`.toLocaleLowerCase().includes(query),
+        ),
+    );
+    return matches.size ? (kind) => !matches.has(kind) : undefined;
   });
   const candidates = $derived.by((): Goods[] => {
     const element =
       selected === undefined ? undefined : structure?.element(accepts?.[selected] ?? 0);
     return (element?.slots ?? []).flatMap((slot) => {
       // Items that NEI hides are not in the dataset.
-      const alternatives = slot
-        .map((goods) => structure!.data.goods[goods]!)
-        .filter((goods) => resolve(goods));
+      const alternatives = slot.filter((goods) => resolve(goods));
       const [goodsId] = alternatives;
       return goodsId ? [{ goodsId, ...(alternatives.length > 1 ? { alternatives } : {}) }] : [];
     });
@@ -138,13 +132,12 @@
   const tooltip = $derived.by(() => {
     const entry = hovered ? (cells?.[hovered.index] ?? 0) : 0;
     if (!entry) return undefined;
-    const block = structure!.block(entry);
+    const { name, picked } = structure!.kind(entry);
     const dot = structure!.element(accepts?.[hovered!.index] ?? 0)?.dot;
-    const hint = dot ? structure!.data.hints[dot] : undefined;
-    const goods = structure!.data.goods[block.picked];
+    const hint = dot ? structure!.hint(dot) : undefined;
     return {
-      name: block.name,
-      entry: goods ? resolve(goods) : undefined,
+      name,
+      entry: picked ? resolve(picked) : undefined,
       notes: dot ? [`Hint dot: ${dot}`, ...(hint ? [`Valid hatches: ${hint}`] : [])] : [],
     };
   });
@@ -156,7 +149,7 @@
       frame = 0;
       if (!renderer || !structure || !onScreen) return;
       const marks = [];
-      const own = structure.data.sprites.length;
+      const own = structure.sprites.length;
       if (hovered)
         marks.push({ index: hovered.index, mark: own + (hovered.index === selected ? 2 : 0) });
       if (selected !== undefined && selected !== hovered?.index)
@@ -168,16 +161,34 @@
         hatches: showHatches,
         marks: marks.map(({ index, mark }) => ({
           position: structure.position(index),
-          layer: loaded!.pictures.first[mark]!,
+          layer: mark,
         })),
       });
       if (Number.isFinite(next)) timer = setTimeout(invalidate, next);
     });
   }
 
+  /** Shows a texture that moves. The pictures for that load when they are first needed. */
+  let moves = $state(false);
+  $effect(() => {
+    if (!moves || !renderer || !loaded) return;
+    const target = renderer;
+    repository.frames(loaded.structure, loaded.pictures).then(
+      (frames) => {
+        if (target !== renderer) return;
+        target.setFrames(frames);
+        invalidate();
+      },
+      () => {
+        /* The first pictures stay. */
+      },
+    );
+  });
   $effect(() => {
     if (!renderer || !structure || !cells || !accepts) return;
-    renderer.setFaces(structure.faces(cells, level, faded));
+    const faces = structure.faces(cells, level, faded);
+    moves = faces.moving.size > 0;
+    renderer.setFaces(faces);
     renderer.setHatches(structure.hatchFaces(accepts, level));
     // Far enough for every corner, wherever the view was moved to.
     radius = Math.hypot(...structure.data.size) * 1.5 + 2;
@@ -237,7 +248,7 @@
     return (canvas: HTMLCanvasElement) => {
       let created: StructureRenderer;
       try {
-        created = new StructureRenderer(canvas, source.structure, source.pictures);
+        created = new StructureRenderer(canvas, source.structure.library.shapes, source.pictures);
       } catch (reason) {
         error = reason instanceof Error ? reason.message : String(reason);
         return;
@@ -312,12 +323,14 @@
   <EmptyState
     error
     title="The multiblock didn’t load"
-    text="Check your connection and try again."
+    text={navigator.onLine
+      ? 'Check your connection and try again.'
+      : 'You’re offline, and this version isn’t downloaded. Connect to the internet and try again.'}
     details={error}
     retry={() => attempt++}
   />
 {:else}
-  <div class="multiblock">
+  <div class="multiblock" data-controller={loaded?.structure.data.controller}>
     <div class="components" aria-label="Blocks needed">
       <SpecialGoods
         goods={componentGoods}

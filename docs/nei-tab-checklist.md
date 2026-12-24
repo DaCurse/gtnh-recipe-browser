@@ -59,7 +59,7 @@ slots, tanks and words against `tests/fixtures/nei-layouts-v1`.
 - **Botania Floating Flowers:** NEI answers for one exact flower at a time, so the export asks for each. The page is
   only slots.
 - **Multiblock Structure:** both handlers draw a 3D scene that needs an open recipe window, so the capture of empty
-  pages skips them. [Multiblock Structure](multiblocks.md) explains the tab and its own export.
+  pages skips them. [Multiblock Structure](multiblocks.md) explains the tab and how its export is checked.
 
 ## Capture notes
 

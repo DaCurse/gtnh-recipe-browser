@@ -64,6 +64,7 @@ describe('export steps', () => {
   it('can keep a finished step after its tools changed', async () => {
     const stages = new Stages(directory, () => undefined);
     await expect(stages.recordedKey('pack')).rejects.toThrow('no finished pack step');
+    await expect(stages.recordedKey('pack', 'new')).resolves.toBe('new');
     await step(stages, 'old tools', 'first');
     await expect(step(stages, await stages.recordedKey('pack'), 'second')).resolves.toBe('first');
   });
@@ -129,6 +130,14 @@ describe('export checks', () => {
     expect(
       findRegressions(summary({ recipes: { scanner: 2 }, special: {} }), summary(), 0.25),
     ).toEqual(['recipes of macerator: 500 before, 0 now', 'NEI pages of crops: 150 before, 0 now']);
+  });
+
+  it('compares multiblocks with exports that have them', () => {
+    const recorded = summary({ multiblocks: 348 });
+    expect(findRegressions(recorded, summary(), 0.01)).toEqual([]);
+    expect(findRegressions(summary({ multiblocks: 300 }), recorded, 0.01)).toEqual([
+      'multiblocks: 348 before, 300 now',
+    ]);
   });
 
   it('finds an item exported twice because its NBT keys changed order', () => {

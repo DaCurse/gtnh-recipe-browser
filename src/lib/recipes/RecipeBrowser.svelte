@@ -102,11 +102,14 @@
   let multiblocks = $state.raw<MultiblockRepository>();
   let multiblocksReady = $state(false);
   $effect(() => {
-    const { gtnhVersion } = repository;
+    const dataset = repository;
     let cancelled = false;
     multiblocks = undefined;
     multiblocksReady = false;
-    void loadMultiblocks(gtnhVersion, (id) => entryById.get(id)?.name)
+    void loadMultiblocks(
+      (key) => dataset.optionalPart(key),
+      (id) => entryById.get(id)?.name,
+    )
       .then((loaded) => {
         if (!cancelled) multiblocks = loaded;
       })

@@ -38,7 +38,7 @@ import type { ChainReference } from '../finder/recipeChain';
 import { applyGoodsDetail, descriptorForStableId } from './entryShards';
 import { installOfflineAssets, missingBytes } from './offline';
 import { noteOldData } from './renewal';
-import { savedExtraFiles, withLinkedFiles } from './extraFiles';
+import { savedQuestFiles, withLinkedQuestFiles } from '../questbook/storedFiles';
 import type { StoreVersion } from './store/storeFormat';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
@@ -466,10 +466,10 @@ export class DatasetRepository {
     await keepRuntimeCache(this.datasetId, this.runtimeCacheKey);
     const { url: indexUrl } = await loadVersionsIndex(0);
     const urls = versions.map((version) => new URL(version.packManifestUrl, indexUrl).href);
-    const extras = await savedExtraFiles();
-    const published = [...urls, ...extras].join(' ');
+    const quests = await savedQuestFiles();
+    const published = [...urls, ...quests].join(' ');
     if (!(await needsCleanup(published, urls))) return;
-    const kept = await withLinkedFiles(extras);
+    const kept = await withLinkedQuestFiles(quests);
     for (const { sha256 } of this.assets) kept.add(sha256);
     let unused = await assetsWithoutDataset(kept);
     if (unused.length) {
@@ -1034,6 +1034,11 @@ export class DatasetRepository {
     return [...unique.values()].sort(
       (left, right) => (left.order ?? 0) - (right.order ?? 0) || left.id.localeCompare(right.id),
     );
+  }
+
+  /** The multiblocks and other data that only some versions have. */
+  optionalPart<T>(key: string): Promise<T | undefined> {
+    return this.source.optionalPart<T>(key);
   }
 
   async specialFor(

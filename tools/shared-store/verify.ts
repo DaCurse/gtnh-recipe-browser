@@ -9,6 +9,7 @@
  */
 import { encode } from '@msgpack/msgpack';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   MOVING_PART,
   type DetailsPart,
@@ -164,6 +165,8 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
     throw new Error('The order of the item list differs');
   if (JSON.stringify(await reader.part('chains')) !== JSON.stringify(await chainsPart(dataset)))
     throw new Error('The recipe chain data differs');
+  for (const [key, value] of await dataset.multiblocks())
+    if (!isDeepStrictEqual(await reader.part(key), value)) throw new Error(`${key} differs`);
   if (JSON.stringify(reader.version.manifest) !== JSON.stringify(await storedManifest(dataset)))
     throw new Error('The manifest differs');
   console.log(

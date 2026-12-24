@@ -33,6 +33,8 @@ export interface DatasetSource {
   groups(shard: DatasetManifest['ingredientGroupShards'][number]): Promise<PackedGroup[]>;
   recipes(shard: DatasetManifest['recipeShards'][number]): Promise<PackedRecipe[]>;
   special(shard: DatasetManifest['specialDataShards'][number]): Promise<PackedSpecialRecord[]>;
+  /** A part that only some versions have. */
+  optionalPart<T>(key: string): Promise<T | undefined>;
   chainGraph(signal?: AbortSignal): Promise<ChainGraph>;
   /** One entry with its details, without the item list. */
   entry(

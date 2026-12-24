@@ -97,6 +97,7 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
     goods: async () => structuredClone(shards.goods!.goods),
     shard: read,
     shards: (assets: Array<{ logicalId: string }>) => Promise.all(assets.map(read)),
+    multiblocks: async () => [],
     sheet: async () =>
       Array.from({ length: 256 }, (_, index) =>
         icon(
@@ -190,6 +191,28 @@ describe('adding versions to a store', () => {
     expect(next.items).toEqual(expected(['iron', 'zinc', 'tin']));
     expect(next.recipes).toEqual(['recipe-tin', 'recipe-zinc']);
     expect(next.graph.recipes).toHaveLength(2);
+  });
+
+  it('has parts that older versions lack', async () => {
+    const names = ['iron', 'gold', 'tin'];
+    const multiblocks = {
+      multiblocks: names.map((name) => ({ name, controller: `i:test:${name}:0` })),
+    };
+    const source = ({ name, version }: Awaited<ReturnType<typeof addVersion>>) =>
+      new StoreDataset(version, pathToFileURL(join(store, name)).href, version.manifest.datasetId);
+    const without = await addVersion(dataset('1.0', 'a', names), store);
+    const withThem = await addVersion(
+      Object.assign(dataset('1.1', 'b', names), {
+        multiblocks: async () => [['multiblocks', multiblocks]],
+      }),
+      store,
+    );
+    expect(await source(without).optionalPart('multiblocks')).toBeUndefined();
+    expect(await source(withThem).optionalPart('multiblocks')).toEqual(multiblocks);
+    // The normal download has them.
+    const { parts } = withThem.version;
+    const { sha256: hash } = parts.find(({ key }) => key === 'multiblocks')!;
+    expect(source(withThem).assets.some((asset) => asset.sha256 === hash)).toBe(true);
   });
 
   it('replaces a version that others build on', async () => {

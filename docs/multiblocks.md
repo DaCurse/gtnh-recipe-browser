@@ -22,22 +22,30 @@ block in it have the tab.
 
 ## Data
 
-`public/multiblocks/` holds files named by their hash. Versions with the same multiblock share its file.
+The multiblocks are parts of their version in the [dataset store](dataset-store.md), so versions share them, and the
+offline download has them. `src/lib/multiblocks/format.ts` describes every field.
 
-| File            | Holds                                                                             |
-| --------------- | --------------------------------------------------------------------------------- |
-| `versions.json` | The index file of each game version                                               |
-| Index, `.mpk`   | Names, which items open which multiblock, texture sheets. Loaded with the version |
-| Part, `.mpk`    | One multiblock. Loaded when its tab opens                                         |
-| Sheet, `.webp`  | 256 textures, shared by all multiblocks. A tab loads the sheets it uses           |
+| Part                      | Holds                                        | Loaded                              |
+| ------------------------- | -------------------------------------------- | ----------------------------------- |
+| `multiblocks`             | Names, and which items open which multiblock | With the version, about 15 kB       |
+| `multiblock-library`      | Everything that multiblocks share            | With the first tab, about 60 kB     |
+| `multiblock-structures-N` | About 20 multiblocks                         | With a tab, about 17 kB             |
+| `multiblock-textures`     | The first picture of every texture           | With the first tab, about 190 kB    |
+| `multiblock-frames`       | All pictures of moving textures              | When one is on screen, about 290 kB |
 
-`src/lib/multiblocks/format.ts` describes every field. A part consists of:
+The library stores each of these once:
 
-- **Quads and models.** The exact shapes, textures and shading that the game draws for a block, each stored once.
-- **Palette.** The different pairs of block and model.
-- **Grids.** Palette entries of all positions as runs of equal values, and separately what each position accepts.
-- **Layers.** For each slider, the positions it changes and their entries for every value. Where a slider changes the
-  shape, such as a tier that adds height, the sliders whose blocks move get layers for each of its values.
+- **Shapes.** The faces that the game draws, with their shading.
+- **Kinds.** A block with its item, name and textures. Blocks that differ only in their textures share their models.
+- **Elements.** What a position accepts.
+
+A structure consists of:
+
+- **Roles.** Positions that are alike for every setting of the sliders share a role.
+- **Grids.** For every role its kind, its model and what it accepts. Kind and model are separate, because a slider for
+  glass changes the first and leaves the second.
+- **Layers.** For each slider, the roles it changes and their numbers for every value. Where a slider moves blocks, the
+  sliders after it have layers for each of its values.
 
 A set channel decides about its blocks. A channel that is not set follows the tier.
 
@@ -45,29 +53,49 @@ A set channel decides about its blocks. A channel that is not set follows the ti
 
 - `Structure` works out the blocks for the slider values, and lists the faces that can be seen. Faces against solid
   blocks are left out, and so are faces between two glass blocks of one kind.
-- `StructureRenderer` draws all faces of a kind with one WebGL2 call. A face is 8 bytes: its position and its quad.
+- `StructureRenderer` draws all faces of a kind with one WebGL2 call. A face is 8 bytes: its position, its shape and its texture.
+- A moving texture stays still until its pictures are there.
 - Moving the camera changes one matrix. Frames are drawn only when something changes or a texture moves.
 - See-through faces are sorted from back to front.
 
 ## Exporting
 
-```sh
-npm run export:multiblocks -- 2.9.3
-npm run export:multiblocks -- 2.9.3 "Electric Blast Furnace"
-```
+`npm run export -- <version>` [makes them](exporting.md#steps) in two steps:
 
-The [rules for exports](exporting.md#rules) apply. Without names it takes those in `tools/multiblocks/sample.json`, and
-`--all` takes every multiblock. It has two steps:
+1. `multiblocks`: the game builds each multiblock in the mod's own preview world. `BrowserMultiblockCapture` records the
+   blocks for every value of every slider, for pairs of sliders that influence each other, and for random settings of
+   all sliders.
+2. `multiblock-pack`: `tools/multiblocks/` packs the recording. It rebuilds every recorded setting from the packed data
+   and compares it.
 
-1. The game builds each multiblock in the mod's own preview world. `BrowserMultiblockCapture` records the blocks for
-   every value of every slider, and for pairs of sliders that influence each other. It also photographs the game's tab.
-2. `tools/multiblocks/` packs the recording into `public/multiblocks/`. It rebuilds every recorded setting from the
-   packed data and compares the blocks.
+In `.export-work/runs/<version>/`:
 
-`.export-work/runs/<version>/multiblocks/` keeps the recording:
+| Path                       | Holds                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| `report.json`              | Under problems, the settings and blocks that differ from the game                     |
+| `multiblocks/pictures/`    | The game's tab for those in `tools/multiblocks/pictures.json`, as it opens and with H |
+| `browser/multiblock-*.png` | The same next to the app's                                                            |
 
-| File          | Holds                                                                                   |
-| ------------- | --------------------------------------------------------------------------------------- |
-| `report.json` | For each multiblock, settings that differ from the game and blocks with special drawing |
-| `pictures/`   | The game's tab, as it opens and with H, to compare with the app                         |
-| `survey.json` | Size and sliders of every multiblock, for a run with names                              |
+To record again without the main game run: `npm run export -- <version> --keep-game --fresh multiblocks`.
+
+## Known differences
+
+- **Mana Pool, Altar of GregoriusT's Blood, Natura Pylon, Mana Pylon:** only the game's own renderer draws these blocks.
+  The tab lists them, and their place is empty.
+- **Rock Crusher:** the game shows it without blocks, so it has no tab.
+- **Hydro Pumps and Hydro Turbines of some tiers:** NEI hides their controllers. The tabs of their casings have them.
+- **Lapotronic Supercapacitor:** the game stops building when the capacitor is too strong for the glass. The tab shows
+  that for the first tier, and the whole multiblock for the others. With all three sliders moved, the list of what fits
+  can have one line more or less.
+
+## Tried and dropped
+
+Sizes are for all 348 multiblocks of 2.9.3. The chosen format takes about 820 kB, and 2.9.3 after 2.9.2 adds 78 kB.
+
+| Idea                                        | Why                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| One file per multiblock, WebP textures      | 5.0 MB                                                                          |
+| Models from rules for connected textures    | Saves about 100 kB, but some blocks pick textures by position or follow no rule |
+| Textures with palettes                      | The same size as plain pixels once compressed                                   |
+| Still pictures only                         | Saves 290 kB, which loads only when needed anyway                               |
+| A file for each structure instead of groups | 446 kB instead of 264 kB for the structures                                     |

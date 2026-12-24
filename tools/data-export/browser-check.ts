@@ -12,10 +12,11 @@ const USAGE = `Open a dataset in the browser and compare it with what NEI showed
 
   npm run export:check -- <version> [tab or class pattern] [--accept]
 
-Checks the tabs of every sample item, then draws the first, middle and last page
-of every NEI tab. Fails on another tab order, a missing page, item or text, and
-on overlapping text. The pictures, next to the game's, are in
-.export-work/runs/<version>/browser. Runs as the last step of npm run export.
+Checks the tabs of every sample item, draws the first, middle and last page of
+every NEI tab, then opens every multiblock. Fails on another tab order, a missing
+page, item or text, overlapping text, and a multiblock that shows nothing. The
+pictures, next to the game's, are in .export-work/runs/<version>/browser. Runs as
+the last step of npm run export.
 
   --accept   Record what the pages differ in now as known, in
              tests/browser/nei-known-differences.json. Look at the pictures first
@@ -105,7 +106,10 @@ async function main(): Promise<number> {
       pattern,
       values.accept ? '--accept' : '',
     ]);
-    return tabs && pages ? 0 : 1;
+    const multiblocks =
+      pattern !== '' ||
+      (await check('tests/browser/multiblock-pages.mjs', [url.href, run, join(run, 'browser')]));
+    return tabs && pages && multiblocks ? 0 : 1;
   } finally {
     await server.close();
   }

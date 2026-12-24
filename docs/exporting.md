@@ -21,9 +21,7 @@ npm run export -- 2.9.3
 It downloads the client, runs it without a window, reads the game's data, builds the dataset and questbook, and compares
 the pages with the game's. `--activate` makes the result public.
 
-The structures of the Multiblock Structure tab have [their own command](multiblocks.md#exporting).
-
-- **Time:** about 16 minutes, 9 of them in the game.
+- **Time:** about 40 minutes, 27 of them in the game.
 - **If it fails:** fix the cause and run the same command again. It continues at the step that failed.
 - **Options:** `npm run export -- --help`.
 
@@ -55,18 +53,21 @@ The structures of the Multiblock Structure tab have [their own command](multiblo
 
 A step runs again only when something it depends on changed.
 
-| Step         | What it does                                                          | Runs again when this changes                             |
-| ------------ | --------------------------------------------------------------------- | -------------------------------------------------------- |
-| `game`       | Runs the game and writes its data                                     | The client archive, exporter code, game arguments        |
-| `sidecar`    | Turns captured NEI pages into records                                 | The game output, the NEI scripts                         |
-| `processor`  | Runs the upstream processor                                           | The tables, icons, kept goods, processor patches         |
-| `worn-items` | Lists items whose metadata is wear                                    | The game output                                          |
-| `pack`       | Builds the dataset                                                    | Anything above, the pack builder, the published datasets |
-| `stage`      | Adds the dataset to the [store](dataset-store.md) and checks it there | The dataset                                              |
-| `questbook`  | Builds the quests and their item links                                | The game output, the dataset, the questbook builder      |
-| `browser`    | Compares the pages with the game                                      | Always runs                                              |
+| Step              | What it does                                                                | Runs again when this changes                             |
+| ----------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `game`            | Runs the game and writes its data                                           | The client archive, exporter code, game arguments        |
+| `multiblocks`     | Runs the game again and records the [multiblocks](multiblocks.md#exporting) | The same as `game`, `pictures.json`                      |
+| `multiblock-pack` | Packs the recording and compares every setting with it                      | The recording, `tools/multiblocks/`                      |
+| `sidecar`         | Turns captured NEI pages into records                                       | The game output, the NEI scripts                         |
+| `processor`       | Runs the upstream processor                                                 | The tables, icons, kept goods, processor patches         |
+| `worn-items`      | Lists items whose metadata is wear                                          | The game output                                          |
+| `pack`            | Builds the dataset                                                          | Anything above, the pack builder, the published datasets |
+| `stage`           | Adds the dataset to the [store](dataset-store.md) and checks it there       | The dataset                                              |
+| `questbook`       | Builds the quests and their item links                                      | The game output, the dataset, the questbook builder      |
+| `browser`         | Compares the pages with the game                                            | Always runs                                              |
 
-`--keep-game` uses the last game run although the exporter changed. Use it when only later steps have something new.
+`--keep-game` uses the last game runs although the exporter changed. Use it when only later steps have something new.
+With `--fresh multiblocks` it records only the multiblocks again.
 
 ## Results
 
@@ -76,7 +77,7 @@ Everything is in `.export-work/runs/<version>/`, which Git ignores:
 | ----------------------------------------------- | ------------------------------------------------------- |
 | `report.json`                                   | Result, failed step, problems, lost data, time per step |
 | `logs/`                                         | Logs of the command, game, processor and staging        |
-| `export/`                                       | Raw game data                                           |
+| `export/`, `multiblocks/`                       | Raw game data                                           |
 | `browser/`                                      | Every checked page next to the game's picture           |
 | `processed/`, `sidecar/`, `pack/`, `questbook/` | Results of the later steps                              |
 
@@ -91,7 +92,7 @@ A dataset is staged only when:
 - No NEI tab is blank, empty or merged with another. `nei-empty-tabs.json` lists tabs that are empty in the game too.
 - Every item has its own icon, and tooltips kept their lines and colors.
 - The numbers of items, recipes and tools are plausible.
-- No recipe type or NEI page lost records since the last export in `tools/data-export/summaries/`, or since the public
+- No recipe type or NEI page lost records, and no multiblocks are missing, since the last export in `tools/data-export/summaries/`, or since the public
   dataset if there is none. The same release may differ by 1%, a new one by 25%.
 - `verify-pack` accepts the hashes, layout, references and 100 icons.
 - After a change to the pack builder, two builds of the same input are identical.
@@ -147,6 +148,7 @@ of the exporter.
 | `BrowserIconWriter`                              | Compresses icons on other threads                                                                                                                  |
 | `RuntimeSpecialAdapter`                          | Reads crops, ores, meteors, loot, trades and other special data                                                                                    |
 | `BrowserNeiRegistryCapture`                      | Reads every NEI handler on its own. A failure is listed as a problem. A handler that hangs isn't asked for lookups on the retry                    |
+| `BrowserMultiblockCapture`                       | Records [multiblocks](multiblocks.md#exporting) in a run of its own                                                                                |
 | `BrowserOreDiagramExporter`                      | Reads diagrams and the items that open them                                                                                                        |
 | `BrowserNeiTabReference`, `BrowserNeiPageImages` | Record what NEI shows, for the comparison                                                                                                          |
 | `BrowserNeiHandlerArt`                           | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                         |

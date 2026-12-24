@@ -6,21 +6,24 @@ import {
   encodeRuns,
   SIDES,
   UNIT,
-  VarintReader,
-  VarintWriter,
-  type MultiblockSprite,
+  type MultiblockIndex,
+  type MultiblockLibrary,
+  type MultiblockStructures,
 } from '../src/lib/multiblocks/format';
+import { loadMultiblocks } from '../src/lib/multiblocks/repository';
 import { FADED, Structure } from '../src/lib/multiblocks/structure';
-import { packStructure } from '../tools/multiblocks/pack';
+import { decodeColumns, encodeColumns } from '../src/lib/dataset/store/columns';
+import { MultiblockPacker } from '../tools/multiblocks/pack';
 import type { RawMultiblock } from '../tools/multiblocks/raw';
 
+const NO_GOODS = { ids: [], numbers: new Map<string, number>() };
 const CASING = 0;
 const GLASS = 1;
 const TINTED = 2;
 const HATCH = 3;
 const CONTROLLER = 4;
 
-type Cell = [x: number, y: number, z: number, block: number, element?: number];
+type Cell = [x: number, y: number, z: number, block: number, element?: number, model?: number];
 
 function cube(sprite: number): number[][] {
   return SIDES.map((normal) => {
@@ -44,7 +47,7 @@ function cube(sprite: number): number[][] {
 
 function state(set: Record<string, number>, blocks: Cell[]): RawMultiblock['states'][number] {
   const at = new Map(blocks.map((cell) => [cell.slice(0, 3).join(), cell[3]]));
-  const cells = blocks.flatMap(([x, y, z, block, element = -1]) => {
+  const cells = blocks.flatMap(([x, y, z, block, element = -1, model = block]) => {
     const drawn = SIDES.reduce((mask, [dx, dy, dz], side) => {
       const neighbor = at.get([x + dx, y + dy, z + dz].join());
       const hidden =
@@ -52,7 +55,7 @@ function state(set: Record<string, number>, blocks: Cell[]): RawMultiblock['stat
         (![GLASS, TINTED].includes(neighbor) || (neighbor === block && block === GLASS));
       return hidden ? mask : mask | (1 << side);
     }, 0);
-    return [x, y, z, block, block, drawn, element];
+    return [x, y, z, block, model, drawn, element];
   });
   return { set, cells: deflateSync(Buffer.from(Int32Array.from(cells).buffer)).toString('base64') };
 }
@@ -84,27 +87,79 @@ function raw(
   };
 }
 
-const sprite = (number: number): MultiblockSprite => ({
-  sheet: 0,
-  cell: number,
-  frames: 1,
-  translucent: number === TINTED,
-});
+function packAll(...inputs: RawMultiblock[]) {
+  const packer = new MultiblockPacker((texture) => texture);
+  for (const input of inputs) packer.add(input);
+  return packer.finish({
+    sprites: [CASING, GLASS, TINTED, HATCH, CONTROLLER].map((number) => ({
+      size: 16,
+      translucent: number === TINTED,
+      ...(number === HATCH ? { animation: [[0, 1]] as Array<[number, number]> } : {}),
+    })),
+    marks: { hovered: CASING, selected: CASING, both: CASING },
+  });
+}
+
 const pack = (input: RawMultiblock) => {
-  const { data, report } = packStructure(input, sprite);
-  return { structure: new Structure(data), report, data };
+  const { parts, reports } = packAll(input);
+  const { multiblocks } = parts.get('multiblocks') as MultiblockIndex;
+  const { structures } = parts.get(
+    `multiblock-structures-${multiblocks[0]!.group}`,
+  ) as MultiblockStructures;
+  return {
+    structure: new Structure(structures[0]!, parts.get('multiblock-library') as MultiblockLibrary),
+    report: reports[0]!,
+  };
 };
 
-describe('multiblock numbers', () => {
-  it('keeps numbers and runs', () => {
-    const values = [0, 1, 127, 128, 300, 2 ** 31, 2 ** 40];
-    const writer = new VarintWriter();
-    for (const value of values) writer.write(value);
-    const reader = new VarintReader(writer.finish());
-    expect(values.map(() => reader.read())).toEqual(values);
-    expect(reader.done).toBe(true);
+describe('multiblock parts', () => {
+  const one = [state({ tier: 1 }, [[0, 0, 0, CONTROLLER]])];
+
+  it('keeps runs', () => {
     const cells = [0, 0, 0, 5, 5, 700, 0];
-    expect([...decodeRuns(encodeRuns(cells), cells.length)]).toEqual(cells);
+    expect([...decodeRuns(encodeRuns(cells))]).toEqual(cells);
+  });
+
+  it('come out of the store as they went in', () => {
+    const { parts } = packAll(raw(one), { ...raw(one), controller: 'i:test:9' });
+    for (const value of parts.values())
+      expect(decodeColumns(encodeColumns([value], NO_GOODS), NO_GOODS)).toEqual([value]);
+  });
+
+  it('leaves out multiblocks without blocks and refuses a second one of a controller', () => {
+    const packer = new MultiblockPacker((texture) => texture);
+    expect(packer.add({ ...raw(one), blocks: [] })).toBe(false);
+    expect(packer.add(raw(one))).toBe(true);
+    expect(() => packer.add(raw(one))).toThrow('the controller of another');
+  });
+
+  it('opens by item, and loads the rest of a multiblock once', async () => {
+    const { parts } = packAll({
+      ...raw(one),
+      components: [['i:test:0', 2, 'glass'], ['i:test:4']],
+    });
+    const read: string[] = [];
+    const multiblocks = await loadMultiblocks(
+      async <T>(key: string) => (read.push(key), parts.get(key) as T),
+      () => undefined,
+    );
+    const records = await multiblocks!.specialFor('i:test:0', 'recipes', 'nei-test');
+    expect(records.map(({ payload }) => payload)).toEqual([
+      { multiblock: 0, tier: 2, channels: ['glass'] },
+    ]);
+    expect(read).toEqual(['multiblocks']);
+    await multiblocks!.structure(0);
+    await multiblocks!.structure(0);
+    expect(read).toHaveLength(3);
+  });
+
+  it('has none in versions without them', async () => {
+    expect(
+      await loadMultiblocks(
+        async () => undefined,
+        () => undefined,
+      ),
+    ).toBeUndefined();
   });
 });
 
@@ -144,9 +199,21 @@ describe('multiblock structure', () => {
     const { structure } = pack(raw([state({ tier: 1 }, row)]));
     const cells = structure.cells(structure.defaults());
     const casing = cells[structure.at(2, 0, 0)]!;
-    const { translucent } = structure.faces(cells, undefined, (entry) => entry === casing);
+    const { translucent } = structure.faces(
+      cells,
+      undefined,
+      (kind) => kind === structure.kind(casing),
+    );
     expect(translucent.length / 2).toBe(12);
     expect(translucent[1]! & FADED).not.toBe(0);
+  });
+
+  it('knows which moving textures are visible', () => {
+    const { structure } = pack(raw([state({ tier: 1 }, row)]));
+    const cells = structure.cells(structure.defaults());
+    const hatch = structure.sprites.indexOf(HATCH);
+    expect([...structure.faces(cells).moving]).toEqual([hatch]);
+    expect([...structure.faces(cells, 1).moving]).toEqual([]);
   });
 
   it('colors the outside of hatch positions only', () => {
@@ -203,6 +270,79 @@ describe('multiblock sliders', () => {
     ]);
     expect(structure.bounds(structure.cells([1, 0]))?.max).toEqual([0, 2, 0]);
     expect(structure.bounds(structure.cells([2, 0]))?.max).toEqual([0, 3, 0]);
+  });
+
+  it('finds which of two sliders decides about a third', () => {
+    // The crown is on top of whatever the tier and the frame make of the tower.
+    const crowned = (tier: number, frame: number, crown: number): Cell[] => {
+      const height = frame ? 2 + frame : tier;
+      return [
+        ...tower(height, GLASS).slice(0, -1),
+        [0, height + 1, 0, crown === 2 ? TINTED : crown === 1 ? HATCH : GLASS],
+      ];
+    };
+    const values = [0, 1, 2];
+    const all = [1, 2].flatMap((tier) =>
+      values.flatMap((frame) =>
+        values.map((crown) =>
+          state(
+            { tier, ...(frame ? { frame } : {}), ...(crown ? { crown } : {}) },
+            crowned(tier, frame, crown),
+          ),
+        ),
+      ),
+    );
+    const { report } = pack(
+      raw(all, [
+        controls[0]!,
+        { key: 'frame', min: 1, max: 2, defined: true },
+        { key: 'crown', min: 1, max: 2, defined: true },
+      ]),
+    );
+    expect(report.mismatches).toEqual([]);
+  });
+
+  it('gives a glass the connections that only another glass was recorded with', () => {
+    const controls = [
+      { key: 'tier', min: 1, max: 2, defined: false },
+      { key: 'glass', min: 0, max: 1, defined: false },
+    ];
+    // A connected glass has another picture on the sides with a neighbor.
+    const connected = (alone: number, joined: number, side: number) =>
+      cube(alone).map((face, at) => (at === side ? [joined, ...face.slice(1)] : face));
+    const setting = (set: Record<string, number>, block: number, model: number) =>
+      state(set, [
+        [0, 0, 0, CONTROLLER],
+        [2, 0, 0, block, -1, model],
+      ]);
+    const input = raw(
+      [
+        setting({ tier: 1 }, GLASS, 5),
+        setting({ tier: 2 }, GLASS, 6),
+        setting({ tier: 1, glass: 1 }, TINTED, 7),
+      ],
+      controls,
+    );
+    const { structure } = pack({
+      ...input,
+      models: [
+        ...input.models,
+        connected(GLASS, HATCH, 0),
+        connected(GLASS, HATCH, 1),
+        connected(TINTED, CONTROLLER, 0),
+      ],
+    });
+    const entry = structure.cells([2, 1])[structure.at(2, 0, 0)]!;
+    const { name, sprites } = structure.kind(entry);
+    expect(name).toBe('Tinted Glass');
+    expect(structure.model(entry).textures.map((texture) => sprites[texture])).toEqual([
+      TINTED,
+      CONTROLLER,
+      TINTED,
+      TINTED,
+      TINTED,
+      TINTED,
+    ]);
   });
 
   it('reports settings it gets wrong', () => {

@@ -120,7 +120,7 @@ Recipes are split within their recipe type. Goods and special records use the sa
     verified source again.
   - Its key contains the app's projection version and the address of the dataset's description, which has a hash.
   - Only the open version has it. Browsing also works with a full disk.
-- After a start, `removeLeftovers` deletes every file that no stored dataset, published version, questbook or multiblock uses. It runs
+- After a start, `removeLeftovers` deletes every file that no stored dataset, published version or questbook uses. It runs
   when something new was published and after an interrupted replacement.
 - Dataset sizes and download estimates count source files. The browser's own storage number includes the cache.
 - Search data is read or built on the first query. The item list draws 60 tiles at a time.

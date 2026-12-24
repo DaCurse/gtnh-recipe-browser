@@ -149,6 +149,8 @@ async function attempt(
   client: string,
   jvmArguments: readonly string[],
   number: number,
+  /** The step it runs for, in the log and in the name of the client's own log. */
+  step = 'game',
 ): Promise<{ status: AutomationStatus } | { failure: string; step?: string }> {
   const { toolchain, workDirectory } = options;
   const statusDirectory = join(workDirectory, 'client-status');
@@ -177,7 +179,7 @@ async function attempt(
     `-Dnesql.automation.parent=${process.pid}`,
     ...jvmArguments,
   );
-  const logFile = join(workDirectory, 'logs', `client-${number}.log`);
+  const logFile = join(workDirectory, 'logs', `${step === 'game' ? 'client' : step}-${number}.log`);
   await mkdir(dirname(logFile), { recursive: true });
   const abort = new AbortController();
   const launch = launchRuntime(
@@ -196,7 +198,7 @@ async function attempt(
   // A rejected launch is reported by the await below, not as an unhandled rejection.
   finished.catch(() => undefined);
   const started = Date.now();
-  let step = '';
+  let shown = '';
   let lastBeat = started;
   let killed: string | undefined;
   while (!exited) {
@@ -205,11 +207,13 @@ async function attempt(
     if (beatTime) lastBeat = Math.max(lastBeat, beatTime);
     const beat = await readJson<Heartbeat>(heartbeatFile);
     // Handlers report hundreds of steps; the log shows them as one.
-    const current = beat?.step.replace(/^handler .*/, 'nei-handlers') ?? '';
-    if (current && current !== step) {
-      step = current;
+    const current =
+      beat?.step.replace(/^handler .*/, 'nei-handlers').replace(/^multiblock .*/, 'recording') ??
+      '';
+    if (current && current !== shown) {
+      shown = current;
       options.log(
-        `game: ${step} (${formatDuration(Date.now() - started)}, ${beat!.heapMegabytes} MB heap)`,
+        `${step}: ${shown} (${formatDuration(Date.now() - started)}, ${beat!.heapMegabytes} MB heap)`,
       );
     }
     const silence = Date.now() - lastBeat;
@@ -269,35 +273,43 @@ async function restoreAssets(
 
 /**
  * Start a fresh client that only records multiblocks into the export folder.
- * Without names it records every multiblock.
+ * It also saves the game's own pictures of the named ones. A run that fails is
+ * repeated once.
  */
 export async function runMultiblockGame(
   options: ClientOptions,
-  names: readonly string[],
+  pictures: readonly string[],
 ): Promise<GameRun> {
-  await removeTree(options.exportDirectory);
-  await mkdir(options.exportDirectory, { recursive: true });
-  options.log('game: unpacking a disposable client');
+  options.log('multiblocks: unpacking a disposable client');
   const client = await prepareClient(options);
   try {
     const assets = await restoreAssets(options, join(client, '.minecraft'));
-    const outcome = await attempt(
-      options,
-      client,
-      [
-        ...gameArguments(options.release),
-        `-Dnesql.multiblocks.directory=${options.exportDirectory}`,
-        ...(names.length ? [`-Dnesql.multiblocks.names=${names.join('|')}`] : []),
-      ],
-      1,
-    );
-    await assets.keep();
-    if ('failure' in outcome) throw new Error(`The game failed: ${outcome.failure}`);
-    return {
-      problems: outcome.status.problems ?? [],
-      steps: outcome.status.steps ?? [],
-      attempts: 1,
-    };
+    const failures: string[] = [];
+    for (let number = 1; number <= 2; number++) {
+      await removeTree(options.exportDirectory);
+      await mkdir(options.exportDirectory, { recursive: true });
+      const outcome = await attempt(
+        options,
+        client,
+        [
+          ...gameArguments(options.release),
+          `-Dnesql.multiblocks.directory=${options.exportDirectory}`,
+          `-Dnesql.multiblocks.pictures=${pictures.join('|')}`,
+        ],
+        number,
+        'multiblocks',
+      );
+      await assets.keep();
+      if ('status' in outcome)
+        return {
+          problems: outcome.status.problems ?? [],
+          steps: outcome.status.steps ?? [],
+          attempts: number,
+        };
+      failures.push(`Attempt ${number}: ${outcome.failure}`);
+      options.log(`multiblocks: attempt ${number} failed, ${outcome.failure.split('\n')[0]}`);
+    }
+    throw new Error(`Recording the multiblocks failed twice.\n${failures.join('\n')}`);
   } finally {
     await removeTree(client);
   }

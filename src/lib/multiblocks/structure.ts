@@ -1,11 +1,13 @@
 import {
   decodeRuns,
-  QUAD_VALUES,
   SIDES,
   type BlockGroup,
-  type MultiblockData,
   type MultiblockGrid,
+  type MultiblockKind,
   type MultiblockLayer,
+  type MultiblockLibrary,
+  type MultiblockModel,
+  type MultiblockStructure,
 } from './format';
 
 /** Value of each slider, in the order of the controls. 0 stands for "Not set". */
@@ -23,15 +25,37 @@ export interface Bounds {
   max: [number, number, number];
 }
 
-/** Lists of quads for the renderer: two 32-bit numbers each. */
+/**
+ * Lists of faces for the renderer, two 32-bit numbers each: the position with 10
+ * bits per axis, then the library's shape, the sprite and whether it is faded.
+ */
 export interface Faces {
   opaque: Uint32Array;
   translucent: Uint32Array;
+  /** The sprites among them that move. */
+  moving: ReadonlySet<number>;
 }
 
+interface Face {
+  side: number;
+  sprite: number;
+  translucent: boolean;
+  moves: boolean;
+  code: number;
+}
+
+interface Entry {
+  kind: MultiblockKind;
+  model: MultiblockModel;
+  faces: Face[];
+}
+
+/** Low bits of a face that hold its shape. The sprite follows. */
+export const SHAPE_BITS = 14;
+/** Marks a face of a block the filter does not match. */
+export const FADED = 0x80000000;
+
 const GROUPS: readonly BlockGroup[] = ['controller', 'block', 'hatch'];
-/** Side number of quads that no neighbor hides. */
-export const NO_SIDE = 6;
 
 class Numbers {
   private values = new Uint32Array(1 << 12);
@@ -53,80 +77,112 @@ class Numbers {
 }
 
 /** A grid whose sliders are applied one after another. */
-class LayeredGrid {
-  private readonly base: Uint16Array;
-  /** Layers by control, those for a value of another control first. */
+export class LayeredGrid {
+  private readonly base: Uint32Array;
+  /** Layers by control. The first that fits decides. */
   private readonly controls: UnpackedLayer[][] = [];
 
-  constructor(
-    { runs, layers }: MultiblockGrid,
-    private readonly volume: number,
-  ) {
-    this.base = decodeRuns(runs, volume);
-    const order = ({ when }: MultiblockLayer) => (when ? when[0] : -1);
-    for (const layer of layers.toSorted((left, right) => order(right) - order(left)))
-      (this.controls[layer.control] ??= []).push({ layer, values: [] });
+  constructor({ base, layers }: MultiblockGrid) {
+    this.base = decodeRuns(base);
+    for (const layer of layers) {
+      let next = 0;
+      const roles = layer.skips.map((skip) => (next += skip + 1) - 1);
+      (this.controls[layer.control] ??= []).push({ layer, roles, values: [] });
+    }
   }
 
   /**
    * A set channel decides about its blocks alone. A channel that is not set
    * follows the tier, as in the game.
    */
-  at(settings: Settings): Uint16Array {
-    const cells = this.base.slice();
+  at(settings: Settings): Uint32Array {
+    const numbers = this.base.slice();
     for (const [control, value] of settings.entries()) {
-      const chosen = this.controls[control]?.find(
-        ({ layer: { when } }) => !when || (settings[when[0]] ?? 0) === when[1],
+      const chosen = this.controls[control]?.find(({ layer: { when } }) =>
+        when.every(([other, expected]) => (settings[other] ?? 0) === expected),
       );
       const runs = chosen?.layer.values[value - chosen.layer.from];
       if (!chosen || !runs) continue;
-      chosen.positions ??= setPositions(decodeRuns(chosen.layer.positions, this.volume));
-      const entries = (chosen.values[value] ??= decodeRuns(runs, chosen.positions.length));
-      for (let index = 0; index < entries.length; index++)
-        cells[chosen.positions[index]!] = entries[index]!;
+      const values = (chosen.values[value] ??= decodeRuns(runs));
+      for (const [index, role] of chosen.roles.entries()) numbers[role] = values[index]!;
     }
-    return cells;
+    return numbers;
   }
 }
 
 interface UnpackedLayer {
   layer: MultiblockLayer;
-  positions?: Uint32Array;
-  values: Array<Uint16Array | undefined>;
-}
-
-function setPositions(flags: Uint16Array): Uint32Array {
-  const positions: number[] = [];
-  for (let at = 0; at < flags.length; at++) if (flags[at]) positions.push(at);
-  return Uint32Array.from(positions);
+  roles: number[];
+  values: Array<Uint32Array | undefined>;
 }
 
 /** One multiblock: its blocks at any setting, what is visible and what is under the pointer. */
 export class Structure {
   readonly volume: number;
+  /** Library numbers of the textures it can show. Faces name them by position. */
+  readonly sprites: number[] = [];
+  private readonly spriteNumbers = new Map<number, number>();
+  private readonly roles: Uint32Array;
   private readonly blocks: LayeredGrid;
+  private readonly looks: LayeredGrid;
   private readonly elements: LayeredGrid;
-  private readonly quadSprite: Uint16Array;
-  private readonly quadSide: Uint8Array;
+  /** Kind and look of each entry in the cells, from 1, in the order they were first needed. */
+  private readonly entries: Array<Entry | undefined> = [undefined];
+  private readonly entryNumbers = new Map<number, number>();
 
-  constructor(readonly data: MultiblockData) {
+  constructor(
+    readonly data: MultiblockStructure,
+    readonly library: MultiblockLibrary,
+  ) {
     const [width, height, depth] = data.size;
     this.volume = width * height * depth;
-    this.blocks = new LayeredGrid(data.cells, this.volume);
-    this.elements = new LayeredGrid(data.accepts, this.volume);
-    const quads = this.quads();
-    const count = quads.length / QUAD_VALUES;
-    this.quadSprite = new Uint16Array(count);
-    this.quadSide = new Uint8Array(count);
-    for (let quad = 0; quad < count; quad++) {
-      this.quadSprite[quad] = quads[quad * QUAD_VALUES]!;
-      this.quadSide[quad] = quads[quad * QUAD_VALUES + 1]!;
+    this.roles = decodeRuns(data.roles);
+    if (this.roles.length !== this.volume) throw new Error('The multiblock data is incomplete');
+    this.blocks = new LayeredGrid(data.blocks);
+    this.looks = new LayeredGrid(data.looks);
+    this.elements = new LayeredGrid(data.accepts);
+    for (const kind of data.kinds) {
+      const { models, sprites } = library.kinds[kind]!;
+      const set = library.modelSets[models]!;
+      for (const look of data.models)
+        for (const texture of set[look]?.textures ?? []) this.sprite(sprites[texture]!);
     }
   }
 
-  quads(): Int16Array {
-    const { quads } = this.data;
-    return new Int16Array(new Uint8Array(quads).buffer);
+  private sprite(number: number): number {
+    let position = this.spriteNumbers.get(number);
+    if (position === undefined) {
+      position = this.sprites.push(number) - 1;
+      this.spriteNumbers.set(number, position);
+    }
+    return position;
+  }
+
+  private entry(kindNumber: number, look: number): number {
+    const key = kindNumber * 0x10000 + look;
+    let entry = this.entryNumbers.get(key);
+    if (entry === undefined) {
+      const kind = this.library.kinds[this.data.kinds[kindNumber - 1]!]!;
+      const models = this.library.modelSets[kind.models]!;
+      // A setting that was not recorded can ask for a look that the block never had.
+      const model = models[this.data.models[look]!] ?? models[0]!;
+      const { shapes, textures } = model;
+      const faces = shapes.map((shape, index): Face => {
+        const number = kind.sprites[textures[index]!]!;
+        const sprite = this.sprite(number);
+        const { translucent, animation } = this.library.sprites[number]!;
+        return {
+          side: this.library.shapes[shape]!.side,
+          sprite,
+          translucent,
+          moves: animation !== undefined,
+          code: shape | (sprite << SHAPE_BITS),
+        };
+      });
+      entry = this.entries.push({ kind, model, faces }) - 1;
+      this.entryNumbers.set(key, entry);
+    }
+    return entry;
   }
 
   /** Settings the tab opens with. Tier 1, and every channel not set. */
@@ -134,14 +190,18 @@ export class Structure {
     return this.data.controls.map(({ key }) => (key === 'tier' ? 1 : 0));
   }
 
-  /** Palette entry at every position, 0 for air. */
+  /** What is at every position, for `kind`. 0 is air. */
   cells(settings: Settings): Uint16Array {
-    return this.blocks.at(settings);
+    const kinds = this.blocks.at(settings);
+    const looks = this.looks.at(settings);
+    const entries = kinds.map((kind, role) => (kind ? this.entry(kind, looks[role]!) : 0));
+    return Uint16Array.from(this.roles, (role) => entries[role]!);
   }
 
   /** What every position accepts, for `element`. */
   accepts(settings: Settings): Uint16Array {
-    return this.elements.at(settings);
+    const elements = this.elements.at(settings);
+    return Uint16Array.from(this.roles, (role) => elements[role]!);
   }
 
   /** Index into the cells. */
@@ -156,12 +216,28 @@ export class Structure {
     return [index % width, Math.floor(index / layer), Math.floor((index % layer) / width)];
   }
 
-  block(entry: number) {
-    return this.data.blocks[this.data.palette[(entry - 1) * 2]!]!;
+  kind(entry: number): MultiblockKind {
+    return this.entries[entry]!.kind;
   }
 
-  element(number: number) {
-    return this.data.elements[number - 1];
+  model(entry: number): MultiblockModel {
+    return this.entries[entry]!.model;
+  }
+
+  /** The hint dot of a position and the slots of items that fit there. */
+  element(number: number): { dot: number; slots: string[][] } | undefined {
+    const element = this.library.elements[this.data.elements[number - 1]!];
+    return (
+      element && { dot: element.dot, slots: element.slots.map((slot) => this.library.slots[slot]!) }
+    );
+  }
+
+  hint(dot: number): string | undefined {
+    return this.data.hints.find((hint) => hint.dot === dot)?.text;
+  }
+
+  get hasHatches(): boolean {
+    return this.data.elements.some((element) => this.library.elements[element]!.dot > 0);
   }
 
   /** The corner blocks of what is built. Empty structures have none. */
@@ -188,17 +264,16 @@ export class Structure {
 
   /** The component list in the game's order: controllers, blocks, hatches, most first. */
   components(cells: Uint16Array, level?: number): Component[] {
-    const counts = new Uint32Array(this.data.palette.length / 2 + 1);
+    const counts = new Uint32Array(this.entries.length);
     const [from, to] = this.range(level);
     for (let index = from; index < to; index++) counts[cells[index]!]!++;
     const byItem = new Map<string, Component>();
     for (let entry = 1; entry < counts.length; entry++) {
       if (!counts[entry]) continue;
-      const { goods, group, amount, name } = this.block(entry);
-      if (goods < 0) continue;
-      const id = this.data.goods[goods]!;
-      const key = `${group}:${id}`;
-      const component = byItem.get(key) ?? { goods: id, name, amount: 0, group };
+      const { item, group, amount, name } = this.kind(entry);
+      if (item === null) continue;
+      const key = `${group}:${item}`;
+      const component = byItem.get(key) ?? { goods: item, name, amount: 0, group };
       component.amount += counts[entry]! * amount;
       byItem.set(key, component);
     }
@@ -211,30 +286,23 @@ export class Structure {
   }
 
   /**
-   * The quads worth drawing. Faces between two blocks are left out, except in a
+   * The faces worth drawing. Faces between two blocks are left out, except in a
    * single level, which the game draws as if nothing were around it.
    */
-  faces(cells: Uint16Array, level?: number, faded?: (entry: number) => boolean): Faces {
-    const { palette, blocks, models, sprites, size } = this.data;
+  faces(cells: Uint16Array, level?: number, faded?: (kind: MultiblockKind) => boolean): Faces {
+    const { size } = this.data;
     const [width, height, depth] = size;
     const steps = SIDES.map(([x, y, z]) => (y * depth + z) * width + x);
-    const entries = palette.length / 2;
-    const block = new Uint16Array(entries + 1);
-    const opaque = new Uint8Array(entries + 1);
-    const fades = new Uint8Array(entries + 1);
-    for (let entry = 1; entry <= entries; entry++) {
-      block[entry] = palette[(entry - 1) * 2]!;
-      opaque[entry] = Number(blocks[block[entry]!]!.opaque);
-      fades[entry] = Number(faded?.(entry) ?? false);
-    }
+    const fades = this.entries.map((entry) => (entry && faded?.(entry.kind)) ?? false);
     const solid = new Numbers();
     const clear = new Numbers();
+    const moving = new Set<number>();
     const [from, to] = this.range(level);
     for (let index = from; index < to; index++) {
       const entry = cells[index]!;
       if (!entry) continue;
       const [x, y, z] = this.position(index);
-      const joins = blocks[block[entry]!]!.joins;
+      const { kind, faces } = this.entries[entry]!;
       let hidden = 0;
       if (level === undefined && !fades[entry])
         for (let side = 0; side < 6; side++) {
@@ -243,23 +311,28 @@ export class Structure {
           if (x + dx >= width || y + dy >= height || z + dz >= depth) continue;
           const neighbor = cells[index + steps[side]!]!;
           if (!neighbor || fades[neighbor]) continue;
-          if (opaque[neighbor] || (joins && block[neighbor] === block[entry])) hidden |= 1 << side;
+          const other = this.entries[neighbor]!.kind;
+          if (other.opaque || (kind.joins && other === kind)) hidden |= 1 << side;
         }
-      if (hidden === 63 && opaque[entry]) continue;
+      if (hidden === 63 && kind.opaque) continue;
       const place = x | (y << 10) | (z << 20);
-      for (const quad of models[palette[(entry - 1) * 2 + 1]!]!) {
-        if (hidden & (1 << this.quadSide[quad]!)) continue;
-        const list = fades[entry] || sprites[this.quadSprite[quad]!]!.translucent ? clear : solid;
-        list.push(place, fades[entry] ? quad | FADED : quad);
+      for (const { side, sprite, translucent, moves, code } of faces) {
+        if (hidden & (1 << side)) continue;
+        if (moves) moving.add(sprite);
+        if (fades[entry]) clear.push(place, (code | FADED) >>> 0);
+        else (translucent ? clear : solid).push(place, code);
       }
     }
-    return { opaque: solid.finish(), translucent: clear.finish() };
+    return { opaque: solid.finish(), translucent: clear.finish(), moving };
   }
 
   /** Sides of the visible hatch positions, with the hint dot that colors them. */
   hatchFaces(accepts: Uint16Array, level?: number): Uint32Array {
-    const { size, elements } = this.data;
-    const dots = Uint8Array.from([0, ...elements.map(({ dot }) => dot)]);
+    const { size } = this.data;
+    const dots = Uint8Array.from([
+      0,
+      ...this.data.elements.map((element) => this.library.elements[element]!.dot),
+    ]);
     const faces = new Numbers();
     const [from, to] = this.range(level);
     for (let index = from; index < to; index++) {
@@ -329,6 +402,3 @@ export class Structure {
     }
   }
 }
-
-/** Marks a quad of a block the filter does not match. */
-export const FADED = 0x80000000;

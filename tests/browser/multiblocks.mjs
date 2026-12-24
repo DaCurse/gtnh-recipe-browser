@@ -101,6 +101,44 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
   }
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 960 } });
+    const page = await context.newPage();
+    const openTab = async () => {
+      const tab = page.locator('.special-tab[aria-label="Multiblock Structure"]');
+      await tab.waitFor({ timeout: 45000 });
+      await tab.click();
+    };
+    const url = new URL(base);
+    url.searchParams.set('item', 'i:gregtech:gt.blockmachines:1000');
+    url.searchParams.set('view', 'recipes');
+    await page.goto(url.href);
+    await page.locator('.special-tab[aria-label="Multiblock Structure"]').waitFor();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    await openTab();
+    await page.getByText('this version isn’t downloaded').waitFor();
+    if (screenshots) await page.screenshot({ path: `${screenshots}/offline.png` });
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await page.locator('.multiblock .components .special-good').first().waitFor();
+
+    await page.getByRole('button', { name: /Change version/ }).click();
+    const version = page
+      .getByRole('region', { name: 'Items & recipes' })
+      .locator('article.dataset')
+      .filter({ has: page.getByRole('button', { name: 'Selected', exact: true }) });
+    await version.getByRole('button', { name: /^(Download|Resume)$/ }).click();
+    await version.getByText('Available offline', { exact: true }).waitFor({ timeout: 240000 });
+    await context.setOffline(true);
+    // Another multiblock than the one that was open.
+    url.searchParams.set('item', 'i:gregtech:gt.blockmachines:13106');
+    await page.goto(url.href);
+    await openTab();
+    await page.locator('.multiblock .components .special-good').first().waitFor();
+    if (screenshots) await page.screenshot({ path: `${screenshots}/downloaded.png` });
+    await context.close();
+  }
 } finally {
   await browser.close();
 }

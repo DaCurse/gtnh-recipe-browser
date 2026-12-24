@@ -7,6 +7,7 @@ function usage(): never {
     --output <directory> [--dataset-id <id>] \\
     [--display-name <name>] [--base-url <url>] \\
     [--special-data <browser-nei-special.json>] [--machine-crafters <machine-crafters.json>] \\
+    [--multiblocks <multiblocks.mpk>] \\
     --layout <shared-layout.json>
 
 The output directory must not already exist. Inputs must be ShadowTheAge format-v5 assets.`);
@@ -32,6 +33,7 @@ function parseArguments(args: string[]): BuildPackOptions {
     'base-url',
     'special-data',
     'machine-crafters',
+    'multiblocks',
     'layout',
     'format-version',
   ]);
@@ -51,6 +53,7 @@ function parseArguments(args: string[]): BuildPackOptions {
     baseUrl: values.get('base-url'),
     specialDataPath: values.get('special-data'),
     machineCraftersPath: values.get('machine-crafters'),
+    multiblocksPath: values.get('multiblocks'),
     layoutPath: values.get('layout'),
   };
 }

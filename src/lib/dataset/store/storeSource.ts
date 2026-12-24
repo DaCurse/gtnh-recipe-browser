@@ -183,6 +183,10 @@ export class StoreDataset implements DatasetSource {
       : (records as unknown as PackedSpecialRecord[]);
   }
 
+  async optionalPart<T>(key: string): Promise<T | undefined> {
+    return this.reader.has(key) ? this.read<T>(key) : undefined;
+  }
+
   async chainGraph(signal?: AbortSignal): Promise<ChainGraph> {
     const { groups, shards } = await this.read<ChainsPart>('chains');
     signal?.throwIfAborted();

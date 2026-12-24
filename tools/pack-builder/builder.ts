@@ -85,6 +85,8 @@ export interface BuildPackOptions {
   specialDataPath?: string;
   /** Complete source catalysts, independent of legacy per-tier representatives. */
   machineCraftersPath?: string;
+  /** The packed multiblocks. */
+  multiblocksPath?: string;
   /** Persistent append-only prefix layout required by the shared pack. */
   layoutPath?: string;
   /** Receives how the NEI registry was tied to recipe types and GT recipes. */
@@ -1303,6 +1305,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   const machineCrafters = machineCraftersBytes
     ? parseMachineCrafters(JSON.parse(machineCraftersBytes.toString()))
     : undefined;
+  const multiblocks = options.multiblocksPath ? await readFile(options.multiblocksPath) : undefined;
   const baseUrl = options.baseUrl ?? '../..';
   const repository = sharedRepository(originalRepository);
   // Datasets exported with the NEI registry capture carry NEI's handler list;
@@ -1396,6 +1399,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
       dataSha256: sha256(dataBytes),
       atlasSha256,
       ...(specialDataSha256 ? { specialDataSha256 } : {}),
+      ...(multiblocks ? { multiblocksSha256: sha256(multiblocks) } : {}),
     },
     catalogAssets,
     goodsDetailShards,
@@ -1433,6 +1437,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     join(staging, 'catalog-order.json'),
     buildCatalogOrder(repository, manifest, specialData?.itemSubtypes),
   );
+  if (multiblocks) await writeFile(join(staging, 'multiblocks.mpk'), multiblocks);
   await rename(staging, outputDirectory);
   return { manifest, manifestPath: join(outputDirectory, 'pack-manifest.json') };
 }

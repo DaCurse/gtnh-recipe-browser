@@ -21,6 +21,7 @@ import { buildPack } from '../pack-builder/builder';
 import { openCompressionCache } from '../pack-builder/compressionCache';
 import { decodeFormat5 } from '../pack-builder/decoder';
 import { nbtIdentity } from '../../src/lib/items/nbt';
+import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
 import type { StartPart } from '../../src/lib/dataset/store/storeFormat';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
 import type { DecodedRepository } from '../pack-builder/model';
@@ -161,6 +162,8 @@ export async function buildSidecar(options: {
   output: string;
   version: string;
   toolchain: Toolchain;
+  /** Items that multiblocks show. The dataset keeps those that the game exported. */
+  multiblockItems: readonly string[];
 }): Promise<void> {
   const { root, exportDirectory, output, toolchain } = options;
   const at = (name: string) => join(exportDirectory, name);
@@ -191,13 +194,14 @@ export async function buildSidecar(options: {
   validateCropsNhSeedReferences(await readSpecialSidecar(special));
   await writeFile(
     join(output, 'retained.json'),
-    JSON.stringify(
-      retainedGoods([
+    JSON.stringify({
+      ...retainedGoods([
         await json(special),
         await json(at('browser-nei-special.json')),
         await json(at('browser-quest-items.json')),
       ]),
-    ),
+      multiblockItems: options.multiblockItems,
+    }),
   );
 }
 
@@ -322,6 +326,8 @@ export interface ExportSummary {
   fluids: number;
   recipes: Record<string, number>;
   special: Record<string, number>;
+  /** Missing in exports from before multiblocks were part of them. */
+  multiblocks?: number;
 }
 
 function count(values: readonly string[]): Record<string, number> {
@@ -330,7 +336,11 @@ function count(values: readonly string[]): Record<string, number> {
   return result;
 }
 
-function summarize(repository: DecodedRepository, special: SpecialData): ExportSummary {
+function summarize(
+  repository: DecodedRepository,
+  special: SpecialData,
+  multiblocks: number,
+): ExportSummary {
   const names = new Map(
     repository.recipeTypes.map((type) => [type.id, `${type.category}/${type.name}`]),
   );
@@ -339,6 +349,7 @@ function summarize(repository: DecodedRepository, special: SpecialData): ExportS
     fluids: repository.fluids.length,
     recipes: count(repository.recipes.map((recipe) => names.get(recipe.recipeTypeId)!)),
     special: count(special.records.map((record) => record.category)),
+    multiblocks,
   };
 }
 
@@ -365,6 +376,9 @@ export async function storedSummary(store: string, datasetId: string): Promise<E
       fluids: goods.filter(({ id }) => id.startsWith('f:')).length,
       recipes: count(recipes),
       special: {},
+      multiblocks: reader.has(MULTIBLOCKS_PART)
+        ? ((await reader.part(MULTIBLOCKS_PART)) as MultiblockIndex).multiblocks.length
+        : 0,
     };
   } finally {
     await close();
@@ -391,6 +405,7 @@ export function findRegressions(
     compare(`recipes of ${name}`, current.recipes[name] ?? 0, before);
   for (const [name, before] of Object.entries(reference.special))
     compare(`NEI pages of ${name}`, current.special[name] ?? 0, before);
+  compare('multiblocks', current.multiblocks ?? 0, reference.multiblocks ?? 0);
   return lost;
 }
 
@@ -476,6 +491,8 @@ export async function buildDataset(options: {
   version: string;
   /** The layout of the stored versions, which this one extends. */
   layout: SharedPartitionLayout;
+  /** How many multiblocks `multiblocks.mpk` has. */
+  multiblocks: number;
   /** Hash of the pack builder; a new one is built twice to prove it is deterministic. */
   builderKey: string;
   toolchain: Toolchain;
@@ -487,6 +504,7 @@ export async function buildDataset(options: {
   const atlasPath = at('processed/atlas.png');
   const specialDataPath = at('sidecar/special.json');
   const machineCraftersPath = at('sidecar/machine-crafters.json');
+  const multiblocksPath = at('multiblocks.mpk');
   const layoutPath = at('shared-layout.json');
   const data = await readFile(dataPath);
   const repository = decodeFormat5(data);
@@ -515,6 +533,7 @@ export async function buildDataset(options: {
     atlasPath,
     specialDataPath,
     machineCraftersPath,
+    multiblocksPath,
     layoutPath,
   };
   const proof = join(options.cacheDirectory, 'determinism', `${options.builderKey}.json`);
@@ -538,6 +557,7 @@ export async function buildDataset(options: {
           ...['--data', dataPath, '--atlas', atlasPath, '--gtnh-version', version],
           ...['--output', second, '--layout', layoutPath],
           ...['--special-data', specialDataPath, '--machine-crafters', machineCraftersPath],
+          ...['--multiblocks', multiblocksPath],
         ],
         { cwd: root, log: at('logs/repeat-build.log') },
       )
@@ -582,7 +602,7 @@ export async function buildDataset(options: {
     datasetId: manifest.datasetId,
     revision: manifest.revision,
     verification,
-    summary: summarize(repository, special),
+    summary: summarize(repository, special, options.multiblocks),
     unlinkedHandlers,
     unlinkedRecipeTypes,
   };

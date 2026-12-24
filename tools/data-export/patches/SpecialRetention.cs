@@ -47,6 +47,10 @@ namespace Source
                     throw new InvalidDataException("Special sidecar has invalid goods ID " + goodsId);
                 }
             }
+            // Multiblocks also show blocks that the game has no item for.
+            foreach (var itemId in ReadReferences(databasePath, VisitMultiblockItems))
+                foreach (var item in itemsById[itemId].Take(1))
+                    item.touched = true;
         }
 
         public static void MarkOreDictionaries(
@@ -107,6 +111,13 @@ namespace Source
                 }
                 Visit(property.Value, references);
             }
+        }
+
+        private static void VisitMultiblockItems(JsonElement value, HashSet<string> references)
+        {
+            if (value.ValueKind != JsonValueKind.Object
+                || !value.TryGetProperty("multiblockItems", out var items)) return;
+            foreach (var item in items.EnumerateArray()) references.Add(item.GetString()!);
         }
 
         private static HashSet<string> ReadReferences(string databasePath, Action<JsonElement, HashSet<string>> visit)

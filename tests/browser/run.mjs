@@ -22,7 +22,14 @@ shell-upgrade needs two builds and is run on its own:
 npm run export:check compares a dataset with the game.`;
 const DIRECTORY = import.meta.dirname;
 /** Not checks of one running app. */
-const SEPARATE = new Set(['harness', 'run', 'shell-upgrade', 'nei-pages', 'nei-parity']);
+const SEPARATE = new Set([
+  'harness',
+  'run',
+  'shell-upgrade',
+  'nei-pages',
+  'nei-parity',
+  'multiblock-pages',
+]);
 /** They measure how fast the app answers, so nothing else may run next to them. */
 const TIMED = new Set(['cached-startup', 'item-loading', 'startup-responsiveness']);
 /** They need a build with reporting settings, so a running app rarely suits them. */

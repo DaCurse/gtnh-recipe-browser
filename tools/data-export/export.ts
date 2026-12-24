@@ -3,10 +3,11 @@ import { existsSync } from 'node:fs';
 import { appendFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
-import { EXPORT_FILES, gameArguments, runGame } from './client';
+import { EXPORT_FILES, gameArguments, runGame, runMultiblockGame } from './client';
 import { buildExporter } from './exporter-build';
 import { assertNativeTabs } from './nei-tabs';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
+import type { MultiblockReport } from '../multiblocks/build';
 import { removeVersions, storedVersions } from '../shared-store/storeFiles';
 import { readVersionsIndex } from '../shared-store/versionsIndex';
 import { tabsToReview } from './nei-reference';
@@ -23,7 +24,7 @@ import {
   validateExport,
   type ExportSummary,
 } from './processing';
-import { nextRolloutEpoch } from './lib';
+import { directoryDigest, nextRolloutEpoch } from './lib';
 import { rebuildStore } from './rebuild-store';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
@@ -42,18 +43,20 @@ const USAGE = `Export a GTNH release into a verified browser dataset.
   npm run export -- <version> [options]
   npm run export -- --rebuild-store [--activate]
 
-Downloads the official client, runs it without a visible window, builds the
-pack, checks it, stages it in public/store and compares its pages with the
-game's in a browser. It never touches the public version index. Running the same command again continues after a failure and
-repeats only the steps whose inputs changed.
+Downloads the official client, runs it without a visible window, once for the
+recipes and once for the multiblocks, builds the pack, checks it, stages it in
+public/store and compares its pages with the game's in a browser. It never
+touches the public version index. Running the same command again continues after
+a failure and repeats only the steps whose inputs changed.
 
   --no-stage         Stop after the pack is built and checked
   --activate         Also make the staged dataset the public one for its version.
                      Needs every NEI tab compared with the game (npm run nei:review)
-  --fresh <steps>    Repeat steps even if nothing changed: game, sidecar,
-                     processor, pack, stage or all
-  --keep-game        Build from the last game run even though the exporter changed.
-                     Use it when only the later steps have something new
+  --fresh <steps>    Repeat steps even if nothing changed: game, multiblocks,
+                     multiblock-pack, sidecar, processor, pack, stage or all
+  --keep-game        Build from the last game runs even though the exporter changed.
+                     Use it when only the later steps have something new. Add
+                     --fresh multiblocks to record only the multiblocks again
   --accept-losses    Stage even though the dataset has less data than before.
                      Use it only after checking the listed losses
   --skip-browser     Don't compare the pages with the game in a browser at the end
@@ -63,7 +66,15 @@ repeats only the steps whose inputs changed.
                      version, without what older data left in it
 `;
 
-const STEPS = ['game', 'sidecar', 'processor', 'pack', 'stage'] as const;
+const STEPS = [
+  'game',
+  'multiblocks',
+  'multiblock-pack',
+  'sidecar',
+  'processor',
+  'pack',
+  'stage',
+] as const;
 const SUMMARIES = 'tools/data-export/summaries';
 const CACHE = '.export-work/direct-export-cache';
 const LOCK = `${CACHE}/export.lock`;
@@ -289,8 +300,39 @@ async function main(): Promise<number> {
       });
       return { ...result, checks: await validateExport(exportDirectory, version, toolchain) };
     });
-    report.problems = game.problems;
-    report.gameSteps = game.steps;
+    // A run of its own, so a change to one recording does not repeat the other.
+    const pictures = 'tools/multiblocks/pictures.json';
+    const currentRecordingKey = await fingerprint(root, {
+      files: ['tools/data-export/client.ts', 'tools/data-export/client-options.ts', pictures],
+      values: [gtnh.archive.sha256, exporter.key, gameArguments(gtnh)],
+    });
+    const recording = await stages.run(
+      'multiblocks',
+      values['keep-game'] && !fresh.has('multiblocks')
+        ? await stages.recordedKey('multiblocks', currentRecordingKey)
+        : currentRecordingKey,
+      ['multiblocks'],
+      async () => {
+        await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });
+        const result = await runMultiblockGame(
+          {
+            release: gtnh,
+            exporter,
+            toolchain,
+            root,
+            cacheDirectory,
+            workDirectory,
+            exportDirectory: at('multiblocks'),
+            heap: values.heap,
+            log,
+          },
+          JSON.parse(await readFile(join(root, pictures), 'utf8')) as string[],
+        );
+        return { ...result, digest: await directoryDigest(at('multiblocks')) };
+      },
+    );
+    report.problems = [...game.problems, ...recording.problems];
+    report.gameSteps = [...game.steps, ...recording.steps];
     // Outside the step, so correcting this check does not start the game again.
     await assertNativeTabs(exportDirectory);
     const gameOutputs = await stages.outputs('game');
@@ -299,6 +341,27 @@ async function main(): Promise<number> {
     );
 
     await checkResources(workDirectory, { diskGb: 3 });
+    const packed = await stages.run(
+      'multiblock-pack',
+      await fingerprint(root, {
+        files: ['tools/multiblocks/build.ts', 'package-lock.json'],
+        imports: true,
+        values: [recording.digest],
+      }),
+      ['multiblocks.mpk', 'multiblocks.json'],
+      async () => {
+        await runScript(
+          root,
+          toolchain,
+          'tools/multiblocks/build.ts',
+          [at('multiblocks'), at('multiblocks.mpk'), at('multiblocks.json')],
+          at('logs/multiblock-pack.log'),
+        );
+        return JSON.parse(await readFile(at('multiblocks.json'), 'utf8')) as MultiblockReport;
+      },
+    );
+    report.problems.push(...packed.problems);
+
     const sidecarOutputs = ['special', 'machine-crafters', 'retained'].map(
       (name) => `sidecar/${name}.json`,
     );
@@ -310,10 +373,18 @@ async function main(): Promise<number> {
           'tools/data-export/processing.ts',
           'tools/data-export/special.ts',
         ],
-        values: [version, gameOutputs],
+        values: [version, gameOutputs, packed.goodsIds],
       }),
       sidecarOutputs,
-      () => buildSidecar({ root, exportDirectory, output: at('sidecar'), version, toolchain }),
+      () =>
+        buildSidecar({
+          root,
+          exportDirectory,
+          output: at('sidecar'),
+          version,
+          toolchain,
+          multiblockItems: packed.goodsIds,
+        }),
     );
     const sidecar = await stages.outputs('sidecar');
 
@@ -370,6 +441,7 @@ async function main(): Promise<number> {
           await stages.outputs('processor'),
           sidecar['sidecar/special.json'],
           sidecar['sidecar/machine-crafters.json'],
+          (await stages.outputs('multiblock-pack'))['multiblocks.mpk'],
         ],
       }),
       ['pack', 'shared-layout.json'],
@@ -381,6 +453,7 @@ async function main(): Promise<number> {
           exportDirectory,
           version,
           layout,
+          multiblocks: packed.multiblocks.length,
           builderKey,
           toolchain,
           log,
@@ -486,7 +559,7 @@ async function main(): Promise<number> {
 
   log('');
   for (const { stage, milliseconds, reused } of stages.timings)
-    log(`  ${stage.padEnd(10)} ${reused ? 'reused' : formatDuration(milliseconds)}`);
+    log(`  ${stage.padEnd(15)} ${reused ? 'reused' : formatDuration(milliseconds)}`);
   for (const problem of report.problems) log(`  problem in ${problem.subject}: ${problem.error}`);
   if (report.tabsToReview.length)
     log(

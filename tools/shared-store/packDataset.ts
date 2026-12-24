@@ -1,4 +1,5 @@
 /** Reads a dataset as the pack builder writes it, which the shared store is made from. */
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { decode } from '@msgpack/msgpack';
@@ -46,6 +47,16 @@ export class PackDataset {
     if (sourceDataSha256 !== this.manifest.source.dataSha256)
       throw new Error(`The item order of ${this.manifest.datasetId} is from another export`);
     return { registryIds: Object.entries(registryIds), ...(subtypes && { subtypes }) };
+  }
+
+  /** The multiblock parts, if the pack has them. */
+  async multiblocks(): Promise<Array<[key: string, value: unknown]>> {
+    const { multiblocksSha256 } = this.manifest.source;
+    if (!multiblocksSha256) return [];
+    const bytes = await readFile(join(this.directory, 'multiblocks.mpk'));
+    if (createHash('sha256').update(bytes).digest('hex') !== multiblocksSha256)
+      throw new Error(`The multiblocks of ${this.manifest.datasetId} are from another export`);
+    return decode(bytes) as Array<[string, unknown]>;
   }
 
   /** The exact bytes of a logical shard, checked against the manifest. */

@@ -1,14 +1,20 @@
 import type { OrbitCamera } from './camera';
-import { QUAD_VALUES, type MultiblockSprite } from './format';
-import { FADED, type Faces, type Structure } from './structure';
+import type { MultiblockShape } from './format';
+import { FADED, SHAPE_BITS, type Faces } from './structure';
 
-/** Pixels of the textures in use: square layers of one size, frame after frame. */
+/** Pixels of the textures in use: square layers of one size, in the order of the sprites. */
 export interface TextureLayers {
   size: number;
   count: number;
   pixels: Uint8Array;
-  /** First layer of each sprite. */
-  first: number[];
+}
+
+/** The pictures of a texture that moves. */
+export interface SpriteFrames {
+  layer: number;
+  /** Pairs of frame and duration in game ticks. */
+  animation: ReadonlyArray<readonly [frame: number, ticks: number]>;
+  picture: (frame: number) => Uint8Array;
 }
 
 /** Colors the game gives the hint dots, by dot number. */
@@ -29,7 +35,7 @@ const DOT_COLORS: ReadonlyArray<readonly [number, number, number]> = [
 const HATCH_ALPHA = 150 / 255;
 const FADED_ALPHA = 0.3;
 const TICK = 50;
-/** Texels in a row of the quad table. A quad takes four. */
+/** Texels in a row of the shape table. A shape takes four. */
 const TABLE_WIDTH = 1024;
 
 const QUAD_VERTEX = `#version 300 es
@@ -38,8 +44,7 @@ precision highp int;
 precision highp usampler2D;
 layout(location = 0) in uvec2 a_instance;
 uniform mat4 u_matrix;
-uniform usampler2D u_quads;
-uniform usampler2D u_layers;
+uniform usampler2D u_shapes;
 out vec2 v_uv;
 out vec4 v_color;
 flat out float v_layer;
@@ -48,9 +53,9 @@ float number(uint value) {
   return float(int(value << 16) >> 16) / 256.0;
 }
 void main() {
-  uint quad = a_instance.y & 0xffffffu;
-  int texel = int(quad) * 4 + CORNERS[gl_VertexID];
-  uvec4 corner = texelFetch(u_quads, ivec2(texel % ${TABLE_WIDTH}, texel / ${TABLE_WIDTH}), 0);
+  uint shape = a_instance.y & ${(1 << SHAPE_BITS) - 1}u;
+  int texel = int(shape) * 4 + CORNERS[gl_VertexID];
+  uvec4 corner = texelFetch(u_shapes, ivec2(texel % ${TABLE_WIDTH}, texel / ${TABLE_WIDTH}), 0);
   vec3 block = vec3(a_instance.x & 1023u, (a_instance.x >> 10) & 1023u, a_instance.x >> 20);
   vec3 position = vec3(number(corner.x), number(corner.x >> 16), number(corner.y));
   gl_Position = u_matrix * vec4(block + position, 1.0);
@@ -58,8 +63,7 @@ void main() {
   v_color = vec4(
     corner.w & 255u, (corner.w >> 8) & 255u, (corner.w >> 16) & 255u, corner.w >> 24) / 255.0;
   if ((a_instance.y & ${FADED}u) != 0u) v_color.a *= ${FADED_ALPHA};
-  int sprite = int(corner.z >> 16);
-  v_layer = float(texelFetch(u_layers, ivec2(sprite % ${TABLE_WIDTH}, sprite / ${TABLE_WIDTH}), 0).r);
+  v_layer = float((a_instance.y & ${FADED - 1}u) >> ${SHAPE_BITS});
 }`;
 
 const SIDE_VERTEX = `#version 300 es
@@ -157,10 +161,8 @@ class InstanceList {
   }
 }
 
-/** Which layer an animated sprite shows, and for how long it stays that way. */
-function frameAt(sprite: MultiblockSprite, tick: number): [frame: number, ticks: number] {
-  const steps = sprite.animation;
-  if (!steps?.length) return [0, Infinity];
+/** Which picture of a texture shows, and for how long it stays that way. */
+function frameAt(steps: SpriteFrames['animation'], tick: number): [frame: number, ticks: number] {
   let left = tick % steps.reduce((total, [, ticks]) => total + ticks, 0);
   for (const [frame, ticks] of steps) {
     if (left < ticks) return [frame, ticks - left];
@@ -170,9 +172,9 @@ function frameAt(sprite: MultiblockSprite, tick: number): [frame: number, ticks:
 }
 
 /**
- * Draws a structure with WebGL. Every model lives once in a table on the
- * graphics card, and a visible quad is only its block and its place in that
- * table, so the largest multiblocks take a few megabytes and three draw calls.
+ * Draws a structure with WebGL. Every shape lives once in a table on the
+ * graphics card, and a visible face is only its block, its shape and its
+ * texture, so the largest multiblocks take a few megabytes and three draw calls.
  */
 export class StructureRenderer {
   private readonly gl: WebGL2RenderingContext;
@@ -183,43 +185,32 @@ export class StructureRenderer {
   private readonly hatches: InstanceList;
   private readonly marks: InstanceList;
   private readonly table: WebGLTexture;
-  private readonly layers: WebGLTexture;
   private readonly textures: WebGLTexture;
-  private readonly sprites: MultiblockSprite[];
-  private readonly layerNumbers: Uint16Array;
-  private faces: Faces = { opaque: new Uint32Array(), translucent: new Uint32Array() };
+  private frames: SpriteFrames[] = [];
+  /** The picture each moving texture shows, by layer. */
+  private readonly shown = new Map<number, number>();
+  private faces: Faces = {
+    opaque: new Uint32Array(),
+    translucent: new Uint32Array(),
+    moving: new Set(),
+  };
   private sortedFrom = '';
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    structure: Structure,
+    shapes: readonly MultiblockShape[],
     private readonly pictures: TextureLayers,
   ) {
     const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'low-power' });
     if (!gl) throw new Error('This browser has no WebGL 2');
     this.gl = gl;
-    this.sprites = structure.data.sprites;
     this.quadProgram = program(gl, QUAD_VERTEX);
     this.sideProgram = program(gl, SIDE_VERTEX);
     this.opaque = new InstanceList(gl);
     this.translucent = new InstanceList(gl);
     this.hatches = new InstanceList(gl);
     this.marks = new InstanceList(gl);
-    this.table = this.dataTexture(
-      gl.RGBA32UI,
-      gl.RGBA_INTEGER,
-      gl.UNSIGNED_INT,
-      4,
-      quadTable(structure),
-    );
-    this.layerNumbers = new Uint16Array(Math.ceil(this.sprites.length / TABLE_WIDTH) * TABLE_WIDTH);
-    this.layers = this.dataTexture(
-      gl.R16UI,
-      gl.RED_INTEGER,
-      gl.UNSIGNED_SHORT,
-      1,
-      this.layerNumbers,
-    );
+    this.table = this.shapeTexture(shapes);
     this.textures = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.textures);
     const { size, count, pixels } = pictures;
@@ -243,9 +234,8 @@ export class StructureRenderer {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     for (const [name, unit] of [
-      ['u_quads', 0],
-      ['u_layers', 1],
-      ['u_textures', 2],
+      ['u_shapes', 0],
+      ['u_textures', 1],
     ] as const)
       for (const target of [this.quadProgram, this.sideProgram]) {
         gl.useProgram(target);
@@ -258,22 +248,30 @@ export class StructureRenderer {
     );
   }
 
-  private dataTexture(
-    internal: number,
-    format: number,
-    type: number,
-    channels: number,
-    values: Uint32Array | Uint16Array,
-  ): WebGLTexture {
+  private shapeTexture(shapes: readonly MultiblockShape[]): WebGLTexture {
     const { gl } = this;
     const texture = gl.createTexture();
+    const values = shapeTable(shapes);
+    const rows = values.length / 4 / TABLE_WIDTH;
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    const rows = values.length / channels / TABLE_WIDTH;
-    gl.texImage2D(gl.TEXTURE_2D, 0, internal, TABLE_WIDTH, rows, 0, format, type, values);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA32UI,
+      TABLE_WIDTH,
+      rows,
+      0,
+      gl.RGBA_INTEGER,
+      gl.UNSIGNED_INT,
+      values,
+    );
     for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
       gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
     return texture;
+  }
+
+  setFrames(frames: SpriteFrames[]): void {
+    this.frames = frames;
   }
 
   setFaces(faces: Faces): void {
@@ -322,34 +320,36 @@ export class StructureRenderer {
     this.translucent.set(sorted);
   }
 
-  /** Shows the frames of this moment. Returns how long they stay, in milliseconds. */
+  /** Shows the pictures of this moment. Returns how long they stay, in milliseconds. */
   private animate(time: number): number {
+    const { gl } = this;
+    const { size } = this.pictures;
     const tick = Math.floor(time / TICK);
     let next = Infinity;
     let changed = false;
-    for (const [index, sprite] of this.sprites.entries()) {
-      const [frame, ticks] = frameAt(sprite, tick);
-      const layer = this.pictures.first[index]! + frame;
-      if (this.layerNumbers[index] !== layer) changed = true;
-      this.layerNumbers[index] = layer;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.textures);
+    for (const { layer, animation, picture } of this.frames) {
+      if (!this.faces.moving.has(layer)) continue;
+      const [frame, ticks] = frameAt(animation, tick);
       next = Math.min(next, ticks);
-    }
-    if (changed) {
-      const { gl } = this;
-      gl.bindTexture(gl.TEXTURE_2D, this.layers);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
+      if ((this.shown.get(layer) ?? 0) === frame) continue;
+      this.shown.set(layer, frame);
+      changed = true;
+      gl.texSubImage3D(
+        gl.TEXTURE_2D_ARRAY,
         0,
         0,
         0,
-        TABLE_WIDTH,
-        this.layerNumbers.length / TABLE_WIDTH,
-        gl.RED_INTEGER,
-        gl.UNSIGNED_SHORT,
-        this.layerNumbers,
+        layer,
+        size,
+        size,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        picture(frame),
       );
     }
+    if (changed) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     return next * TICK;
   }
 
@@ -375,8 +375,7 @@ export class StructureRenderer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const [unit, target, texture] of [
       [0, gl.TEXTURE_2D, this.table],
-      [1, gl.TEXTURE_2D, this.layers],
-      [2, gl.TEXTURE_2D_ARRAY, this.textures],
+      [1, gl.TEXTURE_2D_ARRAY, this.textures],
     ] as const) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(target, texture);
@@ -402,24 +401,21 @@ export class StructureRenderer {
   }
 }
 
-/** Four texels for each quad: x and y, z and u, v and sprite, color. */
-function quadTable(structure: Structure): Uint32Array {
-  const quads = structure.quads();
-  const count = quads.length / QUAD_VALUES;
-  const table = new Uint32Array(
-    Math.max(1, Math.ceil((count * 4) / TABLE_WIDTH)) * TABLE_WIDTH * 4,
-  );
+/** Four texels for each shape, one per corner: x and y, z and u, v, color. */
+function shapeTable(shapes: readonly MultiblockShape[]): Uint32Array {
+  const rows = Math.max(1, Math.ceil((shapes.length * 4) / TABLE_WIDTH));
+  const table = new Uint32Array(rows * TABLE_WIDTH * 4);
   const pair = (low: number, high: number) => ((low & 0xffff) | (high << 16)) >>> 0;
-  for (let quad = 0; quad < count; quad++) {
-    const at = quad * QUAD_VALUES;
+  for (const [shape, { corners, colors }] of shapes.entries())
     for (let corner = 0; corner < 4; corner++) {
-      const from = at + 2 + corner * 7;
-      const to = quad * 16 + corner * 4;
-      table[to] = pair(quads[from]!, quads[from + 1]!);
-      table[to + 1] = pair(quads[from + 2]!, quads[from + 3]!);
-      table[to + 2] = pair(quads[from + 4]!, quads[at]!);
-      table[to + 3] = pair(quads[from + 5]!, quads[from + 6]!);
+      const [x, y, z, u, v] = corners.slice(corner * 5, corner * 5 + 5) as [
+        number,
+        number,
+        number,
+        number,
+        number,
+      ];
+      table.set([pair(x, y), pair(z, u), pair(v, 0), colors[corner]!], (shape * 4 + corner) * 4);
     }
-  }
   return table;
 }

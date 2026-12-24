@@ -48,6 +48,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.Deflater;
@@ -86,12 +87,13 @@ import org.lwjgl.opengl.GL11;
 public final class BrowserMultiblockCapture {
 
   private static final String DIRECTORY = "nesql.multiblocks.directory";
-  /** Display names of the controllers to capture, separated by "|". Everything without it. */
-  private static final String NAMES = "nesql.multiblocks.names";
+  /** Display names of the controllers whose tab to photograph, separated by "|". */
+  private static final String PICTURES = "nesql.multiblocks.pictures";
   private static final String INSTRUMENT = "blockrenderer6343";
   /** Sliders without an upper limit stop here. */
   private static final int MAX_VALUE = 64;
-  private static final long UNLINKED = Long.MIN_VALUE;
+  /** Random settings to check the result with, by number of sliders. */
+  private static final int[] CHECKS = { 0, 12, 48 };
   private static final int PICTURE_WIDTH = 1000;
   private static final int PICTURE_HEIGHT = 1100;
   /** Frames NEI gets to lay out and draw its window. */
@@ -243,16 +245,13 @@ public final class BrowserMultiblockCapture {
 
   private final Minecraft minecraft = Minecraft.getMinecraft();
   private final File directory;
-  private final Set<String> names;
   private final Sprites sprites;
   private final RenderBlocks renderer = new RenderBlocks();
   private final Map<ItemStack, Integer> itemOrder = new IdentityHashMap<>();
-  private final List<Multiblock> selected = new ArrayList<>();
   private final Deque<Multiblock> waiting = new ArrayDeque<>();
   private final Deque<Multiblock> pictures = new ArrayDeque<>();
-  private final Deque<Multiblock> survey = new ArrayDeque<>();
   private final JsonArray index = new JsonArray();
-  private final JsonArray surveyed = new JsonArray();
+  private int listedCount;
   private Preview current;
   private int scanTicks;
   private boolean listed;
@@ -263,8 +262,6 @@ public final class BrowserMultiblockCapture {
   private BrowserMultiblockCapture(File directory) throws Exception {
     this.directory = directory;
     directory.mkdirs();
-    String list = System.getProperty(NAMES, "");
-    this.names = list.isEmpty() ? null : new HashSet<>(Arrays.asList(list.split("\\|")));
     this.sprites = new Sprites();
     MinecraftForge.EVENT_BUS.register(this);
     ExportProgress.step("multiblock-scan");
@@ -306,8 +303,9 @@ public final class BrowserMultiblockCapture {
     }
     if (!finished) {
       finished = true;
-      if (index.size() < selected.size()) throw new IllegalStateException(
-        "Recorded " + index.size() + " of " + selected.size() + " multiblocks"
+      // A single one that fails is a problem in the report. The export compares the count.
+      if (index.size() * 10 < listedCount * 9) throw new IllegalStateException(
+        "Recorded only " + index.size() + " of " + listedCount + " multiblocks"
       );
       ExportProgress.step("multiblock-textures");
       write("marks.json", marks());
@@ -318,19 +316,6 @@ public final class BrowserMultiblockCapture {
     }
     if (!pictures.isEmpty()) {
       picture(pictures.peek());
-      return false;
-    }
-    if (!survey.isEmpty()) {
-      if (surveyed.size() == 0) ExportProgress.step("multiblock-survey");
-      Multiblock multiblock = survey.poll();
-      try {
-        surveyed.add(measure(multiblock));
-      } catch (Throwable error) {
-        ExportProgress.problem("multiblock survey " + multiblock.name, error);
-      } finally {
-        current = null;
-      }
-      if (survey.isEmpty()) write("survey.json", surveyed);
       return false;
     }
     return true;
@@ -366,20 +351,13 @@ public final class BrowserMultiblockCapture {
       others.add(new Multiblock(compat, constructable));
     others.sort(Comparator.comparing(multiblock -> multiblock.name));
     all.addAll(others);
-    Set<String> missing = names == null ? new HashSet<>() : new HashSet<>(names);
-    for (Multiblock multiblock : all) {
-      missing.remove(multiblock.name);
-      if (names == null || names.contains(multiblock.name)) selected.add(multiblock);
-    }
-    if (!missing.isEmpty()) ExportProgress.problem(
-      "multiblock names",
-      new IllegalArgumentException("No multiblock is called " + String.join(", ", missing))
+    waiting.addAll(all);
+    listedCount = all.size();
+    Set<String> wanted = new HashSet<>(
+      Arrays.asList(System.getProperty(PICTURES, "").split("\\|"))
     );
-    waiting.addAll(selected);
-    if (names != null) {
-      pictures.addAll(selected);
-      survey.addAll(all);
-    }
+    for (Multiblock multiblock : all)
+      if (wanted.contains(multiblock.name)) pictures.add(multiblock);
   }
 
   private static Preview open(Multiblock multiblock) {
@@ -481,11 +459,15 @@ public final class BrowserMultiblockCapture {
         value <= limits.get(keys.get(a));
         value++
       ) pair(keys.get(a), value, keys.get(b));
-      // Three and more sliders at once, for the packer to check its result with.
-      for (int part = 1; part <= 3; part++) {
+      // Any sliders at once, for the packer to check its result with.
+      Random random = new Random(limits.hashCode());
+      for (int left = CHECKS[Math.min(keys.size(), CHECKS.length) - 1]; left > 0; left--) {
         Map<String, Integer> all = settings();
-        for (Map.Entry<String, Integer> limit : limits.entrySet())
-          all.put(limit.getKey(), Math.max(1, (limit.getValue() * part) / 3));
+        for (Map.Entry<String, Integer> limit : limits.entrySet()) {
+          int first = limit.getKey().equals("tier") ? 1 : 0;
+          int value = first + random.nextInt(limit.getValue() - first + 1);
+          if (value > 0) all.put(limit.getKey(), value);
+        }
         look(all);
       }
       return states;
@@ -614,6 +596,9 @@ public final class BrowserMultiblockCapture {
     private final JsonArray models = new JsonArray();
     private final Map<String, Integer> modelNumbers = new HashMap<>();
     private final JsonArray elements = new JsonArray();
+    /** For each element the first equal one. Some multiblocks build theirs anew for every setting. */
+    private final List<Integer> elementContents = new ArrayList<>();
+    private final Map<String, Integer> firstElements = new HashMap<>();
     private final Map<IStructureElement<?>, Map<Integer, Integer>> elementNumbers =
       new IdentityHashMap<>();
     private final Map<IStructureElement<?>, JsonArray> candidates = new IdentityHashMap<>();
@@ -624,7 +609,7 @@ public final class BrowserMultiblockCapture {
 
     /**
      * x, y, z, block, model, drawn quads (-1 if not looked at) and element of
-     * every block, as 32-bit numbers. Adds block and model of each position to the look.
+     * every block, as 32-bit numbers. Adds block, model and element of each position to the look.
      */
     @SuppressWarnings("unchecked")
     String cells(Map<Long, Long> look, boolean withDrawn) throws Exception {
@@ -649,11 +634,13 @@ public final class BrowserMultiblockCapture {
         cells.putInt(x).putInt(y).putInt(z);
         int kind = blockNumber(world, block, x, y, z, full.isEmpty());
         int model = modelNumber(full);
-        look.put(position, ((long) kind << 32) | model);
         cells.putInt(kind).putInt(model);
         cells.putInt(withDrawn ? drawnMask(full, quads(world, block, x, y, z, false)) : -1);
         Integer dot = dots.containsKey(position) ? dots.get(position) : null;
-        cells.putInt(elementNumber(position, dot == null ? 0 : dot));
+        int element = elementNumber(position, dot == null ? 0 : dot);
+        cells.putInt(element);
+        long accepted = element < 0 ? 0 : elementContents.get(element) + 1;
+        look.put(position, ((long) kind << 44) | ((long) model << 20) | accepted);
       }
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
       try (
@@ -812,6 +799,8 @@ public final class BrowserMultiblockCapture {
       }
       entry.add("candidates", accepted);
       elements.add(entry);
+      firstElements.putIfAbsent(entry.toString(), number);
+      elementContents.add(firstElements.get(entry.toString()));
       return number;
     }
 
@@ -1203,49 +1192,6 @@ public final class BrowserMultiblockCapture {
       "png",
       new File(target, multiblock.name.replaceAll("[^A-Za-z0-9]+", "-") + suffix + ".png")
     );
-  }
-
-  // Sizes of every multiblock --------------------------------------------------
-
-  /** How big a multiblock is, to estimate what all of them would take. */
-  private JsonObject measure(Multiblock multiblock) throws Exception {
-    long started = System.nanoTime();
-    ConstructableData data = multiblock.data();
-    Preview preview = open(multiblock);
-    current = preview;
-    preview.handler().loadMultiblock(multiblock.constructable, multiblock.controller, data);
-    TrackedDummyWorld world = preview.world();
-    Set<Object> kinds = new HashSet<>();
-    for (Object key : world.blockMap.keySet()) {
-      long position = (Long) key;
-      int x = CoordinatePacker.unpackX(position);
-      int y = CoordinatePacker.unpackY(position);
-      int z = CoordinatePacker.unpackZ(position);
-      kinds.add(Arrays.asList(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z)));
-    }
-    JsonObject entry = new JsonObject();
-    entry.addProperty("name", multiblock.name);
-    entry.addProperty("handler", multiblock.handler.getClass().getName());
-    entry.addProperty("controller", BrowserNeiRegistryCapture.goodsId(multiblock.controller));
-    entry.addProperty("blocks", world.blockMap.size());
-    entry.addProperty("kinds", kinds.size());
-    if (!world.blockMap.isEmpty()) {
-      JsonArray size = new JsonArray();
-      size.add(new com.google.gson.JsonPrimitive((int) world.getSize().x));
-      size.add(new com.google.gson.JsonPrimitive((int) world.getSize().y));
-      size.add(new com.google.gson.JsonPrimitive((int) world.getSize().z));
-      entry.add("size", size);
-    }
-    JsonObject controls = new JsonObject();
-    controls.addProperty("tier", data.getMaxTotalTier());
-    for (Object limit : ((Map<?, ?>) data.getChannelMaxTierMap()).entrySet())
-      controls.addProperty(
-        (String) ((Map.Entry<?, ?>) limit).getKey(),
-        (Integer) ((Map.Entry<?, ?>) limit).getValue()
-      );
-    entry.add("controls", controls);
-    entry.addProperty("milliseconds", (System.nanoTime() - started) / 1_000_000);
-    return entry;
   }
 
   // Helpers ------------------------------------------------------------------

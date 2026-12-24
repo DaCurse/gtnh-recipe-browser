@@ -1,6 +1,6 @@
 import { decode } from '@msgpack/msgpack';
-import { decompress } from './datasetAssets';
-import { getCachedAsset, getCachedMetadata } from './storage';
+import { decompress } from '../dataset/datasetAssets';
+import { getCachedAsset, getCachedMetadata } from '../dataset/storage';
 
 function addHashes(value: unknown, hashes: Set<string>): void {
   if (value === null || typeof value !== 'object') return;
@@ -9,18 +9,18 @@ function addHashes(value: unknown, hashes: Set<string>): void {
 }
 
 /**
- * The questbook, quest links and multiblocks of every version, by hash, from the lists saved on
- * this device. Without them, none of their files were stored.
+ * The questbook and quest links of every version, by hash, from the lists saved on this device.
+ * Without them, no quest files were stored.
  */
-export async function savedExtraFiles(): Promise<string[]> {
+export async function savedQuestFiles(): Promise<string[]> {
   const hashes = new Set<string>();
-  for (const key of ['questbook-versions', 'quest-links-versions', 'multiblock-versions'])
+  for (const key of ['questbook-versions', 'quest-links-versions'])
     addHashes((await getCachedMetadata(key))?.value, hashes);
   return [...hashes];
 }
 
-/** Adds the files that the stored ones lead to, such as icon sheets, multiblocks and parts of the links. */
-export async function withLinkedFiles(files: readonly string[]): Promise<Set<string>> {
+/** Adds the files that the stored ones lead to, such as icon sheets and parts of the links. */
+export async function withLinkedQuestFiles(files: readonly string[]): Promise<Set<string>> {
   const hashes = new Set(files);
   for (const file of files) {
     const stored = await getCachedAsset(file);
