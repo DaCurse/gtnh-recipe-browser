@@ -4,7 +4,7 @@ import { launchBrowser, publishedVersions } from './harness.mjs';
 /* global indexedDB */
 const [appUrl, pictures] = process.argv.slice(2);
 const { versions } = await publishedVersions(appUrl);
-const [replaced, unfinished] = ['2.8.0', '2.9.1'].map((name) =>
+const [replaced, unfinished, second] = ['2.8.0', '2.9.1', '2.9.0'].map((name) =>
   versions.find(({ gtnhVersion }) => gtnhVersion === name),
 );
 
@@ -31,6 +31,28 @@ function saveOldRecords([versions, complete]) {
           status: gtnhVersion === complete ? 'complete' : 'partial',
         });
       }
+      transaction.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
+/** Leaves an old file whose record is gone, as when a replacement is cut off. */
+function saveLeftovers() {
+  return new Promise((resolve) => {
+    const request = indexedDB.open('gtnh-recipe-browser');
+    request.onsuccess = () => {
+      const transaction = request.result.transaction(
+        ['assets', 'asset-index', 'metadata'],
+        'readwrite',
+      );
+      const [sha256, byteLength] = ['old-left', 1024];
+      transaction.objectStore('assets').put({ sha256, bytes: new ArrayBuffer(1024), byteLength });
+      transaction.objectStore('asset-index').put({ sha256, byteLength });
+      const value = { assets: [{ sha256 }] };
+      transaction.objectStore('metadata').put({ key: 'manifest:old', url: 'old', value });
       transaction.oncomplete = () => {
         request.result.close();
         resolve();
@@ -109,6 +131,44 @@ try {
   await page.reload();
   await ready();
   assert.equal(await notice.count(), 0, 'It is told once');
+
+  // A replacement that nobody asked for says what it is, and leaves the other versions usable.
+  const waiting = await visit();
+  await waiting.page.goto(appUrl);
+  await waiting.ready();
+  await waiting.page.evaluate(saveOldRecords, [[replaced], replaced.gtnhVersion]);
+  await waiting.page.evaluate(saveOldRecords, [[second], second.gtnhVersion]);
+  await waiting.page.evaluate(saveLeftovers);
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  await waiting.page.route('**/store/*.data', async (route) => {
+    await gate;
+    await route.continue().catch(() => {});
+  });
+  await waiting.page.reload();
+  await waiting.notice.waitFor({ timeout: 60000 });
+  await waiting.ready();
+  const manager = waiting.page.getByRole('dialog', { name: 'Versions' });
+  await manager.getByText('Replacing your old download with a smaller one').waitFor();
+  await manager.getByText('Waiting to replace your old download').waitFor();
+  assert.equal(await manager.getByRole('button', { name: 'Cancel' }).count(), 0);
+  assert.equal(
+    await manager.getByRole('button', { name: 'Use version', disabled: true }).count(),
+    1,
+  );
+  if (pictures) {
+    await waiting.page.waitForTimeout(1000);
+    await manager.getByText('Replacing your old').scrollIntoViewIfNeeded();
+    await waiting.page.screenshot({ path: `${pictures}/replacing.png` });
+  }
+  assert.deepEqual((await waiting.page.evaluate(stored)).oldFiles, []);
+  release();
+  for (const { gtnhVersion } of [replaced, second])
+    await manager
+      .locator('article.dataset')
+      .filter({ has: waiting.page.getByRole('heading', { name: gtnhVersion, exact: true }) })
+      .getByText('Available offline', { exact: true })
+      .waitFor({ timeout: 120000 });
 
   const browsing = await visit();
   await browsing.page.goto(appUrl);

@@ -35,8 +35,12 @@
   );
   const megabytes = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
   function status({ state, version }: ManagedDataset): string {
-    if (manager.installingDatasetId === version.datasetId)
-      return installProgress ? 'Downloading' : 'Preparing download…';
+    const installing = manager.installingDatasetId === version.datasetId;
+    if (manager.renewingDatasetIds.includes(version.datasetId))
+      return installing
+        ? 'Replacing your old download with a smaller one'
+        : 'Waiting to replace your old download';
+    if (installing) return installProgress ? 'Downloading' : 'Preparing download…';
     if (state?.status === 'complete') return 'Available offline';
     return state ? 'Partly downloaded' : 'Not downloaded';
   }
@@ -116,6 +120,7 @@
       {#each manager.datasets as managed (managed.version.datasetId)}
         {@const current = currentDatasetId === managed.version.datasetId}
         {@const installing = manager.installingDatasetId === managed.version.datasetId}
+        {@const renewing = manager.renewingDatasetIds.includes(managed.version.datasetId)}
         {@const switching = manager.switchingDatasetId === managed.version.datasetId}
         {@const size = manager.sizes?.versions[managed.version.datasetId]}
         <article class="dataset" class:active={current}>
@@ -131,7 +136,7 @@
           </div>
           <small
             ><span role={installing ? 'status' : undefined}>{status(managed)}</span
-            >{#if size?.missingSharedBytes && !installing}&nbsp;· needs <data
+            >{#if size?.missingSharedBytes && !installing && !renewing}&nbsp;· needs <data
                 class="shared-size"
                 value={size.missingSharedBytes}>{formatBytes(size.missingSharedBytes)}</data
               > shared{/if}</small
@@ -143,11 +148,11 @@
             <button
               class="mc-button small"
               style:min-width="122px"
-              disabled={busy || current}
+              disabled={Boolean(manager.switchingDatasetId) || installing || current}
               onclick={() => manager.switchDataset(managed.version)}
               >{switching ? 'Switching…' : current ? 'Selected' : 'Use version'}</button
             >
-            {#if managed.state?.status !== 'complete'}
+            {#if managed.state?.status !== 'complete' && !renewing}
               {#if installing}<button
                   class="mc-button small"
                   onclick={() => manager.cancelInstall()}>Cancel</button
@@ -159,7 +164,7 @@
                   >{managed.state?.status === 'partial' ? 'Resume' : 'Download'}</button
                 >{/if}
             {/if}
-            {#if managed.state && !installing}<button
+            {#if managed.state && !installing && !renewing}<button
                 class="mc-button icon-button delete-download"
                 aria-label={`Remove ${managed.version.gtnhVersion} download`}
                 title="Remove download"

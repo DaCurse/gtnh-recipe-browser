@@ -61,6 +61,8 @@ export class DatasetManagerState {
   storageUsage = $state<number>();
   sizes = $state.raw<VersionSizes>();
   renewalNotice = $state.raw<RenewalNotice>();
+  /** Datasets whose old download is still to be replaced. */
+  renewingDatasetIds = $state<string[]>([]);
   private renewing = false;
   private seenVersion = $state(readSeenVersion());
   private installController: AbortController | null = null;
@@ -179,18 +181,22 @@ export class DatasetManagerState {
       const old = this.datasetRecords.filter(isLegacyDatasetState);
       for (const state of old) await removeDataset(state.datasetId);
       if (old.length) await this.refreshRecords();
+      await this.callbacks.getRepository()?.removeLeftovers(this.availableDatasets);
       const versions = (renewal?.pending ?? []).flatMap((gtnhVersion) =>
         this.availableDatasets.filter((version) => version.gtnhVersion === gtnhVersion),
       );
+      this.renewingDatasetIds = versions.map(({ datasetId }) => datasetId);
       if (renewal?.notice) await this.showRenewalNotice(renewal.notice);
       for (const version of versions) {
         if (!(await this.install(version))) return;
         await settleRenewal(version.gtnhVersion);
+        this.renewingDatasetIds = this.renewingDatasetIds.filter((id) => id !== version.datasetId);
       }
     } catch (error) {
       console.warn('Unable to replace old downloads', error);
     } finally {
       this.renewing = false;
+      this.renewingDatasetIds = [];
     }
   }
 
@@ -233,7 +239,7 @@ export class DatasetManagerState {
     }
   }
 
-  /** Whether the download is settled: complete, or canceled by the visitor. */
+  /** Whether the download is complete. */
   async install(version: DatasetVersion): Promise<boolean> {
     if (this.installingDatasetId) return false;
     this.error = '';
@@ -282,14 +288,14 @@ export class DatasetManagerState {
         controller.signal,
         this.sizes?.shared,
       );
-      if (repository?.datasetId === version.datasetId) await installer.activate();
+      if (this.callbacks.getRepository() === installer) await installer.activate();
       await this.refresh();
       return true;
     } catch (error) {
-      const canceled = error instanceof DOMException && error.name === 'AbortError';
-      if (!canceled) this.error = errorDetails(error);
+      if (!(error instanceof DOMException && error.name === 'AbortError'))
+        this.error = errorDetails(error);
       await this.refreshRecords();
-      return canceled;
+      return false;
     } finally {
       if (this.installingDatasetId === version.datasetId) {
         this.installingDatasetId = '';

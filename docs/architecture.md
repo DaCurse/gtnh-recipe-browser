@@ -118,7 +118,9 @@ Recipes are split within their recipe type. Goods and special records use the sa
   - Prepared data is written in small JSON chunks. A final header completes it. If a chunk is missing, the app uses the
     verified source again.
   - Its key contains the app's projection version and the address of the dataset's description, which has a hash.
-  - It is deleted with its dataset. Browsing also works with a full disk.
+  - Only the open version has it. Browsing also works with a full disk.
+- Saved dataset descriptions that are neither published nor in use lead to files that an interrupted replacement left.
+  `removeLeftovers` deletes both after a start.
 - Dataset sizes and download estimates count source files. The browser's own storage number includes the cache.
 - Search data is read or built on the first query. The item list draws 60 tiles at a time.
 

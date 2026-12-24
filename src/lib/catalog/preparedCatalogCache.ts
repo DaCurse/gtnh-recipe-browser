@@ -62,6 +62,8 @@ export async function cachePreparedCatalog(
   prepared: PreparedCatalog,
 ): Promise<void> {
   const entries = prepared.resolved.entries;
+  // Browsing fills in the groups of the map while this is still writing.
+  const groups = [...prepared.resolved.ingredientGroups];
   const entryChunks = Math.ceil(entries.length / CHUNK_SIZE);
   const icons: SheetIcon[] = [];
   const iconIndices = new Map<string, number>();
@@ -90,7 +92,6 @@ export async function cachePreparedCatalog(
       return;
   }
   // Commit the header last. Interrupted or quota-limited writes cannot acknowledge a complete snapshot.
-  const groups = [...prepared.resolved.ingredientGroups];
   for (const [family, rows] of [
     ['groups', groups],
     ['browse', prepared.browseRows],

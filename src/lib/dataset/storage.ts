@@ -402,6 +402,66 @@ export async function cacheMetadata(key: string, url: string, value: unknown): P
   }
 }
 
+const MANIFEST_KEY = 'manifest:';
+
+export function manifestCacheKey(url: string): string {
+  return MANIFEST_KEY + url;
+}
+
+/** Saved descriptions of data that is neither published nor on this device. */
+export async function staleManifestKeys(publishedUrls: readonly string[]): Promise<string[]> {
+  if (!('indexedDB' in globalThis)) return [];
+  const [keys, datasets] = await Promise.all([
+    (await database()).getAllKeys(METADATA_STORE) as Promise<string[]>,
+    listDatasets(),
+  ]);
+  const used = new Set(
+    [...publishedUrls, ...datasets.map((dataset) => dataset.manifestUrl)].map(manifestCacheKey),
+  );
+  return keys.filter((key) => key.startsWith(MANIFEST_KEY) && !used.has(key));
+}
+
+function listedHashes(value: unknown, hashes = new Set<string>()): Set<string> {
+  if (value === null || typeof value !== 'object') return hashes;
+  if ('sha256' in value && typeof value.sha256 === 'string') hashes.add(value.sha256);
+  for (const child of Object.values(value)) listedHashes(child, hashes);
+  return hashes;
+}
+
+/**
+ * Deletes a stale description with the files that only it lists. Replacing a dataset can be cut
+ * off after its record is saved, so the description is what still leads to the old files.
+ */
+export async function removeStaleManifest(
+  key: string,
+  keptHashes: ReadonlySet<string>,
+): Promise<void> {
+  const db = await database();
+  const saved = (await db.get(METADATA_STORE, key)) as CachedMetadata | undefined;
+  const transaction = db.transaction(
+    [DATASET_STORE, ASSET_STORE, ASSET_INDEX_STORE, METADATA_STORE],
+    'readwrite',
+  );
+  const datasets = (await transaction.objectStore(DATASET_STORE).getAll()) as DatasetState[];
+  const owned = new Set(datasets.flatMap((dataset) => dataset.assetHashes ?? []));
+  for (const hash of listedHashes(saved?.value)) {
+    if (owned.has(hash) || keptHashes.has(hash)) continue;
+    await transaction.objectStore(ASSET_STORE).delete(hash);
+    await transaction.objectStore(ASSET_INDEX_STORE).delete(hash);
+  }
+  await transaction.objectStore(METADATA_STORE).delete(key);
+  await transaction.done;
+}
+
+/** Deletes prepared data except what belongs to `datasetId` and starts with `keyPrefix`. */
+export async function keepRuntimeCache(datasetId: string, keyPrefix: string): Promise<void> {
+  if (!('indexedDB' in globalThis)) return;
+  const transaction = (await database()).transaction(RUNTIME_STORE, 'readwrite');
+  for (const key of (await transaction.store.getAllKeys()) as [string, string][])
+    if (key[0] !== datasetId || !key[1].startsWith(keyPrefix)) await transaction.store.delete(key);
+  await transaction.done;
+}
+
 /** Disposable, versioned projections of already verified immutable data. */
 export async function getRuntimeCache<T>(datasetId: string, key: string): Promise<T | null> {
   if (!('indexedDB' in globalThis)) return null;

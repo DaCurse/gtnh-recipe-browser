@@ -57,8 +57,12 @@ import {
   cachedAssetSizes,
   getDataset,
   listDatasets,
+  keepRuntimeCache,
+  manifestCacheKey,
   migrateObsoleteDatasetStates,
+  removeStaleManifest,
   saveDataset,
+  staleManifestKeys,
 } from './storage';
 import type {
   CatalogBrowseEntry,
@@ -452,8 +456,22 @@ export class DatasetRepository {
     return pending;
   }
 
+  /** Deletes prepared copies of other versions, and what an interrupted replacement left. */
+  async removeLeftovers(versions: readonly DatasetVersion[]): Promise<void> {
+    await keepRuntimeCache(this.datasetId, this.runtimeCacheKey);
+    const { url: indexUrl } = await loadVersionsIndex(0);
+    const stale = await staleManifestKeys(
+      versions.map((version) => new URL(version.packManifestUrl, indexUrl).href),
+    );
+    if (!stale.length) return;
+    // A download in progress isn't on record yet, so everything published stays.
+    const published = await Promise.all(versions.map(DatasetRepository.offlineAssets));
+    const kept = new Set([...this.assets, ...published.flat()].map(({ sha256 }) => sha256));
+    for (const key of stale) await removeStaleManifest(key, kept);
+  }
+
   private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {
-    const description = await fetchJsonNetworkFirst<StoreVersion>(url, `manifest:${url}`, 0);
+    const description = await fetchJsonNetworkFirst<StoreVersion>(url, manifestCacheKey(url), 0);
     return openDatasetSource(description.value, description.url, datasetId);
   }
 
@@ -597,14 +615,6 @@ export class DatasetRepository {
       report(97, 'Updating saved data');
       await migrateObsoleteDatasetStates(manifest.datasetId, obsoleteStates);
     }
-    if (repository.preparedCatalog) {
-      void cachePreparedCatalog(
-        repository.datasetId,
-        repository.runtimeCacheKey,
-        repository.preparedCatalog,
-      ).catch((error: unknown) => console.warn('Unable to cache prepared items', error));
-      repository.preparedCatalog = undefined;
-    }
     repository.pendingRolloutEpoch = selection.rolloutEpoch;
     report(100, 'Ready');
     return repository;
@@ -620,6 +630,13 @@ export class DatasetRepository {
 
   async activate(): Promise<void> {
     await activateDataset(this.datasetId);
+    // Only the open version keeps a prepared copy. It takes more space than the download itself.
+    if (this.preparedCatalog) {
+      void cachePreparedCatalog(this.datasetId, this.runtimeCacheKey, this.preparedCatalog).catch(
+        (error: unknown) => console.warn('Unable to cache prepared items', error),
+      );
+      this.preparedCatalog = undefined;
+    }
     if (this.pendingRolloutEpoch !== undefined) {
       await this.acknowledgeRollout(this.pendingRolloutEpoch);
       this.pendingRolloutEpoch = undefined;

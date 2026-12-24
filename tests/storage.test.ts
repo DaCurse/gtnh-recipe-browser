@@ -2,20 +2,26 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateDataset,
+  cacheMetadata,
   cacheRuntimeData,
   getRuntimeCache,
   cacheAsset,
   cachedAssetSizes,
   cachedAssetStats,
+  getCachedMetadata,
   getDataset,
   getCachedAsset,
+  keepRuntimeCache,
   listDatasets,
+  manifestCacheKey,
   migrateObsoleteDatasetStates,
   removeDataset,
   recordDatasetAsset,
   recordDatasetAssets,
   removeCachedAsset,
+  removeStaleManifest,
   saveDataset,
+  staleManifestKeys,
 } from '../src/lib/dataset/storage';
 import { CURRENT_DATASET_CACHE_VERSION } from '../src/lib/dataset/datasetVersions';
 import type { DatasetState } from '../src/lib/types';
@@ -265,7 +271,47 @@ describe('IndexedDB dataset lifecycle', () => {
   });
 });
 
+describe('data left by an interrupted replacement', () => {
+  it('is deleted, except files that are used, published or unknown', async () => {
+    const save = (url: string, ...hashes: string[]) =>
+      cacheMetadata(manifestCacheKey(url), url, {
+        parts: hashes.map((sha256) => ({ sha256 })),
+      });
+    for (const hash of ['left-old', 'left-used', 'left-published', 'left-quests'])
+      await cacheAsset(hash, new Uint8Array(1));
+    const current = dataset('left-current', true, ['left-used']);
+    await saveDataset(current);
+    await save(current.manifestUrl, 'left-used');
+    await save('https://example.test/published', 'left-published');
+    await save('https://example.test/old', 'left-old', 'left-used', 'left-published');
+
+    const stale = await staleManifestKeys(['https://example.test/published']);
+    expect(stale).toEqual([manifestCacheKey('https://example.test/old')]);
+    await removeStaleManifest(stale[0]!, new Set(['left-published']));
+    expect(await getCachedAsset('left-old')).toBeNull();
+    for (const hash of ['left-used', 'left-published', 'left-quests'])
+      expect(await getCachedAsset(hash)).not.toBeNull();
+    expect(await getCachedMetadata(stale[0]!)).toBeNull();
+    expect(await staleManifestKeys(['https://example.test/published'])).toEqual([]);
+    await removeDataset('left-current');
+  });
+});
+
 describe('prepared dataset caches', () => {
+  it('keeps only what the open version uses now', async () => {
+    await saveDataset(dataset('open', true, []));
+    await saveDataset(dataset('closed', false, []));
+    await cacheRuntimeData('open', 'v2:entries', 1);
+    await cacheRuntimeData('open', 'v1:entries', 1);
+    await cacheRuntimeData('closed', 'v2:entries', 1);
+    await keepRuntimeCache('open', 'v2');
+    expect(await getRuntimeCache('open', 'v2:entries')).toBe(1);
+    expect(await getRuntimeCache('open', 'v1:entries')).toBeNull();
+    expect(await getRuntimeCache('closed', 'v2:entries')).toBeNull();
+    await removeDataset('open');
+    await removeDataset('closed');
+  });
+
   it('preserves Maps and shared references, isolates versions, and deletes only the removed dataset cache', async () => {
     const item = { id: 'item', name: 'cached' };
     const projection = { entries: [item], byId: new Map([['item', item]]) };
