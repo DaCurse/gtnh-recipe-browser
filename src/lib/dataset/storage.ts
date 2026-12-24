@@ -434,11 +434,25 @@ export async function needsCleanup(
   return (await unusedManifestKeys(publishedUrls)).length > 0;
 }
 
-/** Deletes every file and description except those of stored datasets and the given ones. */
+/** Files that belong to no stored dataset, except the given ones. */
+export async function assetsWithoutDataset(keptHashes: ReadonlySet<string>): Promise<string[]> {
+  const db = await database();
+  const [stored, indexed, datasets] = await Promise.all([
+    db.getAllKeys(ASSET_STORE) as Promise<string[]>,
+    db.getAllKeys(ASSET_INDEX_STORE) as Promise<string[]>,
+    listDatasets(),
+  ]);
+  const owned = new Set(datasets.flatMap((dataset) => dataset.assetHashes ?? []));
+  return [...new Set([...stored, ...indexed])].filter(
+    (hash) => !owned.has(hash) && !keptHashes.has(hash),
+  );
+}
+
+/** Deletes the given files, unless a dataset uses them by now, and unused descriptions. */
 export async function removeUnusedData(
   published: string,
   publishedUrls: readonly string[],
-  keptHashes: ReadonlySet<string>,
+  hashes: readonly string[],
 ): Promise<void> {
   const manifests = await unusedManifestKeys(publishedUrls);
   const transaction = (await database()).transaction(
@@ -447,10 +461,10 @@ export async function removeUnusedData(
   );
   const datasets = (await transaction.objectStore(DATASET_STORE).getAll()) as DatasetState[];
   const owned = new Set(datasets.flatMap((dataset) => dataset.assetHashes ?? []));
-  for (const name of [ASSET_STORE, ASSET_INDEX_STORE]) {
-    const store = transaction.objectStore(name);
-    for (const hash of (await store.getAllKeys()) as string[])
-      if (!owned.has(hash) && !keptHashes.has(hash)) await store.delete(hash);
+  for (const hash of hashes) {
+    if (owned.has(hash)) continue;
+    await transaction.objectStore(ASSET_STORE).delete(hash);
+    await transaction.objectStore(ASSET_INDEX_STORE).delete(hash);
   }
   for (const key of manifests) await transaction.objectStore(METADATA_STORE).delete(key);
   await transaction.done;

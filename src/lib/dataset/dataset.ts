@@ -53,6 +53,7 @@ import { mapProgressively } from '../progressive';
 import { buildCatalogSearchDocuments, type CatalogSearchDocument } from '../search/catalogSearch';
 import {
   activateDataset,
+  assetsWithoutDataset,
   cacheMetadata,
   getCachedMetadata,
   cachedAssetSizes,
@@ -465,11 +466,16 @@ export class DatasetRepository {
     const quests = await savedQuestFiles();
     const published = [...urls, ...quests].join(' ');
     if (!(await needsCleanup(published, urls))) return;
-    // A download in progress isn't on record yet, so everything published stays.
-    const assets = await Promise.all(versions.map(DatasetRepository.offlineAssets));
-    const kept = new Set([...this.assets, ...assets.flat()].map(({ sha256 }) => sha256));
-    for (const hash of await withLinkedQuestFiles(quests)) kept.add(hash);
-    await removeUnusedData(published, urls, kept);
+    const kept = await withLinkedQuestFiles(quests);
+    for (const { sha256 } of this.assets) kept.add(sha256);
+    let unused = await assetsWithoutDataset(kept);
+    if (unused.length) {
+      // A download in progress isn't on record yet, so everything published stays.
+      const assets = await Promise.all(versions.map(DatasetRepository.offlineAssets));
+      const used = new Set(assets.flat().map(({ sha256 }) => sha256));
+      unused = unused.filter((hash) => !used.has(hash));
+    }
+    await removeUnusedData(published, urls, unused);
   }
 
   private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {

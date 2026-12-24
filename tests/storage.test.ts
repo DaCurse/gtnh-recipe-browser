@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateDataset,
+  assetsWithoutDataset,
   cacheMetadata,
   cacheRuntimeData,
   getRuntimeCache,
@@ -282,7 +283,10 @@ describe('data that nothing uses', () => {
     for (const url of [current.manifestUrl, ...urls]) await save(url);
 
     expect(await needsCleanup('first', urls)).toBe(true);
-    await removeUnusedData('first', urls, new Set(['left-published']));
+    const unused = await assetsWithoutDataset(new Set(['left-published']));
+    expect(unused).toContain('left-old');
+    for (const hash of ['left-used', 'left-published']) expect(unused).not.toContain(hash);
+    await removeUnusedData('first', urls, [...unused, 'left-used']);
     expect(await getCachedAsset('left-old')).toBeNull();
     expect((await cachedAssetSizes()).has('left-old')).toBe(false);
     for (const hash of ['left-used', 'left-published'])
@@ -293,7 +297,7 @@ describe('data that nothing uses', () => {
     const old = 'https://example.test/old';
     await save(old);
     expect(await needsCleanup('first', urls)).toBe(true);
-    await removeUnusedData('first', urls, new Set());
+    await removeUnusedData('first', urls, []);
     expect(await getCachedMetadata(manifestCacheKey(old))).toBeNull();
     for (const url of [current.manifestUrl, ...urls])
       expect(await getCachedMetadata(manifestCacheKey(url))).not.toBeNull();
