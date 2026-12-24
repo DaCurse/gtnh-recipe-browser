@@ -97,7 +97,8 @@
     font-size: var(--text-sm);
   }
   summary {
-    display: inline-block;
+    width: fit-content;
+    margin: 0 auto;
     padding: 10px;
     cursor: pointer;
   }
