@@ -10,6 +10,11 @@ const EVENT_NAMES = [
   'shell_auto_reload',
   'dataset_loaded',
   'dataset_load_failed',
+  'dataset_version_changed',
+  'offline_download_finished',
+  'offline_download_removed',
+  'recipes_load_failed',
+  'recipe_filter_search',
   'recipe_search_completed',
   'chain_search_completed',
   'chain_more_requested',
@@ -25,7 +30,12 @@ const EVENT_NAMES = [
   'quest_search',
   'quest_link_opened',
   'quest_touch_preview',
+  'quest_secrets_toggled',
   'special_viewed',
+  'multiblock_used',
+  'multiblock_failed',
+  'guide_step_viewed',
+  'guide_finished',
   'item_touch_interaction',
   'item_action_selected',
   'catalog_search',
@@ -69,7 +79,9 @@ export function analyticsSearch(value: string): string {
 }
 
 /** One reporter per search surface; cleanup cancels pending captures on edits or unmount. */
-export function createSearchReporter(event: 'catalog_search' | 'quest_search') {
+export function createSearchReporter(
+  event: 'catalog_search' | 'quest_search' | 'recipe_filter_search',
+) {
   let reported = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   return (value: string, scope: string, properties: Properties, ready = true) => {
@@ -274,6 +286,16 @@ export function observeAnalyticsInteractions(listener: (name: EventName) => void
   };
 }
 
+const shownGuides: string[] = [];
+
+/** Marks events while a guide leads the visitor, as they didn't find the way themselves. */
+export function markGuide(guide: string) {
+  shownGuides.push(guide);
+  return () => {
+    shownGuides.splice(shownGuides.indexOf(guide), 1);
+  };
+}
+
 export function trackEvent(name: EventName, properties: Properties = {}) {
   for (const listener of interactionListeners) listener(name);
   if (!enabled()) return;
@@ -290,6 +312,7 @@ export function trackEvent(name: EventName, properties: Properties = {}) {
     properties: {
       document_id: state.id,
       shell_revision: typeof __SHELL_REVISION__ === 'string' ? __SHELL_REVISION__ : 'unknown',
+      ...(shownGuides[0] && { guide: shownGuides[0] }),
       ...clean,
       is_pwa: inInstalledApp(),
       $current_url: analyticsUrl(location.href),

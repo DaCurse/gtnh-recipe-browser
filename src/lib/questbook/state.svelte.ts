@@ -133,6 +133,7 @@ class QuestbookState {
   }
   toggleSecrets(): void {
     this.showSecrets = !this.showSecrets;
+    trackEvent('quest_secrets_toggled', { shown: this.showSecrets });
     try {
       localStorage.setItem(SECRETS_KEY, this.showSecrets ? 'shown' : 'hidden');
     } catch {

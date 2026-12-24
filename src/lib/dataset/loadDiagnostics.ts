@@ -27,7 +27,8 @@ export function classifyDatasetLoadError(error: unknown, online = true): Dataset
   const message = error instanceof Error || error instanceof DOMException ? error.message : '';
   if (name === 'AbortError') return 'aborted';
   if (name === 'TimeoutError') return 'timeout';
-  if (STORAGE_ERROR_NAMES.has(name) || /indexeddb|quota/i.test(message)) return 'storage';
+  if (STORAGE_ERROR_NAMES.has(name) || /indexeddb|quota|browser storage/i.test(message))
+    return 'storage';
   if (/\bHTTP \d{3}\b/.test(message)) return 'http';
   // Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError…" / "Error in body stream".
   if (name === 'TypeError' && /fetch|network|load failed|body stream/i.test(message)) {

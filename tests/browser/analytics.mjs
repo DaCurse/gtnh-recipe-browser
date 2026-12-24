@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { gunzipSync } from 'node:zlib';
-import { launchBrowser, publishedDataset, serveSite, SITE_URL } from './harness.mjs';
+import { collectEvents, launchBrowser, publishedDataset, serveSite, SITE_URL } from './harness.mjs';
 /* global document, location, history, dispatchEvent, PopStateEvent, window, getComputedStyle, Image */
 
 const [appUrl] = process.argv.slice(2);
@@ -12,53 +11,19 @@ const production = SITE_URL.slice(0, -1);
 const fallbackVisit =
   /^https:\/\/(?:feedback\.example|gtnh-feedback\.dacurse\.workers\.dev)\/visit$/;
 
-/** PostHog ignores automated browsers, except in this local copy of the app. */
-const serve = (context) =>
-  serveSite(context, appUrl, (body) =>
-    body.replace('respect_dnt:!0', 'opt_out_useragent_filter:!0,respect_dnt:!0'),
-  );
-
 try {
   const context = await browser.newContext({
     serviceWorkers: 'block',
     acceptDownloads: true,
     hasTouch: true,
   });
-  await serve(context);
+  const { events, paths, waitEvent } = await collectEvents(context, appUrl);
   await context.route(fallbackVisit, async (route) => {
     assert.fail(`Unexpected fallback with working PostHog: ${route.request().url()}`);
   });
-  const events = [],
-    paths = [],
-    errors = [];
-  await context.route('https://us.i.posthog.com/**', async (route) => {
-    const request = route.request();
-    paths.push(new URL(request.url()).pathname);
-    const bytes = request.postDataBuffer();
-    if (bytes) {
-      const body = bytes[0] === 31 && bytes[1] === 139 ? gunzipSync(bytes) : bytes;
-      const payload = JSON.parse(body.toString());
-      assert.match(payload.api_key, /^phc_/);
-      events.push(...payload.batch);
-    }
-    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":1}' });
-  });
+  const errors = [];
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
-  const waitEvent = async (name, predicate = () => true, occurrence = 1) => {
-    const deadline = Date.now() + 120000;
-    const matching = () =>
-      events.filter((event) => event.event === name && predicate(event.properties));
-    while (matching().length < occurrence) {
-      if (Date.now() > deadline)
-        throw new Error(
-          `Missing event: ${name}; received ${events.map((event) => event.event).join(', ')}`,
-        );
-      await page.waitForTimeout(100);
-    }
-    console.log(`Verified analytics: ${name}`);
-    return matching()[occurrence - 1];
-  };
   const verifyComparison = async (subject) => {
     await page.getByRole('button', { name: 'Compare versions', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Compare versions' });
@@ -370,7 +335,7 @@ try {
 
   for (const preference of ['blocked', 'dnt', 'gpc']) {
     const isolated = await browser.newContext({ serviceWorkers: 'block' });
-    await serve(isolated);
+    await serveSite(isolated, appUrl);
     if (preference === 'dnt')
       await isolated.addInitScript(() =>
         Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' }),

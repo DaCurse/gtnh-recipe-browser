@@ -33,7 +33,7 @@ const SEPARATE = new Set([
 /** They measure how fast the app answers, so nothing else may run next to them. */
 const TIMED = new Set(['cached-startup', 'item-loading', 'startup-responsiveness']);
 /** They need a build with reporting settings, so a running app rarely suits them. */
-const REPORTING = new Set(['analytics', 'feedback']);
+const REPORTING = new Set(['analytics', 'feature-analytics', 'feedback']);
 const LIMIT = 5 * 60_000;
 /** A check holds a whole dataset, and the page crashes when memory runs out. */
 const MEMORY = 2.5 * 1024 ** 3;

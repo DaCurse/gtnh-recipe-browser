@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import { prefersReducedMotion } from 'svelte/motion';
   import { devicePixelRatio } from 'svelte/reactivity/window';
+  import { trackEvent } from '../analytics';
+  import { classifyDatasetLoadError, datasetLoadErrorName } from '../dataset/loadDiagnostics';
   import SpecialGoods from '../special/SpecialGoods.svelte';
   import type { SpecialGoods as Goods, SpecialResolver } from '../special/specialData';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
@@ -58,6 +60,25 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   let onScreen = true;
 
+  type Part = 'camera' | 'block' | 'candidates' | 'components' | 'hatches' | 'layer' | 'setting';
+  let usedParts: Part[] = [];
+  /** Reports once per multiblock that a part of the view was used. */
+  function used(part: Part) {
+    if (usedParts.includes(part)) return;
+    usedParts.push(part);
+    const name = structure && resolve(structure.data.controller)?.name;
+    trackEvent('multiblock_used', { part, ...(name && { multiblock_name: name }) });
+  }
+  function failed(reason: 'load' | 'draw', cause: unknown) {
+    trackEvent('multiblock_failed', {
+      reason,
+      ...(reason === 'load' && {
+        failure: classifyDatasetLoadError(cause, navigator.onLine !== false),
+      }),
+      error_name: datasetLoadErrorName(cause),
+    });
+  }
+
   /** An item opens the multiblock with the tier or channels it is for. */
   function openingSettings(structure: Structure): number[] {
     const values = structure.defaults();
@@ -75,6 +96,7 @@
     let cancelled = false;
     error = '';
     undrawable = '';
+    usedParts = [];
     void (async () => {
       const structure = await repository.structure(multiblock);
       const pictures = await repository.textures(structure);
@@ -83,7 +105,9 @@
       fitted = false;
       loaded = { structure, pictures };
     })().catch((reason: unknown) => {
-      if (!cancelled) error = reason instanceof Error ? reason.message : String(reason);
+      if (cancelled) return;
+      error = reason instanceof Error ? reason.message : String(reason);
+      failed('load', reason);
     });
     return () => {
       cancelled = true;
@@ -245,6 +269,7 @@
 
   function change(control: number, value: number) {
     settings = settings.with(control, value);
+    used('setting');
     selected = undefined;
     hovered = undefined;
   }
@@ -266,6 +291,7 @@
     event.preventDefault();
     hovered = undefined;
     invalidate();
+    used('camera');
   }
 
   /** Runs the 3D view on its canvas for as long as the page shows it. */
@@ -276,6 +302,7 @@
         created = new StructureRenderer(canvas, source.structure.library.shapes, source.pictures);
       } catch (reason) {
         undrawable = reason instanceof Error ? reason.message : String(reason);
+        failed('draw', reason);
         return;
       }
       const resize = new ResizeObserver(() => fit(canvas));
@@ -298,16 +325,19 @@
           // As fast as in the game, whose pixels are larger.
           camera.rotate(x * 0.4, y * 0.4);
           invalidate();
+          used('camera');
         },
         pan: (x, y) => {
           hovered = undefined;
           camera.pan(x, y, canvas.clientHeight);
           invalidate();
+          used('camera');
         },
         zoom: (factor) => {
           hovered = undefined;
           camera.zoom(factor);
           invalidate();
+          used('camera');
         },
         hover: point,
         leave: () => (hovered = undefined),
@@ -315,6 +345,7 @@
         press: (event) => {
           const index = pick(event);
           selected = index === selected ? undefined : index;
+          if (selected !== undefined) used('block');
           if (event.pointerType === 'touch' && selected !== undefined) point(event);
         },
       });
@@ -360,7 +391,10 @@
         joined
         detailNotes={false}
         {resolve}
-        {navigate}
+        navigate={(id, view) => {
+          used('components');
+          navigate(id, view);
+        }}
       />
     </div>
     <div class="scene" bind:clientHeight={sceneHeight}>
@@ -386,7 +420,10 @@
                 hideLabels
                 picker="Blocks that fit"
                 {resolve}
-                {navigate}
+                navigate={(id, view) => {
+                  used('candidates');
+                  navigate(id, view);
+                }}
               />
             {/key}
           </div>
@@ -421,6 +458,7 @@
                 title={`0~${layers}`}
                 change={(next) => {
                   layer = next;
+                  used('layer');
                   selected = undefined;
                   hovered = undefined;
                 }}
@@ -436,6 +474,7 @@
             aria-label="Toggle hatch position highlight"
             onclick={() => {
               showHatches = !showHatches;
+              used('hatches');
               selected = undefined;
             }}>H</button
           >

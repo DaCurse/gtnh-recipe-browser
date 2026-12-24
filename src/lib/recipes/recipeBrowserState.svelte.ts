@@ -1,4 +1,5 @@
 import { trackEvent } from '../analytics';
+import { classifyDatasetLoadError, datasetLoadErrorName } from '../dataset/loadDiagnostics';
 import { meteorOreMaterial } from '../special/specialMatching';
 import { onMount, untrack } from 'svelte';
 import { recipeViewCount } from './recipeCounts';
@@ -989,6 +990,13 @@ export class RecipeBrowserState {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       console.error('Unable to load recipes', error);
       if (request === this.recipeRequest) {
+        trackEvent('recipes_load_failed', {
+          view,
+          ...(specialType && { special_type: specialType }),
+          dataset_version: repository.gtnhVersion,
+          failure: classifyDatasetLoadError(error, navigator.onLine !== false),
+          error_name: datasetLoadErrorName(error),
+        });
         this.specialRecords = [];
         if (!specialType) {
           this.allRecipes = [];

@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
 /** Playwright's own Chromium when it is installed, otherwise Chrome or Edge. */
@@ -78,4 +80,41 @@ export async function serveSite(context, appUrl, edit = (body) => body) {
       await route.fulfill({ response, body: edit(await response.text()) });
     else await route.fulfill({ response });
   });
+}
+
+/** Open the app like `serveSite`, and collect the usage events it sends. */
+export async function collectEvents(context, appUrl) {
+  // PostHog ignores automated browsers, except in this local copy of the app.
+  await serveSite(context, appUrl, (body) =>
+    body.replace('respect_dnt:!0', 'opt_out_useragent_filter:!0,respect_dnt:!0'),
+  );
+  const events = [];
+  const paths = [];
+  await context.route('https://us.i.posthog.com/**', async (route) => {
+    const request = route.request();
+    paths.push(new URL(request.url()).pathname);
+    const bytes = request.postDataBuffer();
+    if (bytes) {
+      const body = bytes[0] === 31 && bytes[1] === 139 ? gunzipSync(bytes) : bytes;
+      const payload = JSON.parse(body.toString());
+      assert.match(payload.api_key, /^phc_/);
+      events.push(...payload.batch);
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":1}' });
+  });
+  const waitEvent = async (name, predicate = () => true, occurrence = 1) => {
+    const deadline = Date.now() + 120000;
+    const matching = () =>
+      events.filter((event) => event.event === name && predicate(event.properties));
+    while (matching().length < occurrence) {
+      if (Date.now() > deadline)
+        throw new Error(
+          `Missing event: ${name}; received ${events.map((event) => event.event).join(', ')}`,
+        );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    console.log(`Verified analytics: ${name}`);
+    return matching()[occurrence - 1];
+  };
+  return { events, paths, waitEvent };
 }

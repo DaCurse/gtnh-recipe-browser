@@ -18,6 +18,7 @@ describe('dataset load diagnostics', () => {
     [new DOMException('signal timed out', 'TimeoutError'), 'timeout'],
     [new DOMException('quota', 'QuotaExceededError'), 'storage'],
     [new Error('IndexedDB is unavailable'), 'storage'],
+    [new Error('Not enough browser storage. 90 MB is still required'), 'storage'],
     [new Error('page-7: integrity check failed'), 'integrity'],
     [new Error('page-7: size mismatch'), 'integrity'],
     [new Error('No published GTNH datasets are available'), 'unavailable'],

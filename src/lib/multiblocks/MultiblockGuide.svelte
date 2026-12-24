@@ -38,6 +38,7 @@
 
 {#if step === 1}
   <GuideBubble
+    guide="multiblocks"
     target=".catalog-sidebar .result-bar .select"
     title="Multiblock Structures are here"
     {step}
@@ -49,6 +50,7 @@
   </GuideBubble>
 {:else if step === 2}
   <GuideBubble
+    guide="multiblocks"
     target=".catalog-sidebar [data-guide]"
     title="Pick a multiblock"
     {step}
@@ -60,6 +62,7 @@
   </GuideBubble>
 {:else if step === 3}
   <GuideBubble
+    guide="multiblocks"
     target=".multiblock .controls"
     title="Works like in NEI"
     {step}
@@ -71,6 +74,7 @@
   </GuideBubble>
 {:else}
   <GuideBubble
+    guide="multiblocks"
     target=".multiblock .scene"
     title={touch ? 'Tap a block' : 'Click a block'}
     {step}

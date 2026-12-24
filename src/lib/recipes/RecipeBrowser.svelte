@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { trackEvent } from '../analytics';
+  import { createSearchReporter, trackEvent } from '../analytics';
   import {
     browserExportFilename,
     createRecipeExport,
@@ -188,6 +188,25 @@
   const modeTitle = $derived(mode[0]!.toUpperCase() + mode.slice(1));
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
+  const reportFilter = createSearchReporter('recipe_filter_search');
+  /** A filter from a link isn't something the visitor typed. */
+  const linkedQuery = untrack(() => recipeQuery);
+  $effect(() => {
+    const special = browserState.showingSpecial;
+    const typed = special ? browserState.specialQuery : browserState.recipeQuery;
+    return reportFilter(
+      typed === linkedQuery ? '' : typed,
+      '',
+      {
+        view: mode,
+        ...(special && { special_type: browserState.specialType }),
+        result_count: special ? specialSearchTotal : recipeSearchTotal,
+      },
+      special
+        ? !browserState.specialLoading && !browserState.specialSearchPending
+        : !browserState.recipeLoading && !recipeSearchPending,
+    );
+  });
   const recipeCount = (view: RecipeView) => browserState.recipeCount(view);
   let recipeListWidth = $state(0);
   const oreCardWidth = $derived(browserState.oreCardWidth);

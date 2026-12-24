@@ -211,6 +211,7 @@
       searchContext,
       {
         search_context: searchContext,
+        filter: shownFilter.value,
         result_count: searchTotal,
         typo_corrected: searchCorrections.length > 0,
       },

@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { markGuide, trackEvent } from '../analytics';
   import CloseIcon from './CloseIcon.svelte';
   /** One step of a guide. It points at an element and follows it, and hides while it is gone. */
   let {
+    guide,
     target,
     title,
     step,
@@ -11,6 +13,8 @@
     close,
     children,
   }: {
+    /** Name of the guide in analytics. */
+    guide: string;
     /** Selector of the element. */
     target: string;
     title: string;
@@ -32,6 +36,7 @@
   let width = $state(0);
   let height = $state(0);
 
+  $effect(() => markGuide(guide));
   $effect(() => {
     const selector = target;
     let frame = 0;
@@ -41,6 +46,7 @@
       const rect = element?.getBoundingClientRect();
       if (element && rect && !shown) {
         shown = true;
+        trackEvent('guide_step_viewed', { guide, step });
         if (rect.top < HEADER + height + GAP + EDGE || rect.bottom > innerHeight - EDGE)
           element.scrollIntoView({ block: 'center' });
       }
@@ -50,6 +56,10 @@
     follow();
     return () => cancelAnimationFrame(frame);
   });
+
+  function finish() {
+    trackEvent('guide_finished', { guide, step, completed: step === steps });
+  }
 
   const place = $derived.by(() => {
     if (!anchor) return;
@@ -82,14 +92,27 @@
     bind:offsetWidth={width}
     bind:offsetHeight={height}
   >
-    <button class="close" aria-label="Close" onclick={close}><CloseIcon /></button>
+    <button
+      class="close"
+      aria-label="Close"
+      onclick={() => {
+        finish();
+        close();
+      }}><CloseIcon /></button
+    >
     <div role="status">
       <h2>{title}</h2>
       <p>{@render children()}</p>
     </div>
     <footer>
       <small>{step} of {steps}</small>
-      <button class="mc-button" onclick={next}>{step === steps ? 'Got it' : 'Next'}</button>
+      <button
+        class="mc-button"
+        onclick={() => {
+          if (step === steps) finish();
+          next();
+        }}>{step === steps ? 'Got it' : 'Next'}</button
+      >
     </footer>
   </aside>
 {/if}

@@ -59,6 +59,7 @@
 
 {#if step === 1 && browserState.tabsLoaded}
   <GuideBubble
+    guide="machine_usages"
     target=".view-tabs [data-view='usages']"
     title="Machine Usages is gone"
     {step}
@@ -69,7 +70,15 @@
     Machine recipes now appear in <b>Usages</b>.
   </GuideBubble>
 {:else if step === 2 && tabOpened}
-  <GuideBubble target=".machine-tab.active" title="Machine recipes" {step} steps={3} {next} {close}>
+  <GuideBubble
+    guide="machine_usages"
+    target=".machine-tab.active"
+    title="Machine recipes"
+    {step}
+    steps={3}
+    {next}
+    {close}
+  >
     {names}
     {tabs.length > 1 ? 'list' : 'lists'} every recipe this machine can run{tiered
       ? ', up to its voltage tier'
@@ -77,6 +86,7 @@
   </GuideBubble>
 {:else if step === 3}
   <GuideBubble
+    guide="machine_usages"
     target=".recipe-list .machine-mark.interactive"
     title="Other machines"
     {step}

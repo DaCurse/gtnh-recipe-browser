@@ -34,6 +34,7 @@
     'quest_viewed',
     'quest_chapter_viewed',
     'special_viewed',
+    'multiblock_used',
     'finder_ingredient_added',
     'chain_route_viewed',
     'catalog_sort_changed',

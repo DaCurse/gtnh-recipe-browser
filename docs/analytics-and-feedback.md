@@ -77,5 +77,5 @@ npx wrangler deploy --var SITE_ORIGIN:https://you.github.io
 
 ## Test it locally
 
-`npm run test:browser -- analytics feedback` builds the app with made-up settings and opens it at the official address
+`npm run test:browser -- analytics feature-analytics feedback` builds the app with made-up settings and opens it at the official address
 from local files. It intercepts every request to PostHog and the worker.

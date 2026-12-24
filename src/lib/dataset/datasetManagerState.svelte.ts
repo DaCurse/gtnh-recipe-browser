@@ -1,6 +1,7 @@
 import { DatasetRepository } from './dataset';
 import { assertUsableCatalog } from './datasetSession.svelte';
-import { errorDetails } from './loadDiagnostics';
+import { classifyDatasetLoadError, datasetLoadErrorName, errorDetails } from './loadDiagnostics';
+import { trackEvent } from '../analytics';
 import { formatBytes } from '../ui/formatBytes';
 import {
   hasRevisionUpdate,
@@ -199,7 +200,7 @@ export class DatasetManagerState {
       this.renewingDatasetIds = versions.map(({ datasetId }) => datasetId);
       if (renewal?.notice) await this.showRenewalNotice(renewal.notice);
       for (const version of versions) {
-        if (!(await this.install(version))) return;
+        if (!(await this.install(version, 'renewal'))) return;
         await settleRenewal(version.gtnhVersion);
         this.renewingDatasetIds = this.renewingDatasetIds.filter((id) => id !== version.datasetId);
       }
@@ -252,13 +253,27 @@ export class DatasetManagerState {
   }
 
   /** Whether the download is complete. */
-  async install(version: DatasetVersion): Promise<boolean> {
+  async install(version: DatasetVersion, trigger: 'user' | 'renewal' = 'user'): Promise<boolean> {
     if (this.installingDatasetId) return false;
     this.error = '';
     this.installProgress = undefined;
     this.installingDatasetId = version.datasetId;
     const controller = new AbortController();
     this.installController = controller;
+    const startedAt = performance.now();
+    let missing: number | undefined;
+    const report = (outcome: 'complete' | 'cancelled' | 'failed', error?: unknown) =>
+      trackEvent('offline_download_finished', {
+        dataset_version: version.gtnhVersion,
+        trigger,
+        outcome,
+        duration_ms: Math.round(performance.now() - startedAt),
+        ...(missing !== undefined && { megabytes: Math.round(missing / 1e6) }),
+        ...(outcome === 'failed' && {
+          failure: classifyDatasetLoadError(error, navigator.onLine !== false),
+          error_name: datasetLoadErrorName(error),
+        }),
+      });
     try {
       await this.measureSizes(await cachedAssetSizes());
       const size = this.sizes?.versions[version.datasetId];
@@ -272,6 +287,7 @@ export class DatasetManagerState {
           : await DatasetRepository.load(version.datasetId);
       controller.signal.throwIfAborted();
       const remainingBytes = await installer.uncachedOfflineBytes();
+      missing = remainingBytes;
       const estimate = await estimateStorage();
       controller.signal.throwIfAborted();
       this.storageUsage = estimate.usage;
@@ -302,10 +318,12 @@ export class DatasetManagerState {
       );
       if (this.callbacks.getRepository() === installer) await installer.activate();
       await this.refresh();
+      report('complete');
       return true;
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError'))
-        this.error = errorDetails(error);
+      const cancelled = error instanceof DOMException && error.name === 'AbortError';
+      if (!cancelled) this.error = errorDetails(error);
+      report(cancelled ? 'cancelled' : 'failed', error);
       await this.refreshRecords();
       return false;
     } finally {
@@ -327,7 +345,13 @@ export class DatasetManagerState {
     this.error = '';
     this.open = false;
     try {
-      if (await this.callbacks.loadDataset(version, true)) await this.refresh();
+      if (await this.callbacks.loadDataset(version, true)) {
+        trackEvent('dataset_version_changed', {
+          ...(repository && { previous_version: repository.gtnhVersion }),
+          dataset_version: version.gtnhVersion,
+        });
+        await this.refresh();
+      }
     } catch (error) {
       // The app-level loader normally owns this error. Keep a defensive
       // fallback here for integrations that reject from their callback.
@@ -359,6 +383,7 @@ export class DatasetManagerState {
     this.error = '';
     try {
       await removeDataset(state.datasetId);
+      trackEvent('offline_download_removed', { dataset_version: state.gtnhVersion });
       await settleRenewal(state.gtnhVersion);
       await this.refresh();
     } catch (error) {
