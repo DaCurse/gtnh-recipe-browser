@@ -15,9 +15,15 @@ try {
   const page = await context.newPage();
   const errors = [];
   const graphReads = [];
+  // A version can store the graph as a beginning that others share, and the rest.
+  const readOnce = () => {
+    assert.ok(graphReads.length > 0, 'The chain needs the graph');
+    assert.deepEqual(graphReads, [...new Set(graphReads)], 'The graph is read once');
+  };
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => {
-    if (readBy(request) === 'chains') graphReads.push(request.url());
+    if (readBy(request) === 'chains')
+      graphReads.push(`${request.url()} ${request.headers().range}`);
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -60,7 +66,7 @@ try {
     /Fluid Solidifier.*Macerator/,
   );
   assert.match(await page.locator('.chain-extras').innerText(), /Mold.*isn’t used up/);
-  assert.equal(graphReads.length, 1);
+  readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
   const alternatives = page.getByRole('navigation', {
@@ -76,7 +82,7 @@ try {
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   await alternatives.getByRole('button', { name: 'Previous route', exact: true }).click();
   await alternatives.getByText(`Route 1 of ${firstRouteCount}`, { exact: true }).waitFor();
-  assert.equal(graphReads.length, 1);
+  readOnce();
   await page.setViewportSize({ width: 1100, height: 900 });
   // Steps read downward, with the whole route staying beside them.
   const boxes = await page.locator('.chain-steps > li').evaluateAll((items) =>
@@ -105,7 +111,7 @@ try {
   await page.getByRole('checkbox', { name: 'Allow other ingredients' }).check();
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
-  assert.equal(graphReads.length, 1, 'Options must reuse the worker graph');
+  readOnce();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   if (screenshotDirectory)
@@ -123,7 +129,7 @@ try {
   await finish();
   assert.equal(page.url(), link);
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
-  assert.equal(graphReads.length, 1);
+  readOnce();
   console.log(JSON.stringify({ phase: 'cache-ready' }));
   // Add the real missing tool and require every ingredient kind.
   await page.getByRole('button', { name: '+ Add input', exact: true }).click();
@@ -215,7 +221,7 @@ try {
   const afterMore = await routeCount();
   assert(afterMore > beforeMore, 'Broader oil search must reveal additional routes');
   await oilChoices.getByText(`Route 2 of ${afterMore}`, { exact: true }).waitFor();
-  assert.equal(graphReads.length, 1, 'Expanded search must reuse the loaded graph');
+  readOnce();
   if (screenshotDirectory)
     await page.screenshot({ path: `${screenshotDirectory}/expanded-oil-routes-mobile.png` });
   // Changing modes and clearing must suppress stale worker and detail responses.
