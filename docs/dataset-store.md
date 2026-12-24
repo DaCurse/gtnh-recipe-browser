@@ -37,8 +37,9 @@ Published files never change. Names contain a hash, so a corrected file gets a n
 ## In the app
 
 - `DatasetRepository` reads the store through `store/storeSource.ts`.
-- Data from before the store is deleted when the app opens a version. Offline downloads are downloaded again from the
-  store (`renewal.ts`). An interrupted replacement continues on the next visit. `RenewalNotice.svelte` tells the visitor once.
+- Outdated data is data from before the store, or of a version that was published again since (`isOutdatedDatasetState`).
+  It is deleted when the app opens a version, and offline downloads are downloaded again (`renewal.ts`). An interrupted
+  replacement continues on the next visit. `RenewalNotice.svelte` tells the visitor once.
 - Stored parts are counted by SHA-256, so versions share them on the device too.
 - The version window calls data shared when more than one published version uses it. The rest is a version's own size, which stays the same whatever is on the device.
 

@@ -153,9 +153,12 @@ The version list holds a rising rollout number and its target dataset.
 2. The app starts with stored data and waits for a fresh index in the background.
 3. `DatasetSession.start` applies a new rollout in the same visit and keeps the selected item and address.
 
+New data for a published version keeps the rollout number, so visitors stay on their version. `DatasetSession.start`
+opens the new data in the same visit.
+
 - A version the user picks in the meantime wins. So does a link to another version.
 - The rollout counts as done only when a verified catalog is active, or the user's own choice was kept.
-- If the target fails to load, the app stays on the stored dataset and tries again next visit.
+- If the target or the new data fails to load, the app stays on the stored dataset and tries again next visit.
 - Old datasets and retired links lead to a published dataset of a compatible version before anything loads.
 
 `startup-rollout`, `deferred-rollout` and `cached-startup` in `tests/browser/` check this. The last one uses the real

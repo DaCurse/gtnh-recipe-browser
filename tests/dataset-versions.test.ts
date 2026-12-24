@@ -5,7 +5,7 @@ import {
   hasRevisionUpdate,
   CURRENT_DATASET_CACHE_VERSION,
   isLegacyDatasetState,
-  legacyDatasetStatesFor,
+  isOutdatedDatasetState,
   preferredDatasetId,
   startupDatasetSelection,
   replacementDatasetActive,
@@ -94,11 +94,17 @@ describe('dataset revision availability', () => {
     expect(isLegacyDatasetState(current)).toBe(false);
     expect(isLegacyDatasetState(missingMarker)).toBe(true);
     expect(isLegacyDatasetState(oldCacheVersion)).toBe(true);
-    expect(
-      legacyDatasetStatesFor([current, missingMarker, oldCacheVersion], current.gtnhVersion).map(
-        (state) => state.datasetId,
-      ),
-    ).toEqual(['old-missing-marker', 'old-cache-version']);
+  });
+
+  it('calls data outdated when its format is old or its version was published again', () => {
+    const current = stored('current');
+    const outdated = (state: DatasetState, ...published: DatasetVersion[]) =>
+      isOutdatedDatasetState(state, published);
+
+    expect(outdated(current, version('current'))).toBe(false);
+    expect(outdated(current, version('newer'))).toBe(true);
+    expect(outdated(current, version('other', '2.9.0'))).toBe(false);
+    expect(outdated({ ...current, cacheVersion: undefined }, version('current'))).toBe(true);
   });
 
   it('automatically selects the published replacement for a stale active revision', () => {

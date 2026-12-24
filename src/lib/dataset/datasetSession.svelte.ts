@@ -48,7 +48,7 @@ export class DatasetSession {
     return this.load(...this.lastRequest);
   }
 
-  /** Open the first dataset, then follow a rollout unless the visitor chose a version. */
+  /** Open the first dataset, then follow a rollout or new data unless the visitor chose a version. */
   async start(stopped: () => boolean): Promise<void> {
     const requested = new URLSearchParams(location.search).get('version') ?? undefined;
     // Do not delay cached browsing while the current network policy arrives.
@@ -61,7 +61,8 @@ export class DatasetSession {
     await this.latest;
     if (stopped() || !decision || !this.repository || this.status !== 'ready') return;
     if (chosen || decision.datasetId === this.repository.datasetId) {
-      await this.repository.acknowledgeRollout(decision.rolloutEpoch);
+      if (decision.rolloutEpoch !== undefined)
+        await this.repository.acknowledgeRollout(decision.rolloutEpoch);
       return;
     }
     // Startup loading preserves the item and falls back to the usable active

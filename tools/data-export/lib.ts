@@ -125,12 +125,12 @@ export async function auditRenderedItemPaths(
 }
 
 /**
- * The epoch that moves returning players to a new release once. New data for an
- * older version has none: it would take everyone back to that version.
+ * The epoch that moves returning players to a new release once. New data for a
+ * published version has none: players stay on the version they use.
  */
 export function nextRolloutEpoch(index: VersionsIndex, gtnhVersion: string): number | undefined {
   const latest = index.versions.every(
-    (entry) => compareGtnhVersions(entry.gtnhVersion, gtnhVersion) <= 0,
+    (entry) => compareGtnhVersions(entry.gtnhVersion, gtnhVersion) < 0,
   );
   return latest ? (index.rollout?.epoch ?? 0) + 1 : undefined;
 }
@@ -149,10 +149,17 @@ export function withPublishedVersion(
   ) {
     throw new Error('Rollout epoch must be a positive integer greater than the published epoch');
   }
+  // A rollout that some players haven't seen yet leads to the new data of its version.
+  const target = index.versions.find(
+    ({ datasetId }) => datasetId === index.rollout?.targetDatasetId,
+  );
+  const epoch =
+    rolloutEpoch ??
+    (target?.gtnhVersion === version.gtnhVersion ? index.rollout?.epoch : undefined);
   return {
     schemaVersion: 1,
-    ...(rolloutEpoch !== undefined
-      ? { rollout: { epoch: rolloutEpoch, targetDatasetId: version.datasetId } }
+    ...(epoch !== undefined
+      ? { rollout: { epoch, targetDatasetId: version.datasetId } }
       : index.rollout
         ? { rollout: index.rollout }
         : {}),

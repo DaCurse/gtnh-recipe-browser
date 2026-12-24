@@ -79,9 +79,11 @@ import type { SpecialRecord, SpecialViewType } from '../special/specialData';
 import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
   isLegacyDatasetState,
+  isOutdatedDatasetState,
   preferredDatasetId,
   startupDatasetSelection,
   replacementDatasetActive,
+  replacementFor,
 } from './datasetVersions';
 
 function specialRecordGoodsIds(
@@ -377,15 +379,17 @@ export class DatasetRepository {
     }
   }
 
-  /** Capture startup intent before activation, then wait for the background index. */
+  /**
+   * What the current list opens for this visit: a new release, new data of the stored version,
+   * or what is open already. Captures startup intent before activation, then waits for the list.
+   */
   static async startupRollout(
     requested?: string,
-  ): Promise<(DatasetVersion & { rolloutEpoch: number }) | undefined> {
+  ): Promise<(DatasetVersion & { rolloutEpoch?: number }) | undefined> {
     const installed = await listDatasets();
     const { value: index } = await loadVersionsIndex();
     const applied = await getCachedMetadata<number>('dataset-rollout-epoch');
     const selection = startupDatasetSelection(index, installed, requested, applied?.value);
-    if (selection.rolloutEpoch === undefined) return undefined;
     const version = index.versions.find((candidate) => candidate.datasetId === selection.datasetId);
     return version && { ...version, rolloutEpoch: selection.rolloutEpoch };
   }
@@ -409,15 +413,14 @@ export class DatasetRepository {
       const epoch = await getCachedMetadata<number>('dataset-rollout-epoch');
       const selection =
         index && startupDatasetSelection(index.value, installed, datasetId, epoch?.value);
-      if (
-        !active ||
-        !selection?.rolloutEpoch ||
-        selection.datasetId === active.datasetId ||
-        selection.datasetId !== index?.value.rollout?.targetDatasetId
-      )
-        throw error;
-      // Keep the usable saved version when a rollout bootstrap is unavailable. Retry the epoch next startup.
-      return DatasetRepository.loadSelected(active.datasetId, onProgress, false, false);
+      if (!active || !index || !selection || selection.datasetId === active.datasetId) throw error;
+      const { versions, rollout } = index.value;
+      const automatic =
+        (selection.rolloutEpoch && selection.datasetId === rollout?.targetDatasetId) ||
+        selection.datasetId === replacementFor(versions, active)?.datasetId;
+      if (!automatic) throw error;
+      // Keep the usable saved data when a rollout or new data is unavailable. Retry next startup.
+      return DatasetRepository.loadSelected(active.datasetId, onProgress, false, true);
     }
   }
 
@@ -487,7 +490,8 @@ export class DatasetRepository {
     datasetId?: string,
     onProgress?: (progress: DatasetLoadProgress) => void,
     startup = false,
-    acknowledgeChoice = true,
+    /** Open exactly the given stored dataset, even if there is newer data. */
+    exact = false,
   ): Promise<DatasetRepository> {
     const progressContext: { gtnhVersion?: string } = {};
     let lastPercent = 0;
@@ -509,17 +513,19 @@ export class DatasetRepository {
       !versionsResult.value.versions.some((version) => version.datasetId === datasetId)
     )
       versionsResult = await loadVersionsIndex();
-    await noteOldData(installed);
     const versions = versionsResult.value;
+    await noteOldData(installed, versions.versions);
     const applied = startup ? await getCachedMetadata<number>('dataset-rollout-epoch') : null;
     const selection = startup
       ? startupDatasetSelection(versions, installed, datasetId, applied?.value)
       : {
-          datasetId: preferredDatasetId(versions.versions, installed, datasetId),
+          datasetId: exact
+            ? datasetId
+            : preferredDatasetId(versions.versions, installed, datasetId),
           // An explicit manager choice takes precedence over a pending automatic switch.
-          rolloutEpoch: acknowledgeChoice
-            ? startupDatasetSelection(versions, installed, datasetId, applied?.value).rolloutEpoch
-            : undefined,
+          rolloutEpoch: exact
+            ? undefined
+            : startupDatasetSelection(versions, installed, datasetId, applied?.value).rolloutEpoch,
         };
     const selectedId = selection.datasetId;
     const published = versions.versions.find((version) => version.datasetId === selectedId);
@@ -544,19 +550,10 @@ export class DatasetRepository {
     report(8, 'Opening this version');
     const source = await DatasetRepository.openSource(manifestUrl, selected.datasetId);
     const { manifest } = source;
-    const legacyStates = installed.filter(
+    const obsoleteStates = installed.filter(
       (state) =>
-        state.gtnhVersion === manifest.gtnhVersion && state.cacheVersion !== source.cacheVersion,
+        state.gtnhVersion === manifest.gtnhVersion && isOutdatedDatasetState(state, [manifest]),
     );
-    const sameVersionStates = installed.filter(
-      (state) =>
-        state.gtnhVersion === manifest.gtnhVersion && state.datasetId !== manifest.datasetId,
-    );
-    const obsoleteStates = [
-      ...new Map(
-        [...sameVersionStates, ...legacyStates].map((state) => [state.datasetId, state] as const),
-      ).values(),
-    ];
     report(12, 'Opening saved items');
     const cacheKey = preparedCatalogKey(source);
     let prepared = await getPreparedCatalog(manifest.datasetId, cacheKey);
@@ -615,7 +612,7 @@ export class DatasetRepository {
           : 'catalog',
       storedBytes,
       totalBytes: repository.offlineBytes,
-      active: replacementDatasetActive(previous ?? undefined, sameVersionStates, installed),
+      active: replacementDatasetActive(previous ?? undefined, obsoleteStates, installed),
       assetHashes: [...assetHashes],
       updatedAt: Date.now(),
     });

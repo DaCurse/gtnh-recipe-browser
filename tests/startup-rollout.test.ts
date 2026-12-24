@@ -86,7 +86,22 @@ describe('background startup rollout', () => {
 
   it('does not switch again after the rollout epoch has been applied', async () => {
     mocks.metadata.mockResolvedValue({ value: 3 });
-    await expect(DatasetRepository.startupRollout(previous.datasetId)).resolves.toBeUndefined();
+    await expect(DatasetRepository.startupRollout(previous.datasetId)).resolves.toEqual({
+      ...previous,
+      rolloutEpoch: undefined,
+    });
+  });
+
+  it('leads to new data of the stored version', async () => {
+    mocks.metadata.mockResolvedValue({ value: 3 });
+    const renewed = { ...previous, datasetId: 'rc1-again' };
+    mocks.index.mockResolvedValue({
+      url: 'https://fixture/versions-v7.json',
+      value: { ...index, versions: [target, renewed, beta] },
+    });
+    await expect(DatasetRepository.startupRollout(previous.datasetId)).resolves.toMatchObject({
+      datasetId: 'rc1-again',
+    });
   });
 
   it('never lowers an acknowledged epoch when a stale request finishes', async () => {

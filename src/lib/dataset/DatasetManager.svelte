@@ -4,6 +4,7 @@
   import StorageBar from './StorageBar.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Window from '../ui/Window.svelte';
+  import { replacementFor } from './datasetVersions';
   import { hasCachedAsset } from './storage';
   import { questVersions } from '../questbook/repository';
   import { questbook } from '../questbook/state.svelte';
@@ -33,13 +34,18 @@
   const selectedQuest = $derived(
     questbook.preferredVersion(questDatasets, recipeVersion, questbook.version)?.version ?? '',
   );
+  /** While a download is replaced, the row of the new one stands for both. */
+  const listed = $derived(
+    manager.datasets.filter(({ stale, version }) => {
+      const replacement = stale && replacementFor(manager.availableDatasets, version);
+      return !replacement || !manager.renewingDatasetIds.includes(replacement.datasetId);
+    }),
+  );
   const megabytes = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
   function status({ state, version }: ManagedDataset): string {
     const installing = manager.installingDatasetId === version.datasetId;
     if (manager.renewingDatasetIds.includes(version.datasetId))
-      return installing
-        ? 'Replacing your old download with a smaller one'
-        : 'Waiting to replace your old download';
+      return installing ? 'Replacing your old download' : 'Waiting to replace your old download';
     if (installing) return installProgress ? 'Downloading' : 'Preparing download…';
     if (state?.status === 'complete') return 'Available offline';
     return state ? 'Partly downloaded' : 'Not downloaded';
@@ -117,7 +123,7 @@
         {currentDatasetId}
       />{/if}
     <div class="dataset-list">
-      {#each manager.datasets as managed (managed.version.datasetId)}
+      {#each listed as managed (managed.version.datasetId)}
         {@const current = currentDatasetId === managed.version.datasetId}
         {@const installing = manager.installingDatasetId === managed.version.datasetId}
         {@const renewing = manager.renewingDatasetIds.includes(managed.version.datasetId)}

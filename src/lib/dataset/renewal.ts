@@ -1,13 +1,18 @@
-import { isLegacyDatasetState } from './datasetVersions';
+import { isLegacyDatasetState, isOutdatedDatasetState } from './datasetVersions';
 import { cacheMetadata, cachedAssetSizes, getCachedMetadata } from './storage';
-import type { DatasetState } from '../types';
+import type { DatasetState, DatasetVersion } from '../types';
 
-/** Data in an older format that is deleted. Complete downloads are replaced with new ones. */
+/** Outdated data that is deleted. Complete downloads are replaced with new ones. */
 export interface Renewal {
   /** GTNH versions that are still to be downloaded again. */
   pending: string[];
   /** What the visitor is told until they confirm it. Without versions, they only browsed. */
-  notice?: { versions: string[]; storedBytes: number };
+  notice?: {
+    versions: string[];
+    storedBytes: number;
+    /** The format is the same, so only the data is new. */
+    sameFormat?: boolean;
+  };
   /** They confirmed that Machine Usages is part of Usages. */
   knowsMove?: boolean;
 }
@@ -53,23 +58,29 @@ export async function settleRenewal(gtnhVersion: string): Promise<void> {
  * Remembers what to tell the visitor about their old data and which downloads to replace,
  * before opening a version overwrites the records.
  */
-export async function noteOldData(stored: readonly DatasetState[]): Promise<void> {
-  const old = stored.filter(isLegacyDatasetState);
-  if (!old.length) return;
+export async function noteOldData(
+  stored: readonly DatasetState[],
+  published: readonly DatasetVersion[],
+): Promise<void> {
+  const old = stored.filter((state) => isOutdatedDatasetState(state, published));
+  const sameFormat = !old.some(isLegacyDatasetState);
   const downloads = old
     .filter((state) => state.status === 'complete')
     .sort((left, right) => Number(right.active) - Number(left.active));
+  // Whoever only browsed notices nothing of new data in the same format.
+  if (!old.length || (sameFormat && !downloads.length)) return;
   const earlier = await savedRenewal();
   const versions = downloads.map((state) => state.gtnhVersion);
   if (earlier && versions.every((version) => earlier.pending.includes(version))) return;
   const sizes = await cachedAssetSizes();
   const hashes = new Set(downloads.flatMap((state) => state.assetHashes ?? []));
   await saveRenewal({
-    ...earlier,
+    ...(earlier ?? (sameFormat && { knowsMove: true })),
     pending: [...new Set([...versions, ...(earlier?.pending ?? [])])],
     notice: {
       versions,
       storedBytes: [...hashes].reduce((sum, hash) => sum + (sizes.get(hash) ?? 0), 0),
+      ...(sameFormat && { sameFormat }),
     },
   });
 }

@@ -5,6 +5,7 @@ import { formatBytes } from '../ui/formatBytes';
 import {
   hasRevisionUpdate,
   isLegacyDatasetState,
+  isOutdatedDatasetState,
   reconcileDatasetVersions,
   unseenGtnhVersion,
 } from './datasetVersions';
@@ -26,12 +27,11 @@ import type {
   OfflineInstallProgress,
 } from '../types';
 
-/** Old downloads that are being replaced, if any, and what they take before and after. */
-export interface RenewalNotice {
-  versions: string[];
-  storedBytes: number;
+/** Old downloads that are being replaced, if any. */
+export type RenewalNotice = NonNullable<Renewal['notice']> & {
+  /** What the new downloads take, or what they still load if the format is the same. */
   newBytes: number;
-}
+};
 
 interface DatasetManagerCallbacks {
   getRepository: () => DatasetRepository | null;
@@ -169,16 +169,24 @@ export class DatasetManagerState {
   }
 
   /**
-   * Deletes what older versions of the app stored, which this one can't read, and downloads
-   * the versions that were available offline again. Continues on the next visit if interrupted.
+   * Deletes outdated data and downloads the versions that were available offline again.
+   * Continues on the next visit if interrupted.
    */
   private async renewDownloads() {
     // A version that opened is proof that the new data can be reached.
-    if (this.renewing || !navigator.onLine || !this.callbacks.getRepository()) return;
+    const open = this.callbacks.getRepository();
+    if (this.renewing || !navigator.onLine || !open) return;
     this.renewing = true;
     try {
       const renewal = await savedRenewal();
-      const old = this.datasetRecords.filter(isLegacyDatasetState);
+      // A complete download in the current format stays until its replacement has opened.
+      const old = this.datasetRecords.filter(
+        (state) =>
+          isLegacyDatasetState(state) ||
+          (state.status !== 'complete' &&
+            state.datasetId !== open.datasetId &&
+            isOutdatedDatasetState(state, this.availableDatasets)),
+      );
       for (const state of old) await removeDataset(state.datasetId);
       if (old.length) await this.refreshRecords();
       await this.callbacks
@@ -203,17 +211,18 @@ export class DatasetManagerState {
     }
   }
 
-  private async showRenewalNotice({ versions, storedBytes }: NonNullable<Renewal['notice']>) {
+  private async showRenewalNotice(notice: NonNullable<Renewal['notice']>) {
     const published = this.availableDatasets.filter(({ gtnhVersion }) =>
-      versions.includes(gtnhVersion),
+      notice.versions.includes(gtnhVersion),
     );
     const assets = await Promise.all(
       published.map((version) => DatasetRepository.offlineAssets(version)),
     );
+    const stored = notice.sameFormat ? await cachedAssetSizes() : new Map<string, number>();
     this.renewalNotice = {
+      ...notice,
       versions: published.map(({ gtnhVersion }) => gtnhVersion),
-      storedBytes,
-      newBytes: missingBytes(assets.flat(), new Map()),
+      newBytes: missingBytes(assets.flat(), stored),
     };
   }
 

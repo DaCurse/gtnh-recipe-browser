@@ -8,15 +8,23 @@ export function isLegacyDatasetState(state: Pick<DatasetState, 'cacheVersion'>):
   return state.cacheVersion !== CURRENT_DATASET_CACHE_VERSION;
 }
 
-/**
- * Find legacy rows by semantic GTNH version, not by a hard-coded dataset ID or
- * a particular historical pack format. Revisions may change their IDs.
- */
-export function legacyDatasetStatesFor(
-  stored: readonly DatasetState[],
-  gtnhVersion: string,
-): DatasetState[] {
-  return stored.filter((state) => state.gtnhVersion === gtnhVersion && isLegacyDatasetState(state));
+type DatasetName = Pick<DatasetVersion, 'datasetId' | 'gtnhVersion'>;
+
+/** The published dataset of the same GTNH version, if it isn't this one. */
+export function replacementFor<T extends DatasetName>(
+  published: readonly T[],
+  { datasetId, gtnhVersion }: DatasetName,
+): T | undefined {
+  const current = published.find((version) => version.gtnhVersion === gtnhVersion);
+  return current?.datasetId === datasetId ? undefined : current;
+}
+
+/** Rows of an older format, and rows whose GTNH version was published again since. */
+export function isOutdatedDatasetState(
+  state: DatasetName & Pick<DatasetState, 'cacheVersion'>,
+  published: readonly DatasetName[],
+): boolean {
+  return isLegacyDatasetState(state) || replacementFor(published, state) !== undefined;
 }
 
 /** Preserve active ownership when a semantic version is replaced by a new dataset ID. */
@@ -106,11 +114,7 @@ export function reconcileDatasetVersions(
   }
 
   const active = stored.find((state) => state.active);
-  const latestPublished = active
-    ? available.find((version) => version.gtnhVersion === active.gtnhVersion)
-    : undefined;
-  const publishedReplacement =
-    latestPublished?.datasetId !== active?.datasetId ? latestPublished : undefined;
+  const publishedReplacement = active && replacementFor(available, active);
 
   return [...versions.values()].map((version): ManagedDataset => {
     const state = stored.find((record) => record.datasetId === version.datasetId);
@@ -153,7 +157,5 @@ export function hasRevisionUpdate(
 ): boolean {
   if (!datasetId) return false;
   const current = stored.find((state) => state.datasetId === datasetId);
-  if (!current) return false;
-  const latestPublished = available.find((version) => version.gtnhVersion === current.gtnhVersion);
-  return Boolean(latestPublished && latestPublished.datasetId !== current.datasetId);
+  return Boolean(current && replacementFor(available, current));
 }

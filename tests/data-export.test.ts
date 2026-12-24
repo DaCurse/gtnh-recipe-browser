@@ -214,7 +214,7 @@ describe('data export tooling', () => {
     expect(() => withPublishedVersion(existing, latest, 'later', -1)).toThrow('positive integer');
   });
 
-  it('keeps the latest version first and players on it when older data is replaced', () => {
+  it('keeps the latest version first and players on their version when data is replaced', () => {
     const entry = (gtnhVersion: string, revision: string) => ({
       datasetId: `${gtnhVersion}-v7-${revision}`,
       gtnhVersion,
@@ -242,6 +242,9 @@ describe('data export tooling', () => {
       '2.9.0-RC-2-v7-new',
     ]);
     expect(index.rollout).toEqual({ epoch: 4, targetDatasetId: '2.9.1-v7-old' });
+    // New data of the latest version moves nobody, but a rollout still leads to it.
+    publish('2.9.1');
+    expect(index.rollout).toEqual({ epoch: 4, targetDatasetId: '2.9.1-v7-new' });
     publish('2.9.2');
     expect(index.rollout).toEqual({ epoch: 5, targetDatasetId: '2.9.2-v7-new' });
   });
