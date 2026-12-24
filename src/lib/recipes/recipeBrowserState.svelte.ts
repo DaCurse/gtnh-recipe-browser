@@ -1,5 +1,5 @@
 import { trackEvent } from '../analytics';
-import { classifyDatasetLoadError, datasetLoadErrorName } from '../dataset/loadDiagnostics';
+import { loadFailure } from '../dataset/loadDiagnostics';
 import { meteorOreMaterial } from '../special/specialMatching';
 import { onMount, untrack } from 'svelte';
 import { recipeViewCount } from './recipeCounts';
@@ -994,8 +994,7 @@ export class RecipeBrowserState {
           view,
           ...(specialType && { special_type: specialType }),
           dataset_version: repository.gtnhVersion,
-          failure: classifyDatasetLoadError(error, navigator.onLine !== false),
-          error_name: datasetLoadErrorName(error),
+          ...loadFailure(error),
         });
         this.specialRecords = [];
         if (!specialType) {

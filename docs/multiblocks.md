@@ -13,6 +13,7 @@ block in it have the tab.
 |                                   | Double click or double tap: first view                           |
 | Hover                             | Hover or tap: tooltip, with hint dot and valid hatches           |
 | Right click                       | Click or tap: mark the block and list what fits there            |
+|                                   | Enter: the same for the block in the middle                      |
 |                                   | Click or tap a slot that cycles: choose from all its blocks      |
 | Sliders for tier, layer, channels | The same, with the same limits. The wheel changes a value by one |
 | H                                 | H: color hatch positions by hint dot                             |

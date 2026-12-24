@@ -1,44 +1,15 @@
 <script lang="ts">
-  import { discover } from '../shell/featureDiscovery.svelte';
   import GuideBubble from '../ui/GuideBubble.svelte';
-  /** Tells once that NEI's tab is here, and opens it. */
-  let {
-    listed,
-    opened,
-    showMultiblocks,
-    open,
-    finish,
-  }: {
-    /** The item list shows only multiblocks. */
-    listed: boolean;
-    /** A multiblock is open in 3D. */
-    opened: boolean;
-    showMultiblocks: () => void;
-    open: () => void;
-    finish: () => void;
-  } = $props();
-  let step = $state(1);
+  import type { MultiblockGuideState } from './guide.svelte';
+  let { guide }: { guide: MultiblockGuideState } = $props();
   const touch = matchMedia('(hover: none)').matches;
-
-  // They can also choose the filter and a multiblock themselves.
-  $effect(() => {
-    if (step === 1 && listed) step = 2;
-    if (step === 2 && opened) step = 3;
-  });
-
-  function next() {
-    // Whoever leaves halfway has seen it too.
-    discover('multiblocks');
-    if (step === 1) showMultiblocks();
-    else if (step === 2) open();
-    else if (step === 3) step = 4;
-    else finish();
-  }
+  const { name, next, finish } = $derived(guide);
+  const step = $derived(guide.step);
 </script>
 
 {#if step === 1}
   <GuideBubble
-    guide="multiblocks"
+    guide={name}
     target=".catalog-sidebar .result-bar .select"
     title="Multiblock Structures are here"
     {step}
@@ -50,7 +21,7 @@
   </GuideBubble>
 {:else if step === 2}
   <GuideBubble
-    guide="multiblocks"
+    guide={name}
     target=".catalog-sidebar [data-guide]"
     title="Pick a multiblock"
     {step}
@@ -62,7 +33,7 @@
   </GuideBubble>
 {:else if step === 3}
   <GuideBubble
-    guide="multiblocks"
+    guide={name}
     target=".multiblock .controls"
     title="Works like in NEI"
     {step}
@@ -72,9 +43,9 @@
   >
     Drag to turn, {touch ? 'pinch' : 'scroll'} to zoom. <b>H</b> shows where hatches go.
   </GuideBubble>
-{:else}
+{:else if step === 4}
   <GuideBubble
-    guide="multiblocks"
+    guide={name}
     target=".multiblock .scene"
     title={touch ? 'Tap a block' : 'Click a block'}
     {step}

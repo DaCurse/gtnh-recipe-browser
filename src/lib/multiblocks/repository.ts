@@ -19,7 +19,7 @@ import { Structure } from './structure';
 const MULTIBLOCK_CATEGORY = 'multiblock';
 
 /** Reads a part of the dataset, or nothing if this version doesn't have it. */
-export type PartReader = <T>(key: string) => Promise<T | undefined>;
+type PartReader = <T>(key: string) => Promise<T | undefined>;
 
 /** What a record of the tab opens with. */
 export type MultiblockPayload = MultiblockUse & Record<string, unknown>;
@@ -40,6 +40,8 @@ function scaled(pixels: readonly number[], from: number, to: number): Uint32Arra
 
 export class MultiblockRepository implements SpecialRepository {
   readonly specialViewTypes: SpecialViewType[];
+  /** The items that open a multiblock of their own, with the tab it has. */
+  readonly controllers: ReadonlyMap<string, string>;
   private readonly uses: Map<string, MultiblockUse[]>;
   /** One download per visit. A failed one can be tried again. */
   private readonly loads = new Map<string, Promise<unknown>>();
@@ -58,6 +60,9 @@ export class MultiblockRepository implements SpecialRepository {
       category: MULTIBLOCK_CATEGORY,
       recordCount,
     }));
+    this.controllers = new Map(
+      index.multiblocks.map(({ controller, handler }) => [controller, `nei-${handler}`]),
+    );
     this.uses = new Map(index.items.map(({ goods, uses }) => [goods, uses]));
     // The controller opens its own multiblock only.
     for (const [multiblock, { controller }] of index.multiblocks.entries()) {
@@ -159,14 +164,6 @@ export class MultiblockRepository implements SpecialRepository {
       };
     });
   }
-}
-
-/** The items that open a multiblock of their own, with the tab it has. */
-export async function loadControllers(read: PartReader): Promise<ReadonlyMap<string, string>> {
-  const index = await read<MultiblockIndex>(MULTIBLOCKS_PART);
-  return new Map(
-    index?.multiblocks.map(({ controller, handler }) => [controller, `nei-${handler}`]),
-  );
 }
 
 /** The multiblocks of a version, or nothing for versions without them. */

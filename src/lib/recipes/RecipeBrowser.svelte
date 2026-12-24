@@ -27,11 +27,8 @@
   import SpecialCard from '../special/SpecialCard.svelte';
   import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
-  import {
-    isMultiblockView,
-    loadMultiblocks,
-    type MultiblockRepository,
-  } from '../multiblocks/repository';
+  import { isMultiblockView } from '../multiblocks/repository';
+  import type { Multiblocks } from '../multiblocks/state.svelte';
   import type { CatalogEntry, RecipeView, SpecialScope } from '../types';
 
   let {
@@ -50,6 +47,7 @@
     navigate,
     openQuest,
     retryItem,
+    multiblocks,
   }: {
     repository: DatasetRepository;
     selected: CatalogEntry;
@@ -66,6 +64,7 @@
     navigate: (id: string, view: RecipeView) => void;
     openQuest: (id: string, version: string, chapter?: string) => void;
     retryItem: () => void;
+    multiblocks: Multiblocks;
   } = $props();
 
   let questLinks = $state.raw<QuestLinksRepository>();
@@ -99,41 +98,8 @@
     };
   });
 
-  let multiblocks = $state.raw<MultiblockRepository>();
-  let multiblocksReady = $state(false);
-  let multiblocksFailed = false;
-  let multiblocksAttempt = $state(0);
   $effect(() => {
-    // Another item is a chance to try again.
-    void selected;
-    if (multiblocksFailed) multiblocksAttempt++;
-  });
-  $effect(() => {
-    void multiblocksAttempt;
-    const dataset = repository;
-    let cancelled = false;
-    multiblocks = undefined;
-    multiblocksReady = false;
-    multiblocksFailed = false;
-    void loadMultiblocks(
-      (key) => dataset.optionalPart(key),
-      (id) => entryById.get(id)?.name,
-    )
-      .then((loaded) => {
-        if (!cancelled) multiblocks = loaded;
-      })
-      .catch(() => {
-        // Recipes work without the multiblocks.
-        if (!cancelled) multiblocksFailed = true;
-      })
-      .finally(() => {
-        if (cancelled) return;
-        multiblocksReady = true;
-        browserState.openLateSpecial();
-      });
-    return () => {
-      cancelled = true;
-    };
+    if (multiblocks.ready) untrack(() => browserState.openLateSpecial());
   });
 
   const browserState = new RecipeBrowserState({
@@ -146,10 +112,10 @@
       !itemDataLoading &&
       !itemDataError &&
       (specialType !== 'quests' || questLinksReady) &&
-      (!isMultiblockView(specialType) || multiblocksReady),
+      (!isMultiblockView(specialType) || multiblocks.ready),
     extraSpecial: () => {
       void questLinksRevision;
-      return [questLinks, multiblocks].filter((extra) => extra !== undefined);
+      return [questLinks, multiblocks.repository].filter((extra) => extra !== undefined);
     },
     specialType: () => specialType,
     specialScope: () => specialScope,
@@ -158,6 +124,7 @@
   });
 
   function updateRecipeQuery(nextQuery: string) {
+    typedFilter = nextQuery;
     browserState.recipeQuery = nextQuery;
     setRecipeQuery(nextQuery);
   }
@@ -189,13 +156,18 @@
   const specialSearchTotal = $derived(browserState.specialSearchTotal);
   const specialPageCount = $derived(browserState.specialPageCount);
   const reportFilter = createSearchReporter('recipe_filter_search');
-  /** A filter from a link isn't something the visitor typed. */
-  const linkedQuery = untrack(() => recipeQuery);
+  /** What the visitor typed, unlike a filter from a link or from an earlier page. */
+  let typedFilter = $state('');
+  const paneQuery = $derived(
+    browserState.showingSpecial ? browserState.specialQuery : browserState.recipeQuery,
+  );
+  $effect(() => {
+    if (typedFilter !== paneQuery) typedFilter = '';
+  });
   $effect(() => {
     const special = browserState.showingSpecial;
-    const typed = special ? browserState.specialQuery : browserState.recipeQuery;
     return reportFilter(
-      typed === linkedQuery ? '' : typed,
+      typedFilter,
       '',
       {
         view: mode,
@@ -230,9 +202,6 @@
       browserState.specialLoading ||
       recipeSearchPending ||
       browserState.specialSearchPending,
-  );
-  const paneQuery = $derived(
-    browserState.showingSpecial ? browserState.specialQuery : browserState.recipeQuery,
   );
   const exportTitle = $derived(`Export ${mode}`);
   /** What can be saved from here, from the narrowest to everything. */
@@ -419,7 +388,8 @@
   >
     Usages {#if recipeCount('usages') !== undefined}<span>{recipeCount('usages')}</span>{/if}
   </button>
-  {#if related.length > 0 || browserState.showingSpecial}
+  <!-- A multiblock is a model, not a list of records. -->
+  {#if browserState.showingSpecial ? !isMultiblockView(browserState.specialType) : related.length > 0}
     <button
       class="mc-button icon-button category-export"
       type="button"
@@ -526,7 +496,13 @@
   <div class="pane-toolbar">
     {#if browserState.showingSpecial}
       <SearchField
-        bind:value={browserState.specialQuery}
+        bind:value={
+          () => browserState.specialQuery,
+          (next) => {
+            typedFilter = next;
+            browserState.specialQuery = next;
+          }
+        }
         placeholder={`Filter ${browserState.specialTypeLabel}`}
         label={`Filter ${browserState.specialTypeLabel}`}
         clearLabel="Clear filter"
@@ -611,7 +587,7 @@
         viewType={specialTypes.find((tab) => tab.id === browserState.specialType)}
         resolve={(id) => entryById.get(id) ?? questLinks?.items.get(id)}
         navigate={(id, view) => navigate(questLinks?.destination(id) ?? id, view)}
-        {multiblocks}
+        multiblocks={multiblocks.repository}
         filter={browserState.specialFilter}
         {questLinks}
         questLinksLoading={!questLinksReady}
@@ -660,8 +636,16 @@
       details={browserState.recipeError}
       retry={() => browserState.refresh()}
     />
-  {:else if (recipeSearchPending && browserState.answeredQuery === undefined) || (!tabs.length && !questLinksReady)}
+  {:else if (recipeSearchPending && browserState.answeredQuery === undefined) || (!tabs.length && !(questLinksReady && multiblocks.ready))}
     <div class="recipe-loading"><LoadingProgress title={`Loading ${mode}…`} /></div>
+  {:else if !tabs.length && multiblocks.error}
+    <EmptyState
+      error
+      title={`${modeTitle} didn’t load`}
+      text="Check your connection and try again."
+      details={multiblocks.error}
+      retry={() => multiblocks.retry()}
+    />
   {:else if visibleRecipes.length === 0}
     {#if browserState.recipeFilter}
       <EmptyState title={`No ${mode} match`} text="Try fewer words or clear the filter." />

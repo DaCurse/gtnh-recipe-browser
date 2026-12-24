@@ -3,7 +3,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { devicePixelRatio } from 'svelte/reactivity/window';
   import { trackEvent } from '../analytics';
-  import { classifyDatasetLoadError, datasetLoadErrorName } from '../dataset/loadDiagnostics';
+  import { datasetLoadErrorName, loadFailure } from '../dataset/loadDiagnostics';
   import SpecialGoods from '../special/SpecialGoods.svelte';
   import type { SpecialGoods as Goods, SpecialResolver } from '../special/specialData';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
@@ -72,10 +72,7 @@
   function failed(reason: 'load' | 'draw', cause: unknown) {
     trackEvent('multiblock_failed', {
       reason,
-      ...(reason === 'load' && {
-        failure: classifyDatasetLoadError(cause, navigator.onLine !== false),
-      }),
-      error_name: datasetLoadErrorName(cause),
+      ...(reason === 'load' ? loadFailure(cause) : { error_name: datasetLoadErrorName(cause) }),
     });
   }
 
@@ -245,21 +242,30 @@
     untrack(invalidate);
   });
 
-  function pick(event: PointerEvent): number | undefined {
-    const box = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+  function pick(at: Event, x: number, y: number): number | undefined {
+    const box = (at.currentTarget as HTMLElement | null)?.getBoundingClientRect();
     if (!cells || !box) return undefined;
-    const ray = camera.ray(
-      event.clientX - box.left,
-      event.clientY - box.top,
-      box.width,
-      box.height,
-    );
+    const ray = camera.ray(x - box.left, y - box.top, box.width, box.height);
     return structure!.pick(cells, camera.eye, ray, level);
   }
 
   function point(event: PointerEvent) {
-    const index = pick(event);
+    const index = pick(event, event.clientX, event.clientY);
     hovered = index === undefined ? undefined : { index, x: event.clientX, y: event.clientY };
+  }
+
+  function choose(index: number | undefined) {
+    selected = index === selected ? undefined : index;
+    if (selected !== undefined) used('block');
+  }
+
+  /** Without a pointer, the block in the middle of the view is meant. */
+  function chooseMiddle(event: KeyboardEvent) {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    const index = pick(event, x, y);
+    choose(index);
+    hovered = index === undefined || selected === undefined ? undefined : { index, x, y };
   }
 
   function resetView() {
@@ -277,6 +283,11 @@
   function press(event: KeyboardEvent) {
     // The browser's own shortcuts, such as its zoom.
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      chooseMiddle(event);
+      return;
+    }
     const turns: Record<string, [number, number]> = {
       ArrowLeft: [-KEY_TURN, 0],
       ArrowRight: [KEY_TURN, 0],
@@ -343,9 +354,7 @@
         leave: () => (hovered = undefined),
         reset: resetView,
         press: (event) => {
-          const index = pick(event);
-          selected = index === selected ? undefined : index;
-          if (selected !== undefined) used('block');
+          choose(pick(event, event.clientX, event.clientY));
           if (event.pointerType === 'touch' && selected !== undefined) point(event);
         },
       });
@@ -401,13 +410,26 @@
       {#if undrawable}
         <EmptyState
           error
-          title="This browser can’t show the 3D view"
-          text="Update it, or try another one."
+          title={restarts ? 'The 3D view stopped' : 'This browser can’t show the 3D view'}
+          text={restarts ? 'The browser ended it. Try again.' : 'Update it, or try another one.'}
           details={undrawable}
+          retry={restarts
+            ? () => {
+                undrawable = '';
+                restarts++;
+              }
+            : undefined}
         />
       {:else if loaded}
         {#key restarts}
-          <canvas tabindex="0" aria-label="3D view" onkeydown={press} {@attach view(loaded)}
+          <!-- The role lets the arrow keys through a screen reader. -->
+          <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
+          <canvas
+            tabindex="0"
+            role="application"
+            aria-label="3D view. Arrow keys turn it, plus and minus zoom, and Enter picks the block in the middle."
+            onkeydown={press}
+            {@attach view(loaded)}
           ></canvas>
         {/key}
         {#if candidates.length}

@@ -13,6 +13,8 @@ interface GestureHandlers {
 /** Further than this is a drag. */
 const DRAG = 5;
 const DOUBLE_PRESS = 350;
+/** Presses further apart are on different blocks. A finger is less exact. */
+const SAME_PLACE = { mouse: 5, touch: 24 };
 
 /**
  * Mouse: the left button turns, the others move, the wheel zooms. Touch: one
@@ -22,7 +24,7 @@ export function viewGestures(node: HTMLElement, handlers: GestureHandlers): () =
   const pointers = new Map<number, { x: number; y: number }>();
   let travelled = 0;
   let turning = true;
-  let lastPress = 0;
+  let lastPress: { time: number; x: number; y: number } | undefined;
 
   const middle = () => {
     const [first, second] = [...pointers.values()];
@@ -66,12 +68,19 @@ export function viewGestures(node: HTMLElement, handlers: GestureHandlers): () =
   const up = (event: PointerEvent) => {
     if (!pointers.delete(event.pointerId) || pointers.size || travelled >= DRAG) return;
     if (event.type === 'pointercancel') return;
-    if (event.timeStamp - lastPress < DOUBLE_PRESS && event.button === 0) {
-      lastPress = 0;
+    const { timeStamp: time, clientX: x, clientY: y } = event;
+    const reach = event.pointerType === 'touch' ? SAME_PLACE.touch : SAME_PLACE.mouse;
+    if (
+      event.button === 0 &&
+      lastPress &&
+      time - lastPress.time < DOUBLE_PRESS &&
+      Math.hypot(x - lastPress.x, y - lastPress.y) <= reach
+    ) {
+      lastPress = undefined;
       handlers.reset();
       return;
     }
-    lastPress = event.timeStamp;
+    lastPress = { time, x, y };
     handlers.press(event);
   };
   const wheel = (event: WheelEvent) => {

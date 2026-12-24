@@ -36,26 +36,33 @@
   let width = $state(0);
   let height = $state(0);
 
-  $effect(() => markGuide(guide));
   $effect(() => {
     const selector = target;
     let frame = 0;
     let shown = false;
+    let scrolled = false;
     const follow = () => {
       const element = document.querySelector(selector);
-      const rect = element?.getBoundingClientRect();
-      if (element && rect && !shown) {
+      // On phones, the page that isn't open is only hidden.
+      const rect = element?.getClientRects().length ? element.getBoundingClientRect() : undefined;
+      if (rect && !shown) {
         shown = true;
         trackEvent('guide_step_viewed', { guide, step });
+      }
+      if (element && rect && height && !scrolled) {
+        scrolled = true;
         if (rect.top < HEADER + height + GAP + EDGE || rect.bottom > innerHeight - EDGE)
           element.scrollIntoView({ block: 'center' });
       }
       if (JSON.stringify(rect) !== JSON.stringify(anchor)) anchor = rect;
       frame = requestAnimationFrame(follow);
     };
-    follow();
+    // Outside the effect, which must not start over whenever the element moves.
+    frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
   });
+  const visible = $derived(anchor !== undefined);
+  $effect(() => (visible ? markGuide(guide) : undefined));
 
   function finish() {
     trackEvent('guide_finished', { guide, step, completed: step === steps });

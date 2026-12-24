@@ -1,12 +1,7 @@
 import { trackEvent } from '../analytics';
 import { clearIconSheetCache } from '../items/iconCache';
 import { DatasetRepository } from './dataset';
-import {
-  classifyDatasetLoadError,
-  datasetLoadErrorName,
-  datasetLoadStage,
-  errorDetails,
-} from './loadDiagnostics';
+import { datasetLoadStage, errorDetails, loadFailure } from './loadDiagnostics';
 
 interface DatasetSessionCallbacks {
   /**
@@ -115,14 +110,12 @@ export class DatasetSession {
       });
     } catch (error) {
       if (superseded()) return false;
-      const online = navigator.onLine !== false;
       trackEvent('dataset_load_failed', {
         duration_ms: elapsed(),
-        failure: classifyDatasetLoadError(error, online),
-        error_name: datasetLoadErrorName(error),
+        ...loadFailure(error),
         stage: datasetLoadStage(this.stage),
         progress: this.progress,
-        online,
+        online: navigator.onLine !== false,
       });
       console.error('Unable to load the GTNH dataset', error);
       this.error = errorDetails(error);

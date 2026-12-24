@@ -149,6 +149,34 @@ try {
     await context.close();
   }
   {
+    const { context, page, errors, view } = await open(
+      { viewport: { width: 1280, height: 960 } },
+      'i:gregtech:gt.blockmachines:1000',
+    );
+    assert.equal(await page.locator('.category-export').count(), 0, 'A model has no download');
+    // Enter picks the block in the middle, and lets go of it.
+    const fits = page.locator('.multiblock .candidates .special-good');
+    await view.press('Enter');
+    await fits.first().waitFor();
+    await view.press('Enter');
+    await fits.first().waitFor({ state: 'detached' });
+    // A browser that ends the view, and at first has nothing left to start another one.
+    await view.evaluate((node) => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = () => null;
+      node.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+      setTimeout(() => (HTMLCanvasElement.prototype.getContext = getContext), 500);
+    });
+    await page.getByText('The 3D view stopped').waitFor();
+    await page.waitForTimeout(600);
+    await page.locator('.multiblock').getByRole('button', { name: 'Try again' }).click();
+    await view.waitFor();
+    await view.press('Enter');
+    await fits.first().waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  {
     // The list of blocks works without WebGL.
     const context = await browser.newContext({ serviceWorkers: 'block' });
     await context.addInitScript(() => {

@@ -131,8 +131,50 @@ async function checkGuide(name) {
   await context.close();
 }
 
+/** Visitors do as they like during the guide. */
+async function checkOwnWay(name) {
+  const { context, page, errors } = await open(sizes[name], true);
+  const bubble = page.locator('.bubble');
+  const next = bubble.getByRole('button', { name: 'Next' });
+  const start = () =>
+    bubble.getByText('Multiblock Structures are here').waitFor({ timeout: 45000 });
+  await start();
+  if (sizes[name].isMobile) {
+    // The first tap shows the item's tooltip, the second opens the item.
+    for (let tap = 0; tap < 2; tap++) await page.locator('.item-tile').nth(7).tap();
+    await page.locator('.item-overview').waitFor();
+    assert.equal(await bubble.count(), 0, 'Nothing points at the hidden list');
+    await page.getByRole('button', { name: 'Back to items' }).click();
+    await start();
+  }
+  await next.click();
+  await bubble.getByText('Pick a multiblock').waitFor();
+  await next.click();
+  await bubble.getByText('Works like in NEI').waitFor({ timeout: 45000 });
+  await page.locator('.multiblock .components .special-good').nth(1).click();
+  await page.locator('.multiblock').waitFor({ state: 'detached' });
+  await page.goBack();
+  await page.locator('.multiblock canvas').waitFor({ timeout: 45000 });
+  assert.equal(await bubble.count(), 0, 'Leaving the multiblock ends the guide');
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+async function checkOwnFilter() {
+  const { context, page } = await open(sizes.desktop, true);
+  const bubble = page.locator('.bubble');
+  await bubble.getByText('Multiblock Structures are here').waitFor({ timeout: 45000 });
+  await page.locator('.result-bar .select > button').click();
+  await page.getByRole('option', { name: 'Fluids' }).click();
+  await bubble.getByRole('button', { name: 'Close' }).click();
+  await bubble.waitFor({ state: 'detached' });
+  assert.match(await page.locator('.result-bar').innerText(), /fluids/, 'Their filter stays');
+  await context.close();
+}
+
 try {
   await Promise.all(Object.keys(sizes).flatMap((name) => [checkFilter(name), checkGuide(name)]));
+  await Promise.all([...Object.keys(sizes).map(checkOwnWay), checkOwnFilter()]);
   console.log('Item filter and multiblock guide work');
 } finally {
   await browser.close();

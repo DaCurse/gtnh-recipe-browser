@@ -1,6 +1,6 @@
 import { DatasetRepository } from './dataset';
 import { assertUsableCatalog } from './datasetSession.svelte';
-import { classifyDatasetLoadError, datasetLoadErrorName, errorDetails } from './loadDiagnostics';
+import { errorDetails, loadFailure } from './loadDiagnostics';
 import { trackEvent } from '../analytics';
 import { formatBytes } from '../ui/formatBytes';
 import {
@@ -269,10 +269,7 @@ export class DatasetManagerState {
         outcome,
         duration_ms: Math.round(performance.now() - startedAt),
         ...(missing !== undefined && { megabytes: Math.round(missing / 1e6) }),
-        ...(outcome === 'failed' && {
-          failure: classifyDatasetLoadError(error, navigator.onLine !== false),
-          error_name: datasetLoadErrorName(error),
-        }),
+        ...(outcome === 'failed' && loadFailure(error)),
       });
     try {
       await this.measureSizes(await cachedAssetSizes());

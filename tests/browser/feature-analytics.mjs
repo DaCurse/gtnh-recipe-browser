@@ -29,9 +29,17 @@ try {
     const next = page.locator('.bubble').getByRole('button', { name: /Next|Got it/ });
     for (const step of [1, 2, 3, 4]) {
       await waitEvent('guide_step_viewed', (p) => p.guide === 'multiblocks' && p.step === step);
+      // Moving what the bubble points at isn't another view.
+      await page.setViewportSize({ width: 1280 + step * 10, height: 960 });
       await next.click();
     }
     await waitEvent('guide_finished', (p) => p.completed === true && p.step === 4);
+    assert.deepEqual(
+      events
+        .filter(({ event }) => event === 'guide_step_viewed')
+        .map(({ properties }) => properties.step),
+      [1, 2, 3, 4],
+    );
 
     // What the guide opened can be told apart from what visitors open themselves.
     const opened = (await waitEvent('special_viewed')).properties;

@@ -42,6 +42,14 @@ export function classifyDatasetLoadError(error: unknown, online = true): Dataset
   return 'other';
 }
 
+/** What every event about a failed load says. */
+export function loadFailure(error: unknown) {
+  return {
+    failure: classifyDatasetLoadError(error, navigator.onLine !== false),
+    error_name: datasetLoadErrorName(error),
+  };
+}
+
 /** The constructor name only; messages can contain URLs and asset identifiers. */
 export function datasetLoadErrorName(error: unknown): string {
   if (error instanceof Error || error instanceof DOMException) return error.name.slice(0, 40);
