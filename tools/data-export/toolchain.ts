@@ -150,7 +150,7 @@ export function capture(
 
 /** Run a build tool. Output goes to the log; a failure quotes its errors, or else its last lines. */
 export async function run(
-  toolchain: Toolchain,
+  toolchain: Pick<Toolchain, 'environment'>,
   command: string,
   args: string[],
   options: { cwd?: string; log?: string; environment?: NodeJS.ProcessEnv } = {},

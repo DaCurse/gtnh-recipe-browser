@@ -84,7 +84,8 @@ export class PackDataset {
 
 /** All cells of a square sheet. */
 export async function readIconSheet(file: string, columns: number): Promise<IconPixels[]> {
-  const { data, info } = await sharp(file)
+  // Given a path, sharp keeps the file open, and Windows then can't delete it.
+  const { data, info } = await sharp(await readFile(file))
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });

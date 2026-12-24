@@ -60,6 +60,16 @@ This rebuilds every shard, compares its SHA-256 with the pack, and compares all 
 - A version is appended. Files of older versions stay as they are.
 - Replacing a version appends the new one. Data of the old one stays while other versions build on it.
 
+To start over without old data, for example after an exporter change:
+
+1. Export every version again with `npm run export -- <version>`.
+2. Run `npm run export -- --rebuild-store`. It takes about 15 minutes, compares every version with its export and shows
+   the new size.
+3. Add `--activate` to make the result public.
+
+2.8.0 is copied. Everyone downloads their offline versions again, and the repository grows by the whole store, so do it
+only when most of the data is new.
+
 ## Tried and dropped
 
 | Idea                                   | Why                                                           |

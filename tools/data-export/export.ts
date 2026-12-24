@@ -24,14 +24,23 @@ import {
   type ExportSummary,
 } from './processing';
 import { nextRolloutEpoch } from './lib';
+import { rebuildStore } from './rebuild-store';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
 import { updateWornItems } from './worn-items';
-import { acquireLock, capture, checkResources, discoverToolchain, run } from './toolchain';
+import {
+  acquireLock,
+  capture,
+  checkResources,
+  discoverToolchain,
+  run,
+  type Toolchain,
+} from './toolchain';
 
 const USAGE = `Export a GTNH release into a verified browser dataset.
 
   npm run export -- <version> [options]
+  npm run export -- --rebuild-store [--activate]
 
 Downloads the official client, runs it without a visible window, builds the
 pack, checks it, stages it in public/store and compares its pages with the
@@ -50,10 +59,14 @@ repeats only the steps whose inputs changed.
   --skip-browser     Don't compare the pages with the game in a browser at the end
   --archive <file>   Use a downloaded client archive instead of downloading it
   --heap <size>      Java heap of the game client (default 6G)
+  --rebuild-store    Build the store again from the last export of every public
+                     version, without what older data left in it
 `;
 
 const STEPS = ['game', 'sidecar', 'processor', 'pack', 'stage'] as const;
 const SUMMARIES = 'tools/data-export/summaries';
+const CACHE = '.export-work/direct-export-cache';
+const LOCK = `${CACHE}/export.lock`;
 /** Between releases content moves around; the same release must stay the same. */
 const SAME_VERSION_TOLERANCE = 0.01;
 const OTHER_VERSION_TOLERANCE = 0.25;
@@ -71,6 +84,8 @@ interface Report {
   /** Data the game could not provide. Each one needs a fix or a documented reason. */
   problems: Array<{ subject: string; error: string }>;
   losses: string[];
+  /** The pages were compared with the game's in a browser. */
+  compared?: boolean;
   /** NEI tabs whose page nobody has compared with the game. They do not stop an export. */
   tabsToReview: string[];
   milliseconds: number;
@@ -115,6 +130,60 @@ async function referenceSummaries(
   return references;
 }
 
+/** Runs one of our scripts on its own, so its memory is free again afterwards. */
+function runScript(
+  root: string,
+  toolchain: Pick<Toolchain, 'environment'>,
+  script: string,
+  args: string[],
+  log: string,
+  environment?: NodeJS.ProcessEnv,
+): Promise<void> {
+  const tsx = join(root, 'node_modules/tsx/dist/cli.mjs');
+  return run(toolchain, process.execPath, [tsx, join(root, script), ...args], {
+    cwd: root,
+    log,
+    environment,
+  });
+}
+
+const buildQuestbook = (
+  root: string,
+  toolchain: Pick<Toolchain, 'environment'>,
+  [version, runDirectory, datasetId]: [string, string, string],
+  output: string,
+) =>
+  runScript(
+    root,
+    toolchain,
+    'tools/questbook/build.ts',
+    [version, '--export', runDirectory, datasetId],
+    join(runDirectory, 'logs/questbook.log'),
+    { QUESTBOOK_OUTPUT: output },
+  );
+
+async function rebuild(root: string, activate: boolean): Promise<number> {
+  const release = await acquireLock(join(root, LOCK));
+  const started = Date.now();
+  const log = (message: string) =>
+    console.log(`[${formatDuration(Date.now() - started).padStart(7)}] ${message}`);
+  try {
+    await rebuildStore({
+      root,
+      activate,
+      log,
+      questbook: (...book) =>
+        buildQuestbook(root, { environment: process.env }, book, join(root, 'public')),
+    });
+    return 0;
+  } catch (error) {
+    log(`FAILED: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  } finally {
+    await release();
+  }
+}
+
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -127,9 +196,15 @@ async function main(): Promise<number> {
       'skip-browser': { type: 'boolean', default: false },
       archive: { type: 'string' },
       heap: { type: 'string', default: '6G' },
+      'rebuild-store': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
+  if (values['rebuild-store']) {
+    if (process.argv.slice(2).some((name) => !['--rebuild-store', '--activate'].includes(name)))
+      throw new Error('--rebuild-store takes no version and no option but --activate');
+    return rebuild(process.cwd(), values.activate);
+  }
   const version = positionals[0];
   if (values.help || !version || positionals.length !== 1) {
     console.log(USAGE);
@@ -146,13 +221,13 @@ async function main(): Promise<number> {
     throw new Error('--keep-game cannot be combined with a fresh game step');
 
   const root = process.cwd();
-  const cacheDirectory = join(root, '.export-work/direct-export-cache');
+  const cacheDirectory = join(root, CACHE);
   const workDirectory = join(root, '.export-work/runs', version);
   const at = (name: string) => join(workDirectory, name);
   const exportDirectory = at('export');
   const reportFile = at('report.json');
   await mkdir(at('logs'), { recursive: true });
-  const release = await acquireLock(join(cacheDirectory, 'export.lock'));
+  const release = await acquireLock(join(root, LOCK));
   const started = Date.now();
   const log = (message: string): void => {
     const line = `[${formatDuration(Date.now() - started).padStart(7)}] ${message}`;
@@ -334,13 +409,8 @@ async function main(): Promise<number> {
       );
 
     if (!values['no-stage']) {
-      const tool = (stage: string, file: string, args: string[], environment?: NodeJS.ProcessEnv) =>
-        run(
-          toolchain,
-          process.execPath,
-          [join(root, 'node_modules/tsx/dist/cli.mjs'), join(root, file), ...args],
-          { cwd: root, log: at(`logs/${stage}.log`), environment },
-        );
+      const tool = (stage: string, file: string, args: string[]) =>
+        runScript(root, toolchain, file, args, at(`logs/${stage}.log`));
       const store = join(root, 'public/store');
       const stored = (await storedVersions(store)).some(
         (entry) => entry.version.manifest.datasetId === pack.datasetId,
@@ -364,12 +434,7 @@ async function main(): Promise<number> {
       report.staged = 'public/store';
       const index = await readVersionsIndex(join(root, 'public'));
       const questbook = (output: string) =>
-        tool(
-          'questbook',
-          'tools/questbook/build.ts',
-          [version, '--export', workDirectory, pack.datasetId],
-          { QUESTBOOK_OUTPUT: output },
-        );
+        buildQuestbook(root, toolchain, [version, workDirectory, pack.datasetId], output);
       // Built next to the run and served by the preview. The site has one questbook
       // per release, tied to its public dataset, so it only changes on activation.
       await stages.run(
@@ -389,6 +454,7 @@ async function main(): Promise<number> {
       if (!values['skip-browser']) {
         log('browser: comparing the tabs and pages with the game');
         await tool('browser', 'tools/data-export/browser-check.ts', [version]);
+        report.compared = true;
       }
       const published = index.versions.find((entry) => entry.gtnhVersion === version);
       if (values.activate && published?.datasetId !== pack.datasetId) {

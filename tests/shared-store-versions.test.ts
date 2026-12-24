@@ -6,7 +6,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StoreDataset } from '../src/lib/dataset/store/storeSource';
+import { exportProblem, movedVersions } from '../tools/data-export/rebuild-store';
 import { addVersion } from '../tools/shared-store/addVersion';
+import { buildStore } from '../tools/shared-store/buildStore';
 import type { IconPixels, PackDataset } from '../tools/shared-store/packDataset';
 import { removeVersions, sha256, storedVersions } from '../tools/shared-store/storeFiles';
 import { stagedVersions, withActivated } from '../tools/shared-store/versionsIndex';
@@ -205,6 +207,51 @@ describe('adding versions to a store', () => {
     // Without its last version, the store has nothing of it left.
     await removeVersions(store, () => true);
     expect((await readdir(store, { recursive: true })).sort()).toEqual(['icons']);
+  });
+
+  it('builds a new store without what older data left', async () => {
+    const newest = dataset('1.1', 'c', ['iron', 'zinc', 'tin']);
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
+    await addVersion(dataset('1.1', 'b', ['iron', 'lead', 'tin']), store);
+    const versions = await storedVersions(store);
+    const index = versions.reduce((list, version) => withActivated(list, version), {
+      schemaVersion: 1 as const,
+      generatedAt: '',
+      versions: [],
+    } as Parameters<typeof withActivated>[0]);
+    const old = store;
+    store = join(old, 'rebuilt');
+    try {
+      const add = (directory: string, pack: PackDataset) => addVersion(pack, directory);
+      const copied = { from: old, versions: versions.slice(0, 1) };
+      const rebuilt = await buildStore(store, copied, [newest], add);
+      expect((await read('1.0')).items).toEqual(expected(['iron', 'gold', 'tin']));
+      expect((await read('1.1')).items).toEqual(expected(['iron', 'zinc', 'tin']));
+      // A copied version keeps its files, and new data has a new ID.
+      expect(rebuilt[0]!.name).toBe(versions[0]!.name);
+      expect(movedVersions(index, rebuilt)).toEqual([]);
+
+      const alone = dataset('1.1', 'b', ['iron', 'lead', 'tin']);
+      const compacted = await buildStore(store, { from: old, versions: [] }, [alone], add);
+      expect(compacted).toHaveLength(1);
+      expect(compacted[0]!.version.parts.every(({ prefix }) => prefix === undefined)).toBe(true);
+      // The same data in other files would cost visitors their downloads.
+      expect(movedVersions(index, compacted)).toEqual(['1.1']);
+    } finally {
+      store = old;
+    }
+  });
+
+  it('rebuilds only from exports that may become public', () => {
+    const report = { status: 'complete' as const, datasetId: 'new', tabsToReview: [] };
+    expect(exportProblem('new', 'old', { ...report, compared: true })).toBeUndefined();
+    expect(exportProblem('old', 'old', undefined)).toBeUndefined();
+    expect(exportProblem('new', 'old', undefined)).toMatch('not finished');
+    expect(exportProblem('newer', 'old', { ...report, compared: true })).toMatch('not finished');
+    expect(exportProblem('new', 'old', report)).toMatch('not compared');
+    expect(
+      exportProblem('new', 'old', { ...report, compared: true, tabsToReview: ['Fuel'] }),
+    ).toMatch('Fuel');
   });
 
   it('counts recipes by machine tier', async () => {

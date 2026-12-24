@@ -7,11 +7,8 @@
  */
 import { resolve } from 'node:path';
 import { buildBlockColors } from '../block-colors';
-import { verifyPack } from '../pack-builder/verifier';
-import { addVersion } from '../shared-store/addVersion';
-import { PackDataset } from '../shared-store/packDataset';
+import { addPack } from '../shared-store/buildStore';
 import { removeVersions, storedVersions } from '../shared-store/storeFiles';
-import { verifyVersion } from '../shared-store/verify';
 import {
   readVersionsIndex,
   withActivated,
@@ -23,21 +20,8 @@ const publicRoot = resolve('public');
 const store = resolve(publicRoot, 'store');
 
 async function stage(packDirectory: string) {
-  await verifyPack({ packDirectory });
-  const pack = await PackDataset.open(packDirectory);
-  const { datasetId } = pack.manifest;
-  const known = (await storedVersions(store)).some(
-    ({ version }) => version.manifest.datasetId === datasetId,
-  );
-  const { name } = await addVersion(pack, store);
-  try {
-    await verifyVersion(store, pack);
-  } catch (error) {
-    // Nothing may build on a version that differs from its pack.
-    if (!known) await removeVersions(store, ({ manifest }) => manifest.datasetId === datasetId);
-    throw error;
-  }
-  return { datasetId, stored: name };
+  const { name, version } = await addPack(store, packDirectory);
+  return { datasetId: version.manifest.datasetId, stored: name };
 }
 
 async function activate(datasetId: string, rolloutEpoch?: number) {
