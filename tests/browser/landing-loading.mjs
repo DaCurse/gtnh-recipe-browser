@@ -102,6 +102,24 @@ try {
   console.log(
     `Landing started downloading before navigation (${originalProgress}%). Catalogue/home switches retained progress; ${requests.size} bootstrap pages downloaded once with no aborts.`,
   );
+
+  // A new visitor whose browser has no WebAssembly, on the page and in the worker that unpacks.
+  const limited = await browser.newPage({
+    serviceWorkers: 'block',
+    viewport: { width: 390, height: 844 },
+  });
+  await limited.route('https://**.posthog.com/**', (route) => route.abort());
+  const removal = 'delete globalThis.WebAssembly;';
+  await limited.addInitScript(removal);
+  await limited.route('**/catalogBootstrap.worker*.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: removal + (await response.text()) });
+  });
+  await limited.goto(base);
+  await limited.getByRole('alert').getByText('WebAssembly is turned off').waitFor();
+  assert.equal(await limited.locator('.showcase').count(), 0);
+  if (screenshots) await limited.screenshot({ path: `${screenshots}/landing-blocked.png` });
+  console.log('Without WebAssembly, the landing page says why there are no items.');
 } finally {
   release();
   await browser.close();

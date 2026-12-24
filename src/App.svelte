@@ -418,6 +418,8 @@
           families={repository?.browseEntries ?? []}
           loading={session.status === 'loading'}
           progress={session.progress}
+          error={session.status === 'error' ? session.error : undefined}
+          retry={() => session.retry()}
           itemsUrl={catalogUrl(navigationBase).href}
           finderHref={finderUrl(navigationBase, { inputs: [], outputs: [] }, finderMode).href}
           questHref={questbook.url(navigationBase).href}

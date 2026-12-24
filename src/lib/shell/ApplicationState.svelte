@@ -1,6 +1,6 @@
 <script lang="ts">
-  import EmptyState from '../ui/EmptyState.svelte';
   import LoadingProgress from '../ui/LoadingProgress.svelte';
+  import ItemsFailed from './ItemsFailed.svelte';
   let {
     status,
     stage,
@@ -27,13 +27,7 @@
       label="Item catalogue loading"
     />
   {:else}
-    <EmptyState
-      error
-      title="Items didn’t load"
-      text="Check your connection and try again."
-      details={error}
-      {retry}
-    />
+    <ItemsFailed {error} {retry} />
   {/if}
 </main>
 

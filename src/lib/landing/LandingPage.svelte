@@ -6,6 +6,7 @@
   import ProgressBar from '../ui/ProgressBar.svelte';
   import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
+  import ItemsFailed from '../shell/ItemsFailed.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
   import { landingShowcase } from './landingShowcase';
@@ -18,6 +19,8 @@
     families,
     loading = false,
     progress = 0,
+    error,
+    retry,
     itemsUrl,
     finderHref,
     questHref,
@@ -33,6 +36,9 @@
     finderHref: string;
     loading?: boolean;
     progress?: number;
+    /** Set when the items didn't load. */
+    error?: string;
+    retry?: () => void;
     questHref: string;
     openQuests: () => void;
     openItems: () => void;
@@ -108,64 +114,68 @@
       value={loadingPercent > 0 ? loadingPercent : undefined}
     />
   </div>
-  <section class="showcase" aria-label="Explore GTNH items" aria-busy={loadingShowcase}>
-    {#if loadingShowcase}
-      <div class="showcase-loading" role="status" aria-label="Loading item catalogue">
-        {#each rows.keys() as row (row)}
-          <div class="row showcase-placeholder" aria-hidden="true"></div>
-        {/each}
-      </div>
-    {:else}
-      {#each rows as row, index (index)}
-        <div class="row" class:reverse={index % 2 === 1}>
-          <div class="track">
-            {#each [0, 1] as copy (copy)}
-              <div class="sequence" aria-hidden={copy === 1 ? 'true' : undefined}>
-                {#each row as entry (entry.id)}
-                  {@const displayed = touch.display(
-                    entry.id,
-                    resolveCatalogVariant(entry, exactEntries, $oreCycle),
-                  )!}
-                  <a
-                    href={itemHref(displayed.id)}
-                    aria-label={displayed.name}
-                    tabindex={copy === 1 ? -1 : 0}
-                    data-family={entry.id}
-                    data-item={displayed.id}
-                    data-sheet={displayed.icon?.url}
-                    use:touch.action={{
-                      key: entry.id,
-                      entry: displayed,
-                      activate: (item) => activate(entry, item),
-                      hold: (item) => activate(entry, item, true),
-                      clearHover: () => tooltip.clear(),
-                    }}
-                    onpointerenter={(event) => {
-                      tooltipFamily = entry;
-                      tooltip.pointer(event, displayed);
-                    }}
-                    onpointermove={(event) => tooltip.pointer(event, displayed)}
-                    onpointerleave={() => tooltip.clear()}
-                    onfocus={(event) => {
-                      tooltipFamily = entry;
-                      tooltip.focus(event, displayed);
-                    }}
-                    onblur={() => tooltip.clear()}
-                    onclick={(event) => {
-                      event.preventDefault();
-                      activate(entry, displayed);
-                    }}
-                  >
-                    <ItemIcon entry={displayed} size={64} bare />
-                  </a>
-                {/each}
-              </div>
-            {/each}
-          </div>
+  {#if error !== undefined}
+    <ItemsFailed {error} {retry} />
+  {:else}
+    <section class="showcase" aria-label="Explore GTNH items" aria-busy={loadingShowcase}>
+      {#if loadingShowcase}
+        <div class="showcase-loading" role="status" aria-label="Loading item catalogue">
+          {#each rows.keys() as row (row)}
+            <div class="row showcase-placeholder" aria-hidden="true"></div>
+          {/each}
         </div>
-      {/each}
-    {/if}
-  </section>
+      {:else}
+        {#each rows as row, index (index)}
+          <div class="row" class:reverse={index % 2 === 1}>
+            <div class="track">
+              {#each [0, 1] as copy (copy)}
+                <div class="sequence" aria-hidden={copy === 1 ? 'true' : undefined}>
+                  {#each row as entry (entry.id)}
+                    {@const displayed = touch.display(
+                      entry.id,
+                      resolveCatalogVariant(entry, exactEntries, $oreCycle),
+                    )!}
+                    <a
+                      href={itemHref(displayed.id)}
+                      aria-label={displayed.name}
+                      tabindex={copy === 1 ? -1 : 0}
+                      data-family={entry.id}
+                      data-item={displayed.id}
+                      data-sheet={displayed.icon?.url}
+                      use:touch.action={{
+                        key: entry.id,
+                        entry: displayed,
+                        activate: (item) => activate(entry, item),
+                        hold: (item) => activate(entry, item, true),
+                        clearHover: () => tooltip.clear(),
+                      }}
+                      onpointerenter={(event) => {
+                        tooltipFamily = entry;
+                        tooltip.pointer(event, displayed);
+                      }}
+                      onpointermove={(event) => tooltip.pointer(event, displayed)}
+                      onpointerleave={() => tooltip.clear()}
+                      onfocus={(event) => {
+                        tooltipFamily = entry;
+                        tooltip.focus(event, displayed);
+                      }}
+                      onblur={() => tooltip.clear()}
+                      onclick={(event) => {
+                        event.preventDefault();
+                        activate(entry, displayed);
+                      }}
+                    >
+                      <ItemIcon entry={displayed} size={64} bare />
+                    </a>
+                  {/each}
+                </div>
+              {/each}
+            </div>
+          </div>
+        {/each}
+      {/if}
+    </section>
+  {/if}
   <AppFooter landing />
 </main>
 {#if tooltipEntry}<FloatingCatalogTooltip entry={tooltipEntry} x={tooltip.x} y={tooltip.y} />{/if}
