@@ -2,7 +2,7 @@
 
 [Open the browser](https://dacurse.github.io/gtnh-recipe-browser/)
 
-A recipe and quest browser for GregTech: New Horizons that runs outside the game.
+An item, recipe and quest browser for GregTech: New Horizons that runs outside the game.
 
 - **Items.** Search items and fluids, and see their recipes and usages laid out as in NEI.
 - **Recipe Finder.** Find recipes in any machine by their inputs and outputs. **Recipe Chain** finds the steps from what you have to what you want.
