@@ -216,6 +216,8 @@
       void toggleFullscreen('keyboard');
       return;
     }
+    // The browser's own shortcuts, such as its zoom.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [48, 0],
       ArrowRight: [-48, 0],

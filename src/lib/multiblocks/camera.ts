@@ -88,14 +88,18 @@ export class OrbitCamera {
     );
   }
 
-  /** Column-major projection and view in one matrix. `radius` is how far the blocks reach. */
-  matrix(aspect: number, radius: number): Float32Array {
+  /** Column-major projection and view in one matrix. The blocks reach `radius` from `center`. */
+  matrix(aspect: number, center: readonly number[], radius: number): Float32Array {
     const { right, up, forward } = this.axes();
     const eye = this.eye;
     const dot = (axis: Vector) => -(axis[0] * eye[0] + axis[1] * eye[1] + axis[2] * eye[2]);
     // Planes close to the blocks keep the depth of large structures exact.
-    const near = Math.max(0.1, this.distance - radius);
-    const far = Math.max(near + 1, this.distance + radius);
+    const middle = forward.reduce(
+      (sum, value, axis) => sum + value * (center[axis]! - eye[axis]!),
+      0,
+    );
+    const near = Math.max(0.1, middle - radius);
+    const far = Math.max(near + 1, middle + radius);
     const scale = 1 / Math.tan(FIELD_OF_VIEW / 2);
     const depth = (far + near) / (near - far);
     const shift = (2 * far * near) / (near - far);

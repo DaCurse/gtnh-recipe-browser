@@ -352,6 +352,20 @@ describe('multiblock sliders', () => {
 });
 
 describe('multiblock camera', () => {
+  it('keeps the blocks in the picture however the view was moved', () => {
+    const camera = new OrbitCamera();
+    camera.reset({ min: [0, 0, 0], max: [2, 3, 2] });
+    camera.zoom(5);
+    camera.pan(400, 0, 500);
+    for (let turn = 0; turn < 360; turn += 15) {
+      camera.turn = turn;
+      const matrix = camera.matrix(1, [1.5, 2, 1.5], 4);
+      const clip = (row: number) =>
+        matrix[row]! * 1.5 + matrix[4 + row]! * 2 + matrix[8 + row]! * 1.5 + matrix[12 + row]!;
+      // Blocks behind the eye have no depth.
+      if (clip(3) > 4) expect(Math.abs(clip(2) / clip(3))).toBeLessThan(1);
+    }
+  });
   const bounds = { min: [0, 0, 0], max: [2, 3, 2] } as const;
 
   it('opens where the game does', () => {

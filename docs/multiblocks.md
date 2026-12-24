@@ -13,6 +13,7 @@ block in it have the tab.
 |                                   | Double click or double tap: first view                           |
 | Hover                             | Hover or tap: tooltip, with hint dot and valid hatches           |
 | Right click                       | Click or tap: mark the block and list what fits there            |
+|                                   | Click or tap a slot that cycles: choose from all its blocks      |
 | Sliders for tier, layer, channels | The same, with the same limits. The wheel changes a value by one |
 | H                                 | H: color hatch positions by hint dot                             |
 | Recipe search                     | Filter: other blocks fade                                        |
@@ -54,7 +55,8 @@ A set channel decides about its blocks. A channel that is not set follows the ti
 - `Structure` works out the blocks for the slider values, and lists the faces that can be seen. Faces against solid
   blocks are left out, and so are faces between two glass blocks of one kind.
 - `StructureRenderer` draws all faces of a kind with one WebGL2 call. A face is 8 bytes: its position, its shape and its texture.
-- A moving texture stays still until its pictures are there.
+- Textures are split into groups of 256, the most that every device can hold in one.
+- A moving texture stays still until its pictures are there, or if the visitor's system asks for less motion.
 - Moving the camera changes one matrix. Frames are drawn only when something changes or a texture moves.
 - See-through faces are sorted from back to front.
 

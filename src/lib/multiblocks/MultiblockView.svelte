@@ -1,5 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { devicePixelRatio } from 'svelte/reactivity/window';
   import SpecialGoods from '../special/SpecialGoods.svelte';
   import type { SpecialGoods as Goods, SpecialResolver } from '../special/specialData';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
@@ -35,6 +37,8 @@
 
   let loaded = $state.raw<{ structure: Structure; pictures: TextureLayers }>();
   let error = $state('');
+  /** Why the browser can't draw the multiblock. */
+  let undrawable = $state('');
   let attempt = $state(0);
   let settings = $state.raw<number[]>([]);
   /** 0 shows all layers. */
@@ -47,7 +51,6 @@
   /** Counts lost graphics contexts, each of which needs a new canvas. */
   let restarts = $state(0);
   const camera = new OrbitCamera();
-  let radius = 1;
   let aspect = 1;
   /** The camera has its first position, which needs the size of the picture. */
   let fitted = false;
@@ -71,6 +74,7 @@
     const { multiblock } = payload;
     let cancelled = false;
     error = '';
+    undrawable = '';
     void (async () => {
       const structure = await repository.structure(multiblock);
       const pictures = await repository.textures(structure);
@@ -100,14 +104,15 @@
   const hasHatches = $derived(structure?.hasHatches ?? false);
   /** The blocks that the filter fades. None if nothing here matches it. */
   const faded = $derived.by((): ((kind: MultiblockKind) => boolean) | undefined => {
-    const query = filter.trim().toLocaleLowerCase();
-    if (!query || !structure) return undefined;
+    const words = filter.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length || !structure) return undefined;
     const matches = new Set(
       structure.data.kinds
         .map((number) => structure.library.kinds[number]!)
-        .filter(({ picked, name }) =>
-          `${name} ${(picked && resolve(picked)?.name) ?? ''}`.toLocaleLowerCase().includes(query),
-        ),
+        .filter(({ picked, name }) => {
+          const names = `${name} ${(picked && resolve(picked)?.name) ?? ''}`.toLocaleLowerCase();
+          return words.every((word) => names.includes(word));
+        }),
     );
     return matches.size ? (kind) => !matches.has(kind) : undefined;
   });
@@ -144,38 +149,53 @@
 
   function invalidate() {
     if (frame || !renderer) return;
+    frame = requestAnimationFrame(draw);
+  }
+
+  function draw(time: number) {
+    cancelAnimationFrame(frame);
     clearTimeout(timer);
-    frame = requestAnimationFrame((time) => {
-      frame = 0;
-      if (!renderer || !structure || !onScreen) return;
-      const marks = [];
-      const own = structure.sprites.length;
-      if (hovered)
-        marks.push({ index: hovered.index, mark: own + (hovered.index === selected ? 2 : 0) });
-      if (selected !== undefined && selected !== hovered?.index)
-        marks.push({ index: selected, mark: own + 1 });
-      const next = renderer.draw({
-        camera,
-        radius,
-        time,
-        hatches: showHatches,
-        marks: marks.map(({ index, mark }) => ({
-          position: structure.position(index),
-          layer: mark,
-        })),
-      });
-      if (Number.isFinite(next)) timer = setTimeout(invalidate, next);
+    frame = 0;
+    if (!renderer || !structure || !onScreen) return;
+    const marks = [];
+    const own = structure.sprites.length;
+    if (hovered)
+      marks.push({ index: hovered.index, mark: own + (hovered.index === selected ? 2 : 0) });
+    if (selected !== undefined && selected !== hovered?.index)
+      marks.push({ index: selected, mark: own + 1 });
+    const { size } = structure.data;
+    const next = renderer.draw({
+      camera,
+      center: size.map((length) => length / 2),
+      // Some blocks reach into the next.
+      radius: Math.hypot(...size) / 2 + 2,
+      time,
+      hatches: showHatches,
+      marks: marks.map(({ index, mark }) => ({ position: structure.position(index), layer: mark })),
     });
+    if (Number.isFinite(next)) timer = setTimeout(invalidate, next);
+  }
+
+  /** Gives the picture as many pixels as it takes on the screen, and draws it at once. */
+  function fit(canvas: HTMLCanvasElement) {
+    const scale = Math.min(devicePixelRatio.current ?? 1, 2);
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
+    aspect = canvas.width / canvas.height;
+    if (!fitted && bounds) camera.reset(bounds, aspect);
+    fitted = true;
+    draw(performance.now());
   }
 
   /** Shows a texture that moves. The pictures for that load when they are first needed. */
   let moves = $state(false);
   $effect(() => {
-    if (!moves || !renderer || !loaded) return;
+    if (!moves || !renderer || !loaded || prefersReducedMotion.current) return;
     const target = renderer;
+    let cancelled = false;
     repository.frames(loaded.structure, loaded.pictures).then(
       (frames) => {
-        if (target !== renderer) return;
+        if (cancelled) return;
         target.setFrames(frames);
         invalidate();
       },
@@ -183,6 +203,10 @@
         /* The first pictures stay. */
       },
     );
+    return () => {
+      cancelled = true;
+      target.setFrames([]);
+    };
   });
   $effect(() => {
     if (!renderer || !structure || !cells || !accepts) return;
@@ -190,8 +214,6 @@
     moves = faces.moving.size > 0;
     renderer.setFaces(faces);
     renderer.setHatches(structure.hatchFaces(accepts, level));
-    // Far enough for every corner, wherever the view was moved to.
-    radius = Math.hypot(...structure.data.size) * 1.5 + 2;
     untrack(invalidate);
   });
   $effect(() => {
@@ -228,6 +250,8 @@
   }
 
   function press(event: KeyboardEvent) {
+    // The browser's own shortcuts, such as its zoom.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const turns: Record<string, [number, number]> = {
       ArrowLeft: [-KEY_TURN, 0],
       ArrowRight: [KEY_TURN, 0],
@@ -240,6 +264,7 @@
     else if (event.key === '-') camera.zoom(1.25);
     else return;
     event.preventDefault();
+    hovered = undefined;
     invalidate();
   }
 
@@ -250,18 +275,14 @@
       try {
         created = new StructureRenderer(canvas, source.structure.library.shapes, source.pictures);
       } catch (reason) {
-        error = reason instanceof Error ? reason.message : String(reason);
+        undrawable = reason instanceof Error ? reason.message : String(reason);
         return;
       }
-      const resize = new ResizeObserver(([entry]) => {
-        const { width, height } = entry!.contentRect;
-        const scale = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.round(width * scale));
-        canvas.height = Math.max(1, Math.round(height * scale));
-        aspect = canvas.width / canvas.height;
-        if (fitted) invalidate();
-        else resetView();
-        fitted = true;
+      const resize = new ResizeObserver(() => fit(canvas));
+      $effect(() => {
+        // The same size can take more pixels, as on another screen.
+        void devicePixelRatio.current;
+        untrack(() => fit(canvas));
       });
       const visible = new IntersectionObserver(([entry]) => {
         onScreen = entry!.isIntersecting;
@@ -284,6 +305,7 @@
           invalidate();
         },
         zoom: (factor) => {
+          hovered = undefined;
           camera.zoom(factor);
           invalidate();
         },
@@ -342,7 +364,14 @@
       />
     </div>
     <div class="scene" bind:clientHeight={sceneHeight}>
-      {#if loaded}
+      {#if undrawable}
+        <EmptyState
+          error
+          title="This browser can’t show the 3D view"
+          text="Update it, or try another one."
+          details={undrawable}
+        />
+      {:else if loaded}
         {#key restarts}
           <canvas tabindex="0" aria-label="3D view" onkeydown={press} {@attach view(loaded)}
           ></canvas>
@@ -355,6 +384,7 @@
                 positions={candidatePositions}
                 pageSize={999}
                 hideLabels
+                picker="Blocks that fit"
                 {resolve}
                 {navigate}
               />

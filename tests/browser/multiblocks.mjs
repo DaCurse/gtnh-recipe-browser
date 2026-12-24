@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { launchBrowser } from './harness.mjs';
-/* global document, innerWidth */
+/* global document, innerWidth, HTMLCanvasElement, KeyboardEvent, WebGL2RenderingContext, WheelEvent */
 const [base, screenshots] = process.argv.slice(2);
 // Draws in software where the computer has no graphics card.
 const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
@@ -9,6 +9,14 @@ if (screenshots) await mkdir(screenshots, { recursive: true });
 
 async function open(options, item) {
   const context = await browser.newContext({ serviceWorkers: 'block', ...options });
+  // Some phones hold no more layers than this in one texture.
+  await context.addInitScript(() => {
+    const { texImage3D } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.texImage3D = function (...args) {
+      if (args[5] > 256) throw new Error(`${args[5]} texture layers`);
+      return texImage3D.apply(this, args);
+    };
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -66,12 +74,51 @@ try {
     assert.deepEqual(await amounts(), ['8']);
     await slider('Layer').fill('0');
 
+    const keyTaken = (key, ctrlKey) =>
+      page.locator('.multiblock canvas').evaluate(
+        (node, init) => {
+          const event = new KeyboardEvent('keydown', { ...init, cancelable: true, bubbles: true });
+          node.dispatchEvent(event);
+          return event.defaultPrevented;
+        },
+        { key, ctrlKey },
+      );
+    assert.equal(await keyTaken('-', true), false, 'The page zooms with the usual keys');
+    assert.equal(await keyTaken('-', false), true);
+    // One swipe on a touchpad.
+    await coil.evaluate((node) => {
+      for (let part = 0; part < 30; part++)
+        node.dispatchEvent(
+          new WheelEvent('wheel', { deltaY: -6, bubbles: true, cancelable: true }),
+        );
+    });
+    assert.equal(await coil.getAttribute('aria-valuetext'), '4', 'A swipe is one step');
+
     const plain = await picture();
     const hatches = page.getByRole('button', { name: 'Toggle hatch position highlight' });
     await hatches.click();
     assert.equal(await hatches.getAttribute('aria-pressed'), 'true');
     assert.notEqual(await picture(), plain, 'H colors the hatch positions');
     if (screenshots) await page.screenshot({ path: `${screenshots}/hatches.png` });
+
+    // Several hatches take turns in a slot. All of them are there to choose from.
+    await page.mouse.click(...(await point(0.5, 0.32)));
+    const cycling = page.locator('.candidates .special-good:has(.special-choices)').first();
+    await cycling.click();
+    const picker = page.getByRole('dialog');
+    await picker.getByRole('heading', { name: 'Blocks that fit' }).waitFor();
+    assert.ok((await picker.locator('.variant-row').count()) > 3);
+    if (screenshots) {
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${screenshots}/picker.png` });
+    }
+    await picker.locator('.variant-row').nth(2).click();
+    // Output Hatch (MV)
+    await page.waitForURL(
+      (url) => url.searchParams.get('item') === 'i:gregtech:gt.blockmachines:62',
+    );
+    await page.goBack();
+    await page.locator('.multiblock .components .special-good').first().waitFor();
 
     await page.locator('.components .special-good').first().click();
     await page.waitForURL((url) => url.searchParams.get('item')?.includes('gt.blockmachines:1000'));
@@ -99,6 +146,26 @@ try {
     await page.locator('.components [aria-label^="Iridium"]').waitFor();
     assert.equal(await page.locator('.components [aria-label*="Glass"]').count(), 1);
     assert.deepEqual(errors, []);
+    await context.close();
+  }
+  {
+    // The list of blocks works without WebGL.
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+        apply: (target, canvas, args) =>
+          args[0] === 'webgl2' ? null : Reflect.apply(target, canvas, args),
+      });
+    });
+    const page = await context.newPage();
+    const url = new URL(base);
+    url.searchParams.set('item', 'i:gregtech:gt.blockmachines:1000');
+    url.searchParams.set('view', 'recipes');
+    await page.goto(url.href);
+    await page.locator('.special-tab[aria-label="Multiblock Structure"]').click();
+    await page.getByText('This browser can’t show the 3D view').waitFor();
+    assert.ok((await page.locator('.multiblock .components .special-good').count()) > 3);
+    if (screenshots) await page.screenshot({ path: `${screenshots}/no-webgl.png` });
     await context.close();
   }
   {

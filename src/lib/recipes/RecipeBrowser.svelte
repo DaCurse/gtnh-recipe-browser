@@ -101,11 +101,20 @@
 
   let multiblocks = $state.raw<MultiblockRepository>();
   let multiblocksReady = $state(false);
+  let multiblocksFailed = false;
+  let multiblocksAttempt = $state(0);
   $effect(() => {
+    // Another item is a chance to try again.
+    void selected;
+    if (multiblocksFailed) multiblocksAttempt++;
+  });
+  $effect(() => {
+    void multiblocksAttempt;
     const dataset = repository;
     let cancelled = false;
     multiblocks = undefined;
     multiblocksReady = false;
+    multiblocksFailed = false;
     void loadMultiblocks(
       (key) => dataset.optionalPart(key),
       (id) => entryById.get(id)?.name,
@@ -114,7 +123,8 @@
         if (!cancelled) multiblocks = loaded;
       })
       .catch(() => {
-        /* Recipes work without the multiblocks. */
+        // Recipes work without the multiblocks.
+        if (!cancelled) multiblocksFailed = true;
       })
       .finally(() => {
         if (cancelled) return;

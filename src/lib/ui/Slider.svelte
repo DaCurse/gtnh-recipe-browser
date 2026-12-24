@@ -20,13 +20,22 @@
 
   const share = $derived(max > min ? (value - min) / (max - min) : 1);
 
+  /** How far a mouse wheel scrolls in one step. */
+  const STEP = 100;
   /** Scrolling changes the value by one, as in the game. */
   function scroll(node: HTMLElement) {
+    let scrolled = 0;
     const wheel = (event: WheelEvent) => {
-      if (!event.deltaY) return;
+      const { deltaY, deltaMode } = event;
+      // The page's own zoom, and its scrolling at the end of the slider.
+      if (event.ctrlKey || !deltaY || value === (deltaY < 0 ? max : min)) return;
       event.preventDefault();
-      const next = Math.min(max, Math.max(min, value - Math.sign(event.deltaY)));
-      if (next !== value) change(next);
+      if (scrolled * deltaY < 0) scrolled = 0;
+      // Touchpads scroll in many small parts.
+      scrolled += deltaMode || Math.abs(deltaY) > STEP / 2 ? Math.sign(deltaY) * STEP : deltaY;
+      if (Math.abs(scrolled) < STEP) return;
+      scrolled = 0;
+      change(value - Math.sign(deltaY));
     };
     node.addEventListener('wheel', wheel, { passive: false });
     return () => node.removeEventListener('wheel', wheel);

@@ -37,6 +37,10 @@ const FADED_ALPHA = 0.3;
 const TICK = 50;
 /** Texels in a row of the shape table. A shape takes four. */
 const TABLE_WIDTH = 1024;
+/** What every device can hold in one texture. Large multiblocks take several of them. */
+const LAYERS = 256;
+const MOST_TEXTURES = 4;
+const textureUnits = Array.from({ length: MOST_TEXTURES }, (_, index) => index);
 
 const QUAD_VERTEX = `#version 300 es
 precision highp float;
@@ -100,13 +104,25 @@ void main() {
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
-uniform sampler2DArray u_textures;
+${textureUnits.map((index) => `uniform sampler2DArray u_textures${index};`).join('\n')}
 in vec2 v_uv;
 in vec4 v_color;
 flat in float v_layer;
 out vec4 color;
 void main() {
-  vec4 texel = v_layer < 0.0 ? vec4(1.0) : texture(u_textures, vec3(v_uv, v_layer));
+  vec2 across = dFdx(v_uv);
+  vec2 down = dFdy(v_uv);
+  int group = int(v_layer) / ${LAYERS};
+  vec3 place = vec3(v_uv, v_layer - float(group * ${LAYERS}));
+  vec4 texel = vec4(1.0);
+  if (v_layer >= 0.0) {
+${textureUnits
+  .map(
+    (index) =>
+      `    ${index ? 'else ' : ''}if (group == ${index}) texel = textureGrad(u_textures${index}, place, across, down);`,
+  )
+  .join('\n')}
+  }
   texel *= v_color;
   if (texel.a < 0.1) discard;
   color = vec4(texel.rgb * texel.a, texel.a);
@@ -178,14 +194,15 @@ function frameAt(steps: SpriteFrames['animation'], tick: number): [frame: number
  */
 export class StructureRenderer {
   private readonly gl: WebGL2RenderingContext;
-  private readonly quadProgram: WebGLProgram;
-  private readonly sideProgram: WebGLProgram;
-  private readonly opaque: InstanceList;
-  private readonly translucent: InstanceList;
-  private readonly hatches: InstanceList;
-  private readonly marks: InstanceList;
-  private readonly table: WebGLTexture;
-  private readonly textures: WebGLTexture;
+  private quadProgram!: WebGLProgram;
+  private sideProgram!: WebGLProgram;
+  private opaque!: InstanceList;
+  private translucent!: InstanceList;
+  private hatches!: InstanceList;
+  private marks!: InstanceList;
+  private table!: WebGLTexture;
+  /** Each holds the next `LAYERS` pictures. */
+  private textures!: WebGLTexture[];
   private frames: SpriteFrames[] = [];
   /** The picture each moving texture shows, by layer. */
   private readonly shown = new Map<number, number>();
@@ -204,6 +221,16 @@ export class StructureRenderer {
     const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'low-power' });
     if (!gl) throw new Error('This browser has no WebGL 2');
     this.gl = gl;
+    try {
+      this.prepare(shapes);
+    } catch (reason) {
+      this.destroy();
+      throw reason;
+    }
+  }
+
+  private prepare(shapes: readonly MultiblockShape[]): void {
+    const { gl } = this;
     this.quadProgram = program(gl, QUAD_VERTEX);
     this.sideProgram = program(gl, SIDE_VERTEX);
     this.opaque = new InstanceList(gl);
@@ -211,32 +238,11 @@ export class StructureRenderer {
     this.hatches = new InstanceList(gl);
     this.marks = new InstanceList(gl);
     this.table = this.shapeTexture(shapes);
-    this.textures = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.textures);
-    const { size, count, pixels } = pictures;
-    if (count > (gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number))
-      throw new Error('This device cannot hold all textures of the multiblock');
-    gl.texImage3D(
-      gl.TEXTURE_2D_ARRAY,
-      0,
-      gl.RGBA8,
-      size,
-      size,
-      count,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      pixels,
-    );
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.textures = this.pictureTextures();
     for (const [name, unit] of [
-      ['u_shapes', 0],
-      ['u_textures', 1],
-    ] as const)
+      ['u_shapes', 0] as const,
+      ...textureUnits.map((index) => [`u_textures${index}`, index + 1] as const),
+    ])
       for (const target of [this.quadProgram, this.sideProgram]) {
         gl.useProgram(target);
         gl.uniform1i(gl.getUniformLocation(target, name), unit);
@@ -268,6 +274,37 @@ export class StructureRenderer {
     for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
       gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
     return texture;
+  }
+
+  private pictureTextures(): WebGLTexture[] {
+    const { gl } = this;
+    const { size, count, pixels } = this.pictures;
+    const needed = Math.ceil(count / LAYERS);
+    if (needed > MOST_TEXTURES) throw new Error(`The multiblock has ${count} textures`);
+    return Array.from({ length: needed }, (_, index) => {
+      const first = index * LAYERS;
+      const layers = Math.min(LAYERS, count - first);
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+      gl.texImage3D(
+        gl.TEXTURE_2D_ARRAY,
+        0,
+        gl.RGBA8,
+        size,
+        size,
+        layers,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixels.subarray(first * size * size * 4, (first + layers) * size * size * 4),
+      );
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return texture;
+    });
   }
 
   setFrames(frames: SpriteFrames[]): void {
@@ -326,21 +363,22 @@ export class StructureRenderer {
     const { size } = this.pictures;
     const tick = Math.floor(time / TICK);
     let next = Infinity;
-    let changed = false;
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.textures);
+    const changed = new Set<WebGLTexture>();
     for (const { layer, animation, picture } of this.frames) {
       if (!this.faces.moving.has(layer)) continue;
       const [frame, ticks] = frameAt(animation, tick);
       next = Math.min(next, ticks);
       if ((this.shown.get(layer) ?? 0) === frame) continue;
       this.shown.set(layer, frame);
-      changed = true;
+      const texture = this.textures[Math.floor(layer / LAYERS)]!;
+      changed.add(texture);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
       gl.texSubImage3D(
         gl.TEXTURE_2D_ARRAY,
         0,
         0,
         0,
-        layer,
+        layer % LAYERS,
         size,
         size,
         1,
@@ -349,12 +387,17 @@ export class StructureRenderer {
         picture(frame),
       );
     }
-    if (changed) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    for (const texture of changed) {
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    }
     return next * TICK;
   }
 
   draw(options: {
     camera: OrbitCamera;
+    /** The blocks reach `radius` from `center`. */
+    center: readonly number[];
     radius: number;
     time: number;
     hatches: boolean;
@@ -363,7 +406,11 @@ export class StructureRenderer {
     const { gl, canvas } = this;
     const next = this.animate(options.time);
     this.sort(options.camera.eye);
-    const matrix = options.camera.matrix(canvas.width / canvas.height, options.radius);
+    const matrix = options.camera.matrix(
+      canvas.width / canvas.height,
+      options.center,
+      options.radius,
+    );
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.depthMask(true);
@@ -374,9 +421,13 @@ export class StructureRenderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const [unit, target, texture] of [
-      [0, gl.TEXTURE_2D, this.table],
-      [1, gl.TEXTURE_2D_ARRAY, this.textures],
-    ] as const) {
+      [0, gl.TEXTURE_2D, this.table] as const,
+      // Every unit needs a texture, even one that no face uses.
+      ...textureUnits.map(
+        (index) =>
+          [index + 1, gl.TEXTURE_2D_ARRAY, this.textures[index] ?? this.textures[0]!] as const,
+      ),
+    ]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(target, texture);
     }
@@ -387,7 +438,11 @@ export class StructureRenderer {
     this.translucent.draw();
     gl.useProgram(this.sideProgram);
     gl.uniformMatrix4fv(gl.getUniformLocation(this.sideProgram, 'u_matrix'), false, matrix);
+    // Marks lie exactly on their block. Without a nudge, rounding hides some of their sides.
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-1, -4);
     for (const { position, layer } of options.marks) this.mark(position, layer);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
     if (options.hatches) {
       gl.disable(gl.DEPTH_TEST);
       gl.uniform1f(gl.getUniformLocation(this.sideProgram, 'u_layer'), -1);

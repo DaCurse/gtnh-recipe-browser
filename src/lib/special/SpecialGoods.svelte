@@ -2,6 +2,7 @@
   import { ItemTouch } from '../items/itemTouch.svelte';
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
   import CatalogVariantIcon from '../catalog/CatalogVariantIcon.svelte';
+  import VariantPicker from '../catalog/VariantPicker.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import IngredientChoice from '../items/IngredientChoice.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
@@ -39,6 +40,7 @@
     joined = false,
     nativeBackground = false,
     detailNotes = joined,
+    picker,
   }: {
     goods: readonly SpecialGoods[];
     resolve: SpecialResolver;
@@ -73,6 +75,8 @@
     nativeBackground?: boolean;
     /** Put amounts, chances and weights into the tooltip. */
     detailNotes?: boolean;
+    /** Title of a list to choose from where a slot has alternatives, instead of the one it shows. */
+    picker?: string;
   } = $props();
 
   let availableWidth = $state(432);
@@ -83,6 +87,7 @@
   let tooltipY = $state(0);
   let chooserOpen = $state(false);
   let chosenItemId = $state('');
+  let picking = $state.raw<{ item: SpecialGoods; view: RecipeView }>();
   let chosenGroupId = $state('');
   const safePageSize = $derived(Math.max(1, Math.floor(pageSize)));
   const pageCount = $derived(Math.max(1, Math.ceil(goods.length / safePageSize)));
@@ -103,6 +108,12 @@
     tooltipGoods ? resolve(tooltipGoods.oreDictionaryId ?? displayId(tooltipGoods)) : undefined,
   );
   const tooltipNotes = $derived(tooltipGoods ? itemNotes(tooltipGoods) : undefined);
+  const pickable = (item: SpecialGoods) =>
+    picker !== undefined && (item.alternatives?.length ?? 0) > 1;
+  const pickerGroup = $derived.by(() => {
+    const entry = picking && resolve(picking.item.goodsId);
+    return entry && oreDictionaryIcon({ ...entry, name: picker! }, picking!.item.alternatives);
+  });
   const chosenItem = $derived(chosenItemId ? resolve(chosenItemId) : undefined);
   const chosenGroup = $derived(chosenGroupId ? resolve(chosenGroupId) : undefined);
 
@@ -183,6 +194,11 @@
   }
 
   function inspect(item: SpecialGoods, view: RecipeView, exactId = displayId(item)) {
+    if (pickable(item)) {
+      hideTooltip();
+      picking = { item, view };
+      return;
+    }
     const id = exactId;
     // A semantic soil/subsoil entry already points at the ore-dictionary
     // catalog row. Opening a chooser with the same row twice is noisy and
@@ -423,7 +439,7 @@
                         : displaySpecialAmount(amount, entry.kind === 'fluid')}</span
                   >
                 {/if}
-                {#if item.oreDictionaryId && (item.alternatives?.length ?? 0) > 1}
+                {#if pickable(item) || (item.oreDictionaryId && (item.alternatives?.length ?? 0) > 1)}
                   <span class="special-choices">+{item.alternatives!.length}</span>
                 {/if}
                 {#if chance}
@@ -465,7 +481,20 @@
   </section>
 {/if}
 
-{#if !chooserOpen && tooltipEntry}
+{#if picking && pickerGroup}
+  <VariantPicker
+    group={pickerGroup.browse}
+    entries={pickerGroup.exactEntries}
+    close={() => (picking = undefined)}
+    select={(id) => {
+      const { view } = picking!;
+      picking = undefined;
+      navigate(id, view);
+    }}
+  />
+{/if}
+
+{#if !chooserOpen && !picking && tooltipEntry}
   <FloatingCatalogTooltip
     entry={tooltipEntry}
     x={tooltipX}
