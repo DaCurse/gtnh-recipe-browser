@@ -29,6 +29,8 @@ the pages with the game's. `--activate` makes the result public.
 
 - Don't start, watch or close the game yourself. The command does, retries once if it hangs, and closes it when stopped.
 - Don't edit `.export-work/runs` or a generated dataset. Fix the exporter, a patch or a script and run it again.
+- Commit only data that this command made, so every checkout's data can be exported again. 2.8.0 is older than the
+  command and stays as it is.
 - Don't raise a limit to get past a failure. `report.json` names the step and the missing data.
 - Use `--accept-losses` only after the game's own files confirm that the recipes are gone, and say so in the commit.
 - Run one export at a time. A second one is refused.

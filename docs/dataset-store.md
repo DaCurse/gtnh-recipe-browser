@@ -12,6 +12,9 @@ changed.
 
 Published files never change. Names contain a hash, so a corrected file gets a new address.
 
+Commits before 24 December 2026 come without their datasets, which made up most of the repository. Their version index
+names the ones they used.
+
 ## Data
 
 - **Parts.** A part holds one logical shard: a group of recipes, the details of 640 items, and so on. `start` and

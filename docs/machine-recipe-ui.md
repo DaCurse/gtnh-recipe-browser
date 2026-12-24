@@ -15,7 +15,7 @@ Recipes are drawn with the game's own slot positions, textures and progress bars
 - It has 172 recipe maps of 55 frontend classes, read from `RecipeMap.ALL_RECIPE_MAPS`, the slot getters, overlays and
   the real `createNEITemplate` widgets, including special progress paths.
 - 166 of the 178 exported recipe types match. The rest are mostly crafting and aspects.
-- The capture tool fitted only that release and is gone. Commit `3786e465` still has it in `tools/machine-ui-export`.
+- The capture tool fitted only that release and is gone. Commit `98609def` still has it in `tools/machine-ui-export`.
 
 A machine uses its captured layout only when `machineUiFor` finds the same release, mod, name, size and slots. Otherwise
 it keeps the exported grid. That is the case for:
