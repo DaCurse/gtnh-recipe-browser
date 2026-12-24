@@ -78,6 +78,12 @@ New UI must look like it was always part of the app. Before styling anything, fi
 
 Vitest is the unit-test framework. Add focused tests for decoder validation, search behavior, recipe slot layouts, hashes, and deterministic output. Preserve existing format fixtures when introducing a new upstream shape; add a new versioned fixture directory instead of replacing one.
 
+## Analytics
+
+After finishing a major feature, look at `src/lib/analytics.ts` and decide whether it needs an event of its own, a
+property on an existing event, or nothing. Track only what answers a real question about use or failures. Suggest it to
+the user first, and add it only once they agree or if they asked for it beforehand.
+
 ## Dataset Export Work
 
 Use `npm run export -- <version>` to create or update a GTNH dataset, and read `docs/exporting.md` first. The command runs unattended: don't manage the game client, edit its output or repair a pack by hand. Fix the tool and run it again. Keep both ShadowTheAge submodules read-only and never touch an existing player instance.
