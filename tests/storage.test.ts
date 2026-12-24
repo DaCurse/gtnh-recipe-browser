@@ -14,14 +14,14 @@ import {
   keepRuntimeCache,
   listDatasets,
   manifestCacheKey,
+  needsCleanup,
   migrateObsoleteDatasetStates,
   removeDataset,
   recordDatasetAsset,
   recordDatasetAssets,
   removeCachedAsset,
-  removeStaleManifest,
+  removeUnusedData,
   saveDataset,
-  staleManifestKeys,
 } from '../src/lib/dataset/storage';
 import { CURRENT_DATASET_CACHE_VERSION } from '../src/lib/dataset/datasetVersions';
 import type { DatasetState } from '../src/lib/types';
@@ -271,28 +271,32 @@ describe('IndexedDB dataset lifecycle', () => {
   });
 });
 
-describe('data left by an interrupted replacement', () => {
-  it('is deleted, except files that are used, published or unknown', async () => {
-    const save = (url: string, ...hashes: string[]) =>
-      cacheMetadata(manifestCacheKey(url), url, {
-        parts: hashes.map((sha256) => ({ sha256 })),
-      });
-    for (const hash of ['left-old', 'left-used', 'left-published', 'left-quests'])
+describe('data that nothing uses', () => {
+  it('is deleted after something else is published or a replacement was interrupted', async () => {
+    const urls = ['https://example.test/published'];
+    const save = (url: string) => cacheMetadata(manifestCacheKey(url), url, {});
+    for (const hash of ['left-old', 'left-used', 'left-published'])
       await cacheAsset(hash, new Uint8Array(1));
     const current = dataset('left-current', true, ['left-used']);
     await saveDataset(current);
-    await save(current.manifestUrl, 'left-used');
-    await save('https://example.test/published', 'left-published');
-    await save('https://example.test/old', 'left-old', 'left-used', 'left-published');
+    for (const url of [current.manifestUrl, ...urls]) await save(url);
 
-    const stale = await staleManifestKeys(['https://example.test/published']);
-    expect(stale).toEqual([manifestCacheKey('https://example.test/old')]);
-    await removeStaleManifest(stale[0]!, new Set(['left-published']));
+    expect(await needsCleanup('first', urls)).toBe(true);
+    await removeUnusedData('first', urls, new Set(['left-published']));
     expect(await getCachedAsset('left-old')).toBeNull();
-    for (const hash of ['left-used', 'left-published', 'left-quests'])
+    expect((await cachedAssetSizes()).has('left-old')).toBe(false);
+    for (const hash of ['left-used', 'left-published'])
       expect(await getCachedAsset(hash)).not.toBeNull();
-    expect(await getCachedMetadata(stale[0]!)).toBeNull();
-    expect(await staleManifestKeys(['https://example.test/published'])).toEqual([]);
+    expect(await needsCleanup('first', urls)).toBe(false);
+    expect(await needsCleanup('second', urls)).toBe(true);
+
+    const old = 'https://example.test/old';
+    await save(old);
+    expect(await needsCleanup('first', urls)).toBe(true);
+    await removeUnusedData('first', urls, new Set());
+    expect(await getCachedMetadata(manifestCacheKey(old))).toBeNull();
+    for (const url of [current.manifestUrl, ...urls])
+      expect(await getCachedMetadata(manifestCacheKey(url))).not.toBeNull();
     await removeDataset('left-current');
   });
 });

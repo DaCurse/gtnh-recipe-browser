@@ -408,9 +408,7 @@ export function manifestCacheKey(url: string): string {
   return MANIFEST_KEY + url;
 }
 
-/** Saved descriptions of data that is neither published nor on this device. */
-export async function staleManifestKeys(publishedUrls: readonly string[]): Promise<string[]> {
-  if (!('indexedDB' in globalThis)) return [];
+async function unusedManifestKeys(publishedUrls: readonly string[]): Promise<string[]> {
   const [keys, datasets] = await Promise.all([
     (await database()).getAllKeys(METADATA_STORE) as Promise<string[]>,
     listDatasets(),
@@ -421,36 +419,42 @@ export async function staleManifestKeys(publishedUrls: readonly string[]): Promi
   return keys.filter((key) => key.startsWith(MANIFEST_KEY) && !used.has(key));
 }
 
-function listedHashes(value: unknown, hashes = new Set<string>()): Set<string> {
-  if (value === null || typeof value !== 'object') return hashes;
-  if ('sha256' in value && typeof value.sha256 === 'string') hashes.add(value.sha256);
-  for (const child of Object.values(value)) listedHashes(child, hashes);
-  return hashes;
-}
+const CLEANED_KEY = 'cleaned-for';
 
 /**
- * Deletes a stale description with the files that only it lists. Replacing a dataset can be cut
- * off after its record is saved, so the description is what still leads to the old files.
+ * Whether this device can hold files that nothing uses: something else was published since the
+ * last cleanup, or a description is left of a dataset whose replacement was interrupted.
  */
-export async function removeStaleManifest(
-  key: string,
+export async function needsCleanup(
+  published: string,
+  publishedUrls: readonly string[],
+): Promise<boolean> {
+  if (!('indexedDB' in globalThis)) return false;
+  if ((await getCachedMetadata<string>(CLEANED_KEY))?.value !== published) return true;
+  return (await unusedManifestKeys(publishedUrls)).length > 0;
+}
+
+/** Deletes every file and description except those of stored datasets and the given ones. */
+export async function removeUnusedData(
+  published: string,
+  publishedUrls: readonly string[],
   keptHashes: ReadonlySet<string>,
 ): Promise<void> {
-  const db = await database();
-  const saved = (await db.get(METADATA_STORE, key)) as CachedMetadata | undefined;
-  const transaction = db.transaction(
+  const manifests = await unusedManifestKeys(publishedUrls);
+  const transaction = (await database()).transaction(
     [DATASET_STORE, ASSET_STORE, ASSET_INDEX_STORE, METADATA_STORE],
     'readwrite',
   );
   const datasets = (await transaction.objectStore(DATASET_STORE).getAll()) as DatasetState[];
   const owned = new Set(datasets.flatMap((dataset) => dataset.assetHashes ?? []));
-  for (const hash of listedHashes(saved?.value)) {
-    if (owned.has(hash) || keptHashes.has(hash)) continue;
-    await transaction.objectStore(ASSET_STORE).delete(hash);
-    await transaction.objectStore(ASSET_INDEX_STORE).delete(hash);
+  for (const name of [ASSET_STORE, ASSET_INDEX_STORE]) {
+    const store = transaction.objectStore(name);
+    for (const hash of (await store.getAllKeys()) as string[])
+      if (!owned.has(hash) && !keptHashes.has(hash)) await store.delete(hash);
   }
-  await transaction.objectStore(METADATA_STORE).delete(key);
+  for (const key of manifests) await transaction.objectStore(METADATA_STORE).delete(key);
   await transaction.done;
+  await cacheMetadata(CLEANED_KEY, '', published);
 }
 
 /** Deletes prepared data except what belongs to `datasetId` and starts with `keyPrefix`. */

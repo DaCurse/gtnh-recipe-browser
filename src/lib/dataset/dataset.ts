@@ -38,6 +38,7 @@ import type { ChainReference } from '../finder/recipeChain';
 import { applyGoodsDetail, descriptorForStableId } from './entryShards';
 import { installOfflineAssets, missingBytes } from './offline';
 import { noteOldData } from './renewal';
+import { savedQuestFiles, withLinkedQuestFiles } from '../questbook/storedFiles';
 import type { StoreVersion } from './store/storeFormat';
 import { materializeRecipe } from '../recipes/recipeMaterialization';
 import { familiarMaterialGroups, NeiHandlerRegistry } from '../recipes/neiHandlerRegistry';
@@ -60,9 +61,9 @@ import {
   keepRuntimeCache,
   manifestCacheKey,
   migrateObsoleteDatasetStates,
-  removeStaleManifest,
+  needsCleanup,
+  removeUnusedData,
   saveDataset,
-  staleManifestKeys,
 } from './storage';
 import type {
   CatalogBrowseEntry,
@@ -456,18 +457,19 @@ export class DatasetRepository {
     return pending;
   }
 
-  /** Deletes prepared copies of other versions, and what an interrupted replacement left. */
+  /** Deletes prepared copies of other versions, and files that nothing uses anymore. */
   async removeLeftovers(versions: readonly DatasetVersion[]): Promise<void> {
     await keepRuntimeCache(this.datasetId, this.runtimeCacheKey);
     const { url: indexUrl } = await loadVersionsIndex(0);
-    const stale = await staleManifestKeys(
-      versions.map((version) => new URL(version.packManifestUrl, indexUrl).href),
-    );
-    if (!stale.length) return;
+    const urls = versions.map((version) => new URL(version.packManifestUrl, indexUrl).href);
+    const quests = await savedQuestFiles();
+    const published = [...urls, ...quests].join(' ');
+    if (!(await needsCleanup(published, urls))) return;
     // A download in progress isn't on record yet, so everything published stays.
-    const published = await Promise.all(versions.map(DatasetRepository.offlineAssets));
-    const kept = new Set([...this.assets, ...published.flat()].map(({ sha256 }) => sha256));
-    for (const key of stale) await removeStaleManifest(key, kept);
+    const assets = await Promise.all(versions.map(DatasetRepository.offlineAssets));
+    const kept = new Set([...this.assets, ...assets.flat()].map(({ sha256 }) => sha256));
+    for (const hash of await withLinkedQuestFiles(quests)) kept.add(hash);
+    await removeUnusedData(published, urls, kept);
   }
 
   private static async openSource(url: string, datasetId: string): Promise<DatasetSource> {

@@ -181,7 +181,10 @@ export class DatasetManagerState {
       const old = this.datasetRecords.filter(isLegacyDatasetState);
       for (const state of old) await removeDataset(state.datasetId);
       if (old.length) await this.refreshRecords();
-      await this.callbacks.getRepository()?.removeLeftovers(this.availableDatasets);
+      await this.callbacks
+        .getRepository()
+        ?.removeLeftovers(this.availableDatasets)
+        .catch((error: unknown) => console.warn('Unable to delete unused data', error));
       const versions = (renewal?.pending ?? []).flatMap((gtnhVersion) =>
         this.availableDatasets.filter((version) => version.gtnhVersion === gtnhVersion),
       );

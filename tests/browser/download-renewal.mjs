@@ -39,7 +39,7 @@ function saveOldRecords([versions, complete]) {
   });
 }
 
-/** Leaves an old file whose record is gone, as when a replacement is cut off. */
+/** Leaves an old file that nothing leads to. */
 function saveLeftovers() {
   return new Promise((resolve) => {
     const request = indexedDB.open('gtnh-recipe-browser');
@@ -51,8 +51,7 @@ function saveLeftovers() {
       const [sha256, byteLength] = ['old-left', 1024];
       transaction.objectStore('assets').put({ sha256, bytes: new ArrayBuffer(1024), byteLength });
       transaction.objectStore('asset-index').put({ sha256, byteLength });
-      const value = { assets: [{ sha256 }] };
-      transaction.objectStore('metadata').put({ key: 'manifest:old', url: 'old', value });
+      transaction.objectStore('metadata').delete('cleaned-for');
       transaction.oncomplete = () => {
         request.result.close();
         resolve();
