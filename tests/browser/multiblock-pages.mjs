@@ -15,7 +15,13 @@ if (!output)
 const WORKERS = 2;
 const GAP = 12;
 const TAB = '.special-tab[aria-label="Multiblock Structure"]';
-const { multiblocks: all } = JSON.parse(await readFile(join(run, 'multiblocks.json'), 'utf8'));
+const { multiblocks: all, problems } = JSON.parse(
+  await readFile(join(run, 'multiblocks.json'), 'utf8'),
+);
+/** Some of their blocks are only drawn by the game, which can be all blocks of the first tier. */
+const partlyDrawn = new Set(
+  problems.filter(({ error }) => error.startsWith('not drawn')).map(({ subject }) => subject),
+);
 const multiblocks = all.filter(({ name }) => new RegExp(only, 'i').test(name));
 const pictures = join(run, 'multiblocks/pictures');
 const drawn = new Set(existsSync(pictures) ? await readdir(pictures) : []);
@@ -33,6 +39,11 @@ async function show(page, item, special = {}) {
     },
     [item, special],
   );
+}
+
+async function isEmpty(picture) {
+  const { channels } = await sharp(picture).stats();
+  return channels.every(({ stdev }) => stdev < 1);
 }
 
 async function open(page, { name, handler, controller }) {
@@ -61,8 +72,11 @@ async function open(page, { name, handler, controller }) {
   // A tooltip would cover the picture.
   await page.mouse.move(0, 0);
   const picture = await canvas.screenshot();
-  const { channels } = await sharp(picture).stats();
-  if (channels.every(({ stdev }) => stdev < 1)) throw new Error('It shows nothing');
+  if (await isEmpty(picture)) {
+    const tier = view.getByRole('slider', { name: 'Tier' });
+    if (partlyDrawn.has(name)) await tier.fill(await tier.getAttribute('max'));
+    if (await isEmpty(await canvas.screenshot())) throw new Error('It shows nothing');
+  }
   const file = `${name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
   if (!drawn.has(file)) return;
   const game = await sharp(join(pictures, file)).metadata();
