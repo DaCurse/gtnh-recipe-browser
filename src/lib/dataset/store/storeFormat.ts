@@ -78,6 +78,8 @@ export interface ChainsPart {
 export interface CatalogOrder {
   registryIds: Array<[key: string, id: number]>;
   subtypes?: string[];
+  /** Which registry IDs of items are blocks, as ranges with both ends. */
+  blocks?: Array<[from: number, to: number]>;
 }
 
 /** An item that moves in the game, and how far apart its captures usually are. */

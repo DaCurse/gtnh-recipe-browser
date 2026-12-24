@@ -22,6 +22,8 @@ export interface CatalogEntry {
   damage?: number;
   /** Its metadata tells items apart. Unknown for an entry loaded without the catalog. */
   hasSubtypes?: boolean;
+  /** It can be placed in the world as a block of its own. Unknown for versions without the record. */
+  isBlock?: boolean;
   nbt?: string | null;
   /** Show the exact variant data as a structured tooltip section. */
   showNbt?: boolean;

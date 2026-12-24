@@ -16,6 +16,8 @@ const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const page = await context.newPage();
+  // The cleanup of old data may read the description of every version. It pauses while offline.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { value: false }));
   const requests = new Set();
   page.on('request', (request) => requests.add(request.url()));
   const loading = page.getByRole('progressbar', { name: 'Loading comparison' });
@@ -54,9 +56,10 @@ try {
   await dialog.locator('.minecraft-tooltip').nth(1).waitFor({ timeout: 60_000 });
   assert.equal(requests.has(targetManifest), true);
   assert.equal(requests.has(alternateManifest), false);
-  assert.equal(await versionPicker.inputValue(), target.datasetId);
+  assert.equal((await versionPicker.innerText()).includes(target.gtnhVersion), true);
   assert.equal(new URL(page.url()).searchParams.get('version'), current.datasetId);
-  await versionPicker.selectOption(alternate.datasetId);
+  await versionPicker.click();
+  await dialog.getByRole('option', { name: alternate.gtnhVersion, exact: true }).click();
   await dialog.locator('.minecraft-tooltip').nth(1).waitFor({ timeout: 60_000 });
   assert.equal(requests.has(alternateManifest), true);
   await page.keyboard.press('Escape');
@@ -110,7 +113,7 @@ try {
     .nth(1)
     .waitFor({ timeout: 60_000 });
   assert.equal(requests.has(alternateQuestPack), true);
-  assert.equal(await versionPicker.inputValue(), targetQuest.version);
+  assert.equal((await versionPicker.innerText()).includes(targetQuest.version), true);
   assert.equal(new URL(page.url()).searchParams.get('quest-version'), currentQuest.version);
   console.log('Loader, ingredient groups, quests, and focus restoration verified.');
 } finally {

@@ -1,0 +1,40 @@
+{
+  "datasetId": "2.9.3-v7-rd18f19b6df68",
+  "icons": [
+    {
+      "name": "all",
+      "goodsId": "i:minecraft:chest:0",
+      "sheetSha256": "7f524839760fe984da5dc462047935a2351a53d892edef2dca381032e4fd10a3",
+      "index": 104,
+      "sha256": "eedef3d337c26ffdd6758057c2f0873c09d46582edc7d2bb64aa60f5dd990e30"
+    },
+    {
+      "name": "items",
+      "goodsId": "i:minecraft:iron_ingot:0",
+      "sheetSha256": "af26fe0e6edb44526b80cfa69b497998f2e16b11faaa5e405210eb587d118579",
+      "index": 234,
+      "sha256": "4ed68de7201c9ff15a47b9ddffbf9a54674fa07ba58f0cb76214847b5f490c02"
+    },
+    {
+      "name": "blocks",
+      "goodsId": "i:minecraft:grass:0",
+      "sheetSha256": "af26fe0e6edb44526b80cfa69b497998f2e16b11faaa5e405210eb587d118579",
+      "index": 204,
+      "sha256": "c48e708c86e9bd31bbefbaddddf319416b6004066dee80c4bdeb7a60dfa6493c"
+    },
+    {
+      "name": "fluids",
+      "goodsId": "i:minecraft:water_bucket:0",
+      "sheetSha256": "f4656954fa522c83ecf2d08bbbbd6f19c8ca1da458bb26809acc17e8078d8835",
+      "index": 34,
+      "sha256": "2382e342e7af9ed5f497fb038000cec8b508b0ed4de0615841f09e29d0a5fe62"
+    },
+    {
+      "name": "multiblocks",
+      "goodsId": "i:gregtech:gt.blockmachines:1000",
+      "sheetSha256": "ddfbe9b6597bb6790285a502eee059eb0afe4c6d4f35eed10bccfee14ea015c8",
+      "index": 44,
+      "sha256": "6e9c59f604c03684e684ad6454b9d382bed9fc811868c229439a2e138699fb62"
+    }
+  ]
+}

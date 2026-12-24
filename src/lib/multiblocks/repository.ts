@@ -161,6 +161,14 @@ export class MultiblockRepository implements SpecialRepository {
   }
 }
 
+/** The items that open a multiblock of their own, with the tab it has. */
+export async function loadControllers(read: PartReader): Promise<ReadonlyMap<string, string>> {
+  const index = await read<MultiblockIndex>(MULTIBLOCKS_PART);
+  return new Map(
+    index?.multiblocks.map(({ controller, handler }) => [controller, `nei-${handler}`]),
+  );
+}
+
 /** The multiblocks of a version, or nothing for versions without them. */
 export async function loadMultiblocks(
   read: PartReader,

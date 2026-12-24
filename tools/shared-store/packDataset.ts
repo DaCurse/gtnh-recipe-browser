@@ -38,16 +38,21 @@ export class PackDataset {
 
   /** What decides the order of the item list. */
   async order(): Promise<CatalogOrder> {
-    const { sourceDataSha256, registryIds, subtypes } = JSON.parse(
+    const { sourceDataSha256, registryIds, subtypes, blocks } = JSON.parse(
       await readFile(join(this.directory, 'catalog-order.json'), 'utf8'),
     ) as {
       sourceDataSha256: string;
       registryIds: Record<string, number>;
       subtypes?: string[];
+      blocks?: CatalogOrder['blocks'];
     };
     if (sourceDataSha256 !== this.manifest.source.dataSha256)
       throw new Error(`The item order of ${this.manifest.datasetId} is from another export`);
-    return { registryIds: Object.entries(registryIds), ...(subtypes && { subtypes }) };
+    return {
+      registryIds: Object.entries(registryIds),
+      ...(subtypes && { subtypes }),
+      ...(blocks && { blocks }),
+    };
   }
 
   /** The multiblock parts, if the pack has them. */

@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { trackEvent } from './lib/analytics';
+  import type { CatalogFilter } from './lib/catalog/catalogFilter';
   import CatalogPane from './lib/catalog/CatalogPane.svelte';
   import type { DatasetRepository } from './lib/dataset/dataset';
   import DatasetManager from './lib/dataset/DatasetManager.svelte';
   import RenewalNotice from './lib/dataset/RenewalNotice.svelte';
+  import { shouldExplainMove } from './lib/dataset/renewal';
   import { DatasetManagerState } from './lib/dataset/datasetManagerState.svelte';
   import { DatasetSession } from './lib/dataset/datasetSession.svelte';
   import Feedback from './lib/feedback/Feedback.svelte';
@@ -15,13 +17,15 @@
   import { clearItemTouch, itemTouchState } from './lib/items/itemTouch.svelte';
   import ItemTouchOverlay from './lib/items/ItemTouchOverlay.svelte';
   import LandingPage from './lib/landing/LandingPage.svelte';
+  import MultiblockGuide from './lib/multiblocks/MultiblockGuide.svelte';
+  import { isMultiblockView, loadControllers } from './lib/multiblocks/repository';
   import QuestPreviewLayer from './lib/questbook/QuestPreviewLayer.svelte';
   import { questbook } from './lib/questbook/state.svelte';
   import RecipeBrowser from './lib/recipes/RecipeBrowser.svelte';
   import AppFooter from './lib/shell/AppFooter.svelte';
   import AppHeader from './lib/shell/AppHeader.svelte';
   import ApplicationState from './lib/shell/ApplicationState.svelte';
-  import { discover } from './lib/shell/featureDiscovery.svelte';
+  import { discover, discovered } from './lib/shell/featureDiscovery.svelte';
   import {
     catalogSearchUrl,
     finderUrl,
@@ -75,6 +79,10 @@
   let sidebarWidth = $state(410);
   let sidebarResizing = $state(false);
   let searchInput = $state<HTMLInputElement>();
+  let catalogFilter = $state<CatalogFilter>('all');
+  /** The items that open a multiblock of their own, and the tab it has. */
+  let controllers = $state.raw<ReadonlyMap<string, string>>(new Map());
+  let guided = $state(false);
 
   provideCatalogEntrySource(() =>
     screen === 'quests' && questbook.repository ? questbook.repository : repository,
@@ -207,6 +215,60 @@
     url.searchParams.set('item', id);
     url.searchParams.set('view', view);
     history.pushState(null, '', url);
+  }
+
+  /** During the guide, a multiblock opens on its structure. */
+  function selectFromList(id: string) {
+    select(id);
+    const tab = guided && controllers.get(id);
+    if (tab) setSpecialNavigation(tab, 'item');
+  }
+
+  let controllersFailed = false;
+  let controllersAttempt = $state(0);
+  $effect(() => {
+    // Another item or page is a chance to try again.
+    void [selectedId, screen];
+    if (controllersFailed) controllersAttempt++;
+  });
+  $effect(() => {
+    void controllersAttempt;
+    const loaded = repository;
+    controllers = new Map();
+    controllersFailed = false;
+    if (!loaded) return;
+    loadControllers((key) => loaded.optionalPart(key)).then(
+      (found) => {
+        if (loaded === repository) controllers = found;
+      },
+      () => {
+        // The list works without the filter.
+        if (loaded === repository) controllersFailed = true;
+      },
+    );
+  });
+
+  /** The Electric Blast Furnace is one of the first that everyone builds. */
+  const FIRST_MULTIBLOCK = 'i:gregtech:gt.blockmachines:1000';
+  const exampleMultiblock = $derived(
+    controllers.has(FIRST_MULTIBLOCK) ? FIRST_MULTIBLOCK : controllers.keys().next().value,
+  );
+  // One message at a time: what became of old data comes first.
+  $effect(() => {
+    if (screen !== 'catalog' || !controllers.size || discovered.multiblocks || guided) return;
+    if (datasetManager.renewalNotice || datasetManager.open) return;
+    let cancelled = false;
+    void shouldExplainMove().then((other) => {
+      if (!cancelled && !other) guided = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+  function finishGuide() {
+    discover('multiblocks');
+    guided = false;
+    catalogFilter = 'all';
   }
 
   function setMode(next: RecipeView) {
@@ -487,7 +549,10 @@
             loadSearchDocuments={(ore) => repository!.loadSearchDocuments(ore)}
             bind:sidebarWidth
             bind:sidebarResizing
-            {select}
+            bind:filter={catalogFilter}
+            {controllers}
+            reveal={guided && catalogFilter === 'multiblocks' ? exampleMultiblock : undefined}
+            select={selectFromList}
             navigate={select}
           />
 
@@ -544,6 +609,18 @@
   />
 {/if}
 
+{#if guided && exampleMultiblock && (screen === 'catalog' || screen === 'item')}
+  <MultiblockGuide
+    listed={catalogFilter === 'multiblocks'}
+    opened={screen === 'item' && isMultiblockView(specialType)}
+    showMultiblocks={() => {
+      query = '';
+      catalogFilter = 'multiblocks';
+    }}
+    open={() => selectFromList(exampleMultiblock)}
+    finish={finishGuide}
+  />
+{/if}
 <ItemTouchOverlay />
 
 <style>

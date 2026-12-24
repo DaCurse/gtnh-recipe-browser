@@ -37,6 +37,7 @@
     'finder_ingredient_added',
     'chain_route_viewed',
     'catalog_sort_changed',
+    'catalog_filter_changed',
     'catalog_layout_changed',
     'quest_located',
     'data_export_clicked',

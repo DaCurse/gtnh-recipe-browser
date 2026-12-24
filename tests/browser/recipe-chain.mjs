@@ -140,7 +140,8 @@ try {
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   assert.equal(await page.locator('.chain-extras').count(), 0);
-  await page.getByRole('combobox', { name: 'Maximum chain depth' }).selectOption('6');
+  await page.getByRole('button', { name: /^Maximum chain depth/ }).click();
+  await page.getByRole('option', { name: '6 steps' }).click();
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   // The reported Pu241 -> borrowed tungsten recovery -> Pu239 route must never reappear.
@@ -158,7 +159,8 @@ try {
   assert.equal(await page.locator('.chain-steps > li').count(), 0);
   assert.match(await page.locator('.chain-empty').innerText(), /No route (yet|found)/);
   // Oil must follow a real refining procedure, not a recovered container filled with borrowed diesel.
-  await page.getByRole('combobox', { name: 'Maximum chain depth' }).selectOption('12');
+  await page.getByRole('button', { name: /^Maximum chain depth/ }).click();
+  await page.getByRole('option', { name: '12 steps' }).click();
   await finish();
   await page.evaluate(() => {
     const url = new URL(location.href);

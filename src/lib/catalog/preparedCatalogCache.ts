@@ -52,7 +52,7 @@ function decodeJson<T>(value: ArrayBuffer): T {
 
 // Bump when materialization, variant grouping, or search normalization changes.
 export function preparedCatalogKey({ catalogKey }: Pick<DatasetSource, 'catalogKey'>): string {
-  return `prepared-v8:${catalogKey}`;
+  return `prepared-v9:${catalogKey}`;
 }
 
 /** Small JSON records avoid huge, blocking native structured-clone operations on slow devices. */

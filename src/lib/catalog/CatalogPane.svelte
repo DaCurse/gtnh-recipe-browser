@@ -22,6 +22,7 @@
     parseCatalogSearchQuery,
     type CatalogSearchDocument,
   } from '../search/catalogSearch';
+  import { catalogFilterOptions, filterCatalog, type CatalogFilter } from './catalogFilter';
   import { catalogSortOptions, isCatalogSort, sortCatalog, type CatalogSort } from './catalogSort';
   import { plainNameQuery, sortSearchMatches } from '../search/searchRanking';
   import {
@@ -48,6 +49,9 @@
     select,
     navigate,
     searchContext = 'catalog',
+    filter = $bindable('all'),
+    controllers,
+    reveal,
   }: {
     selected: CatalogEntry;
     detailsOpen: boolean;
@@ -62,6 +66,11 @@
     select: (id: string) => void;
     navigate?: (id: string, view: RecipeView) => void;
     searchContext?: 'catalog' | 'finder_input' | 'finder_output';
+    filter?: CatalogFilter;
+    /** The items that open a multiblock of their own. */
+    controllers?: ReadonlyMap<string, unknown>;
+    /** An item that comes first, whatever the order. */
+    reveal?: string;
   } = $props();
 
   let layout = $state<'list' | 'grid'>(
@@ -103,7 +112,7 @@
   /** Typo corrections behind the current results; empty for ordinary matches. */
   let searchCorrections = $state<TypoCorrection[]>([]);
   const correctedWords = $derived(new Set(searchCorrections.map((correction) => correction.from)));
-  let fallbackTypoIndex: { documents: CatalogSearchDocument[]; index: TypoIndex } | undefined;
+  let fallbackTypoIndex: { ranks: ReadonlyMap<string, number>; index: TypoIndex } | undefined;
   let searchPending = $state(false);
   let searchLoadingMore = $state(false);
   let searchReady = $state(false);
@@ -111,6 +120,8 @@
   let searchWorkerError = $state('');
   let searchLoadError = $state('');
   let fallbackIds = $state<string[]>([]);
+  /** The catalog that was last listed without a search. */
+  let listedCatalog: CatalogBrowseEntry[] | undefined;
   let searchWorker = $state<Worker | null>(null);
   let searchRequest = 0;
   let searchGeneration = 0;
@@ -138,7 +149,34 @@
   let tooltipX = $state(0);
   let tooltipY = $state(0);
   const searchableCatalog = $derived(catalog.filter((entry) => entry.searchable !== false));
-  const orderedCatalog = $derived(sortCatalog(searchableCatalog, sort, shuffleSeed));
+  const filterOptions = $derived(
+    catalogFilterOptions(searchableCatalog, !!controllers?.size).map((option) => ({
+      ...option,
+      icons: option.icons.map(
+        (icon) => `${import.meta.env.BASE_URL}assets/item-filter/${icon}.png`,
+      ),
+    })),
+  );
+  /** Another version can lack the data of a filter. */
+  const shownFilter = $derived(
+    filterOptions.find(({ value }) => value === filter) ?? filterOptions[0]!,
+  );
+  function changeFilter(next: CatalogFilter) {
+    filter = next;
+    hideTooltip();
+    clearItemTouch();
+    trackEvent('catalog_filter_changed', { filter: next, search_context: searchContext });
+  }
+  // Sorting takes long on phones. The unfiltered list is the same object again when the
+  // multiblocks arrive, so that it isn't sorted twice.
+  const filteredCatalog = $derived(
+    filterCatalog(searchableCatalog, shownFilter.value, controllers),
+  );
+  const sortedCatalog = $derived(sortCatalog(filteredCatalog, sort, shuffleSeed));
+  const orderedCatalog = $derived.by(() => {
+    const first = reveal && sortedCatalog.find(({ id }) => id === reveal);
+    return first ? [first, ...sortedCatalog.filter((entry) => entry !== first)] : sortedCatalog;
+  });
   const orderRanks = $derived(new Map(orderedCatalog.map((entry, index) => [entry.id, index])));
   const visibleEntries = $derived(
     searchIds
@@ -184,6 +222,7 @@
   $effect(() => {
     const entries = orderedCatalog;
     if (searchRequested) return;
+    listedCatalog = searchableCatalog;
     searchRequest += 1;
     const ids = entries.map((entry) => entry.id);
     fallbackIds = ids;
@@ -210,10 +249,12 @@
     initializedOreDictionary = includeOreDictionary;
     const generation = ++searchGeneration;
     searchRequest += 1;
-    const nextFallbackIds = nextCatalog.map((entry) => entry.id);
-    fallbackIds = nextFallbackIds;
-    searchIds = nextFallbackIds.slice(0, 60);
-    searchTotal = nextFallbackIds.length;
+    // The list stays while its first search loads. A page that opens with a search has none.
+    if (listedCatalog !== nextCatalog) {
+      fallbackIds = [];
+      searchIds = [];
+      searchTotal = 0;
+    }
     searchPending = true;
     searchLoadingMore = false;
     searchReady = false;
@@ -331,7 +372,8 @@
 
   async function buildFallbackResults(nextQuery: string, request: number): Promise<void> {
     const expression = parseCatalogSearchQuery(nextQuery);
-    const documents = loadSearchDocuments
+    const ranks = orderRanks;
+    const all = loadSearchDocuments
       ? await loadSearchDocuments(expression.needsOreDictionary)
       : buildCatalogSearchDocuments(
           searchableCatalog,
@@ -339,6 +381,7 @@
           exactEntryById,
         );
     if (request !== searchRequest) return;
+    const documents = all.filter(({ id }) => ranks.has(id));
     const matches: CatalogSearchDocument[] = [];
     for (let start = 0; start < documents.length; start += 1_000) {
       for (const document of documents.slice(start, start + 1_000)) {
@@ -350,12 +393,12 @@
       if (request !== searchRequest) return;
     }
     const compareOrder = (a: CatalogSearchDocument, b: CatalogSearchDocument) =>
-      (orderRanks.get(a.id) ?? Infinity) - (orderRanks.get(b.id) ?? Infinity);
+      ranks.get(a.id)! - ranks.get(b.id)!;
     let corrections: TypoCorrection[] = [];
     const plainText = plainNameQuery(expression);
     if (matches.length === 0 && plainText) {
-      if (fallbackTypoIndex?.documents !== documents) {
-        fallbackTypoIndex = { documents, index: buildTypoIndex(documents) };
+      if (fallbackTypoIndex?.ranks !== ranks) {
+        fallbackTypoIndex = { ranks, index: buildTypoIndex(documents) };
       }
       const fallback = typoTolerantMatches(
         documents,
@@ -642,9 +685,15 @@
         Loading items
       {:else}
         {searchTotal.toLocaleString()}
-        {searchTotal === 1 ? 'item or fluid' : 'items and fluids'}
+        {shownFilter.counted[searchTotal === 1 ? 0 : 1]}
       {/if}
     </span>
+    <Select
+      label="Show"
+      options={filterOptions}
+      bind:value={() => shownFilter.value, (value) => changeFilter(value)}
+      highlighted={shownFilter.value !== 'all'}
+    />
     <span class="layout-switch" role="group" aria-label="Catalogue layout">
       <button
         class="mc-button icon-button"
@@ -669,7 +718,7 @@
         >
       </button>
     </span>
-    {#if searchPending}<span class="search-progress"
+    {#if searchPending && visibleEntries.length}<span class="search-progress"
         ><ProgressBar
           label="Searching"
           thin
@@ -703,6 +752,7 @@
         {@const description = hasDescription(entry)}
         <div
           class="catalog-item"
+          data-guide={entry.id === reveal || undefined}
           class:with-actions={layout === 'list' && searchContext === 'catalog' && !!navigate}
           class:active={(detailsOpen || searchContext !== 'catalog') &&
             entry.variantIds.includes(selected.id)}
@@ -774,7 +824,14 @@
           {/if}
         </div>
       {:else}
-        <EmptyState title="No items found" text="Try fewer words, or a different @mod." />
+        <EmptyState
+          title={`No ${shownFilter.value === 'all' ? 'items' : shownFilter.counted[1]} found`}
+          text="Try fewer words, or a different @mod."
+        >
+          {#if shownFilter.value !== 'all'}
+            <button class="mc-button" onclick={() => changeFilter('all')}>Show all</button>
+          {/if}
+        </EmptyState>
       {/each}
       {#if visibleEntries.length < searchTotal}
         <button class="mc-button item-more" use:loadMoreItems onclick={requestMoreItems}>
@@ -867,11 +924,23 @@
     flex: none;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     padding: 0 14px 8px;
     border-bottom: 1px solid var(--color-border-subtle);
     color: var(--color-text-subtle);
     font-size: var(--text-sm);
+  }
+  .result-bar {
+    container-type: inline-size;
+  }
+  .result-bar :global(.select) {
+    margin-left: auto;
+  }
+  /* The count says the same where there is little room. */
+  @container (max-width: 480px) {
+    .result-bar :global(.chosen) {
+      display: none;
+    }
   }
   .layout-switch {
     display: flex;

@@ -74,6 +74,20 @@ The numbers are the `order` part of the [dataset store](dataset-store.md):
 - The export checks that it belongs to the same game data as the items.
 - It also lists the item types that the game [numbers with their metadata](exporting.md#item-numbers).
 
+## Filter
+
+`catalogFilter.ts` lists the filters. Search looks only at what the filter shows, corrections included.
+
+| Filter         | Shows                                                                                |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Items & blocks | Everything but fluids                                                                |
+| Items, Blocks  | Whether the game has a [block](exporting.md#item-numbers) for the item, from `order` |
+| Fluids         | Fluids                                                                               |
+| Multiblocks    | Controllers, from the `multiblocks` part                                             |
+
+A filter is offered when the version has its data. Its pictures are cropped from the game's icons, listed in
+`assets/source/item-filter-icons/provenance.json`.
+
 ## Ore dictionary search
 
 - `$` loads the dataset's ingredient groups on first use, reads the `o:` names from them, and stores a second, richer

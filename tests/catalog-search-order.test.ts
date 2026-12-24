@@ -47,5 +47,18 @@ describe('catalogue search ordering', () => {
     expect(scope.postMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({ ids: ['i:test:item:1'] }),
     );
+    // A filter leaves entries out of the order. Misspelled searches follow it too.
+    send({ type: 'order', generation: 1, ids: ['i:test:item:2'] });
+    for (const query of ['matching', 'matchimg']) {
+      send({ type: 'search', generation: 1, id: 5, query, offset: 0, limit: 3 });
+      expect(scope.postMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ ids: ['i:test:item:2'], total: 1 }),
+      );
+    }
+    send({ type: 'order', generation: 1, ids: [] });
+    send({ type: 'search', generation: 1, id: 6, query: 'matching', offset: 0, limit: 3 });
+    expect(scope.postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ids: [], total: 0 }),
+    );
   });
 });

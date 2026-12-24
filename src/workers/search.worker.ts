@@ -42,7 +42,10 @@ type WorkerRequest =
       limit: number;
     };
 
-let ranks = new Map<string, number>();
+/** The entries that are shown, in their order. Without it, all are. */
+let ranks: Map<string, number> | undefined;
+/** Those of the catalog that are shown. */
+let shown: CatalogSearchDocument[] | undefined;
 let generation = 0;
 let catalog: CatalogSearchDocument[] = [];
 let lastQuery: string | null = null;
@@ -57,26 +60,27 @@ async function search(
 ): Promise<void> {
   if (request.query !== lastQuery) {
     const query = parseCatalogSearchQuery(request.query);
+    const documents = (shown ??= ranks ? catalog.filter(({ id }) => ranks!.has(id)) : catalog);
     const matches: CatalogSearchDocument[] = [];
-    for (let start = 0; start < catalog.length; start += 1_000) {
-      const end = Math.min(start + 1_000, catalog.length);
+    for (let start = 0; start < documents.length; start += 1_000) {
+      const end = Math.min(start + 1_000, documents.length);
       for (let index = start; index < end; index += 1) {
-        const entry = catalog[index]!;
+        const entry = documents[index]!;
         if (catalogDocumentMatches(entry, query)) matches.push(entry);
       }
-      if (end < catalog.length) {
+      if (end < documents.length) {
         await yieldToWorkerMessages();
         if (token !== searchToken || request.generation !== generation) return;
       }
     }
     const compareOrder = (a: CatalogSearchDocument, b: CatalogSearchDocument) =>
-      (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity) || compareCatalogOrder(a, b);
+      (ranks?.get(a.id) ?? 0) - (ranks?.get(b.id) ?? 0) || compareCatalogOrder(a, b);
     let corrections: TypoCorrection[] = [];
     const plainText = plainNameQuery(query);
     if (matches.length === 0 && plainText) {
       // Only searches that found nothing pay for typo tolerance.
-      typoIndex ??= buildTypoIndex(catalog);
-      const fallback = typoTolerantMatches(catalog, plainText, typoIndex, compareOrder);
+      typoIndex ??= buildTypoIndex(documents);
+      const fallback = typoTolerantMatches(documents, plainText, typoIndex, compareOrder);
       matches.push(...fallback.matches);
       corrections = fallback.corrections;
     } else {
@@ -104,7 +108,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   if (request.type === 'init') {
     generation = request.generation;
     catalog = [];
-    ranks = new Map();
+    ranks = undefined;
+    shown = undefined;
     lastQuery = null;
     lastMatches = [];
     lastCorrections = [];
@@ -115,12 +120,15 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   if (request.generation !== generation) return;
   if (request.type === 'order') {
     ranks = new Map(request.ids.map((id, index) => [id, index]));
+    shown = undefined;
+    typoIndex = undefined;
     lastQuery = null;
     searchToken += 1;
     return;
   }
   if (request.type === 'append') {
     typoIndex = undefined;
+    shown = undefined;
     catalog.push(...request.catalog.map(buildCatalogSearchDocument));
     self.postMessage({
       type: 'progress',
@@ -132,6 +140,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   }
   if (request.type === 'appendDocuments') {
     typoIndex = undefined;
+    shown = undefined;
     catalog.push(...request.documents);
     self.postMessage({
       type: 'progress',

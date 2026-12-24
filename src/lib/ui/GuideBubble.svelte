@@ -28,6 +28,7 @@
   const HEADER = 60;
   let anchor = $state.raw<DOMRect>();
   let viewport = $state(0);
+  let viewportHeight = $state(0);
   let width = $state(0);
   let height = $state(0);
 
@@ -56,11 +57,13 @@
     const left = Math.max(EDGE, Math.min(middle - width / 2, viewport - width - EDGE));
     const above = anchor.top - GAP - height;
     const below = above < HEADER;
-    return { left, top: below ? anchor.bottom + GAP : above, arrow: middle - left, below };
+    // Next to a large element there may be no room. The bubble then covers its end.
+    const under = Math.min(anchor.bottom + GAP, viewportHeight - height - EDGE);
+    return { left, top: below ? under : above, arrow: middle - left, below };
   });
 </script>
 
-<svelte:window bind:innerWidth={viewport} />
+<svelte:window bind:innerWidth={viewport} bind:innerHeight={viewportHeight} />
 {#if anchor && place}
   <div
     class="target"

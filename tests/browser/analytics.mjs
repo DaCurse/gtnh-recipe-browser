@@ -76,7 +76,8 @@ try {
     assert.equal(finished.properties.item_id, undefined);
     assert.equal(finished.properties.quest_id, undefined);
     if (subject === 'item') {
-      await dialog.getByLabel('Compare with').selectOption({ index: 1 });
+      await dialog.getByRole('button', { name: /^Compare with/ }).click();
+      await dialog.getByRole('option').nth(1).click();
       const alternate = await waitEvent(
         'version_comparison_finished',
         (props) => props.subject === subject && props.trigger === 'selected',
