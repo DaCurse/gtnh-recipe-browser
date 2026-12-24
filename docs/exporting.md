@@ -148,6 +148,8 @@ of the exporter.
 | `BrowserNeiHandlerArt`                           | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                         |
 | `ItemTooltip`                                    | Reads tooltips. Adds the enchantments of enchanted books, which Chromatic Tooltips draws itself                                                    |
 | `RecipeOutputIndex`, `AspectRecipeScanMixin`     | Save Thaumcraft from reading every recipe for every item, which takes two minutes                                                                  |
+| `ChestHolidayMixin`                              | Draws chests as chests from 24 to 26 December, when the game shows presents                                                                        |
+| `ThermalPaddingMixin`                            | Draws thermal armor at its brightest instead of partly faded out                                                                                   |
 | `client-options.ts`                              | Turns off what could wait, ask or run in the background, such as AE2's item list                                                                   |
 
 ### Timing

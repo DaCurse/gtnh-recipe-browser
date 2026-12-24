@@ -37,6 +37,8 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/RecipeOutputIndex.java', 'main'],
   ['tools/data-export/overlay/ExporterMixins.java', 'main'],
   ['tools/data-export/overlay/AspectRecipeScanMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ChestHolidayMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ThermalPaddingMixin.java', 'mixins'],
   ['tools/data-export/overlay/BrowserIconWriter.java', 'render'],
   ['tools/data-export/overlay/ItemNbt.java', 'util'],
   ['tools/data-export/overlay/ItemTooltip.java', 'util'],

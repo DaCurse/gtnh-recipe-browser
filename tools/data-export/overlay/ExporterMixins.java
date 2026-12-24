@@ -2,7 +2,7 @@ package com.github.dcysteine.nesql.exporter.main;
 
 import com.gtnewhorizon.gtnhmixins.ILateMixinLoader;
 import com.gtnewhorizon.gtnhmixins.LateMixin;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -17,6 +17,6 @@ public final class ExporterMixins implements ILateMixinLoader {
 
   @Override
   public List<String> getMixins(Set<String> loadedMods) {
-    return Collections.singletonList("AspectRecipeScanMixin");
+    return Arrays.asList("AspectRecipeScanMixin", "ChestHolidayMixin", "ThermalPaddingMixin");
   }
 }

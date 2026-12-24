@@ -68,7 +68,7 @@ diff --git a/PackPreProcessor.cs b/PackPreProcessor.cs
 index cb8633b..bb9ec58 100644
 --- a/PackPreProcessor.cs
 +++ b/PackPreProcessor.cs
-@@ -140,12 +140,20 @@ namespace Source
+@@ -140,12 +140,23 @@ namespace Source
                  var parts = item.tooltip.Split('\n');
                  builder.Clear();
 -                for (var i = 1; i < parts.Length-1; i++)
@@ -82,6 +82,9 @@ index cb8633b..bb9ec58 100644
 +                    if (cleanedPart.Equals("shift", StringComparison.OrdinalIgnoreCase) ||
 +                        cleanedPart.Equals("ctrl", StringComparison.OrdinalIgnoreCase) ||
 +                        cleanedPart.Equals("control", StringComparison.OrdinalIgnoreCase))
++                        continue;
++                    // Keys do nothing here, and the guide mod puts its hint on random items.
++                    if (Regex.IsMatch(cleanedPart, @"^Hold \[[^\]]+\] (to open guide|for material costs\.?)$"))
 +                        continue;
                      if ((part.Contains("press", StringComparison.OrdinalIgnoreCase) || part.Contains("hold", StringComparison.OrdinalIgnoreCase)) &&
                          (part.Contains("ctrl", StringComparison.OrdinalIgnoreCase) || part.Contains("shift", StringComparison.OrdinalIgnoreCase) || part.Contains("control", StringComparison.OrdinalIgnoreCase)))

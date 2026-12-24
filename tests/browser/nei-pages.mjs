@@ -19,6 +19,14 @@ const { handlers } = JSON.parse(
 ).neiRegistry;
 await mkdir(output, { recursive: true });
 
+/** NEI also lists items that melt into nothing. The export leaves those pages out. */
+function meltsIntoNothing(picture, native) {
+  return (
+    picture.class === 'tconstruct.plugins.nei.RecipeHandlerMelting' &&
+    !native.slots.some((slot) => slot.role === 'output' && slot.alternatives.length)
+  );
+}
+
 async function compare(page, picture, file) {
   const handler = handlers.find(
     (entry) =>
@@ -30,6 +38,7 @@ async function compare(page, picture, file) {
   const native = handler?.pages[picture.page];
   if (!native || picture.error)
     return { error: picture.error ?? native?.error ?? 'NEI drew a page that was not captured' };
+  if (meltsIntoNothing(picture, native)) return {};
   const found = await page.evaluate((value) => globalThis.showNeiPage(value), {
     page: picture.page,
     class: picture.class,

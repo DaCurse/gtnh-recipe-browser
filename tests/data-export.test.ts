@@ -74,6 +74,7 @@ describe('data export tooling', () => {
     expect(patch).toContain('for (var i = 1; i < parts.Length; i++)');
     expect(patch).toContain('cleanedPart.Equals("shift"');
     expect(patch).toContain('final line frequently contains real');
+    expect(patch).toContain('(to open guide|for material costs');
   });
 
   it('rejects NBT-specific item renders that do not match the database path', async () => {

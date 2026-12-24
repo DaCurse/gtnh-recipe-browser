@@ -1118,6 +1118,8 @@ public final class BrowserNeiRegistryCapture {
    * stack in that role, the remaining stacks follow the same rule. One
    * different answer means every stack is asked. Each view is judged on its own:
    * facades follow the rule as ingredients, and asking builds all pages again.
+   * Until an answer has shown pages, stacks that are on a page are still asked:
+   * the smelting example on every Fuel page leads to none of them.
    *
    * <p>Handlers that exceed the budget fall back to slot
    * roles, recorded as {@code lookup: "roles"} so the difference stays visible.
@@ -1163,6 +1165,8 @@ public final class BrowserNeiRegistryCapture {
     int sampleSize = sampling ? handler.facts.get("lookupSample").getAsInt() : 0;
     boolean recipesFollow = sampling;
     boolean usagesFollow = sampling;
+    boolean recipesSeen = false;
+    boolean usagesSeen = false;
     int unmatched = 0;
     int queries = 0;
     try {
@@ -1174,7 +1178,7 @@ public final class BrowserNeiRegistryCapture {
         java.util.Set<Page> uses = used.getOrDefault(stack, java.util.Collections.emptySet());
         boolean sampled = queries++ < sampleSize;
         if (handler.craftingInstance instanceof ICraftingHandler) {
-          if (recipesFollow && !sampled) {
+          if (recipesFollow && !sampled && (recipesSeen || makes.isEmpty())) {
             for (Page page : makes) page.recipesFor.putIfAbsent(stack, entry.getValue());
           } else {
             IRecipeHandler result = ((ICraftingHandler) handler.craftingInstance).getRecipeHandler(
@@ -1184,11 +1188,13 @@ public final class BrowserNeiRegistryCapture {
             java.util.Set<Page> found = new java.util.HashSet<>();
             int unknown = assign(result, byLayout, entry, true, deadline, found);
             unmatched += unknown;
-            recipesFollow &= unknown == 0 && found.equals(makes);
+            boolean follows = unknown == 0 && found.equals(makes);
+            recipesSeen |= follows && !found.isEmpty();
+            if (sampled) recipesFollow &= follows;
           }
         }
         if (handler.usageInstance instanceof codechicken.nei.recipe.IUsageHandler) {
-          if (usagesFollow && !sampled) {
+          if (usagesFollow && !sampled && (usagesSeen || uses.isEmpty())) {
             for (Page page : uses) page.usagesFor.putIfAbsent(stack, entry.getValue());
           } else {
             IRecipeHandler result = (
@@ -1197,11 +1203,19 @@ public final class BrowserNeiRegistryCapture {
             java.util.Set<Page> found = new java.util.HashSet<>();
             int unknown = assign(result, byLayout, entry, false, deadline, found);
             unmatched += unknown;
-            usagesFollow &= unknown == 0 && found.equals(uses);
+            boolean follows = unknown == 0 && found.equals(uses);
+            usagesSeen |= follows && !found.isEmpty();
+            if (sampled) usagesFollow &= follows;
           }
         }
       }
       handler.facts.addProperty("lookup", "native");
+      if (unmatched > 0 && !used.isEmpty() && !anyLeadsToItsPage(used)) ExportProgress.problem(
+        "NEI lookup " + key(all),
+        new IllegalStateException(
+          "no ingredient leads to its page, " + unmatched + " answers unmatched"
+        )
+      );
     } catch (Throwable error) {
       for (Page page : handler.pages) {
         page.recipesFor.clear();
@@ -1217,6 +1231,13 @@ public final class BrowserNeiRegistryCapture {
     handler.facts.addProperty("lookupUnmatched", unmatched);
   }
 
+  private static boolean anyLeadsToItsPage(Map<String, java.util.Set<Page>> used) {
+    for (Map.Entry<String, java.util.Set<Page>> entry : used.entrySet())
+      for (Page page : entry.getValue())
+        if (page.usagesFor.containsKey(entry.getKey())) return true;
+    return false;
+  }
+
   private static int assign(
     IRecipeHandler result,
     Map<String, List<Signature>> byLayout,
@@ -1230,15 +1251,16 @@ public final class BrowserNeiRegistryCapture {
     for (int index = 0; index < result.numRecipes(); index++) {
       if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
       Signature query = new Signature(result, index, null);
-      List<Signature> candidates = byLayout.get(query.layout);
+      List<Signature> candidates = byLayout.getOrDefault(
+        query.layout,
+        java.util.Collections.emptyList()
+      );
+      boolean exactNbt = result.getClass().getName().startsWith("net.bdew.gendustry.nei.");
       boolean found = false;
-      if (candidates != null) for (Signature candidate : candidates) {
-        if (
-          !query.within(
-            candidate,
-            result.getClass().getName().startsWith("net.bdew.gendustry.nei.")
-          )
-        ) continue;
+      // Some handlers show another fuel each time, so without a full match only
+      // the ingredients and the result count.
+      for (int others = 1; others >= 0 && !found; others--) for (Signature candidate : candidates) {
+        if (!query.within(candidate, exactNbt, others == 1)) continue;
         found = true;
         assigned.add(candidate.page);
         (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(
@@ -1257,6 +1279,8 @@ public final class BrowserNeiRegistryCapture {
     final String layout;
     final Page page;
     final List<String[]> slotKeys = new ArrayList<>();
+    /** Whether a slot is neither an ingredient nor the result. */
+    final List<Boolean> others = new ArrayList<>();
     final List<java.util.Set<String>> exact = new ArrayList<>();
     final List<java.util.Set<String>> damage = new ArrayList<>();
     final List<java.util.Set<String>> wildcard = new ArrayList<>();
@@ -1318,14 +1342,17 @@ public final class BrowserNeiRegistryCapture {
         ) wildcardKeys.add(name);
       }
       slotKeys.add(keys.toArray(new String[0]));
+      others.add(role == 'o');
       exact.add(exactKeys);
       damage.add(damageKeys);
       wildcard.add(wildcardKeys);
     }
 
     /** True when every slot of this (query) recipe fits inside the page's slot. */
-    boolean within(Signature page, boolean exactNbt) {
+    boolean within(Signature page, boolean exactNbt, boolean withOthers) {
+      if (!withOthers && !others.contains(false)) return false;
       for (int slot : order) {
+        if (!withOthers && others.get(slot)) continue;
         String[] keys = slotKeys.get(slot);
         if (keys.length > page.slotKeys.get(slot).length) return false;
         for (String key : keys) {
