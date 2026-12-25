@@ -12,6 +12,7 @@
   import { landingShowcase } from './landingShowcase';
   import { ItemTouch, openItemActions } from '../items/itemTouch.svelte';
   import { oreCycle } from '../items/oreCycle';
+  import type { DatasetManifest } from '../dataset/datasetSchema';
   import type { CatalogBrowseEntry, CatalogEntry, RecipeView } from '../types';
   let {
     assetBase = import.meta.env.BASE_URL,
@@ -19,6 +20,7 @@
     families,
     loading = false,
     progress = 0,
+    totals,
     error,
     retry,
     itemsUrl,
@@ -36,6 +38,8 @@
     finderHref: string;
     loading?: boolean;
     progress?: number;
+    /** How much this version holds, known early while it loads. */
+    totals?: DatasetManifest['totals'];
     /** Set when the items didn't load. */
     error?: string;
     retry?: () => void;
@@ -76,12 +80,25 @@
   );
 </script>
 
+{#snippet count(value: number | undefined, digits: number)}
+  {#if value}<span class="count">{value.toLocaleString()}</span
+    >&nbsp;{:else if loading && !totals}<span
+      class="count-placeholder"
+      style:width={`${digits}ch`}
+      aria-hidden="true"
+    ></span>&nbsp;{/if}
+{/snippet}
+
 <main class="landing">
   <section class="hero" aria-labelledby="landing-title">
     <h1 id="landing-title"><span>GTNH</span> Recipe Browser</h1>
     <p class="intro">
-      Your pocket NEI for GregTech: New Horizons. Browse items and machine recipes, find recipes by
-      their ingredients, follow a production chain, or explore the questbook, even offline.
+      Look things up in GregTech: New Horizons without launching the game. Browse
+      {@render count(totals?.searchableEntries, 6.5)}items and
+      {@render count(totals?.recipes, 6.5)}recipes, and view
+      {@render count(totals?.multiblocks, 3)}multiblock structures. Find recipes by their
+      ingredients, follow a production chain, or explore the questbook. Switch between GTNH
+      versions, or download one to use offline.
     </p>
     <div class="actions">
       <FeatureLink
@@ -228,6 +245,27 @@
     font-size: clamp(15px, 2vw, 18px);
     line-height: 1.7;
   }
+  .count {
+    color: var(--cyan-86);
+  }
+  .count-placeholder {
+    display: inline-block;
+    height: 1em;
+    vertical-align: -0.12em;
+    background: linear-gradient(
+      90deg,
+      var(--neutral-74-a07) 25%,
+      var(--slate-89-a18) 50%,
+      var(--neutral-74-a07) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
   .actions {
     display: flex;
     justify-content: center;
@@ -313,6 +351,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .count-placeholder,
     .track {
       animation: none;
     }

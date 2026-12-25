@@ -1,6 +1,7 @@
 /** The values of every part of one version. */
 import type { GoodsTable } from '../../src/lib/dataset/store/columns';
 import type { DatasetManifest, RecipeCount } from '../../src/lib/dataset/datasetSchema';
+import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
 import {
   DETAILS_PER_PART,
   type CatalogOrder,
@@ -83,8 +84,14 @@ async function recipeCounts<T extends { recipeTypeId: string }>(
 
 export async function storedManifest(dataset: PackDataset): Promise<DatasetManifest> {
   const { manifest } = dataset;
+  const multiblocks = new Map(await dataset.readyParts()).get(MULTIBLOCKS_PART) as
+    MultiblockIndex | undefined;
   return {
     ...manifest,
+    totals: {
+      ...manifest.totals,
+      ...(multiblocks && { multiblocks: multiblocks.multiblocks.length }),
+    },
     recordPages: [],
     iconSheets: [],
     catalogAssets: withoutPlaces(manifest.catalogAssets),

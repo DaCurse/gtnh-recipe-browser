@@ -449,6 +449,7 @@
           families={repository?.browseEntries ?? []}
           loading={session.status === 'loading'}
           progress={session.progress}
+          totals={session.totals}
           error={session.status === 'error' ? session.error : undefined}
           retry={() => session.retry()}
           itemsUrl={catalogUrl(navigationBase).href}

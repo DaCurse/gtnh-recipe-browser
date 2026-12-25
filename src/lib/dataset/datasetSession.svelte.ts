@@ -1,6 +1,7 @@
 import { trackEvent } from '../analytics';
 import { clearIconSheetCache } from '../items/iconCache';
 import { DatasetRepository } from './dataset';
+import type { DatasetManifest } from './datasetSchema';
 import { datasetLoadStage, errorDetails, loadFailure } from './loadDiagnostics';
 
 interface DatasetSessionCallbacks {
@@ -23,6 +24,8 @@ export class DatasetSession {
   status = $state<'loading' | 'ready' | 'error'>('loading');
   /** The GTNH version, known before the dataset itself. */
   version = $state<string>();
+  /** How much the dataset holds, also known before the dataset itself. */
+  totals = $state.raw<DatasetManifest['totals']>();
   error = $state('');
   progress = $state(0);
   stage = $state('Starting');
@@ -77,15 +80,17 @@ export class DatasetSession {
     this.repository = null;
     this.status = 'loading';
     this.version = gtnhVersion;
+    this.totals = undefined;
     this.error = '';
     this.progress = 0;
     this.stage = 'Starting';
     try {
       const loaded = await DatasetRepository.load(
         datasetId ?? new URLSearchParams(location.search).get('version') ?? undefined,
-        ({ percent, stage, gtnhVersion: known }) => {
+        ({ percent, stage, gtnhVersion: known, totals }) => {
           if (superseded()) return;
           if (known) this.version = known;
+          if (totals) this.totals = totals;
           this.progress = percent;
           this.stage = stage;
         },

@@ -222,6 +222,8 @@ describe('adding versions to a store', () => {
     );
     expect(await source(without).optionalPart('multiblocks')).toBeUndefined();
     expect(await source(withThem).optionalPart('multiblocks')).toEqual(multiblocks);
+    expect(without.version.manifest.totals.multiblocks).toBeUndefined();
+    expect(withThem.version.manifest.totals).toMatchObject({ recipes: 2, multiblocks: 3 });
     // The normal download has them.
     const { parts } = withThem.version;
     const { sha256: hash } = parts.find(({ key }) => key === 'multiblocks')!;

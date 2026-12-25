@@ -113,6 +113,11 @@ export interface DatasetManifest {
     };
   };
   totals: {
+    /** Items and fluids. */
+    searchableEntries: number;
+    recipes: number;
+    /** Older data has multiblocks without a total. */
+    multiblocks?: number;
     assets: number;
     offlineBytes: number;
     specialRecords: number;

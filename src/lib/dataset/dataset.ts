@@ -163,6 +163,7 @@ export interface DatasetLoadProgress {
   percent: number;
   stage: string;
   gtnhVersion?: string;
+  totals?: DatasetManifest['totals'];
 }
 
 export interface RecipeLoadProgress {
@@ -504,14 +505,14 @@ export class DatasetRepository {
     /** Open exactly the given stored dataset, even if there is newer data. */
     exact = false,
   ): Promise<DatasetRepository> {
-    const progressContext: { gtnhVersion?: string } = {};
+    const progressContext: Pick<DatasetLoadProgress, 'gtnhVersion' | 'totals'> = {};
     let lastPercent = 0;
     const report = (percent: number, stage: string) => {
       lastPercent = Math.max(lastPercent, Math.min(100, percent));
       onProgress?.({
         percent: lastPercent,
         stage,
-        gtnhVersion: progressContext.gtnhVersion,
+        ...progressContext,
       });
     };
     report(3, 'Checking for updates');
@@ -561,6 +562,7 @@ export class DatasetRepository {
     report(8, 'Opening this version');
     const source = await DatasetRepository.openSource(manifestUrl, selected.datasetId);
     const { manifest } = source;
+    progressContext.totals = manifest.totals;
     const obsoleteStates = installed.filter(
       (state) =>
         state.gtnhVersion === manifest.gtnhVersion && isOutdatedDatasetState(state, [manifest]),

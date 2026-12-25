@@ -58,6 +58,24 @@ describe('dataset session', () => {
     expect(applied).toEqual(['chosen']);
   });
 
+  it('knows how much a version holds before it is ready', async () => {
+    const [first, second] = [deferred<unknown>(), deferred<unknown>()];
+    mocks.load.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const current = session();
+    const loading = current.load();
+    expect(current.totals).toBeUndefined();
+    const totals = { searchableEntries: 3, recipes: 2 };
+    mocks.load.mock.calls[0]![1]({ percent: 12, stage: 'Opening', totals });
+    expect(current.totals).toEqual(totals);
+    first.resolve(dataset('first'));
+    await loading;
+    expect(current.totals).toEqual(totals);
+    const next = current.load('second');
+    expect(current.totals).toBeUndefined();
+    second.resolve(dataset('second'));
+    await next;
+  });
+
   it('ignores the failure of a load that another one replaced', async () => {
     const startup = deferred<unknown>();
     mocks.load.mockReturnValueOnce(startup.promise).mockResolvedValueOnce(dataset('chosen'));
