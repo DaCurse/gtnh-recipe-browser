@@ -1,6 +1,7 @@
 package com.github.dcysteine.nesql.exporter.main;
 
 import codechicken.nei.ItemList;
+import com.github.dcysteine.nesql.exporter.util.ItemTooltip;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -284,6 +285,7 @@ public final class ExportAutomationController {
         public void run() {
           try {
             new Exporter(true, repositoryName).exportReportException();
+            ItemTooltip.reportFailures();
             ExportProgress.step("validate");
             validateOutput();
             captureHandlerArt();

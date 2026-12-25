@@ -84,6 +84,9 @@ Everything is in `.export-work/runs/<version>/`, which Git ignores:
 The export continues past a broken NEI handler. `report.json` lists the missing page, and the checks decide whether it
 matters.
 
+When a mod can't give an item's name or tooltip, the item gets what the game shows: a red "Unnamed" for the name, and
+the lines from before the error. `report.json` lists one problem for all items that failed in the same way.
+
 ## Checks
 
 A dataset is staged only when:
@@ -91,6 +94,7 @@ A dataset is staged only when:
 - Every quest item was resolved, or marked unavailable by the game, and is in the dataset.
 - No NEI tab is blank, empty or merged with another. `nei-empty-tabs.json` lists tabs that are empty in the game too.
 - Every item has its own icon, and tooltips kept their lines and colors, without marks that a mod left in them.
+- No text contains a mod's error report.
 - The export says which items are blocks, and names some of its own items.
 - The numbers of items, recipes and tools are plausible.
 - The dataset has every controller that a multiblock tab shows. Other missing items are listed as problems.

@@ -79,23 +79,36 @@ export async function validateCombinedTooltipSchema(
   }
 }
 
-/** What Chromatic Tooltips puts where it draws a part itself. ItemTooltip.java removes it. */
-const DRAWN_PART = /(?:§|\\u00a7)z\d+(?:§|\\u00a7)z/i;
-const DRAWN_PART_LENGTH = 40;
+const UNREADABLE = [
+  {
+    /** What Chromatic Tooltips puts where it draws a part itself. ItemTooltip.java removes it. */
+    pattern: /(?:§|\\u00a7)z\d+(?:§|\\u00a7)z/i,
+    what: 'a tooltip with a mark of Chromatic Tooltips',
+  },
+  {
+    /** A line of a Java error report, such as `at mod.Block.getName(Block.java:90)`. */
+    pattern: /at [\w.$/-]+\.[\w$<>]+\((?:[\w$-]+\.[a-z]+(?::\d+)?|Native Method|Unknown Source)\)/,
+    what: "a mod's error report as text",
+  },
+];
+/** More than either of them is long. */
+const OVERLAP = 500;
 
-/** Rejects text with numbers that only the game can turn into a line of a tooltip. */
+/** Rejects text with numbers that only the game can turn into a line, and text of a mod that failed. */
 export async function assertReadableTooltips(paths: readonly string[]): Promise<void> {
   for (const path of paths) {
     let rest = '';
     for await (const chunk of createReadStream(path, { encoding: 'utf8' })) {
       const text = rest + (chunk as string);
-      const found = DRAWN_PART.exec(text);
-      if (found)
-        throw new Error(
-          `${basename(path)} has a tooltip with a mark of Chromatic Tooltips: ` +
-            text.slice(Math.max(0, found.index - 160), found.index + found[0].length),
-        );
-      rest = text.slice(-DRAWN_PART_LENGTH);
+      for (const { pattern, what } of UNREADABLE) {
+        const found = pattern.exec(text);
+        if (found)
+          throw new Error(
+            `${basename(path)} has ${what}: ` +
+              text.slice(Math.max(0, found.index - 160), found.index + found[0].length),
+          );
+      }
+      rest = text.slice(-OVERLAP);
     }
   }
 }

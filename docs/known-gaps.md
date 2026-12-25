@@ -16,12 +16,6 @@ so remove a fixed one there too.
 | Four blocks can't be opened from a multiblock: `EnderIO:blockDarkSteelAnvil:3`, `thaumicbases:thaumicAnvil:3`, `thaumicbases:voidAnvil:4` and `bartworks:coloredFluidBlock:0` | They aren't in the dataset. `report.json` lists them under problems                                                | Keep the items that multiblocks show, as the export does for special records |
 | The Rock Crusher has no tab                                                                                                                                                   | The game shows its tab without blocks                                                                              | Needs a fix in the game                                                      |
 
-## Items
-
-| Gap                                                                                      | Cause                                                                                             | Where to start                                                             |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 104 items have an error report as their tooltip: 102 BuildCraft facades, 2 from Forestry | The mods fail while the export reads the name or tooltip, for example of the block a facade shows | Keep only the item's name in `ItemTooltip`, and list the item as a problem |
-
 ## Quests
 
 | Gap                                                                                            | Cause                                                | Where to start                                                               |

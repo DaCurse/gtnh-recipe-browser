@@ -12,39 +12,89 @@ index 59ea0e4..9a32955 100644
 
  idea {
 diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
-index d3b6aa4..81408c8 100644
+index 14da1bd..7a5cfaf 100644
 --- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
 +++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
-@@ -18,7 +18,6 @@ import net.minecraft.item.ItemStack;
+@@ -12,16 +12,10 @@ import com.github.dcysteine.nesql.exporter.util.ItemUtil;
+ import com.github.dcysteine.nesql.exporter.util.StringUtil;
+ import com.github.dcysteine.nesql.sql.base.item.Item;
+ import cpw.mods.fml.common.registry.GameRegistry;
+-import net.minecraft.client.Minecraft;
+ import net.minecraft.init.Items;
+ import net.minecraft.item.ItemStack;
  
- import java.io.PrintWriter;
- import java.io.StringWriter;
+-import java.io.PrintWriter;
+-import java.io.StringWriter;
 -import java.util.ArrayList;
  import java.util.HashMap;
- import java.util.List;
- import java.util.stream.Collectors;
-@@ -52,8 +51,7 @@ public class ItemFactory extends EntityFactory<Item, String> {
+-import java.util.List;
+-import java.util.stream.Collectors;
  
+ public class ItemFactory extends EntityFactory<Item, String> {
+     public ItemFactory(PluginExporter exporter) {
+@@ -53,18 +47,15 @@ public class ItemFactory extends EntityFactory<Item, String> {
+             nbt = itemStack.getTagCompound().toString();
+         }
+ 
++        String tooltip = ItemTooltip.text(itemStack);
          try {
-             @SuppressWarnings("unchecked")
+-            @SuppressWarnings("unchecked")
 -            List<String> tooltip =
 -                    new ArrayList<>(((List<String>) itemStack.getTooltip(Minecraft.getMinecraft().thePlayer, true)));
-+            String tooltip = ItemTooltip.text(itemStack);
- 
+-
              item = new Item(
                      id,
-@@ -90,7 +88,7 @@ public class ItemFactory extends EntityFactory<Item, String> {
+                     StringUtil.formatFilePath(IdUtil.imageFilePath(itemStack)),
+                     modId,
+                     internalName,
+                     itemStack.getUnlocalizedName(),
+-                    itemStack.getDisplayName(),
++                    ItemTooltip.name(itemStack),
+                     ItemUtil.getItemId(itemStack),
+                     itemDamage,
+                     nbt,
+@@ -73,28 +64,21 @@ public class ItemFactory extends EntityFactory<Item, String> {
+                     itemStack.getMaxDamage(),
+                     ItemUtil.getToolClasses(itemStack));
+         } catch (Exception e) {
+-            // Sometimes items will throw exceptions when you try to get their name or tooltip.
+-            StringWriter stringWriter = new StringWriter();
+-            PrintWriter printWriter = new PrintWriter(stringWriter);
+-            e.printStackTrace(printWriter);
+-            String stackTrace = stringWriter.toString();
+-
++            ItemTooltip.failed(itemStack, e);
+             item = new Item(
+                     id,
+                     StringUtil.formatFilePath(IdUtil.imageFilePath(itemStack)),
+                     modId,
+                     internalName,
+-                    "ERROR",
+-                    "ERROR",
++                    "",
++                    ItemTooltip.name(itemStack),
                      ItemUtil.getItemId(itemStack),
                      itemDamage,
                      nbt,
 -                    new ArrayList<>(),
-+                    stackTrace,
++                    tooltip,
                      itemStack.getMaxStackSize(),
                      itemStack.getMaxDamage(),
                      new HashMap<>());
-@@ -105 +103 @@ public class ItemFactory extends EntityFactory<Item, String> {
+-            logger.error("Caught exception while trying to persist item: {}", item.getId());
+-            e.printStackTrace();
+         }
+ 
+         if (ConfigOptions.RENDER_ICONS.get()) {
+@@ -102,7 +86,7 @@ public class ItemFactory extends EntityFactory<Item, String> {
+                     logger,
+                     "Enqueueing render of item #{}: " + item.getLocalizedName(),
+                     exporterState.incrementItemCount());
 -            RenderDispatcher.INSTANCE.addJob(RenderJob.ofItem(itemStack));
 +            RenderDispatcher.INSTANCE.addJob(RenderJob.ofItem(itemStack, item.getImageFilePath()));
+         }
+ 
+         entityManager.persist(item);
 diff --git a/src/main/java/com/github/dcysteine/nesql/sql/base/item/Item.java b/src/main/java/com/github/dcysteine/nesql/sql/base/item/Item.java
 index 6a4b59c..44fb9a1 100644
 --- a/src/main/java/com/github/dcysteine/nesql/sql/base/item/Item.java

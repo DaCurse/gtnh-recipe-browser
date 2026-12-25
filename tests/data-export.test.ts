@@ -138,6 +138,41 @@ describe('data export tooling', () => {
     }
   });
 
+  it('rejects the error report of a mod as text', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'gtnh-export-errors-'));
+    try {
+      const check = async (name: string, content: string) => {
+        await writeFile(join(directory, name), content, 'utf8');
+        return assertReadableTooltips([join(directory, name)]);
+      };
+      const table =
+        "INSERT INTO ITEM VALUES('i:mod:facade:0','ERROR','java.lang.NullPointerException\\u000a\\u0009";
+
+      await expect(
+        check(
+          'clean.script',
+          'Works at night (Tier 2)\\u000aLook at this.block (Block.java)\\u000aat 5.5 (90%)',
+        ),
+      ).resolves.toBeUndefined();
+      await expect(
+        check('table.script', `${table}at Launch//mod.Block.func_77653_i(Block.java:90)\\u000a')`),
+      ).rejects.toThrow(/^table\.script has a mod's error report as text: .*i:mod:facade:0/);
+      for (const line of [
+        'at java.base/java.lang.Thread.run(Thread.java:1583)',
+        'at mod.Names$Table.<init>(Names.java:7)',
+        'at mod.Names$$Lambda/0x0000.get(Unknown Source)',
+        'at java.lang.Object.wait(Native Method)',
+      ])
+        await expect(check('line.json', line), line).rejects.toThrow(/error report/);
+      // Across the end of one read.
+      await expect(
+        check('split.json', `${'x'.repeat(65_516)}at mod.Block.getName(Block.java:90)`),
+      ).rejects.toThrow(/^split\.json/);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('rejects an export without its blocks', () => {
     const items = new Set(['minecraft:stone', 'minecraft:stick']);
 
