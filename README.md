@@ -23,7 +23,7 @@ npm run quality  # Run every check
 
 To add a GTNH version, run `npm run export -- <version>` ([guide](docs/exporting.md)).
 
-More: [Architecture](docs/architecture.md) · [GitHub Pages deployment](docs/github-pages.md)
+More: [Architecture](docs/architecture.md) · [GitHub Pages deployment](docs/github-pages.md) · [Known gaps](docs/known-gaps.md)
 
 ## Credits
 

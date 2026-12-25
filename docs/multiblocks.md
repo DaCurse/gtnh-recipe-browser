@@ -86,15 +86,9 @@ To record only the multiblocks again: `npm run export -- <version> --keep-game -
 
 ## Known differences
 
-- **Mana Pool, Altar of GregoriusT's Blood, Natura Pylon, Mana Pylon:** only the game's own renderer draws these blocks.
-  The tab lists them, and their place is empty.
-- **Rock Crusher:** the game shows it without blocks, so it has no tab.
 - **Hydro Pumps and Hydro Turbines of some tiers:** NEI hides their controllers. The dataset has them, and the tabs of
   their casings show them.
-- **Neutron Activator:** its height goes up to 256 in the game, and to 64 here. The levels repeat.
-- **Lapotronic Supercapacitor:** the game stops building when the capacitor is too strong for the glass. The tab shows
-  that for the first tier, and the whole multiblock for the others. With all three sliders moved, the list of what fits
-  can have one line more or less.
+- [Known gaps](known-gaps.md#multiblocks) lists what is missing or wrong.
 
 ## Tried and dropped
 
