@@ -706,7 +706,14 @@ function melting(record: SpecialRecord): NeiPage {
   const { temperature } = record.payload as unknown as Payload;
   return {
     ...captured(record, `${TINKERS}Melting|Smeltery Melting`),
-    texts: [{ text: `${String(temperature)} C`, x: 81, y: 9, align: 'center' }],
+    texts: [
+      {
+        text: `${number(temperature)?.toLocaleString('en-US') ?? '?'} C`,
+        x: 81,
+        y: 9,
+        align: 'center',
+      },
+    ],
   };
 }
 

@@ -92,6 +92,12 @@ describe('special pages next to the NEI pages they copy', () => {
     expect(drawn).toEqual(expect.arrayContaining(expected));
   });
 
+  it('writes hot temperatures as the game does', () => {
+    const { record } = pages['tinkers-smeltery-melting']!;
+    const hot = { ...record, payload: { ...record.payload, temperature: 1000 } };
+    expect(nativePage(hot, resolve)!.texts.map(({ text }) => text)).toEqual(['1,000 C']);
+  });
+
   it('draws over art that the captured atlas holds', () => {
     for (const { record } of Object.values(pages)) {
       const key = nativePage(record, resolve)?.artKey;
