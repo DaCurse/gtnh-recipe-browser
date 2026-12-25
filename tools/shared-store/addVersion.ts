@@ -1,5 +1,5 @@
 /** Adds one version to a shared store. Files of the versions before it stay as they are. */
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { constants, zstdCompress } from 'node:zlib';
@@ -24,6 +24,7 @@ import {
   inParallel,
   lineOf,
   openStore,
+  placeFile,
   pruneStore,
   sha256,
   storedVersions,
@@ -290,7 +291,7 @@ export async function addVersion(dataset: PackDataset, store: string): Promise<S
 
     const data = Buffer.concat(chunks);
     const dataFile = `${gtnhVersion}-${sha256(data).slice(0, 12)}.data`;
-    await writeFile(join(store, dataFile), data);
+    await placeFile(join(store, dataFile), data, dataset.workFolder);
 
     const files: StoreFile[] = [];
     const parts: StorePart[] = [];
@@ -352,10 +353,11 @@ export async function addVersion(dataset: PackDataset, store: string): Promise<S
     };
     const description = JSON.stringify(version);
     const name = `${datasetId}.${sha256(Buffer.from(description)).slice(0, 12)}.json`;
-    await writeFile(join(store, name), description);
+    await placeFile(join(store, name), description, dataset.workFolder);
     await pruneStore(store);
     return { name, version };
   } finally {
     for (const { close } of line) await close();
+    await rm(dataset.workFolder, { recursive: true, force: true });
   }
 }

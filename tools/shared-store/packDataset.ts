@@ -36,6 +36,11 @@ export class PackDataset {
     return new PackDataset(manifest, directory);
   }
 
+  /** Where files for the store are made. A killed run leaves them here, not on the site. */
+  get workFolder(): string {
+    return `${this.directory}.store`;
+  }
+
   /** What decides the order of the item list. */
   async order(): Promise<CatalogOrder> {
     const { sourceDataSha256, registryIds, subtypes, blocks } = JSON.parse(

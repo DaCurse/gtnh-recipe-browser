@@ -2,13 +2,14 @@
  * The icons of a line: every different picture once, on sheets of similar icons.
  * A version adds sheets with its new pictures and never changes older ones.
  */
-import { mkdir, open, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { SHEET_PIXELS, sheetPath, type StoreSheet } from '../../src/lib/dataset/store/storeFormat';
+import { copyIcon } from './iconCells.mjs';
 import { compareGoodsIds, iconCells, type PackDataset, type Shard } from './packDataset';
 import { readIconSheet, readSheetHashes, type IconPixels } from './sheets';
-import { inParallel, sha256 } from './storeFiles';
+import { inParallel, placeFile, sha256 } from './storeFiles';
 
 const SHEETS_AT_ONCE = 12;
 
@@ -104,21 +105,23 @@ export class LineIcons {
     return icons;
   }
 
-  private async write(first: number, icons: readonly IconPixels[]): Promise<StoreSheet> {
+  private async write(
+    first: number,
+    icons: readonly IconPixels[],
+    workFolder: string,
+  ): Promise<StoreSheet> {
     const { size, columns } = this;
     const pixels = new Uint32Array(SHEET_PIXELS ** 2);
-    icons.forEach((icon, index) => {
-      const start = Math.floor(index / columns) * size * SHEET_PIXELS + (index % columns) * size;
-      for (let row = 0; row < size; row++)
-        pixels.set(icon.subarray(row * size, (row + 1) * size), start + row * SHEET_PIXELS);
-    });
+    icons.forEach((icon, index) =>
+      copyIcon(size, { pixels: icon, columns: 1 }, 0, { pixels, columns }, index),
+    );
     const bytes = await sharp(new Uint8Array(pixels.buffer), {
       raw: { width: SHEET_PIXELS, height: SHEET_PIXELS, channels: 4 },
     })
       .webp({ lossless: true, effort: 6 })
       .toBuffer();
     const sheet = { first, count: icons.length, bytes: bytes.length, sha256: sha256(bytes) };
-    await writeFile(join(this.store, sheetPath(sheet)), bytes);
+    await placeFile(join(this.store, sheetPath(sheet)), bytes, workFolder);
     return sheet;
   }
 
@@ -144,8 +147,9 @@ export class LineIcons {
     // New pictures wait in a file, because all of them together need too much memory.
     const added = new Map<string, { place: number; position: number }>();
     const cellHashes = new Map<string, string>();
-    const file = join(this.store, `${dataset.manifest.datasetId}.pixels`);
-    await mkdir(join(this.store, 'icons'), { recursive: true });
+    const { workFolder } = dataset;
+    const file = join(workFolder, 'pixels');
+    await mkdir(workFolder, { recursive: true });
     const raw = await open(file, 'w+');
     try {
       const hashes = await dataset.pictureHashes([...firstPlace.keys()].map((c) => c.slice(0, 64)));
@@ -183,7 +187,7 @@ export class LineIcons {
             return icon;
           }),
         );
-        return this.write(first + start, icons);
+        return this.write(first + start, icons, workFolder);
       });
       this.sheets.push(...sheetsAdded);
     } finally {

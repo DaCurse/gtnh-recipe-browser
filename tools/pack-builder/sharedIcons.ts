@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { SHEET_PIXELS } from '../../src/lib/dataset/store/storeFormat';
+import { copyIcon } from '../shared-store/iconCells.mjs';
 
-/** Every sheet is this wide and high, whatever the size of its icons. */
-const SHEET_PIXELS = 1024;
 const ATLAS_COLUMNS = 256;
 const RGBA_CHANNELS = 4;
 /** Sheets encoded at the same time; each one is compressed on its own thread. */
@@ -81,57 +81,22 @@ function sha256(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/**
- * Canonicalize an RGBA sprite before hashing it. RGB in fully transparent
- * pixels is not visually observable and some lossless WebP paths normalize it;
- * zeroing it makes content identity match the verifier's visible-pixel rule.
- */
+/** RGBA pixels as the sheets hold them, for hashing: see `copyIcon`. */
 export function canonicalSharedIconPixels(pixels: Uint8Array): Buffer {
   const size = Math.sqrt(pixels.byteLength / RGBA_CHANNELS);
   if (size !== 32 && size !== 64) {
     throw new Error(`Shared icon sprite has ${pixels.byteLength} bytes; expected 32px or 64px`);
   }
-  const result = Buffer.from(pixels);
-  for (let offset = 0; offset < result.length; offset += RGBA_CHANNELS) {
-    if (result[offset + 3] === 0) {
-      result[offset] = 0;
-      result[offset + 1] = 0;
-      result[offset + 2] = 0;
-    }
-  }
-  return result;
+  // A copy, because the bytes may start where no 32-bit number can.
+  const from = new Uint32Array(Uint8Array.from(pixels).buffer);
+  const to = new Uint32Array(size ** 2);
+  copyIcon(size, { pixels: from, columns: 1 }, 0, { pixels: to, columns: 1 }, 0);
+  return Buffer.from(to.buffer);
 }
 
 /** SHA-256 of the canonical RGBA bytes stored in a sprite cell. */
 export function sharedIconPixelHash(pixels: Uint8Array): string {
   return sha256(canonicalSharedIconPixels(pixels));
-}
-
-/** Pictures in rows of `columns` icons. */
-interface IconGrid {
-  pixels: Uint32Array;
-  columns: number;
-}
-
-/** Copies one icon to another place. Fully transparent pixels become 0. */
-function copyIcon(
-  size: IconSpriteSize,
-  from: IconGrid,
-  fromIndex: number,
-  to: IconGrid,
-  toIndex: number,
-): void {
-  const startOf = ({ columns }: IconGrid, index: number) =>
-    Math.floor(index / columns) * size * columns * size + (index % columns) * size;
-  const [source, target] = [startOf(from, fromIndex), startOf(to, toIndex)];
-  for (let row = 0; row < size; row++) {
-    const read = source + row * from.columns * size;
-    const write = target + row * to.columns * size;
-    for (let column = 0; column < size; column++) {
-      const pixel = from.pixels[read + column]!;
-      to.pixels[write + column] = pixel >>> 24 ? pixel : 0;
-    }
-  }
 }
 
 function encodeSheet(pixels: Uint32Array): Promise<Buffer> {
@@ -190,11 +155,11 @@ export async function buildSharedIcons({
     throw new Error(`Atlas height ${atlasInfo.height} cannot contain icon ${maxIconId}`);
 
   // The atlas alone fills gigabytes, so its icons are copied when needed, without other buffers.
-  const icons: IconGrid = {
+  const icons = {
     pixels: new Uint32Array(atlas.buffer, atlas.byteOffset, atlas.byteLength / RGBA_CHANNELS),
     columns: ATLAS_COLUMNS,
   };
-  const single: IconGrid = { pixels: new Uint32Array(spriteSize ** 2), columns: 1 };
+  const single = { pixels: new Uint32Array(spriteSize ** 2), columns: 1 };
   const firstIconIdByHash = new Map<string, number>();
   const hashByOwner = new Map<string, string>();
   const hashByIconId = new Map<number, string>();
@@ -208,7 +173,7 @@ export async function buildSharedIcons({
     }
     hashByOwner.set(owner.id, hash);
   }
-  const sheets = Array.from({ length: ENCODING_BATCH }, (): IconGrid => ({
+  const sheets = Array.from({ length: ENCODING_BATCH }, () => ({
     pixels: new Uint32Array(SHEET_PIXELS ** 2),
     columns,
   }));

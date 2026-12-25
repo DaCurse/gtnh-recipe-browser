@@ -1,7 +1,16 @@
 /** A shared store on disk. */
 import { createHash } from 'node:crypto';
-import { open, readdir, readFile, rm, type FileHandle } from 'node:fs/promises';
-import { join } from 'node:path';
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+  type FileHandle,
+} from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 import {
   STORE_VERSION,
@@ -23,7 +32,11 @@ export async function storedVersions(directory: string): Promise<StoredVersion[]
   const names = (await readdir(directory)).filter((name) => name.endsWith('.json')).sort();
   return Promise.all(
     names.map(async (name) => {
-      const version = JSON.parse(await readFile(join(directory, name), 'utf8')) as StoreVersion;
+      const text = await readFile(join(directory, name), 'utf8');
+      // Every file is moved here complete, but copying and Git can still damage one.
+      if (sha256(Buffer.from(text)).slice(0, 12) !== name.split('.').at(-2))
+        throw new Error(`Damaged store file ${join(directory, name)}`);
+      const version = JSON.parse(text) as StoreVersion;
       if (version.storeVersion !== STORE_VERSION) throw new Error(`Unsupported store file ${name}`);
       return { name, version };
     }),
@@ -63,6 +76,19 @@ export function openStore(directory: string, version: StoreVersion) {
   return { reader, close };
 }
 
+/** Puts a complete file into the store: a killed run never leaves a part of one there. */
+export async function placeFile(
+  file: string,
+  bytes: Uint8Array | string,
+  workFolder: string,
+): Promise<void> {
+  await mkdir(workFolder, { recursive: true });
+  const made = join(workFolder, basename(file));
+  await writeFile(made, bytes);
+  await mkdir(dirname(file), { recursive: true });
+  await rename(made, file);
+}
+
 /** Removes versions. Their data stays while other versions build on it. */
 export async function removeVersions(
   directory: string,
@@ -74,7 +100,7 @@ export async function removeVersions(
   return removed.map(({ version }) => version.manifest.datasetId);
 }
 
-/** Removes files that no version uses. */
+/** Removes files that no version uses, also the `.pixels` that killed runs once left here. */
 export async function pruneStore(directory: string): Promise<number> {
   const stored = await storedVersions(directory);
   const used = new Set(
@@ -84,7 +110,7 @@ export async function pruneStore(directory: string): Promise<number> {
     ]),
   );
   const present = [
-    ...(await readdir(directory)).filter((name) => name.endsWith('.data')),
+    ...(await readdir(directory)).filter((name) => /\.(?:data|pixels)$/.test(name)),
     ...(await readdir(join(directory, 'icons'))).map((name) => `icons/${name}`),
   ];
   const unused = present.filter((name) => !used.has(name));

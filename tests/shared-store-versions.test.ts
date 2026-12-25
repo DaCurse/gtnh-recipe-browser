@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -103,6 +104,7 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
   return {
     manifest,
     iconSize: SIZE,
+    workFolder,
     order: async () => ({ registryIds: [] }),
     goods: async () => structuredClone(shards.goods!.goods),
     shard: read,
@@ -115,6 +117,8 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
     },
   } as unknown as PackDataset;
 }
+
+const workFolder = join(tmpdir(), `gtnh-store-work-${process.pid}`);
 
 describe('adding versions to a store', () => {
   let store: string;
@@ -316,6 +320,32 @@ describe('adding versions to a store', () => {
     // Iron looks like both earlier pictures, gold and tin only like the first.
     const third = await addVersion(dataset('1.2', 'c', names, 0x010101), store);
     expect(third.version.sheets).toEqual(first.version.sheets);
+  });
+
+  it('makes its files elsewhere and moves them in when they are complete', async () => {
+    const pack = dataset('1.0', 'a', ['iron', 'gold', 'tin']);
+    pack.pictures = () => {
+      throw new Error('stopped');
+    };
+    await expect(addVersion(pack, store)).rejects.toThrow('stopped');
+    expect(await readdir(store)).toEqual(['icons']);
+    expect(existsSync(workFolder)).toBe(false);
+
+    // Earlier exporters left these.
+    await writeFile(join(store, '1.0-v7-ra.pixels'), 'pictures');
+    await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
+    expect((await readdir(store)).map((name) => name.split('.').at(-1)).sort()).toEqual([
+      'data',
+      'icons',
+      'json',
+    ]);
+  });
+
+  it('names a damaged version', async () => {
+    const { name } = await addVersion(dataset('1.0', 'a', ['iron', 'gold', 'tin']), store);
+    const half = (await readFile(join(store, name))).subarray(0, 1000);
+    await writeFile(join(store, name), half);
+    await expect(storedVersions(store)).rejects.toThrow(name);
   });
 
   it('takes back a dataset that was removed', async () => {
