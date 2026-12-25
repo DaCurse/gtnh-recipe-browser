@@ -110,6 +110,16 @@ try {
       await returns(box, ahead, 'Enter makes it look ahead');
       await page.keyboard.press('+');
       await changes(box, ahead, 'Plus zooms');
+
+      // Spawners and the like take turns in a slot. All of them are there to choose from.
+      await page.locator('.special-good:has(.special-choices)').first().click();
+      const picker = page.getByRole('dialog');
+      await picker.getByRole('heading', { name: 'Items with this mob' }).waitFor();
+      assert((await picker.locator('.variant-row').count()) > 2);
+      await page.waitForTimeout(500);
+      await save('desktop-picker');
+      await picker.locator('.variant-row').first().click();
+      await page.waitForURL((address) => address.searchParams.get('item') !== 'i:minecraft:bone:0');
       saved = count;
       await context.close();
     }

@@ -248,6 +248,7 @@
           showChance={page.showChance ?? false}
           nativeChance
           pageSize={goods.length}
+          picker={page.picker}
         />
       {/if}
     </div>

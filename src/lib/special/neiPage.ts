@@ -28,6 +28,8 @@ export interface NeiPage {
   manaBar?: { x: number; y: number; fill: number };
   /** NEI prints the drop chance on the slot. Other pages keep it in the tooltip. */
   showChance?: boolean;
+  /** Title of a list to choose from where a slot has alternatives, instead of the one it shows. */
+  picker?: string;
   slots: Array<
     {
       x: number;

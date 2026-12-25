@@ -546,6 +546,7 @@ function mob(record: SpecialRecord): NeiPage {
     width: 168,
     height: y,
     showChance: true,
+    picker: 'Items with this mob',
     grids,
     slots,
     texts,
