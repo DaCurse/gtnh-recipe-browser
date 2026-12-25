@@ -11,10 +11,54 @@ import {
   type MultiblockStructures,
 } from '../src/lib/multiblocks/format';
 import { loadMultiblocks } from '../src/lib/multiblocks/repository';
-import { FADED, Structure } from '../src/lib/multiblocks/structure';
+import { FADED, farthestFirst, Structure } from '../src/lib/multiblocks/structure';
 import { decodeColumns, encodeColumns } from '../src/lib/dataset/store/columns';
 import { MultiblockPacker } from '../tools/multiblocks/pack';
 import { CELL_VALUES, stateCells, type RawMultiblock } from '../tools/multiblocks/raw';
+
+describe('order of see-through faces', () => {
+  const at = (x: number, y: number, z: number) => (x | (y << 10) | (z << 20)) >>> 0;
+
+  it('draws whatever a block covers before it, from inside and outside', () => {
+    const blocks: number[][] = [];
+    for (let x = 0; x < 5; x++)
+      for (let y = 0; y < 4; y++) for (let z = 0; z < 6; z++) blocks.push([x, y, z]);
+    const faces = Uint32Array.from(blocks.flatMap(([x, y, z], face) => [at(x!, y!, z!), face]));
+    for (const eye of [
+      [2.5, 1.5, 3.5],
+      [-40.2, 90.7, 12.1],
+      [2.1, 3000, -7],
+    ]) {
+      const sorted = farthestFirst(faces, eye);
+      const turn = new Map(blocks.map((_, index) => [sorted[index * 2 + 1]!, index]));
+      expect(turn.size).toBe(blocks.length);
+      const cell = eye.map(Math.floor);
+      // The nearer block is between the eye and the farther one on every axis.
+      const between = (near: number[], far: number[]) =>
+        near.every((value, axis) => {
+          const [from, to] = [cell[axis]!, far[axis]!].sort((left, right) => left - right);
+          return value >= from! && value <= to!;
+        });
+      for (const [far, block] of blocks.entries())
+        for (const [near, other] of blocks.entries())
+          if (near !== far && between(other, block))
+            expect(turn.get(far)!).toBeLessThan(turn.get(near)!);
+    }
+  });
+
+  it('keeps the order of the faces of a block', () => {
+    const faces = Uint32Array.from([at(0, 0, 0), 1, at(3, 0, 0), 2, at(0, 0, 0), 3]);
+    expect([...farthestFirst(faces, [0.5, 0.5, 0.5])]).toEqual([
+      at(3, 0, 0),
+      2,
+      at(0, 0, 0),
+      1,
+      at(0, 0, 0),
+      3,
+    ]);
+    expect(farthestFirst(new Uint32Array(), [0, 0, 0])).toHaveLength(0);
+  });
+});
 
 const NO_GOODS = { ids: [], numbers: new Map<string, number>() };
 const CASING = 0;

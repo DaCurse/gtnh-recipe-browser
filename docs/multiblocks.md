@@ -59,7 +59,7 @@ A set channel decides about its blocks. A channel that is not set follows the ti
 - Textures are split into groups of 256, the most that every device can hold in one.
 - A moving texture stays still until its pictures are there, or if the visitor's system asks for less motion.
 - Moving the camera changes one matrix. Frames are drawn only when something changes or a texture moves.
-- See-through faces are sorted from back to front.
+- See-through faces are sorted from back to front, by the number of steps between their block and the camera's.
 
 ## Exporting
 

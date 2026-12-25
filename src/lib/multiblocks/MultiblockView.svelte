@@ -3,7 +3,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { devicePixelRatio } from 'svelte/reactivity/window';
   import { trackEvent } from '../analytics';
-  import { datasetLoadErrorName, loadFailure } from '../dataset/loadDiagnostics';
+  import { errorReport, loadFailure } from '../dataset/loadDiagnostics';
   import SpecialGoods from '../special/SpecialGoods.svelte';
   import type { SpecialGoods as Goods, SpecialResolver } from '../special/specialData';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
@@ -72,7 +72,7 @@
   function failed(reason: 'load' | 'draw', cause: unknown) {
     trackEvent('multiblock_failed', {
       reason,
-      ...(reason === 'load' ? loadFailure(cause) : { error_name: datasetLoadErrorName(cause) }),
+      ...(reason === 'load' ? loadFailure(cause) : errorReport(cause)),
     });
   }
 
@@ -411,7 +411,9 @@
         <EmptyState
           error
           title={restarts ? 'The 3D view stopped' : 'This browser can’t show the 3D view'}
-          text={restarts ? 'The browser ended it. Try again.' : 'Update it, or try another one.'}
+          text={restarts
+            ? 'The browser ended it. Try again.'
+            : 'Turn on graphics acceleration in its settings, or try another browser.'}
           details={undrawable}
           retry={restarts
             ? () => {

@@ -1,6 +1,6 @@
 import type { OrbitCamera } from './camera';
 import type { MultiblockShape } from './format';
-import { FADED, SHAPE_BITS, type Faces } from './structure';
+import { FADED, farthestFirst, SHAPE_BITS, type Faces } from './structure';
 
 /** Pixels of the textures in use: square layers of one size, in the order of the sprites. */
 export interface TextureLayers {
@@ -218,8 +218,15 @@ export class StructureRenderer {
     shapes: readonly MultiblockShape[],
     private readonly pictures: TextureLayers,
   ) {
+    // Browsers tell why there is no context only in this event.
+    let cause = '';
+    canvas.addEventListener(
+      'webglcontextcreationerror',
+      (event) => (cause = (event as WebGLContextEvent).statusMessage),
+      { once: true },
+    );
     const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'low-power' });
-    if (!gl) throw new Error('This browser has no WebGL 2');
+    if (!gl) throw new Error(`This browser has no WebGL 2${cause && `: ${cause}`}`);
     this.gl = gl;
     try {
       this.prepare(shapes);
@@ -338,23 +345,7 @@ export class StructureRenderer {
     const from = eye.map(Math.floor).join();
     if (translucent.length < 4 || this.sortedFrom === from) return;
     this.sortedFrom = from;
-    const count = translucent.length / 2;
-    const distance = new Float32Array(count);
-    for (let index = 0; index < count; index++) {
-      const place = translucent[index * 2]!;
-      const x = (place & 1023) + 0.5 - eye[0]!;
-      const y = ((place >> 10) & 1023) + 0.5 - eye[1]!;
-      const z = (place >>> 20) + 0.5 - eye[2]!;
-      distance[index] = x * x + y * y + z * z;
-    }
-    const order = Uint32Array.from({ length: count }, (_, index) => index);
-    order.sort((left, right) => distance[right]! - distance[left]! || left - right);
-    const sorted = new Uint32Array(translucent.length);
-    for (let index = 0; index < count; index++) {
-      sorted[index * 2] = translucent[order[index]! * 2]!;
-      sorted[index * 2 + 1] = translucent[order[index]! * 2 + 1]!;
-    }
-    this.translucent.set(sorted);
+    this.translucent.set(farthestFirst(translucent, eye));
   }
 
   /** Shows the pictures of this moment. Returns how long they stay, in milliseconds. */

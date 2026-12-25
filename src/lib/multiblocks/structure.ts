@@ -55,6 +55,41 @@ export const SHAPE_BITS = 14;
 /** Marks a face of a block the filter does not match. */
 export const FADED = 0x80000000;
 
+/**
+ * The same faces from the farthest block to the nearest, for an eye in the given block.
+ * Whatever covers a block is no farther along any axis, so counting steps between blocks
+ * is enough. Their number is small, which allows sorting without comparing.
+ */
+export function farthestFirst(faces: Uint32Array, eye: readonly number[]): Uint32Array {
+  const count = faces.length / 2;
+  const [eyeX, eyeY, eyeZ] = eye.map(Math.floor) as [number, number, number];
+  const steps = new Uint32Array(count);
+  let nearest = Infinity;
+  let farthest = 0;
+  for (let index = 0; index < count; index++) {
+    const place = faces[index * 2]!;
+    const distance =
+      Math.abs((place & 1023) - eyeX) +
+      Math.abs(((place >> 10) & 1023) - eyeY) +
+      Math.abs((place >>> 20) - eyeZ);
+    steps[index] = distance;
+    if (distance < nearest) nearest = distance;
+    if (distance > farthest) farthest = distance;
+  }
+  const sorted = new Uint32Array(faces.length);
+  if (!count) return sorted;
+  /** Where the next face with each number of steps goes. */
+  const next = new Uint32Array(farthest - nearest + 2);
+  for (const distance of steps) next[farthest - distance + 1]!++;
+  for (let index = 1; index < next.length; index++) next[index]! += next[index - 1]!;
+  for (let index = 0; index < count; index++) {
+    const at = next[farthest - steps[index]!]!++;
+    sorted[at * 2] = faces[index * 2]!;
+    sorted[at * 2 + 1] = faces[index * 2 + 1]!;
+  }
+  return sorted;
+}
+
 const GROUPS: readonly BlockGroup[] = ['controller', 'block', 'hatch'];
 
 class Numbers {
