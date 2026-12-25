@@ -80,9 +80,11 @@ function jarVersion(jar: string): string {
 }
 
 function archiveUrls(version: string): string[] {
-  const name = `GT_New_Horizons_${version}_Java_17-26.zip`;
   const folders = version.includes('-') ? ['betas/', ''] : ['', 'betas/'];
-  return folders.map((folder) => `${DOWNLOADS}/${folder}${name}`);
+  // The name ends with the newest Java that the release supports.
+  return ['17-26', '17-25'].flatMap((java) =>
+    folders.map((folder) => `${DOWNLOADS}/${folder}GT_New_Horizons_${version}_Java_${java}.zip`),
+  );
 }
 
 async function download(urls: readonly string[], target: string): Promise<string> {
