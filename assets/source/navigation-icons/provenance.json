@@ -1,26 +1,26 @@
 {
-  "datasetId": "2.9.0-v7-r341eb0dac736",
+  "datasetId": "2.9.0-v7-r461645b6db52",
   "icons": [
     {
       "name": "items",
       "goodsId": "i:minecraft:crafting_table:0",
-      "sheetSha256": "837d31a5383cc844cc7bff0b2fea3e5a82c0d3e6a06d003e05dccfa9c78349ad",
-      "index": 85,
-      "sha256": "9a0b639033c46554b8306ffcd2bdc0c3436b05317a4fda7a8c82c52be74c1c27"
+      "sheetSha256": "33023e478959da19e749521e34bcd333c7e172975fe3ce1221e1b3797593075d",
+      "index": 175,
+      "sha256": "ba9c614aab7dba9f90e8dfc48206c27f4fd38451309a5ef3166ae359ebf8edb3"
     },
     {
       "name": "finder",
       "goodsId": "i:cropsnh:plantLens:0",
-      "sheetSha256": "14ed8f28cccee2f7ecbdeb51fd7b90488b4e4aa878106c6395ec3dbf8fe386e9",
-      "index": 2,
-      "sha256": "cdf0612c6f367b706770c2e32497d4b96f74ac456000def23c4c514ca8a64b6b"
+      "sheetSha256": "b522027a78a1950f46465cde31316fc2e2edd627c94e90ffe33a072501fbdf3f",
+      "index": 74,
+      "sha256": "234525d1e2c6e19dadd7d0baba5a30105e5b517779ff71e39161bc5d6ded9f5a"
     },
     {
       "name": "quests",
       "goodsId": "i:questbook:ItemQuestBook:0",
-      "sheetSha256": "e96cb6db6656ca8e5ef0537c195a97cb02892636a9dca83105db7ce893f9a1bb",
-      "index": 39,
-      "sha256": "d6462a82e9d81d797a302f15f0580fb865400af4c1195b73bb1e62a1dd3807cc"
+      "sheetSha256": "b2cff7ba78aa69ca2c00d73974f08fae2cb19a33c3220993481f66d6be0ec6c0",
+      "index": 115,
+      "sha256": "7b2e76f20fb181731825034684b2168d3623ef4bffe97ac65aa0845f357c640c"
     }
   ]
 }

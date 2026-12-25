@@ -1,5 +1,5 @@
 {
-  "items": 142863,
+  "items": 142926,
   "fluids": 1476,
   "recipes": {
     "avaritia/Compressor": 1138,
@@ -172,7 +172,7 @@
     "minecraft/Crafting (Shapeless)": 6052,
     "thaumcraft/Arcane Infusion": 713,
     "thaumcraft/Crucible": 778,
-    "thaumcraft/Item aspects": 73935,
+    "thaumcraft/Item aspects": 73936,
     "thaumcraft/Magical Crafting (Shaped)": 586,
     "thaumcraft/Magical Crafting (Shapeless)": 41
   },
@@ -294,7 +294,7 @@
     "nei-tconstruct.plugins.nei.RecipeHandlerAlloying": 8,
     "nei-tconstruct.plugins.nei.RecipeHandlerCastingBasin": 16,
     "nei-tconstruct.plugins.nei.RecipeHandlerDryingRack": 10,
-    "nei-tconstruct.plugins.nei.RecipeHandlerToolMaterials": 3446,
+    "nei-tconstruct.plugins.nei.RecipeHandlerToolMaterials": 3436,
     "nei-team.chisel.compat.nei.RecipeHandlerChisel": 307,
     "nei-thaumcraft.aspects": 69,
     "nei-thaumcraft.wands": 1600,
@@ -314,5 +314,6 @@
     "tinkers-smeltery-melting": 716,
     "vending-trade": 244,
     "worldgen-loot": 280
-  }
+  },
+  "multiblocks": 348
 }
