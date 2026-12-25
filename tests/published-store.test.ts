@@ -63,7 +63,8 @@ describe('published dataset store', () => {
     expect(profiles).toHaveLength((highest + 1) * 16);
   });
 
-  it('has a portrait of every mob that quests ask for', async () => {
+  // Reads parts of every version, which takes a while when all suites run at once.
+  it('has a portrait of every mob that quests ask for', { timeout: 30_000 }, async () => {
     const { versions } = json<QuestVersions>('quests/versions.json');
     for (const { version } of stored) {
       const { gtnhVersion, specialDataShards } = version.manifest;
@@ -76,13 +77,17 @@ describe('published dataset store', () => {
       );
       expect(mobs.size).toBeGreaterThan(80);
       const { reader, close } = openStore('public/store', version);
-      const missing: string[] = [];
-      for (const mob of mobs) {
-        const shard = descriptorForStableId(shards, 'mob-info', mobInfoId(mob));
-        const part = shard && ((await reader.part(shard.logicalId)) as PackedSpecialShard);
-        if (!part?.records.some(({ id }) => id === mobInfoId(mob))) missing.push(mob);
-      }
+      const asked = new Set(
+        [...mobs].flatMap(
+          (mob) => descriptorForStableId(shards, 'mob-info', mobInfoId(mob))?.logicalId ?? [],
+        ),
+      );
+      const found = new Set<string>();
+      for (const key of asked)
+        for (const { id } of ((await reader.part(key)) as PackedSpecialShard).records)
+          found.add(id);
       await close();
+      const missing = [...mobs].filter((mob) => !found.has(mobInfoId(mob)));
       // Mob Info has no page for this one.
       expect(missing, gtnhVersion).toEqual(['SpecialMobs.SpecialEnderman']);
     }
