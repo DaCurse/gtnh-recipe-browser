@@ -86,7 +86,7 @@ export interface ClientOptions {
 }
 
 /** Where the multiblocks go, and the controllers of those to photograph in the game. */
-export interface MultiblockRecording {
+interface MultiblockRecording {
   directory: string;
   pictures: readonly string[];
 }
@@ -99,6 +99,9 @@ function recordingArguments({ directory, pictures }: MultiblockRecording): strin
 }
 
 const RECORDING_REPORT = 'report.json';
+
+/** The items that the multiblocks of a recording show. */
+const RECORDING_GOODS = 'goods.json';
 
 /** Whether the client recorded everything. It writes the report last. */
 export const isRecorded = (directory: string) => existsSync(join(directory, RECORDING_REPORT));
@@ -350,13 +353,15 @@ export async function runMultiblockGame(
  * Start a fresh client, let it export itself, collect the files and delete it.
  * A run that fails is repeated once. If it hung inside one NEI handler, the
  * second attempt skips that handler's lookup and reports it as a problem. With
- * a recording, the same client records the multiblocks first, and the second
- * attempt keeps a finished recording.
+ * pictures, the same client records the multiblocks first, and the second
+ * attempt keeps a finished recording. Otherwise the folder has an earlier one.
  */
 export async function runGame(
   options: ClientOptions,
-  recording?: MultiblockRecording,
+  multiblocks: { directory: string; pictures?: readonly string[] },
 ): Promise<GameRun> {
+  const { directory, pictures } = multiblocks;
+  const recording = pictures && { directory, pictures };
   const { exportDirectory, workDirectory } = options;
   await removeTree(exportDirectory);
   await mkdir(exportDirectory, { recursive: true });
@@ -380,6 +385,7 @@ export async function runGame(
     `-Dnesql.nei.reference=${join(exportDirectory, 'nei-reference.json')}`,
     `-Dnesql.nei.samples=${join(options.root, 'tests/browser/nei-parity-samples.json')}`,
     `-Dnesql.quest.root=${quests}`,
+    `-Dnesql.multiblocks.goods=${join(directory, RECORDING_GOODS)}`,
   ];
   // Only new tab artwork needs it, so a dataset can do without.
   await ensureShadowUi(options.root, options.cacheDirectory).then(

@@ -102,6 +102,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
     requirePinnedRuntime();
     RuntimeQuestItems.export(sink);
     for (ItemStack controller : BrowserMultiblockCapture.controllers()) sink.retainItem(controller);
+    for (ItemStack shown : BrowserMultiblockCapture.goods()) sink.retainItem(shown);
     captureNeiHandlers(sink);
     registerViewTypes(sink);
 

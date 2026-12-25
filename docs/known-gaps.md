@@ -7,10 +7,9 @@ What the site doesn't do right yet, with where to start. Remove an entry when it
 `tools/multiblocks/known-differences.json` lists the exact blocks and settings. An export stops at any other difference,
 so remove a fixed one there too.
 
-| Gap                                                                                                                                                                           | Cause                                                               | Where to start                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Four blocks can't be opened from a multiblock: `EnderIO:blockDarkSteelAnvil:3`, `thaumicbases:thaumicAnvil:3`, `thaumicbases:voidAnvil:4` and `bartworks:coloredFluidBlock:0` | They aren't in the dataset. `report.json` lists them under problems | Keep the items that multiblocks show, as the export does for special records |
-| The Rock Crusher has no tab                                                                                                                                                   | The game shows its tab without blocks                               | Needs a fix in the game                                                      |
+| Gap                         | Cause                                 | Where to start          |
+| --------------------------- | ------------------------------------- | ----------------------- |
+| The Rock Crusher has no tab | The game shows its tab without blocks | Needs a fix in the game |
 
 ## Quests
 

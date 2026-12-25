@@ -328,7 +328,7 @@ async function main(): Promise<number> {
           heap: values.heap,
           log,
         },
-        record ? { directory: recorded, pictures: pictured } : undefined,
+        record ? { directory: recorded, pictures: pictured } : { directory: at('multiblocks') },
       );
       return { ...result, checks: await validateExport(exportDirectory, version, toolchain) };
     });

@@ -58,6 +58,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -79,6 +80,7 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
@@ -105,6 +107,8 @@ public final class BrowserMultiblockCapture {
   private static final String DIRECTORY = "nesql.multiblocks.directory";
   /** IDs of the controllers whose tab to photograph, separated by "|". */
   private static final String PICTURES = "nesql.multiblocks.pictures";
+  /** The items that multiblocks show, which this writes and the export of all items reads. */
+  private static final String GOODS = "nesql.multiblocks.goods";
   private static final String INSTRUMENT = "blockrenderer6343";
   /** Counts up when the files hold something else. tools/multiblocks/raw.ts has the same number. */
   private static final int FORMAT = 3;
@@ -346,6 +350,7 @@ public final class BrowserMultiblockCapture {
   /** A preview lists its blocks as NEI's catalysts, so these are what was there before. */
   private final Map<MultiblockHandler, List<ItemStack>> catalysts = new LinkedHashMap<>();
   private final JsonArray index = new JsonArray();
+  private final Set<String> goods = new TreeSet<>();
   private Preview current;
   private boolean listed;
   private boolean finished;
@@ -402,6 +407,7 @@ public final class BrowserMultiblockCapture {
       );
       ExportProgress.step("multiblock-textures");
       write("marks.json", marks());
+      write("goods.json", new GsonBuilder().create().toJsonTree(goods));
       sprites.write(new File(directory, "sprites"));
       JsonObject contents = new JsonObject();
       contents.addProperty("format", FORMAT);
@@ -486,6 +492,39 @@ public final class BrowserMultiblockCapture {
     List<ItemStack> items = new ArrayList<>();
     for (Multiblock multiblock : all) items.add(multiblock.controller);
     return items;
+  }
+
+  /** Every item that the recorded multiblocks show, from this run or an earlier one. */
+  public static List<ItemStack> goods() throws IOException {
+    List<ItemStack> items = new ArrayList<>();
+    File file = new File(System.getProperty(GOODS));
+    if (!file.exists()) {
+      ExportProgress.problem(
+        "items of multiblocks",
+        new IllegalStateException("The recording has no list of them")
+      );
+      return items;
+    }
+    for (String id : new GsonBuilder()
+      .create()
+      .fromJson(
+        new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8),
+        String[].class
+      )) {
+      int name = id.indexOf(':') + 1;
+      int meta = id.lastIndexOf(':');
+      Item item = (Item) Item.itemRegistry.getObject(id.substring(name, meta));
+      if (item == null) throw new IllegalStateException("The game has no item " + id);
+      items.add(new ItemStack(item, 1, Integer.parseInt(id.substring(meta + 1))));
+    }
+    return items;
+  }
+
+  /** The ID of an item that a multiblock shows. Items with data of their own are kept by others. */
+  private String shown(ItemStack stack) {
+    String id = BrowserNeiRegistryCapture.goodsId(stack);
+    if (!stack.hasTagCompound()) goods.add(id);
+    return id;
   }
 
   /** Which multiblocks each item opens, by the preview's own item hash. */
@@ -1308,7 +1347,7 @@ public final class BrowserMultiblockCapture {
         List<?> ingredients = BRUtil.getIngredients(scene);
         if (!ingredients.isEmpty()) {
           ItemStack ingredient = (ItemStack) ingredients.get(0);
-          entry.addProperty("item", BrowserNeiRegistryCapture.goodsId(ingredient));
+          entry.addProperty("item", shown(ingredient));
           entry.addProperty("amount", ingredient.stackSize);
           entry.addProperty("name", ingredient.getDisplayName());
         }
@@ -1334,7 +1373,7 @@ public final class BrowserMultiblockCapture {
           minecraft.thePlayer
         );
         if (picked != null && picked.getItem() != null) {
-          entry.addProperty("picked", BrowserNeiRegistryCapture.goodsId(picked));
+          entry.addProperty("picked", shown(picked));
           entry.addProperty("pickedName", picked.getDisplayName());
         }
       } catch (Throwable error) {
@@ -1452,8 +1491,7 @@ public final class BrowserMultiblockCapture {
       }
       for (List<ItemStack> slot : slots) {
         JsonArray items = new JsonArray();
-        for (ItemStack stack : slot)
-          items.add(new com.google.gson.JsonPrimitive(BrowserNeiRegistryCapture.goodsId(stack)));
+        for (ItemStack stack : slot) items.add(new com.google.gson.JsonPrimitive(shown(stack)));
         result.add(items);
       }
       return result;
