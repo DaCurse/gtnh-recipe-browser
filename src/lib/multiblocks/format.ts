@@ -125,9 +125,23 @@ export interface MultiblockGrid {
   layers: MultiblockLayer[];
 }
 
+/** A slider that only adds more of the same level after some value. */
+export interface MultiblockRepeats {
+  control: number;
+  /** The last value that the grids have. */
+  after: number;
+  /** The level that comes once more for each value after it. */
+  level: number;
+  /** The one that looks as if nothing were above it. */
+  last: number;
+  /** All levels at the last value. The game leaves out those above the top of its world. */
+  height: number;
+}
+
 export interface MultiblockStructure {
   /** The item of the controller, which belongs to one multiblock only. */
   controller: string;
+  /** Without the levels that `repeats` adds. */
   size: [x: number, y: number, z: number];
   controls: MultiblockControl[];
   hints: Array<{ dot: number; text: string }>;
@@ -145,6 +159,7 @@ export interface MultiblockStructure {
   /** Position in `models`, which holds numbers in the model set of the kind. */
   looks: MultiblockGrid;
   accepts: MultiblockGrid;
+  repeats?: MultiblockRepeats;
 }
 
 /** One part, with several multiblocks. */

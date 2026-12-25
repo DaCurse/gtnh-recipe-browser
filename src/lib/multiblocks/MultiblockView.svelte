@@ -184,7 +184,7 @@
       marks.push({ index: hovered.index, mark: own + (hovered.index === selected ? 2 : 0) });
     if (selected !== undefined && selected !== hovered?.index)
       marks.push({ index: selected, mark: own + 1 });
-    const { size } = structure.data;
+    const { size } = structure;
     const next = renderer.draw({
       camera,
       center: size.map((length) => length / 2),

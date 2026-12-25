@@ -14,7 +14,10 @@ export interface RawMultiblock {
   name: string;
   handler: string;
   controller: string;
-  /** `cut` is the last value in the game if the recording stops earlier. */
+  /**
+   * `cut` is the last value in the game if the recording stops earlier. Some
+   * states have values up to it, to check what the packer makes of the rest.
+   */
   controls: Array<{ key: string; min: number; max: number; defined: boolean; cut?: number }>;
   hints: Record<string, string>;
   /** Goods, then the tier it opens with and the channels that tier is for. */

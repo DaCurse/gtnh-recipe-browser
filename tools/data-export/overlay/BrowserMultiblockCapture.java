@@ -118,6 +118,11 @@ public final class BrowserMultiblockCapture {
   /** Frames NEI gets to lay out and draw its window. */
   private static final int PICTURE_TICKS = 12;
   private static final int SCAN_TIMEOUT_TICKS = 6_000;
+  /** Where a look has the numbers of its block and model. What the position accepts comes first. */
+  private static final int BLOCK = 44;
+  private static final int MODEL = 20;
+  private static final long ACCEPTED = (1L << MODEL) - 1;
+  private static final long MODELS = ((1L << BLOCK) - 1) & ~ACCEPTED;
   /** How long one client tick records. */
   private static final long TICK_NANOS = 400_000_000L;
   /** Repeated uses of a remembered model or list that are worked out again to compare. */
@@ -540,15 +545,17 @@ public final class BrowserMultiblockCapture {
     JsonArray controls = new JsonArray();
     controls.add(control("tier", 1, data.getMaxTotalTier(), false));
     Map<String, Integer> minimums = sliderMinimums(data);
+    Map<String, Integer> ends = new LinkedHashMap<>();
     for (Object entry : ((Map<?, ?>) data.getChannelMaxTierMap()).entrySet()) {
       String channel = (String) ((Map.Entry<?, ?>) entry).getKey();
       int maximum = (Integer) ((Map.Entry<?, ?>) entry).getValue();
       Integer minimum = minimums.get(channel);
       controls.add(control(channel, minimum == null ? 0 : minimum, maximum, minimum != null));
       limits.put(channel, recordedUpTo(maximum));
+      if (maximum > LONGEST_SLIDER) ends.put(channel, maximum);
     }
 
-    JsonArray states = new States(preview, shapes, limits).record();
+    JsonArray states = new States(preview, shapes, limits, ends).record();
 
     JsonObject result = new JsonObject();
     result.addProperty("name", multiblock.name);
@@ -606,22 +613,27 @@ public final class BrowserMultiblockCapture {
   /**
    * The settings to record. Each slider mostly changes blocks of its own, so
    * every value alone tells what it does. Some sliders also change the shape,
-   * which moves the blocks of the others: those are recorded together.
+   * which moves the blocks of the others: those are recorded together. So are
+   * three that do together what no two of them tell.
    */
   private static final class States {
 
     private final Preview preview;
     private final Shapes shapes;
     private final Map<String, Integer> limits;
+    /** The last values of sliders that are recorded in part. */
+    private final Map<String, Integer> ends;
     private final Map<Map<String, Integer>, Long2LongOpenHashMap> looks = new LinkedHashMap<>();
     private final Map<String, LongOpenHashSet> changed = new HashMap<>();
+    private final Map<String, List<Integer>> particular = new HashMap<>();
     private final JsonArray states = new JsonArray();
     private final List<Future<String>> packed = new ArrayList<>();
 
-    States(Preview preview, Shapes shapes, Map<String, Integer> limits) {
+    States(Preview preview, Shapes shapes, Map<String, Integer> limits, Map<String, Integer> ends) {
       this.preview = preview;
       this.shapes = shapes;
       this.limits = limits;
+      this.ends = ends;
     }
 
     JsonArray record() throws Exception {
@@ -634,6 +646,11 @@ public final class BrowserMultiblockCapture {
         value <= limits.get(keys.get(a));
         value++
       ) pair(keys.get(a), value, keys.get(b));
+      for (int a = 0; a < keys.size(); a++) for (int b = a + 1; b < keys.size(); b++) for (
+        int c = b + 1;
+        c < keys.size();
+        c++
+      ) three(keys.get(a), keys.get(b), keys.get(c));
       // Any sliders at once, for the packer to check its result with.
       Random random = new Random(limits.hashCode());
       for (int left = CHECKS[Math.min(keys.size(), CHECKS.length) - 1]; left > 0; left--) {
@@ -645,6 +662,7 @@ public final class BrowserMultiblockCapture {
         }
         look(all);
       }
+      for (String key : ends.keySet()) beyond(key);
       for (int i = 0; i < packed.size(); i++) states
         .get(i)
         .getAsJsonObject()
@@ -658,10 +676,197 @@ public final class BrowserMultiblockCapture {
 
     private void pair(String shape, int value, String key) throws Exception {
       int maximum = limits.get(key);
-      if (independent(shape, value, key, 1) && independent(shape, value, key, maximum)) return;
+      boolean independent =
+        independent(shape, value, key, 1) && independent(shape, value, key, maximum);
+      if (independent && touches(shape, value, key)) for (int other : particular(key))
+        independent &= independent(shape, value, key, other);
+      if (independent) return;
       for (int other = first(key); other <= maximum; other++) look(
         settings(shape, value, key, other)
       );
+    }
+
+    /** Whether a slider changes something next to the blocks of another one. */
+    private boolean touches(String shape, int value, String key) throws Exception {
+      LongOpenHashSet moved = new LongOpenHashSet();
+      addDifferences(look(settings()), look(settings(shape, value)), moved);
+      addDifferences(look(settings(shape, value)), look(settings()), moved);
+      LongOpenHashSet positions = changed(key);
+      for (LongIterator all = moved.iterator(); all.hasNext(); ) {
+        long position = all.nextLong();
+        for (int near = 0; near < 27; near++) if (
+          positions.contains(near(position, near))
+        ) return true;
+      }
+      return false;
+    }
+
+    /** One of the 27 positions around one, which is itself the 13th. */
+    private static long near(long position, int number) {
+      return CoordinatePacker.pack(
+        CoordinatePacker.unpackX(position) + number / 9 - 1,
+        CoordinatePacker.unpackY(position) + ((number / 3) % 3) - 1,
+        CoordinatePacker.unpackZ(position) + (number % 3) - 1
+      );
+    }
+
+    /**
+     * The values with a block that looks at more around it than its own kind. Warded Glass, for
+     * example, leaves out a face next to every block with the metadata 2.
+     */
+    private List<Integer> particular(String key) throws Exception {
+      List<Integer> values = particular.get(key);
+      if (values != null) return values;
+      values = new ArrayList<>();
+      for (int value = first(key); value <= limits.get(key); value++) {
+        Long2LongOpenHashMap look = look(settings(key, value));
+        Map<List<Long>, Long> models = new HashMap<>();
+        for (LongIterator positions = changed(key).iterator(); positions.hasNext(); ) {
+          long position = positions.nextLong();
+          long block = look.get(position);
+          if (block == -1) continue;
+          long own = 0;
+          for (int near = 0; near < 27; near++) if (
+            look.get(near(position, near)) >> BLOCK == block >> BLOCK
+          ) own |= 1L << near;
+          Long other = models.putIfAbsent(Arrays.asList(block >> BLOCK, own), block & MODELS);
+          if (other == null || other == (block & MODELS)) continue;
+          values.add(value);
+          break;
+        }
+      }
+      particular.put(key, values);
+      return values;
+    }
+
+    /**
+     * Two sliders can do something together that also depends on a third one, such as a capacitor
+     * that is too strong for the glass, at every height. Then all pairs of values that fill the same
+     * positions with the same choices are alike. The first and the last of them are recorded with
+     * every value of the third slider.
+     */
+    private void three(String shape, String second, String third) throws Exception {
+      int maximum = limits.get(shape);
+      if (maximum < first(shape)) return;
+      Map<Long, Map<String, Integer>> firsts = new LinkedHashMap<>();
+      Map<Long, Map<String, Integer>> lasts = new LinkedHashMap<>();
+      for (int value = first(second); value <= limits.get(second); value++) for (
+        int other = first(third);
+        other <= limits.get(third);
+        other++
+      ) {
+        Map<String, Integer> pair = settings(second, value, third, other);
+        Long2LongOpenHashMap look = looks.get(pair);
+        if (look == null) continue;
+        firsts.putIfAbsent(choices(look), pair);
+        lasts.put(choices(look), pair);
+      }
+      Set<Map<String, Integer>> pairs = new java.util.LinkedHashSet<>(firsts.values());
+      pairs.addAll(lasts.values());
+      boolean follows = true;
+      for (Map<String, Integer> pair : pairs)
+        follows =
+          follows && follows(shape, maximum, second, pair.get(second), third, pair.get(third));
+      if (follows) return;
+      for (Map<String, Integer> pair : pairs)
+        for (int value = first(shape); value <= maximum; value++) look(with(pair, shape, value));
+    }
+
+    /** What all positions accept, as one number. */
+    private static long choices(Long2LongOpenHashMap look) {
+      long sum = 0;
+      for (LongIterator positions = look.keySet().iterator(); positions.hasNext(); ) {
+        long position = positions.nextLong();
+        sum += new Random(position * 31 + (look.get(position) & ACCEPTED)).nextLong();
+      }
+      return sum;
+    }
+
+    private static Map<String, Integer> with(Map<String, Integer> settings, String key, int value) {
+      Map<String, Integer> result = new LinkedHashMap<>(settings);
+      result.put(key, value);
+      return result;
+    }
+
+    /**
+     * Whether the third slider does what it does together with one of the others, which is how the
+     * packer combines them. Blocks, models and what they accept can follow different ones.
+     */
+    private boolean follows(
+      String first,
+      int firstValue,
+      String second,
+      int secondValue,
+      String third,
+      int thirdValue
+    ) throws Exception {
+      Long2LongOpenHashMap both = look(settings(first, firstValue, second, secondValue));
+      Long2LongOpenHashMap actual = look(
+        with(settings(first, firstValue, second, secondValue), third, thirdValue)
+      );
+      long wrong = -1;
+      for (Map<String, Integer> source : Arrays.asList(
+        settings(first, firstValue),
+        settings(second, secondValue),
+        settings()
+      )) {
+        Long2LongOpenHashMap without = look(source);
+        Long2LongOpenHashMap with = look(with(source, third, thirdValue));
+        Long2LongOpenHashMap parts = new Long2LongOpenHashMap();
+        for (int value = first(third); value <= limits.get(third); value++) {
+          Long2LongOpenHashMap other = looks.get(with(source, third, value));
+          if (other == null) continue;
+          LongOpenHashSet positions = new LongOpenHashSet();
+          addDifferences(without, other, positions);
+          addDifferences(other, without, positions);
+          for (LongIterator all = positions.iterator(); all.hasNext(); ) {
+            long position = all.nextLong();
+            parts.put(
+              position,
+              parts.get(position) | parts(without.get(position) ^ other.get(position))
+            );
+          }
+        }
+        LongOpenHashSet positions = new LongOpenHashSet(both.keySet());
+        positions.addAll(actual.keySet());
+        positions.addAll(parts.keySet());
+        long different = 0;
+        for (LongIterator all = positions.iterator(); all.hasNext(); ) {
+          long position = all.nextLong();
+          long part = parts.get(position);
+          long expected = (both.get(position) & ~part) | (with.get(position) & part);
+          different |= parts(expected ^ actual.get(position));
+        }
+        wrong &= different;
+      }
+      return wrong == 0;
+    }
+
+    /** All bits of the numbers of a look that differ. */
+    private static long parts(long difference) {
+      return (
+        (difference >> BLOCK != 0 ? -1L << BLOCK : 0) |
+        ((difference & MODELS) != 0 ? MODELS : 0) |
+        ((difference & ACCEPTED) != 0 ? ACCEPTED : 0)
+      );
+    }
+
+    /** Settings that the packer builds from the recorded part of a long slider, to check them. */
+    private void beyond(String key) throws Exception {
+      int end = ends.get(key);
+      int middle = (limits.get(key) + end) / 2;
+      look(settings(key, middle));
+      look(settings(key, end));
+      Random random = new Random(end);
+      for (int value : new int[] { middle, middle + 1, end }) {
+        Map<String, Integer> all = settings(key, value);
+        for (Map.Entry<String, Integer> limit : limits.entrySet())
+          if (!limit.getKey().equals(key)) all.put(
+            limit.getKey(),
+            value == end ? limit.getValue() : 1 + random.nextInt(limit.getValue())
+          );
+        look(all);
+      }
     }
 
     /** Whether both sliders together do what each of them does alone. */
@@ -1003,7 +1208,7 @@ public final class BrowserMultiblockCapture {
         int element = elementNumber(position, dot == null ? 0 : dot);
         cells.putInt(element);
         long accepted = element < 0 ? 0 : elementContents.get(element) + 1;
-        look.put(position, ((long) kind << 44) | ((long) model << 20) | accepted);
+        look.put(position, ((long) kind << BLOCK) | ((long) model << MODEL) | accepted);
       }
       measured.addAll(measuredNow);
       return cells.array();

@@ -442,6 +442,129 @@ describe('multiblock sliders', () => {
     ]);
   });
 
+  it('knows what two sliders do together at every value of a third', () => {
+    // A capacitor two tiers above its glass is left out with all that comes after it.
+    const bank = (tier: number, glass: number, capacitor: number): Cell[] => {
+      const levels = Array.from({ length: tier }, (_, index) => index + 1);
+      const wall = levels.map((y): Cell => [0, y, 0, [HATCH, GLASS, TINTED, CASING][glass]!]);
+      if (glass && capacitor > glass + 1) return [[0, 0, 0, CONTROLLER], ...wall];
+      const block = [CASING, CASING, HATCH, TINTED, GLASS][capacitor]!;
+      return [
+        [0, 0, 0, CONTROLLER],
+        ...wall,
+        ...levels.map((y): Cell => [1, y, 0, block]),
+        [0, tier + 1, 0, CASING],
+      ];
+    };
+    const setting = (tier: number, glass: number, capacitor: number) =>
+      state(
+        { tier, ...(glass ? { glass } : {}), ...(capacitor ? { capacitor } : {}) },
+        bank(tier, glass, capacitor),
+      );
+    const tiers = [1, 2, 3, 4, 5, 6];
+    const glasses = [0, 1, 2, 3];
+    const capacitors = [0, 1, 2, 3, 4];
+    const recorded = [
+      ...tiers.flatMap((tier) => glasses.map((glass) => setting(tier, glass, 0))),
+      ...tiers.flatMap((tier) =>
+        capacitors.slice(1).map((capacitor) => setting(tier, 0, capacitor)),
+      ),
+      ...glasses
+        .slice(1)
+        .flatMap((glass) => capacitors.slice(1).map((capacitor) => setting(1, glass, capacitor))),
+    ];
+    const rows = tiers.slice(1).flatMap((tier) => [setting(tier, 1, 3), setting(tier, 2, 4)]);
+    const checks = [setting(5, 1, 4), setting(3, 2, 3), setting(6, 3, 4)];
+    const sliders = [
+      { key: 'tier', min: 1, max: 6, defined: false },
+      { key: 'glass', min: 0, max: 3, defined: false },
+      { key: 'capacitor', min: 0, max: 4, defined: false },
+    ];
+    expect(pack(raw([...recorded, ...checks], sliders)).report.mismatches).not.toEqual([]);
+    const { structure, report } = pack(raw([...recorded, ...rows, ...checks], sliders));
+    expect(report.mismatches).toEqual([]);
+    for (const tier of tiers)
+      for (const glass of glasses)
+        for (const capacitor of capacitors) {
+          const cells = structure.cells([tier, glass, capacitor]);
+          const blocks = [...cells.entries()].flatMap(([position, entry]) =>
+            entry ? [[...structure.position(position), structure.kind(entry).item].join()] : [],
+          );
+          const expected = bank(tier, glass, capacitor).map(([x, y, z, block]) =>
+            [x, y, z, `i:test:${block}`].join(),
+          );
+          expect(blocks.sort()).toEqual(expected.sort());
+        }
+  });
+
+  it('builds the levels that a long slider repeats', () => {
+    const sliders = [controls[0]!, { key: 'height', min: 0, max: 8, defined: false, cut: 300 }];
+    /** Glass between a controller below and a hatch on top. Tier 2 has a casing next to them. */
+    const pillar = (tier: number, height: number, top = HATCH): Cell[] => [
+      [0, 0, 0, CONTROLLER],
+      ...Array.from({ length: height || 1 }, (_, y): Cell => [0, y + 1, 0, GLASS]),
+      [0, (height || 1) + 1, 0, top, 0],
+      ...(tier === 2 ? ([[1, 0, 0, CASING]] as Cell[]) : []),
+    ];
+    const heights = [1, 2, 3, 4, 5, 6, 7, 8];
+    const recorded = [
+      state({ tier: 1 }, pillar(1, 0)),
+      state({ tier: 2 }, pillar(2, 0)),
+      ...heights.map((height) => state({ tier: 1, height }, pillar(1, height))),
+    ];
+    const samples = [
+      withoutFaces(state({ tier: 1, height: 150 }, pillar(1, 150))),
+      withoutFaces(state({ tier: 2, height: 300 }, pillar(2, 300))),
+    ];
+    const { structure, report } = pack(raw([...recorded, ...samples], sliders));
+    expect(report).toMatchObject({ mismatches: [], candidateDifferences: 0, cut: [] });
+    expect(structure.data.controls[1]!.max).toBe(300);
+    expect(structure.data.size[1]).toBe(10);
+    const cells = structure.cells([2, 211]);
+    expect(structure.bounds(cells)?.max).toEqual([1, 212, 0]);
+    expect(structure.components(cells).map(({ goods, amount }) => [goods, amount])).toEqual([
+      ['i:test:4', 1],
+      ['i:test:1', 211],
+      ['i:test:0', 1],
+      ['i:test:3', 1],
+    ]);
+    expect(structure.accepts([2, 211])[structure.at(0, 212, 0)]).toBe(1);
+    expect(structure.pick(cells, [0.5, 400, 0.5], [0, -1, 0])).toBe(structure.at(0, 212, 0));
+
+    // The game leaves out what is above the top of its world.
+    const low = withoutFaces(state({ tier: 1, height: 300 }, pillar(1, 300).slice(0, 201)));
+    const limited = pack(raw([...recorded, samples[0]!, low], sliders));
+    expect(limited.report).toMatchObject({ mismatches: [], candidateDifferences: 0 });
+    const highest = (height: number) =>
+      limited.structure.bounds(limited.structure.cells([1, height]))?.max[1];
+    expect([198, 199, 200, 201, 300].map(highest)).toEqual([199, 200, 200, 200, 200]);
+    // The last glass is another one than those below it, wherever it ends up.
+    const edged = (height: number, room = Infinity) => {
+      const cells = pillar(1, height).filter(([, y]) => y <= room);
+      const last = Math.min(height || 1, room);
+      return state(
+        { tier: 1, ...(height ? { height } : {}) },
+        cells.map(([x, y, z, block, accepted]) =>
+          y === last ? [x, y, z, block, 0] : [x, y, z, block, accepted],
+        ),
+      );
+    };
+    const edges = [0, ...heights].map((height) => edged(height));
+    const far = [150, 300].map((height) => withoutFaces(edged(height, 200)));
+    const { report: closed } = pack(raw([...edges, ...far], sliders));
+    expect(closed).toMatchObject({ mismatches: [], candidateDifferences: 0 });
+
+    // Another top at the end shows that not only a level was added.
+    const other = withoutFaces(state({ tier: 1, height: 300 }, pillar(1, 300, CASING)));
+    expect(pack(raw([...recorded, other], sliders)).report.mismatches).toHaveLength(1);
+    expect(() => pack(raw(recorded, sliders))).toThrow('nothing to check its levels with');
+    // Nothing repeats, so the slider ends where the recording does.
+    const flat = heights.map((height) => state({ tier: 1, height }, pillar(1, 1)));
+    const cut = pack(raw([recorded[0]!, ...flat], sliders));
+    expect(cut.report.cut).toEqual([{ key: 'height', max: 8, game: 300 }]);
+    expect(cut.structure.data.controls[1]!.max).toBe(8);
+  });
+
   it('reports settings it gets wrong', () => {
     const { report } = pack(raw([...states, together[1]!], controls));
     expect(report.mismatches).toEqual([{ set: { tier: 2, glass: 2 }, blocks: 2 }]);

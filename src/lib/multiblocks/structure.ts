@@ -153,7 +153,8 @@ interface UnpackedLayer {
 
 /** One multiblock: its blocks at any setting, what is visible and what is under the pointer. */
 export class Structure {
-  readonly volume: number;
+  /** With all levels that any setting has. */
+  readonly size: readonly [x: number, y: number, z: number];
   /** Library numbers of the textures it can show. Faces name them by position. */
   readonly sprites: number[] = [];
   private readonly spriteNumbers = new Map<number, number>();
@@ -170,9 +171,10 @@ export class Structure {
     readonly library: MultiblockLibrary,
   ) {
     const [width, height, depth] = data.size;
-    this.volume = width * height * depth;
+    this.size = [width, data.repeats?.height ?? height, depth];
     this.roles = decodeRuns(data.roles);
-    if (this.roles.length !== this.volume) throw new Error('The multiblock data is incomplete');
+    if (this.roles.length !== width * height * depth)
+      throw new Error('The multiblock data is incomplete');
     this.blocks = new LayeredGrid(data.blocks);
     this.looks = new LayeredGrid(data.looks);
     this.elements = new LayeredGrid(data.accepts);
@@ -228,26 +230,58 @@ export class Structure {
 
   /** What is at every position, for `kind`. 0 is air. */
   cells(settings: Settings): Uint16Array {
-    const kinds = this.blocks.at(settings);
-    const looks = this.looks.at(settings);
+    const recorded = this.recorded(settings);
+    const kinds = this.blocks.at(recorded);
+    const looks = this.looks.at(recorded);
     const entries = kinds.map((kind, role) => (kind ? this.entry(kind, looks[role]!) : 0));
-    return Uint16Array.from(this.roles, (role) => entries[role]!);
+    return this.places(settings, entries);
+  }
+
+  /** The settings that the grids have for these ones. */
+  private recorded(settings: Settings): Settings {
+    const { repeats } = this.data;
+    return repeats
+      ? settings.map((value, control) =>
+          control === repeats.control ? Math.min(value, repeats.after) : value,
+        )
+      : settings;
+  }
+
+  /** The number of the role at every position, with the levels that repeat. */
+  private places(settings: Settings, numbers: Uint32Array): Uint16Array {
+    const [width, height, depth] = this.size;
+    const layer = width * depth;
+    const places = new Uint16Array(layer * height);
+    const { repeats } = this.data;
+    const added = repeats ? Math.max(0, (settings[repeats.control] ?? 0) - repeats.after) : 0;
+    const split = repeats ? (repeats.level + 1) * layer : 0;
+    for (const [index, role] of this.roles.entries()) {
+      const number = numbers[role]!;
+      // Levels above the last one are left out, because an array ignores what is behind its end.
+      if (number) places[index < split ? index : index + added * layer] = number;
+    }
+    for (let copy = 0; copy < added; copy++)
+      places.copyWithin(split + copy * layer, split - layer, split);
+    // Where the top is left out, nothing covers the last level.
+    if (repeats && repeats.last + added >= height)
+      for (let index = 0; index < layer; index++)
+        places[(height - 1) * layer + index] = numbers[this.roles[repeats.last * layer + index]!]!;
+    return places;
   }
 
   /** What every position accepts, for `element`. */
   accepts(settings: Settings): Uint16Array {
-    const elements = this.elements.at(settings);
-    return Uint16Array.from(this.roles, (role) => elements[role]!);
+    return this.places(settings, this.elements.at(this.recorded(settings)));
   }
 
   /** Index into the cells. */
   at(x: number, y: number, z: number): number {
-    const [width, , depth] = this.data.size;
+    const [width, , depth] = this.size;
     return (y * depth + z) * width + x;
   }
 
   position(index: number): [x: number, y: number, z: number] {
-    const [width, , depth] = this.data.size;
+    const [width, , depth] = this.size;
     const layer = width * depth;
     return [index % width, Math.floor(index / layer), Math.floor((index % layer) / width)];
   }
@@ -293,8 +327,9 @@ export class Structure {
 
   /** First and last index of one level, or of everything. */
   private range(level?: number): [from: number, to: number] {
-    if (level === undefined) return [0, this.volume];
-    const layer = this.data.size[0] * this.data.size[2];
+    const [width, height, depth] = this.size;
+    const layer = width * depth;
+    if (level === undefined) return [0, layer * height];
     return [level * layer, (level + 1) * layer];
   }
 
@@ -326,8 +361,7 @@ export class Structure {
    * single level, which the game draws as if nothing were around it.
    */
   faces(cells: Uint16Array, level?: number, faded?: (kind: MultiblockKind) => boolean): Faces {
-    const { size } = this.data;
-    const [width, height, depth] = size;
+    const [width, height, depth] = this.size;
     const steps = SIDES.map(([x, y, z]) => (y * depth + z) * width + x);
     const fades = this.entries.map((entry) => (entry && faded?.(entry.kind)) ?? false);
     const solid = new Numbers();
@@ -364,7 +398,7 @@ export class Structure {
 
   /** Sides of the visible hatch positions, with the hint dot that colors them. */
   hatchFaces(accepts: Uint16Array, level?: number): Uint32Array {
-    const { size } = this.data;
+    const { size } = this;
     const dots = Uint8Array.from([
       0,
       ...this.data.elements.map((element) => this.library.elements[element]!.dot),
@@ -396,7 +430,7 @@ export class Structure {
     direction: readonly [number, number, number],
     level?: number,
   ): number | undefined {
-    const { size } = this.data;
+    const { size } = this;
     const low = [0, level ?? 0, 0];
     const high = [size[0], level === undefined ? size[1] : level + 1, size[2]];
     let enter = 0;

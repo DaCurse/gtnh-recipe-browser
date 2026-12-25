@@ -1,43 +1,5 @@
 [
   {
-    "name": "Electric Implosion Compressor",
-    "controller": "i:gregtech:gt.blockmachines:15563",
-    "kind": "blocks",
-    "amounts": {
-      "blocks": 4,
-      "settings": 1
-    },
-    "reason": "Warded Glass at tier 8 lacks one inner face on four blocks. The block next to it is another one from that tier on"
-  },
-  {
-    "name": "Lapotronic Supercapacitor",
-    "controller": "i:gregtech:gt.blockmachines:13106",
-    "kind": "blocks",
-    "amounts": {
-      "blocks": 583,
-      "settings": 6
-    },
-    "reason": "With all three sliders moved. The game stops building when the capacitor is too strong for the glass, and the tab shows the whole multiblock"
-  },
-  {
-    "name": "Lapotronic Supercapacitor",
-    "controller": "i:gregtech:gt.blockmachines:13106",
-    "kind": "candidates",
-    "amounts": {
-      "settings": 14
-    },
-    "reason": "With all three sliders moved. The game stops building when the capacitor is too strong for the glass, and what fits then has one line more or less"
-  },
-  {
-    "name": "Neutron Activator",
-    "controller": "i:gregtech:gt.blockmachines:32013",
-    "kind": "cut",
-    "amounts": {
-      "height": 256
-    },
-    "reason": "256 settings take about ten minutes of the game, and the levels repeat"
-  },
-  {
     "name": "Rock Crusher",
     "controller": "i:Railcraft:machine.alpha:15",
     "kind": "empty",

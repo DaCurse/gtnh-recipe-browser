@@ -47,7 +47,9 @@ A structure consists of:
 - **Grids.** For every role its kind, its model and what it accepts. Kind and model are separate, because a slider for
   glass changes the first and leaves the second.
 - **Layers.** For each slider, the roles it changes and their numbers for every value. Where a slider moves blocks, the
-  sliders after it have layers for each of its values.
+  sliders after it have layers for each of its values, or of a pair of values.
+- **Repeats.** The level that a long slider adds once for each value after the last one in the grids. The
+  game leaves out what is above the top of its world, which is part of the Neutron Activator from height 190.
 
 A set channel decides about its blocks. A channel that is not set follows the tier.
 
@@ -66,10 +68,17 @@ A set channel decides about its blocks. A channel that is not set follows the ti
 `npm run export -- <version>` [makes them](exporting.md#steps) in two steps:
 
 1. `multiblocks`: the game builds each multiblock in the mod's own preview world. `BrowserMultiblockCapture` records the
-   blocks for every value of every slider, for pairs of sliders that influence each other, and for random settings of
-   all sliders.
+   settings below.
 2. `multiblock-pack`: `tools/multiblocks/` packs the recording. It rebuilds every recorded setting from the packed data
    and compares it. A difference that `tools/multiblocks/known-differences.json` does not list stops the export.
+
+| Recorded settings                      | When                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Every value of a slider                | Always. A slider with more than 128 values stops at 64                                                                         |
+| Every pair of values of two sliders    | They influence each other at the first or last value, or at one whose block looks around                                       |
+| Every value of a slider with two fixed | Those two do something together that depends on the slider, such as a capacitor that is too strong for its glass at any height |
+| Values of a long slider after 64       | A few, to check the levels that the packer repeats                                                                             |
+| Random values of all sliders           | There are two or more, to check the packed data                                                                                |
 
 `SpecialModels` records blocks that only a special renderer draws, such as Mana Pools. It has them at the moment of the
 [icons](exporting.md#icons), lit as in the preview. Their textures get empty space until they are square.
@@ -95,7 +104,7 @@ To record only the multiblocks again: `npm run export -- <version> --keep-game -
 
 ## Tried and dropped
 
-Sizes are for all 348 multiblocks of 2.9.3. The chosen format takes about 820 kB, and 2.9.3 after 2.9.2 adds 78 kB.
+Sizes are for all 348 multiblocks of 2.9.3. The chosen format takes about 865 kB, and 2.9.3 after 2.9.2 adds 78 kB.
 
 | Idea                                        | Why                                                                             |
 | ------------------------------------------- | ------------------------------------------------------------------------------- |

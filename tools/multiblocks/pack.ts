@@ -11,6 +11,7 @@ import {
   type MultiblockKind,
   type MultiblockLibrary,
   type MultiblockModel,
+  type MultiblockRepeats,
   type MultiblockShape,
   type MultiblockStructure,
   type MultiblockStructures,
@@ -18,6 +19,7 @@ import {
 import { SHAPE_BITS, Structure } from '../../src/lib/multiblocks/structure';
 import { findRoles, packGrid } from './grids';
 import { CELL_VALUES, stateCells, type RawMultiblock } from './raw';
+import { repeatedLevel } from './repeat';
 
 export interface PackReport {
   name: string;
@@ -34,7 +36,7 @@ export interface PackReport {
   invisible: string[];
   /** See-through blocks that touch their own kind, but no multiblock has the faces in between. */
   unmeasured: string[];
-  /** Sliders that stop before the game's, with the last value there. */
+  /** Sliders that stop before the game's because no level repeats, with the last value there. */
   cut: Array<{ key: string; max: number; game: number }>;
 }
 
@@ -114,6 +116,9 @@ interface Recorded {
   size: Triple;
   looks: Look[];
   states: State[];
+  /** States of a long slider beyond its recorded part, which the packed data has to match. */
+  samples: State[];
+  repeats?: MultiblockRepeats;
   /** See-through kinds that touch their own kind in some setting. */
   touching: ReadonlySet<number>;
   report: PackReport;
@@ -190,10 +195,14 @@ export class MultiblockPacker {
     const elements = raw.elements.map(({ dot = 0, candidates }) =>
       this.elements.of({ dot, slots: candidates.map((slot) => this.slots.of(slot)) }),
     );
-    const cells = raw.states.map((state) => stateCells(state.cells));
+    const long = raw.controls.findIndex(({ cut }) => cut);
+    const isSample = ({ set }: RawMultiblock['states'][number]) =>
+      raw.controls.some(({ key, max, cut }) => cut && (set[key] ?? 0) > max);
+    const recordedStates = raw.states.filter((state) => !isSample(state));
+    const cells = recordedStates.map((state) => stateCells(state.cells));
     const { low, size } = boundsOf(raw.name, cells);
-    const volume = size[0] * size[1] * size[2];
-    const states = raw.states.map(({ set }, index): State => {
+    const stateOf = (set: State['set'], numbers: Int32Array, size: Triple): State => {
+      const volume = size[0] * size[1] * size[2];
       const state: State = {
         set,
         settings: raw.controls.map(({ key }) => set[key] ?? 0),
@@ -201,12 +210,11 @@ export class MultiblockPacker {
         looks: new Uint16Array(volume),
         elements: new Uint16Array(volume),
       };
-      const numbers = cells[index]!;
       for (let at = 0; at < numbers.length; at += CELL_VALUES) {
-        const position = place(
-          size,
-          low.map((value, axis) => numbers[at + axis]! - value) as Triple,
-        );
+        const target = low.map((value, axis) => numbers[at + axis]! - value) as Triple;
+        if (target.some((value, axis) => value < 0 || value >= size[axis]!))
+          throw new Error(`${raw.name} is larger than its recorded part at ${JSON.stringify(set)}`);
+        const position = place(size, target);
         const kind = kinds[numbers[at + 3]!]!;
         const look = looks[numbers[at + 4]!]!;
         this.kinds.values[kind]!.looks.set(look.key, look);
@@ -215,24 +223,50 @@ export class MultiblockPacker {
         state.elements[position] = numbers[at + 6]! < 0 ? 0 : elements[numbers[at + 6]!]! + 1;
       }
       return state;
-    });
+    };
+    const states = recordedStates.map(({ set }, index) => stateOf(set, cells[index]!, size));
+    let repeats: MultiblockRepeats | undefined;
+    const samples: State[] = [];
+    if (raw.controls.filter(({ cut }) => cut).length === 1) {
+      const { max, cut } = raw.controls[long]!;
+      const first = states[0]!.settings;
+      const last = states.find(({ settings }) =>
+        settings.every((value, control) => value === (control === long ? max : first[control])),
+      )!;
+      const repeated = repeatedLevel(size, [last.kinds, last.looks, last.elements]);
+      if (repeated) {
+        const checks = raw.states
+          .filter(isSample)
+          .map((state) => ({ set: state.set, cells: stateCells(state.cells) }));
+        if (!checks.some(({ set }) => set[raw.controls[long]!.key] === cut))
+          throw new Error(`${raw.name} has nothing to check its levels with`);
+        const all = boundsOf(raw.name, [...cells, ...checks.map(({ cells }) => cells)]).size;
+        repeats = { control: long, after: max, ...repeated, height: all[1] };
+        const whole: Triple = [size[0], all[1], size[2]];
+        samples.push(...checks.map(({ set, cells }) => stateOf(set, cells, whole)));
+      }
+    }
     this.recorded.push({
       raw,
       components: raw.components,
       size,
       looks,
       states,
+      samples,
+      repeats,
       touching: this.countFaces(raw, cells, low, size, kinds),
       report: {
         name: raw.name,
         handler: raw.handler,
         controller: raw.controller,
         blocks: cells[0]!.length / CELL_VALUES,
-        states: states.length,
+        states: states.length + samples.length,
         mismatches: [],
         candidateDifferences: 0,
         unmeasured: [],
-        cut: raw.controls.flatMap(({ key, max, cut }) => (cut ? [{ key, max, game: cut }] : [])),
+        cut: raw.controls.flatMap(({ key, max, cut }) =>
+          cut && !repeats ? [{ key, max, game: cut }] : [],
+        ),
         invisible: [
           ...new Set(
             raw.blocks.flatMap(({ drawsNothingElse, name, block }) =>
@@ -371,12 +405,12 @@ export class MultiblockPacker {
     const index: MultiblockIndex = { multiblocks: [], items: [] };
     const items = new Map<string, MultiblockIndex['items'][number]['uses']>();
     for (const [multiblock, recorded] of this.recorded.entries()) {
-      const { raw, states, report, touching } = recorded;
+      const { raw, states, samples, report, touching } = recorded;
       report.unmeasured = [...touching].flatMap((kind) => {
         const { block, drawn, left } = this.kinds.values[kind]!;
         return drawn + left ? [] : [block.name];
       });
-      const looks = states.map(({ kinds, looks }) =>
+      const looks = [...states, ...samples].map(({ kinds, looks }) =>
         looks.map((look, position) => {
           const kind = kinds[position]!;
           return kind ? numbers[kind - 1]!.looks.get(recorded.looks[look]!.key)! : 0;
@@ -411,7 +445,7 @@ export class MultiblockPacker {
 
 /** `looks` are the model numbers in the set of the kind, for every state and position. */
 function packStructure(
-  { raw, size, states }: Recorded,
+  { raw, size, states, repeats }: Recorded,
   looks: readonly Uint16Array[],
 ): MultiblockStructure {
   const [kinds, models, elements] = [0, 1, 2].map(() => new Numbering<number>()) as [
@@ -434,7 +468,12 @@ function packStructure(
   return {
     controller: raw.controller,
     size,
-    controls: raw.controls.map(({ key, min, max, defined }) => ({ key, min, max, defined })),
+    controls: raw.controls.map(({ key, min, max, defined, cut }) => ({
+      key,
+      min,
+      max: (repeats && cut) || max,
+      defined,
+    })),
     hints: Object.entries(raw.hints).map(([dot, text]) => ({ dot: Number(dot), text })),
     kinds: kinds.values,
     models: models.values,
@@ -443,13 +482,14 @@ function packStructure(
     blocks: pack('blocks'),
     looks: pack('looks'),
     accepts: pack('accepts'),
+    ...(repeats ? { repeats } : {}),
   };
 }
 
 /** Rebuilds every recorded setting from the packed structure. */
 function check(
   structure: Structure,
-  { states, report, looks: models }: Recorded,
+  { states, samples, report, looks: models }: Recorded,
   looks: readonly Uint16Array[],
   sprite: (recorded: number) => number,
 ): void {
@@ -466,7 +506,8 @@ function check(
     }
     return right;
   };
-  for (const [index, { set, settings, kinds, elements, looks: recorded }] of states.entries()) {
+  for (const [index, state] of [...states, ...samples].entries()) {
+    const { set, settings, kinds, elements, looks: recorded } = state;
     let blocks = 0;
     for (const [position, entry] of structure.cells(settings).entries()) {
       const kind = kinds[position]!;
@@ -491,7 +532,7 @@ function check(
     const accepted = structure.accepts(settings);
     if (
       accepted.some(
-        (element, at) => (element ? data.elements[element - 1]! + 1 : 0) !== elements[at],
+        (element, at) => (element ? data.elements[element - 1]! + 1 : 0) !== (elements[at] ?? 0),
       )
     )
       report.candidateDifferences++;
