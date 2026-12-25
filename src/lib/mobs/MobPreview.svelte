@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { on } from 'svelte/events';
   import { prefersReducedMotion } from 'svelte/motion';
   import type { InfoMob, MobModel } from './mobFormat';
   import { mobCanvas } from './mobCanvas.svelte';
@@ -8,7 +9,7 @@
   import NoModel from './NoModel.svelte';
 
   // MobUtils.renderMobPreview: the mob looks at the mouse, and the wheel zooms.
-  // Without a mouse it looks ahead, and a finger or the arrow keys turn it.
+  // Without a mouse it looks ahead, a finger or the arrow keys turn it, and two fingers zoom.
   let { mob, name }: { mob: InfoMob; name: string } = $props();
 
   /** GUI pixels that an arrow key moves what the mob looks at, and how far it goes. */
@@ -35,7 +36,11 @@
   let zoom = $state(1);
   /** What the mob looks at once a finger or a key has turned it, until the mouse moves. */
   let turned = $state.raw<{ look: [left: number, above: number]; mouse: unknown }>();
-  let drag: { x: number; y: number; look: [number, number] } | undefined;
+  type Place = { x: number; y: number };
+  let drag: (Place & { look: [number, number] }) | undefined;
+  /** The box is small, so the second finger may be next to it. */
+  const fingers = new Map<number, Place>();
+  let pinch: { apart: number; zoom: number } | undefined;
   let outfit = $state(0);
 
   const models = $derived.by(() => {
@@ -61,10 +66,10 @@
   }
   const turnTo = (left: number, above: number) =>
     (turned = { look: [clamp(left), clamp(above)], mouse: mousePlace() });
-  function zoomBy(steps: number) {
-    const next = Math.round((zoom + steps * INFO_ZOOM.step) * 100) / 100;
-    zoom = Math.max(INFO_ZOOM.min, Math.min(INFO_ZOOM.max, next));
+  function zoomTo(next: number) {
+    zoom = Math.max(INFO_ZOOM.min, Math.min(INFO_ZOOM.max, Math.round(next * 100) / 100));
   }
+  const zoomBy = (steps: number) => zoomTo(zoom + steps * INFO_ZOOM.step);
 
   function onkeydown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey || !box || event.target !== box) return;
@@ -86,11 +91,26 @@
     event.preventDefault();
     zoomBy(event.deltaY < 0 ? 1 : -1);
   }
+  function apart(): number {
+    const [one, other] = [...fingers.values()] as [Place, Place];
+    return Math.max(1, Math.hypot(one.x - other.x, one.y - other.y));
+  }
+  /** One finger turns the mob from where it is now, and two zoom. */
+  function takeHold() {
+    const [finger] = fingers.values();
+    drag = fingers.size === 1 && box ? { ...finger!, look: look(box) } : undefined;
+    pinch = fingers.size === 2 ? { apart: apart(), zoom } : undefined;
+  }
   function onpointerdown(event: PointerEvent) {
-    if (event.pointerType !== 'touch' || !box) return;
-    drag = { x: event.clientX, y: event.clientY, look: look(box) };
+    if (event.pointerType !== 'touch' || fingers.size > 1) return;
+    if (!fingers.size && !box?.contains(event.target as Node)) return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    takeHold();
   }
   function onpointermove(event: PointerEvent) {
+    if (!fingers.has(event.pointerId)) return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinch) zoomTo((pinch.zoom * apart()) / pinch.apart);
     if (!drag || !box) return;
     const unit = box.clientWidth / INFO_BOX.width;
     turnTo(
@@ -98,7 +118,9 @@
       drag.look[1] - (event.clientY - drag.y) / unit,
     );
   }
-  const stopDragging = () => (drag = undefined);
+  function letGo(event: PointerEvent) {
+    if (fingers.delete(event.pointerId)) takeHold();
+  }
 
   $effect(() => {
     if (!box) return;
@@ -107,7 +129,19 @@
       seen ||= onScreen;
     });
     visible.observe(box);
-    return () => visible.disconnect();
+    // Two fingers would also scroll the page.
+    const stay = on(
+      box,
+      'touchmove',
+      (event) => {
+        if (pinch && event.cancelable) event.preventDefault();
+      },
+      { passive: false },
+    );
+    return () => {
+      visible.disconnect();
+      stay();
+    };
   });
   $effect(() => {
     if (mob.parts.length < 2 || !onScreen || prefersReducedMotion.current) return;
@@ -118,6 +152,8 @@
     return () => clearInterval(timer);
   });
 </script>
+
+<svelte:window {onpointerdown} {onpointermove} onpointerup={letGo} onpointercancel={letGo} />
 
 {#if undrawable}
   <div class="preview" role="img" aria-label={name} {style}><NoModel /></div>
@@ -133,10 +169,6 @@
     {style}
     {onkeydown}
     {onwheel}
-    {onpointerdown}
-    {onpointermove}
-    onpointerup={stopDragging}
-    onpointercancel={stopDragging}
   >
     {#if models}
       {#await models then loaded}

@@ -156,6 +156,35 @@ try {
       await changes(box, ahead, 'A finger turns a mob');
       assert.equal(await top(), before);
       await save('mobile-turned');
+
+      const turnedMob = await picture(box);
+      /** Two fingers move apart from the middle of the box, or together, up and down or sideways. */
+      const pinch = async (from, to, down = 0) => {
+        const [middleX, middleY] = [x + width / 2, y + height / 2];
+        const send = (type, half) =>
+          touch.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: half
+              ? [-half, half].map((way, id) => ({
+                  x: middleX + way * (1 - down),
+                  y: middleY + way * down,
+                  id,
+                }))
+              : [],
+          });
+        await send('touchStart', from);
+        for (const share of [0.25, 0.5, 0.75, 1])
+          await send('touchMove', from + (to - from) * share);
+        await send('touchEnd');
+        await page.waitForTimeout(300);
+      };
+      await pinch(30, 100);
+      const near = await changes(box, turnedMob, 'Two fingers zoom in, also next to the box');
+      await save('mobile-zoom');
+      await pinch(60, 15, 1);
+      await changes(box, near, 'Two fingers zoom out');
+      assert.equal(await top(), before, 'Two fingers leave the page where it is');
+      assert.equal(await page.evaluate(() => globalThis.visualViewport.scale), 1);
       await drag(0, -150);
       assert.notEqual(await top(), before, 'A finger scrolls the page');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -175,7 +204,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(
     recorded
-      ? `${saved} mobs of Mob Info look at the mouse, zoom, and turn with a finger or keys.`
+      ? `${saved} mobs of Mob Info look at the mouse, zoom, and turn with fingers or keys.`
       : 'Pictures of Mob Info passed. This version has no models of mobs.',
   );
 } finally {

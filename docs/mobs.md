@@ -62,7 +62,8 @@ The app loads a model when its mob is on the screen. The offline download has th
 
 - `mobView.ts` places and lights a mob with the game's formulas, `mobFigure.ts` poses it, and `mobRenderer.ts` repeats the
   game's draws with WebGL. All mobs of a page share one graphics context, and rest while they are out of view.
-- In Mob Info a mob looks ahead until the mouse moves. A finger turns it to the side and scrolls the page up and down.
+- In Mob Info a mob looks ahead until the mouse moves. A finger turns it to the side and scrolls the page up and down, and
+  two fingers zoom.
   With the keyboard, arrow keys turn it, plus and minus zoom, and Enter makes it look ahead.
 - With reduced motion, mobs in quests stand still, turned 30° to the side, and the Snow Guardian keeps its armor. Mobs in
   Mob Info still look at the mouse.
