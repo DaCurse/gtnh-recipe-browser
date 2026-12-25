@@ -92,3 +92,8 @@ export function questUrlId(id: string): string {
     throw new Error(`Invalid quest UUID: ${id}`);
   return 'q' + BigInt('0x' + id.replaceAll('-', '')).toString(36);
 }
+
+/** Looks up a mob by its registered name. Gives nothing if the open version has no portraits. */
+export type FindMob = (
+  name: string,
+) => Promise<{ title: string; portrait: string } | undefined> | undefined;

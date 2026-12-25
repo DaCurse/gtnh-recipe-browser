@@ -5,7 +5,7 @@
   import QuestVersionComparison from './QuestVersionComparison.svelte';
   import BackIcon from '../ui/BackIcon.svelte';
   import { swipeBack } from '../ui/swipeBack';
-  import type { Quest } from './types';
+  import type { FindMob, Quest } from './types';
   import type { QuestRepository } from './repository';
   import type { RecipeView } from '../types';
   let {
@@ -14,12 +14,14 @@
     back,
     openQuest,
     navigate,
+    findMob,
   }: {
     quest: Quest;
     repository: QuestRepository;
     back: () => void;
     openQuest: (id: string) => void;
     navigate: (id: string, view: RecipeView) => void;
+    findMob: FindMob;
   } = $props();
   let viewportWidth = $state(0);
 </script>
@@ -75,6 +77,7 @@
           {repository}
           {openQuest}
           {navigate}
+          {findMob}
           framed
           number={index + 1}
         />{:else}<p class="none">No tasks</p>{/each}

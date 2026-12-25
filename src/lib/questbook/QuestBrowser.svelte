@@ -8,6 +8,7 @@
   import { onMount, tick } from 'svelte';
   import { questPreview } from './preview.svelte';
   import type { RecipeView } from '../types';
+  import type { FindMob } from './types';
   import QuestCanvas from './QuestCanvas.svelte';
   import QuestDetail from './QuestDetail.svelte';
   import QuestText from './QuestText.svelte';
@@ -18,7 +19,12 @@
   let {
     recipeVersion,
     navigate,
-  }: { recipeVersion: string; navigate: (id: string, view: RecipeView) => boolean } = $props();
+    findMob,
+  }: {
+    recipeVersion: string;
+    navigate: (id: string, view: RecipeView) => boolean;
+    findMob: FindMob;
+  } = $props();
   /** On phones the chapters take the whole screen instead of sitting beside the map. */
   let chaptersOpen = $state(false);
   let chapterList = $state<HTMLElement>();
@@ -172,6 +178,7 @@
           }}
           {openQuest}
           navigate={goItem}
+          {findMob}
         />{/key}
     {:else}
       <div class="questbook-layout">

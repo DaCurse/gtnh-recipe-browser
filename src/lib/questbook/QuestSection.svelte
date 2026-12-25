@@ -2,8 +2,10 @@
   import SpecialGoods from '../special/SpecialGoods.svelte';
   import QuestText from './QuestText.svelte';
   import LocationMap from './LocationMap.svelte';
+  import MobTask from './MobTask.svelte';
+  import { taskMob } from './text';
   import { questHighlight } from './theme';
-  import type { QuestSection as Section } from './types';
+  import type { FindMob, QuestSection as Section } from './types';
   import type { QuestRepository } from './repository';
   import type { RecipeView } from '../types';
   let {
@@ -11,6 +13,7 @@
     repository,
     openQuest,
     navigate,
+    findMob,
     framed = false,
     number,
   }: {
@@ -18,15 +21,23 @@
     repository: QuestRepository;
     openQuest: (id: string) => void;
     navigate: (id: string, view: RecipeView) => void;
+    findMob?: FindMob;
     framed?: boolean;
     number?: number;
   } = $props();
+  const mob = $derived(taskMob(section));
+  /** Task names of the game that differ from the section's title. */
+  const taskNames: Record<string, string> = {
+    optional_retrieval: 'Optional',
+    fluid: 'Fluid',
+    hunt: 'Mob Hunt',
+  };
 </script>
 
 <section class="quest-section" class:framed data-section-type={section.type}>
   <h3>
     {number !== undefined
-      ? `${number}. ${section.type === 'optional_retrieval' ? 'Optional' : section.title} Task`
+      ? `${number}. ${taskNames[section.type] ?? section.title} Task`
       : section.title}
   </h3>
   <div class="quest-section-content">
@@ -40,10 +51,13 @@
         />
       </div>
     {/if}
+    {#if mob}<MobTask {mob} {findMob} />{/if}
     <div class:location-row={section.type === 'location'}>
       {#if section.type === 'location'}<LocationMap />{/if}
       <div>
-        {#each section.lines as line, index (index)}<p><QuestText text={line} /></p>{/each}
+        {#each mob?.lines ?? section.lines as line, index (index)}<p>
+            <QuestText text={line} />
+          </p>{/each}
       </div>
     </div>
     {#if section.items.length}<SpecialGoods

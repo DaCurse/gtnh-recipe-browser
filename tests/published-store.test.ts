@@ -3,10 +3,15 @@ import { gunzipSync } from 'node:zlib';
 import { decode } from '@msgpack/msgpack';
 import { describe, expect, it } from 'vitest';
 import { sheetPath } from '../src/lib/dataset/store/storeFormat';
+import type { PackedSpecialShard } from '../src/lib/dataset/datasetSchema';
+import { descriptorForStableId } from '../src/lib/dataset/entryShards';
 import type { QuestLinksData } from '../src/lib/questbook/linksTypes';
+import { taskMob } from '../src/lib/questbook/text';
+import type { QuestPack, QuestVersions } from '../src/lib/questbook/types';
+import { mobInfoId } from '../src/lib/special/specialData';
 import blockColors from '../src/lib/generated/block-colors.json';
 import { colorScoreDigits } from '../src/lib/search/blockColors';
-import { storedVersions } from '../tools/shared-store/storeFiles';
+import { openStore, storedVersions } from '../tools/shared-store/storeFiles';
 import {
   readVersionsIndex,
   stagedVersions,
@@ -56,6 +61,31 @@ describe('published dataset store', () => {
       ),
     );
     expect(profiles).toHaveLength((highest + 1) * 16);
+  });
+
+  it('has a portrait of every mob that quests ask for', async () => {
+    const { versions } = json<QuestVersions>('quests/versions.json');
+    for (const { version } of stored) {
+      const { gtnhVersion, specialDataShards } = version.manifest;
+      const shards = specialDataShards.filter((shard) => shard.specialViewTypeId === 'mob-info');
+      const questbook = versions.find((entry) => entry.version === gtnhVersion);
+      if (!shards.length || !questbook) continue;
+      const pack = decode(gunzipSync(readFileSync(`public/quests/${questbook.url}`))) as QuestPack;
+      const mobs = new Set(
+        pack.quests.flatMap(({ tasks }) => tasks.flatMap((task) => taskMob(task)?.name ?? [])),
+      );
+      expect(mobs.size).toBeGreaterThan(80);
+      const { reader, close } = openStore('public/store', version);
+      const missing: string[] = [];
+      for (const mob of mobs) {
+        const shard = descriptorForStableId(shards, 'mob-info', mobInfoId(mob));
+        const part = shard && ((await reader.part(shard.logicalId)) as PackedSpecialShard);
+        if (!part?.records.some(({ id }) => id === mobInfoId(mob))) missing.push(mob);
+      }
+      await close();
+      // Mob Info has no page for this one.
+      expect(missing, gtnhVersion).toEqual(['SpecialMobs.SpecialEnderman']);
+    }
   });
 
   it('has every file that its versions need', () => {

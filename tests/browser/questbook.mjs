@@ -440,6 +440,40 @@ try {
     '?',
     'Location cue uses the native unknown-position marker without inventing player coordinates',
   );
+  // A kill task shows its mob, except the one mob that Mob Info has no page for.
+  for (const [name, view] of [
+    ['mobile', mobile],
+    ['desktop', page],
+  ])
+    for (const [quest, texts, mobs] of [
+      ['00000000-0000-0000-0000-00000000039b', ['Kill Evolved Slime Boss 0/1'], 1],
+      [
+        '00000000-0000-0000-0000-000000000393',
+        ['Kill Enderman 0/4', 'Kill SpecialMobs.SpecialEnderman 0/6'],
+        1,
+      ],
+      ['00000000-0000-0000-0000-000000000386', ['Kill Naga 0/1'], 1],
+      ['4ef55e16-1b58-4024-a695-e91509d00369', ['Meet Pech Forager x1'], 1],
+    ]) {
+      const mobUrl = new URL(url);
+      mobUrl.searchParams.set('quest', quest);
+      await view.goto(mobUrl.href);
+      const portraits = view.locator('.mob-task canvas');
+      await portraits.first().waitFor();
+      await view.locator('.mob-area.loading').first().waitFor({ state: 'detached' });
+      assert.deepEqual(await view.locator('.mob-task p').allInnerTexts(), texts);
+      assert.equal(await portraits.count(), mobs);
+      await portraits.first().scrollIntoViewIfNeeded();
+      const offset = await portraits.first().evaluate((canvas) => {
+        const mob = canvas.getBoundingClientRect(),
+          area = canvas.parentElement.getBoundingClientRect();
+        return Math.abs(mob.top + mob.height / 2 - (area.top + area.height / 2));
+      });
+      assert(offset < 1, 'The mob stands in the middle of its area');
+      if (screenshots)
+        await view.screenshot({ path: `${screenshots}/quest-mob-${quest.slice(-3)}-${name}.png` });
+    }
+  assert.deepEqual(errors, []);
   assert.deepEqual(mobileErrors, []);
   console.log(
     'Quest-only lazy download/cache, navigation during loading, stable blip widths, native layouts, tooltips, zoom/back, search, mobile preview/open and chapter drawer passed.',

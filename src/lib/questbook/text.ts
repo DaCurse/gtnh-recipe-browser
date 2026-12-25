@@ -1,5 +1,5 @@
 import { parseMinecraftCodes } from '../ui/minecraftText';
-import { questLinkId } from './types';
+import { questLinkId, type QuestSection } from './types';
 
 export interface QuestTextRun {
   text: string;
@@ -19,6 +19,31 @@ const formatting: Record<string, string> = {
   url: '§9§n',
   questlink: '§9§n',
 };
+
+export interface TaskMob {
+  /** The name that the game registers the mob under. */
+  name: string;
+  amount: number;
+  /** The task is to meet the mob, not to kill it. */
+  meet: boolean;
+  /** The task's other lines. */
+  lines: string[];
+}
+
+/** The mob that a task asks for, from a line such as "LavaSlime × 20". */
+export function taskMob({ type, lines }: QuestSection): TaskMob | undefined {
+  if (type !== 'hunt' && type !== 'meeting') return undefined;
+  for (const line of lines) {
+    const [, name, amount] = /^(.+) × (\d+)$/.exec(line) ?? [];
+    if (name)
+      return {
+        name,
+        amount: Number(amount),
+        meet: type === 'meeting',
+        lines: lines.filter((other) => other !== line),
+      };
+  }
+}
 
 /** BQ FormattingTag/PanelTextBox grammar. Unknown tags remain literal text. */
 export function questText(

@@ -662,3 +662,9 @@ export function boundedSpecialPage<T>(values: readonly T[], page: number, pageSi
 
 /** Entry is intentionally tiny so special renderers can share normal navigation. */
 export type SpecialResolver = (id: string) => CatalogEntry | undefined;
+
+/** Mob Info's record of a mob. The game registers a mod's mobs as "Mod.Mob" and its own as "Mob". */
+export function mobInfoId(name: string): string {
+  const [, mod = 'minecraft', mob] = /^(?:([^.]+)\.)?(.+)$/.exec(name) ?? [];
+  return `mob-info:mi~m~${mod}~${mob}`;
+}

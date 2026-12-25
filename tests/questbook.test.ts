@@ -14,7 +14,8 @@ import {
   questEdges,
   placementVisible,
 } from '../src/lib/questbook/layout';
-import { plainQuestText, questText } from '../src/lib/questbook/text';
+import { plainQuestText, questText, taskMob } from '../src/lib/questbook/text';
+import { visibleBounds } from '../src/lib/questbook/portrait';
 import { parseMinecraftCodes } from '../src/lib/ui/minecraftText';
 import sharp from 'sharp';
 
@@ -147,6 +148,37 @@ describe('BetterQuesting source compatibility', () => {
 });
 
 describe('quest text and canvas semantics', () => {
+  it('names the mob of kill and meeting tasks', () => {
+    const task = (type: string, ...lines: string[]) =>
+      taskMob({ type, title: '', items: [], lines, quests: [] });
+    expect(task('hunt', 'NBT matching: Exact', 'TwilightForest.Twilight Lich × 12')).toEqual({
+      name: 'TwilightForest.Twilight Lich',
+      amount: 12,
+      meet: false,
+      lines: ['NBT matching: Exact'],
+    });
+    expect(task('meeting', 'Thaumcraft.Pech × 1', 'Within 4 blocks')).toMatchObject({
+      name: 'Thaumcraft.Pech',
+      meet: true,
+      lines: ['Within 4 blocks'],
+    });
+    expect(task('location', 'Nether × 1')).toBeUndefined();
+  });
+  it('finds the visible part of a mob portrait', () => {
+    const pixels = new Uint8Array(5 * 4 * 4);
+    for (const [x, y] of [
+      [1, 2],
+      [3, 3],
+    ])
+      pixels[(y! * 5 + x!) * 4 + 3] = 255;
+    expect(visibleBounds(pixels, 5, 4)).toEqual({ left: 1, top: 2, width: 3, height: 2 });
+    expect(visibleBounds(new Uint8Array(16), 2, 2)).toEqual({
+      left: 0,
+      top: 0,
+      width: 2,
+      height: 2,
+    });
+  });
   it('uses safe text runs, native tags, formatted links and inert unsafe URLs', () => {
     const runs = questText(
       '[warn]Careful [bold]now[/bold][/warn] [url]https://example.com[/url] [url link=javascript:alert(1)]bad[/url] [Player] <script>alert(1)</script>',

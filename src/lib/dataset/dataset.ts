@@ -75,7 +75,7 @@ import type {
   Recipe,
   RecipeView,
 } from '../types';
-import type { SpecialRecord, SpecialViewType } from '../special/specialData';
+import { mobInfoId, type SpecialRecord, type SpecialViewType } from '../special/specialData';
 import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
   isLegacyDatasetState,
@@ -1053,6 +1053,23 @@ export class DatasetRepository {
     for (const record of batches.flat()) unique.set(record.id, record);
     return [...unique.values()].sort(
       (left, right) => (left.order ?? 0) - (right.order ?? 0) || left.id.localeCompare(right.id),
+    );
+  }
+
+  /** A mob by the name the game registers it under. Versions without Mob Info have none. */
+  mob(name: string): Promise<{ title: string; portrait: string } | undefined> | undefined {
+    const shards = this.manifest.specialDataShards.filter(
+      ({ specialViewTypeId }) => specialViewTypeId === 'mob-info',
+    );
+    const id = mobInfoId(name);
+    const shard = descriptorForStableId(shards, 'mob-info', id);
+    return (
+      shard &&
+      this.loadSpecialShardById(shard.id).then((records) => {
+        const record = records.find((candidate) => candidate.id === id);
+        const portrait = (record?.payload as { portraitPng?: string } | undefined)?.portraitPng;
+        return record && portrait ? { title: record.title, portrait } : undefined;
+      })
     );
   }
 
