@@ -4,6 +4,7 @@ import {
   cacheMetadata,
   getCachedAsset,
   getCachedMetadata,
+  hasCachedAsset,
   removeCachedAsset,
 } from './storage';
 import type { DatasetAsset } from './datasetSchema';
@@ -106,11 +107,19 @@ async function downloadVerified(
       : await readResponseBytes(response, asset, onProgress, signal);
   await verifyAssetBytesAsync(asset, bytes);
   abortIfNeeded(signal);
-  await cacheAsset(asset.sha256, bytes);
+  try {
+    await cacheAsset(asset.sha256, bytes);
+  } catch (error) {
+    // A full or blocked storage must not keep anyone from browsing.
+    console.warn(`Unable to keep ${asset.id} on this device`, error);
+  }
   return bytes;
 }
 
-/** Reads an asset from this device or the network and checks it. Callers share one download. */
+/**
+ * Reads an asset from this device or the network and checks it. Callers share one download.
+ * It is kept on this device if there is room.
+ */
 export function fetchVerified(
   asset: DatasetAsset,
   manifestUrl: string,
@@ -127,6 +136,17 @@ export function fetchVerified(
     );
   }
   return pending;
+}
+
+/** Makes sure that this device keeps an asset. Fails if there is no room for it. */
+export async function storeVerified(
+  asset: DatasetAsset,
+  manifestUrl: string,
+  onProgress?: AssetProgressHandler,
+  signal?: AbortSignal,
+): Promise<void> {
+  const bytes = await fetchVerified(asset, manifestUrl, onProgress, signal);
+  if (!(await hasCachedAsset(asset.sha256))) await cacheAsset(asset.sha256, bytes);
 }
 
 export async function fetchJsonNetworkFirst<T>(

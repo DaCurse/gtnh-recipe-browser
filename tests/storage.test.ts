@@ -153,6 +153,13 @@ describe('IndexedDB dataset lifecycle', () => {
     expect(await cachedAssetStats()).toEqual({ bytes: 0, assets: 0 });
   });
 
+  it('keeps the active version when the new one was not saved', async () => {
+    await saveDataset(dataset('kept', true, []));
+    await expect(activateDataset('never-saved')).rejects.toThrow('does not hold');
+    expect((await listDatasets()).find(({ active }) => active)?.datasetId).toBe('kept');
+    await removeDataset('kept');
+  });
+
   it('records only physically cached assets and merges concurrent ownership updates', async () => {
     const datasetId = 'recorded-assets-version';
     const firstHash = 'recorded-first';

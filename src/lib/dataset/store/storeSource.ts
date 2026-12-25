@@ -125,7 +125,7 @@ export class StoreDataset implements DatasetSource {
     await recordDatasetAssets(
       this.manifest.datasetId,
       this.reader.needed(key).map(({ length, sha256 }) => ({ bytes: length, sha256 })),
-    );
+    ).catch((error: unknown) => console.warn(`Unable to record ${key} as saved`, error));
     return value;
   }
 

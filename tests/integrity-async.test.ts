@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { cacheAsset, getCachedAsset } from '../src/lib/dataset/storage';
-import { fetchVerified } from '../src/lib/dataset/datasetAssets';
+import { fetchVerified, storeVerified } from '../src/lib/dataset/datasetAssets';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assetDigest, verifyAssetBytesAsync } from '../src/lib/dataset/integrity';
 
@@ -42,6 +42,34 @@ describe('asynchronous asset integrity', () => {
       fetchVerified(asset, manifest, ({ loaded }) => progress.push(loaded)),
     ).resolves.toEqual(bytes);
     expect(progress).toEqual([2, 4]);
+    expect(await getCachedAsset(asset.sha256)).toEqual(bytes);
+  });
+
+  it('hands out a download that a full device cannot keep, but does not call it stored', async () => {
+    const bytes = new Uint8Array([61, 62, 63]);
+    const asset = {
+      id: 'homeless',
+      bytes: bytes.length,
+      sha256: assetDigest(bytes),
+      encoding: 'identity' as const,
+      url: 'homeless.bin',
+    };
+    const manifest = 'https://fixture/manifest.json';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(bytes)),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('The quota has been exceeded', 'QuotaExceededError');
+    });
+    await expect(fetchVerified(asset, manifest)).resolves.toEqual(bytes);
+    await expect(storeVerified(asset, manifest)).rejects.toMatchObject({
+      name: 'QuotaExceededError',
+    });
+    put.mockRestore();
+    expect(await getCachedAsset(asset.sha256)).toBeNull();
+    await storeVerified(asset, manifest);
     expect(await getCachedAsset(asset.sha256)).toEqual(bytes);
   });
 

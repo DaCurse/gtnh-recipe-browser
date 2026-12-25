@@ -20,7 +20,7 @@ import {
   preparedCatalogKey,
   type PreparedCatalog,
 } from '../catalog/preparedCatalogCache';
-import { fetchJsonNetworkFirst, fetchVerified, yieldToBrowser } from './datasetAssets';
+import { fetchJsonNetworkFirst, storeVerified, yieldToBrowser } from './datasetAssets';
 import { openDatasetSource, type DatasetSource } from './datasetSource';
 import type {
   DatasetAsset,
@@ -172,6 +172,17 @@ export interface RecipeLoadProgress {
 }
 
 const versionsUrl = () => new URL('./versions-v8.json', document.baseURI).href;
+
+/** Saves something that browsing works without. A full or blocked storage only costs a warning. */
+async function ifStorable(what: string, save: () => Promise<void>): Promise<boolean> {
+  try {
+    await save();
+    return true;
+  } catch (error) {
+    console.warn(`Unable to save the ${what} on this device`, error);
+    return false;
+  }
+}
 
 async function savedVersionsIndex(): Promise<{ value: VersionsIndex; url: string } | null> {
   return getCachedMetadata<VersionsIndex>(`versions:${versionsUrl()}`);
@@ -514,7 +525,7 @@ export class DatasetRepository {
     )
       versionsResult = await loadVersionsIndex();
     const versions = versionsResult.value;
-    await noteOldData(installed, versions.versions);
+    await ifStorable('note of old data', () => noteOldData(installed, versions.versions));
     const applied = startup ? await getCachedMetadata<number>('dataset-rollout-epoch') : null;
     const selection = startup
       ? startupDatasetSelection(versions, installed, datasetId, applied?.value)
@@ -583,7 +594,7 @@ export class DatasetRepository {
           ingredientGroups: repository.ingredientGroups,
         },
       };
-    const previous = await getDataset(manifest.datasetId);
+    const previous = await getDataset(manifest.datasetId).catch(() => null);
     const manifestAssetHashes = new Set(repository.assets.map((asset) => asset.sha256));
     const assetHashes = new Set(
       (previous?.assetHashes ?? []).filter((hash) => manifestAssetHashes.has(hash)),
@@ -596,30 +607,33 @@ export class DatasetRepository {
     const { catalogHashes } = source;
     const storedBytes = uniqueAssetBytes(allAssets, assetHashes);
     const complete = [...uniqueAssetHashes(allAssets)].every((hash) => assetHashes.has(hash));
-    await saveDataset({
-      datasetId: manifest.datasetId,
-      gtnhVersion: manifest.gtnhVersion,
-      revision: manifest.revision,
-      displayName: manifest.displayName,
-      manifestUrl: source.url,
-      cacheVersion: source.cacheVersion,
-      status: complete
-        ? 'complete'
-        : allAssets.some(
-              (asset) => !catalogHashes.has(asset.sha256) && assetHashes.has(asset.sha256),
-            )
-          ? 'partial'
-          : 'catalog',
-      storedBytes,
-      totalBytes: repository.offlineBytes,
-      active: replacementDatasetActive(previous ?? undefined, obsoleteStates, installed),
-      assetHashes: [...assetHashes],
-      updatedAt: Date.now(),
+    await ifStorable('version', async () => {
+      await saveDataset({
+        datasetId: manifest.datasetId,
+        gtnhVersion: manifest.gtnhVersion,
+        revision: manifest.revision,
+        displayName: manifest.displayName,
+        manifestUrl: source.url,
+        cacheVersion: source.cacheVersion,
+        status: complete
+          ? 'complete'
+          : allAssets.some(
+                (asset) => !catalogHashes.has(asset.sha256) && assetHashes.has(asset.sha256),
+              )
+            ? 'partial'
+            : 'catalog',
+        storedBytes,
+        totalBytes: repository.offlineBytes,
+        active: replacementDatasetActive(previous ?? undefined, obsoleteStates, installed),
+        assetHashes: [...assetHashes],
+        updatedAt: Date.now(),
+      });
+      // Only a saved replacement may take the place of old data.
+      if (obsoleteStates.length > 0) {
+        report(97, 'Updating saved data');
+        await migrateObsoleteDatasetStates(manifest.datasetId, obsoleteStates);
+      }
     });
-    if (obsoleteStates.length > 0) {
-      report(97, 'Updating saved data');
-      await migrateObsoleteDatasetStates(manifest.datasetId, obsoleteStates);
-    }
     repository.pendingRolloutEpoch = selection.rolloutEpoch;
     report(100, 'Ready');
     return repository;
@@ -634,7 +648,13 @@ export class DatasetRepository {
   private pendingRolloutEpoch?: number;
 
   async activate(): Promise<void> {
-    await activateDataset(this.datasetId);
+    const saved = await ifStorable('choice of version', () => activateDataset(this.datasetId));
+    // Without a record there is nothing to prepare for, and the next visit starts like this one.
+    if (!saved) {
+      this.preparedCatalog = undefined;
+      this.pendingRolloutEpoch = undefined;
+      return;
+    }
     // Only the open version keeps a prepared copy. It takes more space than the download itself.
     if (this.preparedCatalog) {
       void cachePreparedCatalog(this.datasetId, this.runtimeCacheKey, this.preparedCatalog).catch(
@@ -801,7 +821,7 @@ export class DatasetRepository {
       attempts: 3,
       signal,
       load: async (asset, progress, assetSignal) => {
-        await fetchVerified(asset, this.manifestUrl, ({ loaded }) => progress(loaded), assetSignal);
+        await storeVerified(asset, this.manifestUrl, ({ loaded }) => progress(loaded), assetSignal);
       },
       persist,
       onProgress,

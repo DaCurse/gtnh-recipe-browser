@@ -129,9 +129,19 @@ function database() {
   return databasePromise;
 }
 
+async function readDatasets(): Promise<DatasetState[]> {
+  return (await database()).getAll(DATASET_STORE);
+}
+
+/** The versions on this device. None if the browser gives no access to its storage. */
 export async function listDatasets(): Promise<DatasetState[]> {
   if (!('indexedDB' in globalThis)) return [];
-  return (await database()).getAll(DATASET_STORE);
+  try {
+    return await readDatasets();
+  } catch (error) {
+    console.warn('Unable to read the versions on this device', error);
+    return [];
+  }
 }
 
 export async function getDataset(datasetId: string): Promise<DatasetState | null> {
@@ -148,6 +158,9 @@ export async function activateDataset(datasetId: string): Promise<void> {
   const transaction = db.transaction(DATASET_STORE, 'readwrite');
   const store = transaction.objectStore(DATASET_STORE);
   const datasets = (await store.getAll()) as DatasetState[];
+  // One that could not be saved must not leave this device without an active version.
+  if (!datasets.some((dataset) => dataset.datasetId === datasetId))
+    throw new Error('Browser storage does not hold this version');
   for (const dataset of activeDatasetSnapshot(datasets, datasetId)) await store.put(dataset);
   await transaction.done;
 }
@@ -411,7 +424,7 @@ export function manifestCacheKey(url: string): string {
 async function unusedManifestKeys(publishedUrls: readonly string[]): Promise<string[]> {
   const [keys, datasets] = await Promise.all([
     (await database()).getAllKeys(METADATA_STORE) as Promise<string[]>,
-    listDatasets(),
+    readDatasets(),
   ]);
   const used = new Set(
     [...publishedUrls, ...datasets.map((dataset) => dataset.manifestUrl)].map(manifestCacheKey),
@@ -440,7 +453,7 @@ export async function assetsWithoutDataset(keptHashes: ReadonlySet<string>): Pro
   const [stored, indexed, datasets] = await Promise.all([
     db.getAllKeys(ASSET_STORE) as Promise<string[]>,
     db.getAllKeys(ASSET_INDEX_STORE) as Promise<string[]>,
-    listDatasets(),
+    readDatasets(),
   ]);
   const owned = new Set(datasets.flatMap((dataset) => dataset.assetHashes ?? []));
   return [...new Set([...stored, ...indexed])].filter(
