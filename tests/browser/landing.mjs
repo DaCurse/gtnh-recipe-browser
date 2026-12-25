@@ -96,9 +96,15 @@ try {
   });
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  const directory = await page.goto(base + 'assets/');
+  // The preview server's 404 has no body, and Chrome may count that as a failed navigation.
+  const directoryPage = await context.newPage();
+  const [directory] = await Promise.all([
+    directoryPage.waitForResponse(base + 'assets/'),
+    directoryPage.goto(base + 'assets/').catch(() => undefined),
+  ]);
   assert.equal(directory.status(), 404);
   assert.equal(directory.fromServiceWorker(), false);
+  await directoryPage.close();
   const sitemap = await page.goto(base + 'sitemap.xml');
   assert((await sitemap.text()).includes('<urlset'));
   await context.setOffline(true);
