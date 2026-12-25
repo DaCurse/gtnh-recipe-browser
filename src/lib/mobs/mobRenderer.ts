@@ -1,26 +1,26 @@
-import {
-  CORNER_NUMBERS,
-  cornerNumbers,
-  TEXEL_STEPS,
-  type MobBody,
-  type MobDraw,
-  type MobModel,
-} from './mobFormat';
-import { AREA_HEIGHT, mobMatrix } from './mobView';
+import { CORNER_NUMBERS, numbersOf, TEXEL_STEPS, type MobDraw, type MobModel } from './mobFormat';
+import { figureOf, type MobFigure } from './mobFigure';
+import type { MobView } from './mobView';
 
 const VERTEX = `#version 300 es
 layout(location = 0) in vec3 a_place;
 layout(location = 1) in vec2 a_texel;
 layout(location = 2) in vec4 a_color;
+layout(location = 3) in vec3 a_normal;
 uniform mat4 u_matrix;
 uniform vec2 u_size;
+uniform bool u_lit;
+uniform vec3 u_first;
+uniform vec3 u_second;
 // Smooth edges must not read beyond the edge of the texture.
 centroid out vec2 v_place;
 out vec4 v_color;
 void main() {
   gl_Position = u_matrix * vec4(a_place, 1.0);
   v_place = a_texel / u_size;
-  v_color = a_color;
+  // RenderHelper.enableStandardItemLighting
+  float light = 0.4 + 0.6 * (max(dot(a_normal, u_first), 0.0) + max(dot(a_normal, u_second), 0.0));
+  v_color = u_lit ? vec4(min(a_color.rgb * light, 1.0), a_color.a) : a_color;
 }`;
 
 /** The tests have the order of OpenGL's numbers: never, less, equal, up to always. */
@@ -33,7 +33,7 @@ uniform bool u_textured;
 uniform bool u_blended;
 uniform int u_test;
 uniform float u_limit;
-uniform int u_light;
+uniform int u_adds;
 centroid in vec2 v_place;
 in vec4 v_color;
 out vec4 color;
@@ -48,32 +48,39 @@ void main() {
     (u_test & 4) != 0 && alpha > limit;
   if (!passes) discard;
   if (!u_blended) color.a = 1.0;
-  if (u_light != 0) {
-    if (u_light == SRC_ALPHA) color.rgb *= color.a;
-    if (u_light == SRC_COLOR) color.rgb *= color.rgb;
+  if (u_adds != 0) {
+    if (u_adds == SRC_ALPHA) color.rgb *= color.a;
+    if (u_adds == SRC_COLOR) color.rgb *= color.rgb;
     color.a = max(color.r, max(color.g, color.b));
   }
 }`;
 const UNIFORMS = [
   'u_matrix',
   'u_size',
+  'u_lit',
+  'u_first',
+  'u_second',
   'u_textured',
   'u_blended',
   'u_test',
   'u_limit',
-  'u_light',
+  'u_adds',
 ] as const;
 
 const GL_NEVER = 0x200;
 const ALWAYS = 7;
-const FLOATS = CORNER_NUMBERS;
-const STRIDE = FLOATS * 4 + 4;
+/** Texture place and color, which stay, and place and direction, which move. */
+const FIXED_STRIDE = 2 * 4 + 4;
+const MOVING_STRIDE = 6 * 4;
 /** The two triangles that the game makes of a quad. */
 const TRIANGLES = [0, 1, 3, 1, 2, 3];
 
 interface Loaded {
   shape: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
+  figure: MobFigure;
+  /** The poses that the graphics card has. */
+  posed: string;
   textures: WebGLTexture[];
   sizes: Array<[number, number]>;
 }
@@ -105,6 +112,7 @@ function mix(
   gl: WebGL2RenderingContext,
   light: WebGLUniformLocation | null,
   blend: MobDraw['blend'],
+  strength: number,
 ): void {
   const adds = blend?.[1] === gl.ONE;
   gl.uniform1i(light, adds ? blend[0] : 0);
@@ -114,10 +122,13 @@ function mix(
   }
   gl.enable(gl.BLEND);
   if (adds) gl.blendFunc(gl.ONE, gl.ONE);
-  else gl.blendFuncSeparate(...blend, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  else if (blend[0] === gl.CONSTANT_ALPHA) {
+    gl.blendColor(0, 0, 0, strength);
+    gl.blendFunc(...blend);
+  } else gl.blendFuncSeparate(...blend, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 }
 
-/** Repeats the draws of the game's quest book. All mobs on a page share one graphics context. */
+/** Repeats the draws of the game. All mobs on a page share one graphics context. */
 class MobRenderer {
   private readonly canvas = document.createElement('canvas');
   private readonly gl: WebGL2RenderingContext;
@@ -143,18 +154,18 @@ class MobRenderer {
     const known = this.models.get(model);
     if (known) return known;
     const { gl } = this;
-    const numbers = cornerNumbers(model);
+    const figure = figureOf(model);
+    const numbers = numbersOf(model.corners);
     const count = numbers.length / CORNER_NUMBERS;
-    const data = new ArrayBuffer(count * STRIDE);
+    const data = new ArrayBuffer(count * FIXED_STRIDE);
     const floats = new Float32Array(data);
     const bytes = new Uint8Array(data);
     for (let corner = 0; corner < count; corner++) {
-      const at = corner * STRIDE;
-      for (let kind = 0; kind < CORNER_NUMBERS; kind++)
-        floats[at / 4 + kind] =
-          numbers[kind * count + corner]! * (kind < 3 ? model.step : 1 / TEXEL_STEPS);
+      const at = corner * FIXED_STRIDE;
+      for (let axis = 0; axis < 2; axis++)
+        floats[at / 4 + axis] = numbers[(3 + axis) * count + corner]! / TEXEL_STEPS;
       for (let channel = 0; channel < 4; channel++)
-        bytes[at + FLOATS * 4 + channel] = model.colors[channel * count + corner]!;
+        bytes[at + 8 + channel] = model.colors[channel * count + corner]!;
     }
     const indices = new Uint32Array((count / 4) * TRIANGLES.length);
     for (let at = 0; at < indices.length; at++)
@@ -162,18 +173,21 @@ class MobRenderer {
 
     const shape = gl.createVertexArray();
     gl.bindVertexArray(shape);
-    const buffers = [gl.createBuffer(), gl.createBuffer()];
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]!);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]!);
+    const buffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+    const [fixed, moving, order] = buffers as [WebGLBuffer, WebGLBuffer, WebGLBuffer];
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-    for (const [location, size, type, normalized, offset] of [
-      [0, 3, gl.FLOAT, false, 0],
-      [1, 2, gl.FLOAT, false, 12],
-      [2, 4, gl.UNSIGNED_BYTE, true, 20],
+    gl.bindBuffer(gl.ARRAY_BUFFER, fixed);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [location, size, type, stride, offset, buffer] of [
+      [1, 2, gl.FLOAT, FIXED_STRIDE, 0, fixed],
+      [2, 4, gl.UNSIGNED_BYTE, FIXED_STRIDE, 8, fixed],
+      [0, 3, gl.FLOAT, MOVING_STRIDE, 0, moving],
+      [3, 3, gl.FLOAT, MOVING_STRIDE, 12, moving],
     ] as const) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, size, type, normalized, STRIDE, offset);
+      gl.vertexAttribPointer(location, size, type, type !== gl.FLOAT, stride, offset);
     }
     const textures = model.textures.map(({ width, height, pixels }) => {
       const texture = gl.createTexture();
@@ -191,7 +205,9 @@ class MobRenderer {
       );
       return texture;
     });
-    const loaded = {
+    const loaded: Loaded = {
+      figure,
+      posed: '',
       shape,
       buffers,
       textures,
@@ -215,7 +231,7 @@ class MobRenderer {
   }
 
   /** Draws into a canvas of its own and copies the picture to the page's. */
-  draw(target: HTMLCanvasElement, body: MobBody, model: MobModel, yaw: number): void {
+  draw(target: HTMLCanvasElement, model: MobModel, view: MobView): void {
     const { gl, canvas, uniforms } = this;
     const { width, height } = target;
     if (canvas.width < width || canvas.height < height) {
@@ -227,15 +243,25 @@ class MobRenderer {
     gl.depthMask(true);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const { shape, textures, sizes } = this.load(model);
+    const loaded = this.load(model);
+    const { shape, textures, sizes } = loaded;
     gl.bindVertexArray(shape);
-    const areaWidth = Math.round((width / height) * AREA_HEIGHT);
-    gl.uniformMatrix4fv(uniforms.u_matrix, false, mobMatrix(body, areaWidth, yaw));
+    const posed = loaded.figure.moves ? String(view.look) : 'still';
+    if (loaded.posed !== posed) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, loaded.buffers[1]!);
+      gl.bufferData(gl.ARRAY_BUFFER, loaded.figure.pose(view.look), gl.DYNAMIC_DRAW);
+      loaded.posed = posed;
+    }
+    gl.uniformMatrix4fv(uniforms.u_matrix, false, view.matrix);
+    gl.uniform3f(uniforms.u_first, ...view.lights[0]);
+    gl.uniform3f(uniforms.u_second, ...view.lights[1]);
     let first = 0;
     for (const draw of model.draws) {
-      const { quads, texture, blend, depth, cull } = draw;
+      const { quads, texture, depth, cull } = draw;
+      const { blend } = draw;
       const [test, limit] = draw.alpha ?? [GL_NEVER + ALWAYS, 0];
       gl.uniform1i(uniforms.u_textured, texture === undefined ? 0 : 1);
+      gl.uniform1i(uniforms.u_lit, draw.lit ? 1 : 0);
       gl.uniform1i(uniforms.u_blended, blend ? 1 : 0);
       gl.uniform1i(uniforms.u_test, test - GL_NEVER);
       gl.uniform1f(uniforms.u_limit, limit);
@@ -249,7 +275,7 @@ class MobRenderer {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
         gl.uniform2f(uniforms.u_size, ...sizes[texture]!);
       } else gl.uniform2f(uniforms.u_size, 1, 1);
-      mix(gl, uniforms.u_light, blend);
+      mix(gl, uniforms.u_adds, blend, draw.strength ?? 1);
       if (depth) {
         gl.enable(gl.DEPTH_TEST);
         gl.depthFunc(depth[0]);
@@ -274,30 +300,33 @@ class MobRenderer {
 
 let shared: MobRenderer | undefined;
 const users = new Map<MobModel, number>();
+/** A page that changes often shows the same mob again a moment later. */
+const KEPT_MILLISECONDS = 5_000;
+
+function forgetUnused(model: MobModel): void {
+  if (users.get(model)) return;
+  users.delete(model);
+  shared?.forget(model);
+  if (users.size) return;
+  shared?.destroy();
+  shared = undefined;
+}
 
 /** Shows a model for as long as a page uses it. The browser may end the graphics context. */
 export function useMob(model: MobModel): {
-  draw: (target: HTMLCanvasElement, body: MobBody, yaw: number) => void;
+  draw: (target: HTMLCanvasElement, view: MobView) => void;
   stop: () => void;
 } {
   users.set(model, (users.get(model) ?? 0) + 1);
   return {
-    draw: (target, body, yaw) => {
+    draw: (target, view) => {
       if (shared?.lost) shared = undefined;
       shared ??= new MobRenderer();
-      shared.draw(target, body, model, yaw);
+      shared.draw(target, model, view);
     },
     stop: () => {
-      const left = users.get(model)! - 1;
-      if (left) {
-        users.set(model, left);
-        return;
-      }
-      users.delete(model);
-      shared?.forget(model);
-      if (users.size) return;
-      shared?.destroy();
-      shared = undefined;
+      users.set(model, users.get(model)! - 1);
+      setTimeout(() => forgetUnused(model), KEPT_MILLISECONDS);
     },
   };
 }

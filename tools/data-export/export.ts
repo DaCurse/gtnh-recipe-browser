@@ -22,7 +22,7 @@ import {
   newDifferences,
   type KnownDifference,
 } from '../multiblocks/differences';
-import { assertEnoughMobs, encodeParts, packQuestMobs, type RawMobs } from '../questbook/mobPack';
+import { assertEnoughMobs, encodeParts, packMobs, type RawMobs } from '../mobs/mobPack';
 import type { QuestMobRequests } from '../questbook/mobs';
 import { removeVersions, storedVersions } from '../shared-store/storeFiles';
 import { readVersionsIndex } from '../shared-store/versionsIndex';
@@ -70,7 +70,7 @@ changed.
   --activate         Also make the staged dataset the public one for its version.
                      Needs every NEI tab compared with the game (npm run nei:review)
   --fresh <steps>    Repeat steps even if nothing changed: game, multiblocks,
-                     multiblock-pack, quest-mobs, sidecar, processor, pack,
+                     multiblock-pack, mobs, sidecar, processor, pack,
                      stage or all
   --keep-game        Build from the last game runs even though the exporter changed.
                      Use it when only the later steps have something new. Add
@@ -88,7 +88,7 @@ const STEPS = [
   'game',
   'multiblocks',
   'multiblock-pack',
-  'quest-mobs',
+  'mobs',
   'sidecar',
   'processor',
   'pack',
@@ -401,24 +401,23 @@ async function main(): Promise<number> {
       );
 
     const mobs = await stages.run(
-      'quest-mobs',
+      'mobs',
       await fingerprint(root, {
-        files: ['tools/questbook/mobPack.ts', 'package-lock.json'],
+        files: ['tools/mobs/mobPack.ts', 'package-lock.json'],
         imports: true,
-        values: [
-          gameOutputs['export/quest-mob-requests.json'],
-          gameOutputs['export/quest-mobs.json'],
-        ],
+        values: [gameOutputs['export/mob-requests.json'], gameOutputs['export/mobs.json']],
       }),
-      ['quest-mobs.mpk'],
+      ['mobs.mpk', 'mob-figures.json'],
       async () => {
         const read = async <T>(name: string) =>
           JSON.parse(await readFile(join(exportDirectory, name), 'utf8')) as T;
-        const requests = await read<QuestMobRequests>('quest-mob-requests.json');
-        const pack = packQuestMobs(requests, await read<RawMobs>('quest-mobs.json'));
-        assertEnoughMobs(pack, requests.mobs.length);
-        const { parts, problems, recorded } = pack;
-        await writeFile(at('quest-mobs.mpk'), encodeParts(parts));
+        const requests = await read<QuestMobRequests>('mob-requests.json');
+        const recording = await read<RawMobs>('mobs.json');
+        const pack = packMobs(requests, recording);
+        assertEnoughMobs(pack, recording);
+        const { parts, infos, problems, recorded } = pack;
+        await writeFile(at('mobs.mpk'), encodeParts(parts));
+        await writeFile(at('mob-figures.json'), `${JSON.stringify(infos)}\n`);
         return { problems, recorded };
       },
     );
@@ -435,7 +434,12 @@ async function main(): Promise<number> {
           'tools/data-export/processing.ts',
           'tools/data-export/special.ts',
         ],
-        values: [version, gameOutputs, packed.goodsIds],
+        values: [
+          version,
+          gameOutputs,
+          packed.goodsIds,
+          (await stages.outputs('mobs'))['mob-figures.json'],
+        ],
       }),
       sidecarOutputs,
       () =>
@@ -446,6 +450,7 @@ async function main(): Promise<number> {
           version,
           toolchain,
           multiblockItems: packed.goodsIds,
+          mobFigures: at('mob-figures.json'),
         }),
     );
     const sidecar = await stages.outputs('sidecar');
@@ -514,7 +519,7 @@ async function main(): Promise<number> {
           sidecar['sidecar/special.json'],
           sidecar['sidecar/machine-crafters.json'],
           (await stages.outputs('multiblock-pack'))['multiblocks.mpk'],
-          (await stages.outputs('quest-mobs'))['quest-mobs.mpk'],
+          (await stages.outputs('mobs'))['mobs.mpk'],
         ],
       }),
       ['pack', 'shared-layout.json'],
@@ -527,7 +532,7 @@ async function main(): Promise<number> {
           version,
           layout,
           multiblocks: packed.multiblocks,
-          questMobs: mobs.recorded,
+          mobs: mobs.recorded,
           builderKey,
           toolchain,
           log,

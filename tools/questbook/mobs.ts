@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { QuestMobTask } from '../../src/lib/questbook/mobFormat';
+import type { QuestMobTask } from '../../src/lib/questbook/mobs';
 import { parseQuestJson, questSnbt, type NbtObject } from './source';
 
 /** A mob to record, with the data that the quest book gives it. */

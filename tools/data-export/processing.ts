@@ -22,7 +22,8 @@ import { openCompressionCache } from '../pack-builder/compressionCache';
 import { decodeFormat5 } from '../pack-builder/decoder';
 import { nbtIdentity } from '../../src/lib/items/nbt';
 import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
-import { QUEST_MOBS_PART, type QuestMobIndex } from '../../src/lib/questbook/mobFormat';
+import { QUEST_MOBS_PART, type QuestMobIndex } from '../../src/lib/questbook/mobs';
+import type { MobPack } from '../mobs/mobPack';
 import type { StartPart } from '../../src/lib/dataset/store/storeFormat';
 import type { MultiblockReport } from '../multiblocks/recording';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
@@ -190,6 +191,8 @@ export async function buildSidecar(options: {
   toolchain: Toolchain;
   /** Items that multiblocks show. The dataset keeps those that the game exported. */
   multiblockItems: readonly string[];
+  /** The file that says how Mob Info shows each mob with a model. */
+  mobFigures: string;
 }): Promise<void> {
   const { root, exportDirectory, output, toolchain } = options;
   const at = (name: string) => join(exportDirectory, name);
@@ -205,6 +208,7 @@ export async function buildSidecar(options: {
         ...['--sidecar', at('browser-nei-special.json')],
         ...['--images', at('image.zip')],
         ...['--infernal-config', at('InfernalMobs.cfg')],
+        ...['--figures', options.mobFigures],
         ...['--nei-snapshot', at('native-nei-handlers.json')],
         ...['--expected-version', options.version],
         ...['--output', special],
@@ -383,6 +387,8 @@ export interface ExportSummary {
   multiblocks?: number;
   /** Mobs of quests with a model. Missing in exports from before that. */
   questMobs?: number;
+  /** Mobs of Mob Info with a model. */
+  infoMobs?: number;
 }
 
 function count(values: readonly string[]): Record<string, number> {
@@ -394,7 +400,7 @@ function count(values: readonly string[]): Record<string, number> {
 function summarize(
   repository: DecodedRepository,
   special: SpecialData,
-  counts: Pick<ExportSummary, 'multiblocks' | 'questMobs'>,
+  counts: Pick<ExportSummary, 'multiblocks' | 'questMobs' | 'infoMobs'>,
 ): ExportSummary {
   const names = new Map(
     repository.recipeTypes.map((type) => [type.id, `${type.category}/${type.name}`]),
@@ -466,6 +472,7 @@ export function findRegressions(
     compare(`NEI pages of ${name}`, current.special[name] ?? 0, before);
   compare('multiblocks', current.multiblocks ?? 0, reference.multiblocks ?? 0);
   compare('mobs of quests', current.questMobs ?? 0, reference.questMobs ?? 0);
+  compare('mobs of Mob Info', current.infoMobs ?? 0, reference.infoMobs ?? 0);
   return lost;
 }
 
@@ -553,8 +560,8 @@ export async function buildDataset(options: {
   layout: SharedPartitionLayout;
   /** What `multiblocks.mpk` has. */
   multiblocks: MultiblockReport['multiblocks'];
-  /** Mobs with a model in `quest-mobs.mpk`. */
-  questMobs: number;
+  /** Mobs with a model in `mobs.mpk`. */
+  mobs: MobPack['recorded'];
   /** Hash of the pack builder; a new one is built twice to prove it is deterministic. */
   builderKey: string;
   toolchain: Toolchain;
@@ -567,7 +574,7 @@ export async function buildDataset(options: {
   const specialDataPath = at('sidecar/special.json');
   const machineCraftersPath = at('sidecar/machine-crafters.json');
   const multiblocksPath = at('multiblocks.mpk');
-  const questMobsPath = at('quest-mobs.mpk');
+  const mobsPath = at('mobs.mpk');
   const layoutPath = at('shared-layout.json');
   const data = await readFile(dataPath);
   const repository = decodeFormat5(data);
@@ -598,7 +605,7 @@ export async function buildDataset(options: {
     specialDataPath,
     machineCraftersPath,
     multiblocksPath,
-    questMobsPath,
+    mobsPath,
     layoutPath,
   };
   const proof = join(options.cacheDirectory, 'determinism', `${options.builderKey}.json`);
@@ -622,7 +629,7 @@ export async function buildDataset(options: {
           ...['--data', dataPath, '--atlas', atlasPath, '--gtnh-version', version],
           ...['--output', second, '--layout', layoutPath],
           ...['--special-data', specialDataPath, '--machine-crafters', machineCraftersPath],
-          ...['--multiblocks', multiblocksPath, '--quest-mobs', questMobsPath],
+          ...['--multiblocks', multiblocksPath, '--mobs', mobsPath],
         ],
         { cwd: root, log: at('logs/repeat-build.log') },
       )
@@ -669,7 +676,8 @@ export async function buildDataset(options: {
     verification,
     summary: summarize(repository, special, {
       multiblocks: options.multiblocks.length,
-      questMobs: options.questMobs,
+      questMobs: options.mobs.quests,
+      infoMobs: options.mobs.infos,
     }),
     unlinkedHandlers,
     unlinkedRecipeTypes,

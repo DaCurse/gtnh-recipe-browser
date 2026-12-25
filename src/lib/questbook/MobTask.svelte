@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
   import { prefersReducedMotion } from 'svelte/motion';
-  import { devicePixelRatio } from 'svelte/reactivity/window';
-  import { useMob } from './mobRenderer';
+  import { mobCanvas } from '../mobs/mobCanvas.svelte';
+  import { QUEST_HEIGHT, questView, STILL_YAW, yawAt } from '../mobs/mobView';
+  import NoModel from '../mobs/NoModel.svelte';
   import type { FoundMob } from './mobs';
-  import { STILL_YAW, yawAt } from './mobView';
   import { drawVisiblePart } from './portrait';
   import type { TaskMob } from './text';
   import type { FindMob } from './types';
@@ -17,49 +16,18 @@
   /** The browser can't draw models, so the portrait has to do. */
   let undrawable = $state(false);
 
-  /** Turns the mob for as long as it is on the screen. */
-  function turning({ body, model }: NonNullable<FoundMob['figure']>) {
-    return (canvas: HTMLCanvasElement) => {
-      const figure = useMob(model);
-      let frame = 0;
-      let onScreen = true;
-      const draw = (time: number) => {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        const still = prefersReducedMotion.current;
-        try {
-          figure.draw(canvas, body, still ? STILL_YAW : yawAt(time));
-        } catch {
-          undrawable = true;
-          return;
-        }
-        if (onScreen && !still) frame = requestAnimationFrame(draw);
-      };
-      const fit = () => {
-        const scale = Math.min(devicePixelRatio.current ?? 1, 3);
-        canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
-        canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
-        draw(performance.now());
-      };
-      const resize = new ResizeObserver(fit);
-      const visible = new IntersectionObserver(([entry]) => {
-        onScreen = entry!.isIntersecting;
-        if (onScreen) draw(performance.now());
-      });
-      $effect(() => {
-        void [devicePixelRatio.current, prefersReducedMotion.current];
-        untrack(fit);
-      });
-      resize.observe(canvas);
-      visible.observe(canvas);
-      return () => {
-        resize.disconnect();
-        visible.disconnect();
-        cancelAnimationFrame(frame);
-        figure.stop();
-      };
-    };
-  }
+  const turning = ({ body, model }: NonNullable<FoundMob['figure']>) =>
+    mobCanvas(
+      model,
+      (time, { clientWidth, clientHeight }) =>
+        questView(
+          body,
+          Math.round((clientWidth / clientHeight) * QUEST_HEIGHT),
+          prefersReducedMotion.current ? STILL_YAW : yawAt(time),
+        ),
+      () => !prefersReducedMotion.current,
+      () => (undrawable = true),
+    );
 </script>
 
 {#snippet text(name: string)}
@@ -87,6 +55,8 @@
                 use:drawVisiblePart={portrait}
               ></canvas>
             </div>
+          {:else if found.figure}
+            <div class="mob-area"><NoModel /></div>
           {/if}
         {:catch}
           <!-- The text says it all. -->

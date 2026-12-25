@@ -60,13 +60,13 @@ export class PackDataset {
     };
   }
 
-  /** The parts that the pack holds ready, for multiblocks and the mobs of quests. */
+  /** The parts that the pack holds ready, for multiblocks and mobs. */
   async readyParts(): Promise<Array<[key: string, value: unknown]>> {
-    const { multiblocksSha256, questMobsSha256 } = this.manifest.source;
+    const { multiblocksSha256, mobsSha256 } = this.manifest.source;
     const parts: Array<[string, unknown]> = [];
     for (const [name, digest] of [
       ['multiblocks.mpk', multiblocksSha256],
-      ['quest-mobs.mpk', questMobsSha256],
+      ['mobs.mpk', mobsSha256],
     ] as const) {
       if (!digest) continue;
       const bytes = await readFile(join(this.directory, name));

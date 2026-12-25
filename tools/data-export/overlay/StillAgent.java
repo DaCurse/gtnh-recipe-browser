@@ -60,6 +60,7 @@ public final class StillAgent implements ClassFileTransformer {
       "seed(Ljava/util/concurrent/atomic/AtomicLong;)J"
     );
     CHANCE.put("java/util/Random.haveNextNextGaussianZ", "hasGaussian(Ljava/util/Random;)Z");
+    draw("GL20", "shaderSource(ILjava/lang/CharSequence;)V");
     draw("GL20", "linkProgram(I)V");
     draw("GL11", "drawArrays(III)V");
     draw("GL11", "drawElements(IIIJ)V");

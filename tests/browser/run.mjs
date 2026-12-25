@@ -29,7 +29,7 @@ const SEPARATE = new Set([
   'nei-pages',
   'nei-parity',
   'multiblock-pages',
-  'quest-mob-pages',
+  'mob-pages',
 ]);
 /** They measure how fast the app answers, so nothing else may run next to them. */
 const TIMED = new Set(['cached-startup', 'item-loading', 'startup-responsiveness']);

@@ -1,8 +1,12 @@
 """Run with python tests/test_nei_export.py from the repository root."""
 
+import base64
+import importlib
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/data-export"))
 from nei_handler_data import add_material_diagrams, register_view
@@ -12,6 +16,8 @@ from nei_registry import (
     add_page_facts,
     follow_native_order,
 )
+
+mob_info = importlib.import_module("mob-info")
 
 
 class NeiExportTest(unittest.TestCase):
@@ -200,6 +206,51 @@ class NeiExportTest(unittest.TestCase):
             },
         )
         self.assertIn("vial", mob["goodsIds"])
+
+    def test_mobs_have_a_model_or_a_picture(self):
+        def insert(table, *values):
+            return f"INSERT INTO {table} VALUES({','.join(values)})\n"
+
+        keys = ["mi~m~HEE~Bat", "mi~m~minecraft~Skeleton", "mi~m~minecraft~Skeleton~ab", "mi~m~HEE~aEye"]
+        rows = [
+            insert("ITEM", "'bone'", "", "'bone'", "0", "", "", "", "", "'mc'", "")
+        ]
+        for key in keys:
+            mob = ["20", "", "'eye.png'", "'Mob'", "", "", "", "'Game'", ""]
+            rows += [
+                insert("MOB", f"'{key}'", "", *mob),
+                insert("MOB_INFO", f"'{key}'", *["TRUE"] * 4, f"'{key}'"),
+                insert(
+                    "MOB_INFO_DROPS",
+                    *(f"'{key}'", "'bone'", "TRUE", "FALSE", "0.5", "1", "'NORMAL'"),
+                ),
+            ]
+        picture = bytes.fromhex("89504e470d0a1a0a")
+        figure = {"width": 20, "height": 40, "bottom": 50, "parts": ["mob:Skeleton"]}
+        with TemporaryDirectory() as folder:
+            script = Path(folder) / "script.sql"
+            script.write_text("".join(rows), encoding="utf-8")
+            with ZipFile(Path(folder) / "images.zip", "w") as images:
+                images.writestr("eye.png", picture)
+                figures = {
+                    name: figure
+                    for name in ("Skeleton", "witherSkeleton", "HEE.a:Eye")
+                }
+                payloads = [
+                    entry["payload"]
+                    for entry in mob_info.records(script, images, figures)
+                ]
+                with self.assertRaisesRegex(ValueError, "Models of mobs"):
+                    list(mob_info.records(script, images, {"Gone": figure}))
+        self.assertEqual(
+            [(shown.get("figure"), shown.get("portraitPng")) for shown in payloads],
+            [
+                (None, base64.b64encode(picture).decode("ascii")),
+                (figure, None),
+                (figure, None),
+                (figure, None),
+            ],
+        )
 
     def test_pages_keep_what_their_handler_draws(self):
         data = {

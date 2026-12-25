@@ -1057,7 +1057,7 @@ export class DatasetRepository {
   }
 
   /** A mob by the name the game registers it under. Versions without Mob Info have none. */
-  mob(name: string): Promise<{ title: string; portrait: string } | undefined> | undefined {
+  mob(name: string): Promise<{ title: string; portrait?: string } | undefined> | undefined {
     const shards = this.manifest.specialDataShards.filter(
       ({ specialViewTypeId }) => specialViewTypeId === 'mob-info',
     );
@@ -1068,7 +1068,7 @@ export class DatasetRepository {
       this.loadSpecialShardById(shard.id).then((records) => {
         const record = records.find((candidate) => candidate.id === id);
         const portrait = (record?.payload as { portraitPng?: string } | undefined)?.portraitPng;
-        return record && portrait ? { title: record.title, portrait } : undefined;
+        return record && { title: record.title, portrait };
       })
     );
   }

@@ -141,11 +141,16 @@ describe('export checks', () => {
     ]);
   });
 
-  it('compares the mobs of quests with exports that have them', () => {
+  it('compares mobs with exports that have them', () => {
     const recorded = summary({ questMobs: 88 });
     expect(findRegressions(recorded, summary(), 0.01)).toEqual([]);
     expect(findRegressions(summary({ questMobs: 60 }), recorded, 0.01)).toEqual([
       'mobs of quests: 88 before, 60 now',
+    ]);
+    const shown = summary({ questMobs: 88, infoMobs: 402 });
+    expect(findRegressions(shown, recorded, 0.01)).toEqual([]);
+    expect(findRegressions(summary({ questMobs: 88, infoMobs: 300 }), shown, 0.01)).toEqual([
+      'mobs of Mob Info: 402 before, 300 now',
     ]);
   });
 

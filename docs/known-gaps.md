@@ -11,6 +11,12 @@ so remove a fixed one there too.
 | --------------------------- | ------------------------------------- | ----------------------- |
 | The Rock Crusher has no tab | The game shows its tab without blocks | Needs a fix in the game |
 
+## Mobs
+
+| Gap                                                                                                             | Cause                                                                                                         | Where to start                                                  |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| The Gaia Guardian, the Slimeling and the Taint Swarmer have a picture in Mob Info instead of a model that moves | The first two use drawing programs of their own, the Slimeling for its name tag. The last changes every frame | `DrawTap` for the programs, and several recordings for the last |
+
 ## Datasets
 
 | Gap                                                                                                     | Cause                                                                         | Where to start                                                  |

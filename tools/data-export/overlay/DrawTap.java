@@ -30,6 +30,12 @@ public final class DrawTap {
   public static final String COLOR = "v_Color";
   public static final String TEXTURE = "v_TexCoord0";
   public static final String LIGHTMAP = "v_TexCoord1";
+  /** The color before the light, and the direction the light goes by. Only with the lights on. */
+  public static final String UNLIT = "tap_Unlit";
+  public static final String NORMAL = "tap_Normal";
+
+  private static final String LIT = "  v_Color = vec4(clamp(color0, 0.0, 1.0), outAlpha);\n";
+  private static final String OUTPUTS = "out vec4 v_Color;\n";
 
   private static final int CURRENT_PROGRAM = 0x8B8D;
   private static final int ATTACHED_SHADERS = 0x8B85;
@@ -81,6 +87,31 @@ public final class DrawTap {
   }
 
   // ------------------------------------------------------------ instead of OpenGL
+
+  /** Programs that light what they draw also hand out what the light is worked out from. */
+  public static void shaderSource(int shader, CharSequence source) {
+    try {
+      String text = source.toString();
+      if (text.contains(LIT) && text.contains(OUTPUTS)) text = text
+        .replace(OUTPUTS, OUTPUTS + "out vec4 " + UNLIT + ";\nout vec4 " + NORMAL + ";\n")
+        .replace(
+          LIT,
+          LIT +
+            "  " +
+            UNLIT +
+            " = " +
+            (text.contains("vec4 matColor")
+              ? "matColor"
+              : "vec4(u_MaterialDiffuse.rgb, outAlpha)") +
+            ";\n  " +
+            NORMAL +
+            " = vec4(normal, 0.0);\n"
+        );
+      Gl.SET_SOURCE.invokeExact(shader, (CharSequence) text);
+    } catch (Throwable error) {
+      throw rethrow(error);
+    }
+  }
 
   public static void linkProgram(int program) {
     try {
@@ -209,7 +240,7 @@ public final class DrawTap {
   public static List<CharSequence> known(List<String> outputs) {
     List<CharSequence> names = new ArrayList<>();
     names.add(POSITION);
-    for (String name : new String[] { COLOR, TEXTURE, LIGHTMAP })
+    for (String name : new String[] { COLOR, TEXTURE, LIGHTMAP, UNLIT, NORMAL })
       if (outputs.contains(name)) names.add(name);
     return names;
   }
@@ -264,6 +295,12 @@ public final class DrawTap {
   /** OpenGL itself. The game's class loader has it, which exists by the time Angelica draws. */
   private static final class Gl {
 
+    static final MethodHandle SET_SOURCE = find(
+      "GL20C.glShaderSource",
+      void.class,
+      int.class,
+      CharSequence.class
+    );
     static final MethodHandle LINK = find("GL20C.glLinkProgram", void.class, int.class);
     static final MethodHandle ARRAYS = find(
       "GL11C.glDrawArrays",

@@ -77,6 +77,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/BrowserOreDiagramExporter.java', 'main'],
   ['tools/data-export/overlay/BrowserMultiblockCapture.java', 'main'],
   ['tools/data-export/overlay/BrowserMobCapture.java', 'main'],
+  ['tools/data-export/overlay/MobRecording.java', 'main'],
   ['tools/data-export/overlay/CandidateTooltips.java', 'main'],
   ['tools/data-export/overlay/ContentKey.java', 'main'],
   ['tools/data-export/overlay/FailedSearches.java', 'main'],

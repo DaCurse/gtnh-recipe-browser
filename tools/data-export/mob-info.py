@@ -25,7 +25,20 @@ def decode(value):
     return expanded.encode("utf-16", "surrogatepass").decode("utf-16")
 
 
-def records(script, images):
+# IdUtil.sanitize
+LEFT_OUT = re.compile(r'[<>:"/\\|?*]')
+
+
+def registered_name(key):
+    """The name the game registers a mob under, without what NESQL leaves out of a key."""
+    _, _, mod, name, *data = key.split("~", 4)
+    if data and (mod, name) == ("minecraft", "Skeleton"):
+        return "witherSkeleton"
+    return name if mod == "minecraft" else f"{mod}.{name}"
+
+
+def records(script, images, figures):
+    figures = {LEFT_OUT.sub("", name): figure for name, figure in figures.items()}
     items, mobs, info = {}, {}, {}
     drops = defaultdict(list)
     tables = {"ITEM", "MOB", "MOB_INFO", "MOB_INFO_DROPS"}
@@ -90,6 +103,9 @@ def records(script, images):
                         },
                     )
                 )
+    unknown = set(figures) - {registered_name(key) for key in drops}
+    if unknown:
+        raise ValueError(f"Models of mobs that Mob Info lacks: {sorted(unknown)[:5]}")
     for key, mob_drops in sorted(drops.items()):
         mob_info = info[key]
         mob = mobs[decode(mob_info[5])]
@@ -98,13 +114,12 @@ def records(script, images):
             ({"goodsId": items[item], **drop} for item, drop in mob_drops),
             key=lambda drop: DROP_GROUPS.index(drop["groupId"]),
         )
-        image_path = decode(mob[4])
-        image = images.getinfo(image_path)
-        if image.file_size > 256 * 1024:
-            raise ValueError(f"Oversized Mob Info portrait: {image_path}")
-        portrait = images.read(image)
-        if not portrait.startswith(bytes.fromhex("89504e470d0a1a0a")):
-            raise ValueError(f"Invalid Mob Info portrait: {image_path}")
+        figure = figures.get(registered_name(key))
+        shown = (
+            {"figure": figure}
+            if figure
+            else {"portraitPng": portrait(images, decode(mob[4]))}
+        )
         ids = sorted({drop["goodsId"] for drop in outputs})
         record_id = f"mob-info:{key}"
         yield {
@@ -122,7 +137,7 @@ def records(script, images):
             "payload": {
                 "health": float(mob[2]),
                 "mod": decode(mob[9]),
-                "portraitPng": base64.b64encode(portrait).decode("ascii"),
+                **shown,
                 "peaceful": mob_info[1] == "TRUE",
                 "infernal": mob_info[2] == "TRUE",
                 "alwaysInfernal": mob_info[3] == "TRUE",
@@ -131,19 +146,34 @@ def records(script, images):
         }
 
 
+def portrait(images, path):
+    """The picture of a mob without a model."""
+    image = images.getinfo(path)
+    if image.file_size > 256 * 1024:
+        raise ValueError(f"Oversized Mob Info portrait: {path}")
+    picture = images.read(image)
+    if not picture.startswith(bytes.fromhex("89504e470d0a1a0a")):
+        raise ValueError(f"Invalid Mob Info portrait: {path}")
+    return base64.b64encode(picture).decode("ascii")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--script", type=Path, required=True)
     parser.add_argument("--sidecar", type=Path, required=True)
     parser.add_argument("--images", type=Path, required=True)
     parser.add_argument("--infernal-config", type=Path, required=True)
+    parser.add_argument("--figures", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--nei-snapshot", type=Path)
     parser.add_argument("--expected-version")
     args = parser.parse_args()
     sidecar = json.loads(args.sidecar.read_text(encoding="utf-8"))
+    figures = (
+        json.loads(args.figures.read_text(encoding="utf-8")) if args.figures else {}
+    )
     with ZipFile(args.images) as images:
-        entries = list(records(args.script, images))
+        entries = list(records(args.script, images, figures))
     if not entries:
         raise ValueError("NESQL contains no Mob Info drops")
     sidecar["categories"].append("mob-info")

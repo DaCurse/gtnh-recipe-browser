@@ -527,11 +527,23 @@ try {
           args[0] === 'webgl2' ? null : Reflect.apply(target, canvas, args),
       });
     });
-    await checkMob((await openMobs(page, enderman, texts, 1, 'portrait')).first());
+    await page.goto(mobUrl(enderman));
+    const portraits = page.locator('.mob-task canvas.portrait');
+    const notes = page.locator('.mob-task').getByText('This browser can’t show mobs in 3D');
+    await portraits.or(notes).nth(1).waitFor({ timeout: 120000 });
+    assert.deepEqual(
+      await page
+        .locator('.mob-task p')
+        .allInnerTexts()
+        .then((all) => all.filter((line) => line.startsWith('Kill'))),
+      texts,
+    );
+    for (const mob of await portraits.all()) await checkMob(mob);
+    if (screenshots) await page.screenshot({ path: `${screenshots}/quest-mob-without-3d.png` });
   }
   console.log(
     recorded
-      ? 'Turning mobs, reduced motion and the portrait without WebGL passed.'
+      ? 'Turning mobs, reduced motion and browsers without WebGL 2 passed.'
       : 'Mob portraits passed. This version has no models of mobs, so nothing turns.',
   );
   assert.deepEqual(errors, []);

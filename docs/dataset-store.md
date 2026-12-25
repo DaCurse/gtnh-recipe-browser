@@ -19,7 +19,7 @@ names the ones they used.
 
 - **Parts.** A part holds one logical shard: a group of recipes, the details of 640 items, and so on. `start` and
   `order` are what the item list needs. `chains` is the graph for Recipe Chain. [Multiblocks](multiblocks.md#data) and
-  the [mobs of quests](quest-mobs.md#data) have parts of their own, which some versions lack.
+  the [mobs](mobs.md#data) have parts of their own, which some versions lack.
 - **Lines.** Versions with the same icon size form a line. It numbers every item once, and each version appends its new
   ones. 2.8.0 is its own line, with 32px icons.
 - **Columns** (`columns.ts`). A part stores all names together, then all amounts, and so on, because similar values

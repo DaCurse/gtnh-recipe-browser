@@ -45,8 +45,8 @@ export const EXPORT_FILES = [
   'native-nei-handlers.json',
   'nei-reference.json',
   'quest-item-requests.json',
-  'quest-mob-requests.json',
-  'quest-mobs.json',
+  'mob-requests.json',
+  'mobs.json',
   'InfernalMobs.cfg',
 ] as const;
 
@@ -196,7 +196,7 @@ async function attempt(
   await mkdir(statusDirectory, { recursive: true });
   await removeTree(join(client, '.minecraft/nesql'));
   await removeTree(join(client, '.minecraft/saves/browser-export-world'));
-  for (const name of ['native-nei-handlers.json', 'nei-reference.json', 'quest-mobs.json'])
+  for (const name of ['native-nei-handlers.json', 'nei-reference.json', 'mobs.json'])
     await rm(join(options.exportDirectory, name), { force: true });
   const runtime = await resolveRuntime({
     root: client,
@@ -380,7 +380,7 @@ export async function runGame(
     `${JSON.stringify({ schemaVersion: 1, version: options.release.version, references })}\n`,
   );
   await writeFile(
-    join(exportDirectory, 'quest-mob-requests.json'),
+    join(exportDirectory, 'mob-requests.json'),
     `${JSON.stringify({ schemaVersion: 1, version: options.release.version, ...(await questMobRequests(quests)) })}\n`,
   );
   const skipFile = join(workDirectory, 'skipped-lookups.txt');
@@ -393,9 +393,9 @@ export async function runGame(
     `-Dnesql.nei.samples=${join(options.root, 'tests/browser/nei-parity-samples.json')}`,
     `-Dnesql.quest.root=${quests}`,
     `-Dnesql.multiblocks.goods=${join(directory, RECORDING_GOODS)}`,
-    `-Dnesql.mobs.requests=${join(exportDirectory, 'quest-mob-requests.json')}`,
-    `-Dnesql.mobs.output=${join(exportDirectory, 'quest-mobs.json')}`,
-    `-Dnesql.mobs.pictures=${join(exportDirectory, 'quest-mob-pictures')}`,
+    `-Dnesql.mobs.requests=${join(exportDirectory, 'mob-requests.json')}`,
+    `-Dnesql.mobs.output=${join(exportDirectory, 'mobs.json')}`,
+    `-Dnesql.mobs.pictures=${join(exportDirectory, 'mob-pictures')}`,
   ];
   // Only new tab artwork needs it, so a dataset can do without.
   await ensureShadowUi(options.root, options.cacheDirectory).then(

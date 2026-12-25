@@ -1,18 +1,37 @@
-import {
-  QUEST_MOBS_PART,
-  type MobBody,
-  type MobModel,
-  type QuestMob,
-  type QuestMobIndex,
-} from './mobFormat';
+import type { MobModel, QuestBody } from '../mobs/mobFormat';
 import type { TaskMob } from './text';
+
+export const QUEST_MOBS_PART = 'quest-mobs';
+
+/** A mob that a task shows. */
+export interface QuestMobTask {
+  type: 'hunt' | 'meeting';
+  /** The name the game registers the mob under. */
+  name: string;
+  /** NBT that the mob must have. */
+  conditions?: string;
+  /** Its place in the list of mobs. */
+  mob: number;
+}
+
+export interface QuestMob {
+  /** What the task calls it. */
+  title: string;
+  /** Missing if the game has no such mob, so that the task only has its text. */
+  body?: QuestBody;
+}
+
+export interface QuestMobIndex {
+  tasks: QuestMobTask[];
+  mobs: QuestMob[];
+}
 
 /** What the quest book shows for a mob. */
 export interface FoundMob {
   title: string;
   /** Recorded from the game. */
-  figure?: { body: MobBody; model: MobModel };
-  /** The picture from Mob Info. */
+  figure?: { body: QuestBody; model: MobModel };
+  /** The picture from Mob Info, which versions with models rarely have. */
   portrait: () => Promise<string | undefined>;
   /** The game has no such mob and shows only the text. */
   textOnly?: boolean;
@@ -21,7 +40,7 @@ export interface FoundMob {
 /** The parts of a dataset that hold mobs. */
 export interface MobSource {
   optionalPart: <T>(key: string) => Promise<T | undefined>;
-  mob: (name: string) => Promise<{ title: string; portrait: string } | undefined> | undefined;
+  mob: (name: string) => Promise<{ title: string; portrait?: string } | undefined> | undefined;
 }
 
 /** The recording for a task, or nothing if there is none. */

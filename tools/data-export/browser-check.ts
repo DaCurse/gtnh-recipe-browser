@@ -14,7 +14,7 @@ const USAGE = `Open a dataset in the browser and compare it with what NEI showed
   npm run export:check -- <version> [tab or class pattern] [--accept]
 
 Checks the tabs of every sample item, draws the first, middle and last page of
-every NEI tab, opens every multiblock and draws the mobs of quests. Fails on
+every NEI tab, opens every multiblock and draws the mobs of quests and Mob Info. Fails on
 another tab order, a missing page, item or text, overlapping text, a multiblock
 that shows nothing, and a mob that looks different. The pictures, next to the
 game's, are in .export-work/runs/<version>/browser. Runs as the last step of
@@ -87,7 +87,7 @@ async function main(): Promise<number> {
         input: [
           'index.html',
           'tests/browser/nei-pages/index.html',
-          'tests/browser/quest-mobs/index.html',
+          'tests/browser/mobs/index.html',
         ],
       },
     },
@@ -119,7 +119,12 @@ async function main(): Promise<number> {
           check('tests/browser/nei-parity.mjs', [url.href, join(captured, 'nei-reference.json')]),
         () => check('tests/browser/multiblock-pages.mjs', [url.href, run, join(run, 'browser')]),
         () =>
-          check('tests/browser/quest-mob-pages.mjs', [url.href, captured, join(run, 'browser')]),
+          check('tests/browser/mob-pages.mjs', [
+            url.href,
+            captured,
+            join(run, 'mob-figures.json'),
+            join(run, 'browser'),
+          ]),
       );
     const together = freemem() >= CHECK_BYTES * checks.length;
     const passed = await inParallel(checks, together ? checks.length : 1, (start) => start());

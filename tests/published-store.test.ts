@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { sheetPath } from '../src/lib/dataset/store/storeFormat';
 import type { PackedSpecialShard } from '../src/lib/dataset/datasetSchema';
 import { descriptorForStableId } from '../src/lib/dataset/entryShards';
+import { specialShardRecords } from '../src/lib/dataset/packedSpecial';
+import type { InfoMob } from '../src/lib/mobs/mobFormat';
 import type { QuestLinksData } from '../src/lib/questbook/linksTypes';
 import { taskMob } from '../src/lib/questbook/text';
 import type { QuestPack, QuestVersions } from '../src/lib/questbook/types';
@@ -64,7 +66,7 @@ describe('published dataset store', () => {
   });
 
   // Reads parts of every version, which takes a while when all suites run at once.
-  it('has a portrait of every mob that quests ask for', { timeout: 30_000 }, async () => {
+  it('shows every mob that quests ask for', { timeout: 30_000 }, async () => {
     const { versions } = json<QuestVersions>('quests/versions.json');
     for (const { version } of stored) {
       const { gtnhVersion, specialDataShards } = version.manifest;
@@ -82,10 +84,15 @@ describe('published dataset store', () => {
           (mob) => descriptorForStableId(shards, 'mob-info', mobInfoId(mob))?.logicalId ?? [],
         ),
       );
+      const parts = new Set(version.parts.map(({ key }) => key));
       const found = new Set<string>();
       for (const key of asked)
-        for (const { id } of ((await reader.part(key)) as PackedSpecialShard).records)
-          found.add(id);
+        for (const { id, payload } of specialShardRecords(
+          (await reader.part(key)) as PackedSpecialShard,
+        )) {
+          const { figure, portraitPng } = payload as { figure?: InfoMob; portraitPng?: string };
+          if (portraitPng ?? figure?.parts.every((part) => parts.has(part))) found.add(id);
+        }
       await close();
       const missing = [...mobs].filter((mob) => !found.has(mobInfoId(mob)));
       // Mob Info has no page for this one.
