@@ -104,6 +104,22 @@ describe('block textures', () => {
     expect(joined.frames).toEqual({ sprites: [{ sprite: 0, frames: [plain(RED), plain(BLUE)] }] });
   });
 
+  it('keeps showing a frame when the next one does not exist, as the game does', async () => {
+    const sprite = await texture('test:a', plain(RED), plain(BLUE));
+    const animation = [
+      [2, 1],
+      [1, 3],
+      [2, 4],
+      [0, 5],
+    ] as RawSprite['animation'];
+    expect((await read({ ...sprite, animation })).sprite.animation).toEqual([
+      [0, 1],
+      [1, 3],
+      [1, 4],
+      [0, 5],
+    ]);
+  });
+
   it('rejects one that is not square', async () => {
     const sprite = await texture('test:a', plain(RED), plain(BLUE));
     await expect(read({ ...sprite, frames: 1 })).rejects.toThrow('test:a is 2×4, not square');

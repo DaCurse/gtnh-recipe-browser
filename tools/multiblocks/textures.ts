@@ -13,6 +13,18 @@ interface Texture {
   frames: number[][];
 }
 
+/** Some mods name pictures that a texture doesn't have. The game shows the one before instead. */
+function existingFrames(
+  animation: NonNullable<MultiblockSprite['animation']>,
+  count: number,
+): typeof animation {
+  let shown = 0;
+  return animation.map(([frame, ticks]) => {
+    if (frame >= 0 && frame < count) shown = frame;
+    return [shown, ticks];
+  });
+}
+
 export async function readTexture(path: string, description: RawSprite): Promise<Texture> {
   const { data, info } = await sharp(path)
     .ensureAlpha()
@@ -32,7 +44,11 @@ export async function readTexture(path: string, description: RawSprite): Promise
   });
   return {
     name,
-    sprite: { size, translucent, ...(animation && frames > 1 ? { animation } : {}) },
+    sprite: {
+      size,
+      translucent,
+      ...(animation && frames > 1 ? { animation: existingFrames(animation, frames) } : {}),
+    },
     frames: Array.from({ length: frames }, (_, frame) =>
       pixels.slice(frame * size * size, (frame + 1) * size * size),
     ),
