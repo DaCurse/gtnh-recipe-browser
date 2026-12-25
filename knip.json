@@ -6,6 +6,7 @@
     "src/workers/*.worker.ts",
     "tests/**/*.test.ts",
     "tests/browser/nei-pages/main.ts",
+    "tests/browser/quest-mobs/main.ts",
     "tests/browser/*.mjs",
     "tools/data-export/publish.ts",
     "tools/multiblocks/build.ts",

@@ -14,10 +14,11 @@ const USAGE = `Open a dataset in the browser and compare it with what NEI showed
   npm run export:check -- <version> [tab or class pattern] [--accept]
 
 Checks the tabs of every sample item, draws the first, middle and last page of
-every NEI tab, then opens every multiblock. Fails on another tab order, a missing
-page, item or text, overlapping text, and a multiblock that shows nothing. The
-pictures, next to the game's, are in .export-work/runs/<version>/browser. Runs as
-the last step of npm run export.
+every NEI tab, opens every multiblock and draws the mobs of quests. Fails on
+another tab order, a missing page, item or text, overlapping text, a multiblock
+that shows nothing, and a mob that looks different. The pictures, next to the
+game's, are in .export-work/runs/<version>/browser. Runs as the last step of
+npm run export.
 
   --accept   Record what the pages differ in now as known, in
              tests/browser/nei-known-differences.json. Look at the pictures first
@@ -82,7 +83,13 @@ async function main(): Promise<number> {
       outDir,
       emptyOutDir: true,
       copyPublicDir: false,
-      rollupOptions: { input: ['index.html', 'tests/browser/nei-pages/index.html'] },
+      rollupOptions: {
+        input: [
+          'index.html',
+          'tests/browser/nei-pages/index.html',
+          'tests/browser/quest-mobs/index.html',
+        ],
+      },
     },
   });
   const server = await preview({
@@ -111,6 +118,8 @@ async function main(): Promise<number> {
         () =>
           check('tests/browser/nei-parity.mjs', [url.href, join(captured, 'nei-reference.json')]),
         () => check('tests/browser/multiblock-pages.mjs', [url.href, run, join(run, 'browser')]),
+        () =>
+          check('tests/browser/quest-mob-pages.mjs', [url.href, captured, join(run, 'browser')]),
       );
     const together = freemem() >= CHECK_BYTES * checks.length;
     const passed = await inParallel(checks, together ? checks.length : 1, (start) => start());

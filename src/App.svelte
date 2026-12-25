@@ -468,7 +468,7 @@
               select(id, view);
               return true;
             }}
-            findMob={(name) => repository?.mob(name)}
+            mobs={repository ?? undefined}
           />
         {:catch}
           {@render pageFailed('Questbook didn’t load')}

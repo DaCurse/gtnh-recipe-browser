@@ -10,6 +10,7 @@ Each feature owns its state. A small coordinator connects them.
 | Search and the item list        | [Search](search.md), [catalog policy](browser-catalog-policy.md)                                                         |
 | Quests, tooltips, recipe chains | [Quest links](quest-item-navigation.md), [tooltips](tooltip-loading.md), [chains](recipe-chain.md)                       |
 | 3D multiblocks                  | [Multiblock Structure](multiblocks.md)                                                                                   |
+| Mobs in quests                  | [Mobs in quests](quest-mobs.md)                                                                                          |
 | Files of a dataset              | [Dataset store](dataset-store.md)                                                                                        |
 | Speed                           | [Startup performance](cached-startup-performance.md)                                                                     |
 | Look and controls               | [`AGENTS.md`](../AGENTS.md#ui-conventions), [Minecraft controls](minecraft-controls.md)                                  |

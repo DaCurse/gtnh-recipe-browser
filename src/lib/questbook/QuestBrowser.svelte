@@ -9,6 +9,7 @@
   import { questPreview } from './preview.svelte';
   import type { RecipeView } from '../types';
   import type { FindMob } from './types';
+  import { findMob as findQuestMob, type MobSource } from './mobs';
   import QuestCanvas from './QuestCanvas.svelte';
   import QuestDetail from './QuestDetail.svelte';
   import QuestText from './QuestText.svelte';
@@ -19,12 +20,14 @@
   let {
     recipeVersion,
     navigate,
-    findMob,
+    mobs,
   }: {
     recipeVersion: string;
     navigate: (id: string, view: RecipeView) => boolean;
-    findMob: FindMob;
+    /** The open version, which has the mobs of kill and meeting tasks. */
+    mobs?: MobSource;
   } = $props();
+  const findMob: FindMob = (task) => mobs && findQuestMob(mobs, task);
   /** On phones the chapters take the whole screen instead of sitting beside the map. */
   let chaptersOpen = $state(false);
   let chapterList = $state<HTMLElement>();

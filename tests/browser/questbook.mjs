@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launchBrowser, publishedVersions } from './harness.mjs';
-/* global document, getComputedStyle, innerWidth, innerHeight, Image */
+import { launchBrowser, publishedDataset, publishedVersions } from './harness.mjs';
+/* global document, getComputedStyle, innerWidth, innerHeight, Image, HTMLCanvasElement */
 const [appUrl, screenshots] = process.argv.slice(2);
 const versions = await publishedVersions(appUrl);
 const recipeDataset = (version) =>
@@ -440,39 +440,100 @@ try {
     '?',
     'Location cue uses the native unknown-position marker without inventing player coordinates',
   );
-  // A kill task shows its mob, except the one mob that Mob Info has no page for.
+  // A kill task shows its mob as the game does, if the version has it, or else its portrait.
+  const { version, manifest } = await publishedDataset(appUrl, '2.9.3');
+  const recorded = manifest.parts.some(({ key }) => key === 'quest-mobs');
+  const mobUrl = (quest) => {
+    const address = new URL(url);
+    address.searchParams.set('version', version.datasetId);
+    address.searchParams.set('quest-version', '2.9.3');
+    address.searchParams.set('quest', quest);
+    return address.href;
+  };
+  const enderman = '00000000-0000-0000-0000-000000000393';
+  const picture = (canvas) => canvas.evaluate((node) => node.toDataURL());
+  /** The mob is drawn, and stands in the middle of its area. */
+  const checkMob = async (canvas) => {
+    await canvas.scrollIntoViewIfNeeded();
+    const [drawn, offset] = await canvas.evaluate((node) => {
+      const { data } = node.getContext('2d').getImageData(0, 0, node.width, node.height);
+      const mob = node.getBoundingClientRect(),
+        area = node.parentElement.getBoundingClientRect();
+      return [
+        data.some((value, index) => index % 4 === 3 && value > 0),
+        Math.abs(mob.top + mob.height / 2 - (area.top + area.height / 2)),
+      ];
+    });
+    assert(drawn, 'The mob is drawn');
+    assert(offset < 1, 'The mob stands in the middle of its area');
+  };
+  /** Opens a quest and gives the mobs of its tasks. */
+  const openMobs = async (view, quest, texts, count, kind) => {
+    await view.goto(mobUrl(quest));
+    const mobs = view.locator(`.mob-task canvas.${kind}`);
+    await mobs.first().waitFor({ timeout: 120000 });
+    await view.waitForFunction(() => !document.querySelector('.mob-area.loading'));
+    assert.deepEqual(await view.locator('.mob-task p').allInnerTexts(), texts);
+    assert.equal(await mobs.count(), count);
+    assert.equal(await view.locator('.mob-task canvas').count(), count);
+    return mobs;
+  };
   for (const [name, view] of [
     ['mobile', mobile],
     ['desktop', page],
   ])
-    for (const [quest, texts, mobs] of [
+    for (const [quest, texts, portraits] of [
       ['00000000-0000-0000-0000-00000000039b', ['Kill Evolved Slime Boss 0/1'], 1],
       [
-        '00000000-0000-0000-0000-000000000393',
-        ['Kill Enderman 0/4', 'Kill SpecialMobs.SpecialEnderman 0/6'],
+        enderman,
+        [
+          'Kill Enderman 0/4',
+          recorded ? 'Kill Enderman 0/6' : 'Kill SpecialMobs.SpecialEnderman 0/6',
+        ],
         1,
       ],
       ['00000000-0000-0000-0000-000000000386', ['Kill Naga 0/1'], 1],
       ['4ef55e16-1b58-4024-a695-e91509d00369', ['Meet Pech Forager x1'], 1],
     ]) {
-      const mobUrl = new URL(url);
-      mobUrl.searchParams.set('quest', quest);
-      await view.goto(mobUrl.href);
-      const portraits = view.locator('.mob-task canvas');
-      await portraits.first().waitFor();
-      await view.locator('.mob-area.loading').first().waitFor({ state: 'detached' });
-      assert.deepEqual(await view.locator('.mob-task p').allInnerTexts(), texts);
-      assert.equal(await portraits.count(), mobs);
-      await portraits.first().scrollIntoViewIfNeeded();
-      const offset = await portraits.first().evaluate((canvas) => {
-        const mob = canvas.getBoundingClientRect(),
-          area = canvas.parentElement.getBoundingClientRect();
-        return Math.abs(mob.top + mob.height / 2 - (area.top + area.height / 2));
-      });
-      assert(offset < 1, 'The mob stands in the middle of its area');
+      const mobs = await openMobs(
+        view,
+        quest,
+        texts,
+        recorded ? texts.length : portraits,
+        recorded ? 'figure' : 'portrait',
+      );
+      for (const mob of await mobs.all()) await checkMob(mob);
+      if (recorded) {
+        const before = await picture(mobs.first());
+        await view.waitForTimeout(500);
+        assert.notEqual(await picture(mobs.first()), before, 'The mob turns');
+      }
+      assert(await view.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (screenshots)
         await view.screenshot({ path: `${screenshots}/quest-mob-${quest.slice(-3)}-${name}.png` });
     }
+  if (recorded) {
+    const texts = ['Kill Enderman 0/4', 'Kill Enderman 0/6'];
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await openMobs(page, enderman, texts, 2, 'figure');
+    await checkMob(still.first());
+    const before = await picture(still.first());
+    await page.waitForTimeout(500);
+    assert.equal(await picture(still.first()), before, 'With reduced motion the mob stands still');
+
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+        apply: (target, canvas, args) =>
+          args[0] === 'webgl2' ? null : Reflect.apply(target, canvas, args),
+      });
+    });
+    await checkMob((await openMobs(page, enderman, texts, 1, 'portrait')).first());
+  }
+  console.log(
+    recorded
+      ? 'Turning mobs, reduced motion and the portrait without WebGL passed.'
+      : 'Mob portraits passed. This version has no models of mobs, so nothing turns.',
+  );
   assert.deepEqual(errors, []);
   assert.deepEqual(mobileErrors, []);
   console.log(

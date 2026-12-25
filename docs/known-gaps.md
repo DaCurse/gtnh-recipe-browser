@@ -11,13 +11,6 @@ so remove a fixed one there too.
 | --------------------------- | ------------------------------------- | ----------------------- |
 | The Rock Crusher has no tab | The game shows its tab without blocks | Needs a fix in the game |
 
-## Quests
-
-| Gap                                                                                            | Cause                                                | Where to start                                                               |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
-| The mob of a kill or meeting task stands still. In the game it turns around once in 30 seconds | Mob Info has one picture of each mob, from the front | Record each mob from several sides, tilted by 15° as in `PanelEntityPreview` |
-| `SpecialMobs.SpecialEnderman` has no picture, and shows this name                              | Mob Info has no page for it                          | Record the mobs that quests ask for as well                                  |
-
 ## Datasets
 
 | Gap                                                                                                     | Cause                                                                         | Where to start                                                  |
