@@ -22,10 +22,23 @@ public final class ExporterMixins implements ILateMixinLoader {
       "AnyFlowerMixin",
       "AspectRecipeScanMixin",
       "CandidateTooltipMixin",
+      "ChangingNameMixin",
       "ChestHolidayMixin",
+      "ColorfulUpgradeMixin",
+      "HandlerTimeMixin",
+      "ItemOrderMixin",
+      "LoreLineMixin",
+      "MaterialOrderMixin",
+      "MobSoulMixin",
       "OreBlockOrderMixin",
+      "OwnFontMixin",
       "PreviewItemSourceMixin",
-      "ThermalPaddingMixin"
+      "PrimalCharmMixin",
+      "PyrolusiumLeafMixin",
+      "TextureSetOrderMixin",
+      "ThermalPaddingMixin",
+      "UnstableTextureMixin",
+      "UpgradeOrderMixin"
     );
   }
 }

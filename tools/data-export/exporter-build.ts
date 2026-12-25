@@ -27,6 +27,7 @@ const PATCHES = [
   'early-items.patch',
   'gregtech-alternatives.patch',
   'item-nbt-identity.patch',
+  'still-mobs.patch',
 ];
 
 /** Sources compiled into the disposable copy of the pinned exporter. */
@@ -40,15 +41,30 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/AnyFlowerMixin.java', 'mixins'],
   ['tools/data-export/overlay/AspectRecipeScanMixin.java', 'mixins'],
   ['tools/data-export/overlay/CandidateTooltipMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ChangingNameMixin.java', 'mixins'],
   ['tools/data-export/overlay/ChestHolidayMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ColorfulUpgradeMixin.java', 'mixins'],
+  ['tools/data-export/overlay/HandlerTimeMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ItemOrderMixin.java', 'mixins'],
+  ['tools/data-export/overlay/LoreLineMixin.java', 'mixins'],
+  ['tools/data-export/overlay/MaterialOrderMixin.java', 'mixins'],
+  ['tools/data-export/overlay/MobSoulMixin.java', 'mixins'],
   ['tools/data-export/overlay/OreBlockOrderMixin.java', 'mixins'],
+  ['tools/data-export/overlay/OwnFontMixin.java', 'mixins'],
   ['tools/data-export/overlay/PreviewItemSourceMixin.java', 'mixins'],
+  ['tools/data-export/overlay/PrimalCharmMixin.java', 'mixins'],
+  ['tools/data-export/overlay/PyrolusiumLeafMixin.java', 'mixins'],
+  ['tools/data-export/overlay/TextureSetOrderMixin.java', 'mixins'],
   ['tools/data-export/overlay/ThermalPaddingMixin.java', 'mixins'],
+  ['tools/data-export/overlay/UnstableTextureMixin.java', 'mixins'],
+  ['tools/data-export/overlay/UpgradeOrderMixin.java', 'mixins'],
   ['tools/data-export/overlay/BrowserIconReader.java', 'render'],
   ['tools/data-export/overlay/BrowserIconWriter.java', 'render'],
+  ['tools/data-export/overlay/IconMoment.java', 'render'],
   ['tools/data-export/overlay/PngWriter.java', 'render'],
   ['tools/data-export/overlay/ItemNbt.java', 'util'],
   ['tools/data-export/overlay/ItemTooltip.java', 'util'],
+  ['tools/data-export/overlay/LetterWidths.java', 'util'],
   ['tools/data-export/overlay/RuntimeQuestItems.java', 'special'],
   ['tools/data-export/overlay/RuntimeSpecialAdapter.java', 'special'],
   ['tools/data-export/overlay/BrowserNeiHandlerExporter.java', 'main'],
@@ -63,16 +79,25 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/FailedSearches.java', 'main'],
 ];
 
+/** Compiled into a Java agent of their own, which the client starts with. */
+const AGENT = [
+  'tools/data-export/overlay/StillAgent.java',
+  'tools/data-export/overlay/StillClock.java',
+];
+const AGENT_PACKAGE = 'src/still/java/com/github/dcysteine/nesql/still';
+
 export interface ExporterBuild {
   key: string;
   mainJar: string;
   dependenciesJar: string;
+  agentJar: string;
   provenance: {
     repository: string;
     commit: string;
     sources: Record<string, string>;
     mainJarSha256: string;
     dependenciesJarSha256: string;
+    agentJarSha256: string;
   };
 }
 
@@ -84,7 +109,7 @@ async function builtJar(libs: string, classifier?: string): Promise<string> {
   const jars = (await readdir(libs)).filter((name) => {
     if (!name.endsWith('.jar')) return false;
     if (classifier) return name.endsWith(`-${classifier}.jar`);
-    return !['-deps.jar', '-dev.jar', '-sources.jar', '-sql.jar'].some((suffix) =>
+    return !['-deps.jar', '-dev.jar', '-still.jar', '-sources.jar', '-sql.jar'].some((suffix) =>
       name.endsWith(suffix),
     );
   });
@@ -109,7 +134,7 @@ export async function buildExporter(options: {
   const commit = capture(toolchain, 'git', ['rev-parse', 'HEAD'], submodule).trim();
   const patches = PATCHES.map((name) => `tools/data-export/patches/${name}`);
   const sources: Record<string, string> = {};
-  for (const path of [...patches, ...OVERLAYS.map(([source]) => source)])
+  for (const path of [...patches, ...OVERLAYS.map(([source]) => source), ...AGENT])
     sources[path] = await sha256File(join(root, path));
   const key = await fingerprint(root, {
     files: ['tools/data-export/exporter-build.ts', 'tools/data-export/check_exporter_api.py'],
@@ -121,7 +146,8 @@ export async function buildExporter(options: {
     const build = JSON.parse(await readFile(record, 'utf8')) as ExporterBuild;
     if (
       (await sha256File(build.mainJar)) === build.provenance.mainJarSha256 &&
-      (await sha256File(build.dependenciesJar)) === build.provenance.dependenciesJarSha256
+      (await sha256File(build.dependenciesJar)) === build.provenance.dependenciesJarSha256 &&
+      (await sha256File(build.agentJar)) === build.provenance.agentJarSha256
     )
       return build;
   }
@@ -144,6 +170,9 @@ export async function buildExporter(options: {
     );
     for (const [overlay, target] of OVERLAYS)
       await cp(join(root, overlay), join(source, PACKAGE, target, basename(overlay)));
+    await mkdir(join(source, AGENT_PACKAGE), { recursive: true });
+    for (const overlay of AGENT)
+      await cp(join(root, overlay), join(source, AGENT_PACKAGE, basename(overlay)));
     const service = join(source, 'src/main/resources/META-INF/services', SERVICE);
     await mkdir(dirname(service), { recursive: true });
     await writeFile(service, 'com.github.dcysteine.nesql.exporter.special.RuntimeSpecialAdapter\n');
@@ -157,8 +186,22 @@ export async function buildExporter(options: {
     await writeFile(
       buildFile,
       `${await readFile(buildFile, 'utf8')}
+// The agent is a jar of its own, so that the game finds one copy of its clock.
+val still by sourceSets.creating
+val stillJar by tasks.creating(Jar::class) {
+    from(still.output)
+    archiveClassifier.set("still")
+    manifest {
+        attributes(
+            "Premain-Class" to "com.github.dcysteine.nesql.still.StillAgent",
+            "Can-Retransform-Classes" to "true",
+        )
+    }
+}
+artifacts { archives(stillJar) }
 // Exact GTNH ${release.version} mods used by the special-data overlay.
 dependencies {
+    compileOnly(still.output)
 ${jars.join('\n')}
 }
 ${forced ? `configurations.configureEach { resolutionStrategy.force(${forced}) }\n` : ''}`,
@@ -178,6 +221,7 @@ ${forced ? `configurations.configureEach { resolutionStrategy.force(${forced}) }
     };
     const mainJar = await copied(await builtJar(libs));
     const dependenciesJar = await copied(await builtJar(libs, 'deps'));
+    const agentJar = await copied(await builtJar(libs, 'still'));
     const api = JSON.parse(
       capture(toolchain, toolchain.python, [
         join(root, 'tools/data-export/check_exporter_api.py'),
@@ -194,12 +238,14 @@ ${forced ? `configurations.configureEach { resolutionStrategy.force(${forced}) }
       key,
       mainJar,
       dependenciesJar,
+      agentJar,
       provenance: {
         repository: 'https://github.com/ShadowTheAge/nesql-exporter',
         commit,
         sources,
         mainJarSha256: await sha256File(mainJar),
         dependenciesJarSha256: await sha256File(dependenciesJar),
+        agentJarSha256: await sha256File(agentJar),
       },
     };
     await writeFile(`${record}.tmp`, `${JSON.stringify(build, null, 2)}\n`);

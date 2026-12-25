@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
 
@@ -76,6 +76,27 @@ export async function validateCombinedTooltipSchema(
     throw new Error(
       `NESQL export is missing required active plugins: ${missingPlugins.join(', ')}`,
     );
+  }
+}
+
+/** What Chromatic Tooltips puts where it draws a part itself. ItemTooltip.java removes it. */
+const DRAWN_PART = /(?:§|\\u00a7)z\d+(?:§|\\u00a7)z/i;
+const DRAWN_PART_LENGTH = 40;
+
+/** Rejects text with numbers that only the game can turn into a line of a tooltip. */
+export async function assertReadableTooltips(paths: readonly string[]): Promise<void> {
+  for (const path of paths) {
+    let rest = '';
+    for await (const chunk of createReadStream(path, { encoding: 'utf8' })) {
+      const text = rest + (chunk as string);
+      const found = DRAWN_PART.exec(text);
+      if (found)
+        throw new Error(
+          `${basename(path)} has a tooltip with a mark of Chromatic Tooltips: ` +
+            text.slice(Math.max(0, found.index - 160), found.index + found[0].length),
+        );
+      rest = text.slice(-DRAWN_PART_LENGTH);
+    }
   }
 }
 

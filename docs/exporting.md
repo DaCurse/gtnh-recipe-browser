@@ -143,24 +143,35 @@ added before it.
 `tools/data-export/client.ts` runs the game. Our Java code is in `overlay/` and `patches/`, applied to a throwaway copy
 of the exporter.
 
-| File                                                                                | Job                                                                                                                                                |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ExportAutomationController`                                                        | Creates the world, waits for NEI, exports, exits                                                                                                   |
-| `ExportProgress`                                                                    | Reports every two seconds. After four minutes without progress it saves all thread stacks and ends the game. Also ends it when the command is gone |
-| `BrowserTableStore`                                                                 | Keeps the tables in memory instead of a SQL database, and writes the same script                                                                   |
-| `BrowserIconReader`, `BrowserIconWriter`, `PngWriter`                               | Read drawn icons back in batches and compress them on other threads                                                                                |
-| `RuntimeSpecialAdapter`                                                             | Reads crops, ores, meteors, loot, trades and other special data                                                                                    |
-| `BrowserNeiRegistryCapture`                                                         | Reads every NEI handler on its own. A failure is listed as a problem. A handler that hangs isn't asked for lookups on the retry                    |
-| `BrowserMultiblockCapture`, `CandidateTooltips`, `FailedSearches`                   | Record [multiblocks](multiblocks.md#exporting). What the game answered once is asked again only now and then, to compare                           |
-| `BrowserOreDiagramExporter`                                                         | Reads diagrams and the items that open them                                                                                                        |
-| `BrowserNeiTabReference`, `BrowserNeiPageImages`                                    | Record what NEI shows, for the comparison                                                                                                          |
-| `BrowserNeiHandlerArt`                                                              | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                         |
-| `ItemTooltip`                                                                       | Reads tooltips. Adds the enchantments of enchanted books, which Chromatic Tooltips draws itself                                                    |
-| `RecipeOutputIndex`, `AspectRecipeScanMixin`                                        | Save Thaumcraft from reading every recipe for every item, which takes two minutes                                                                  |
-| `OreBlockOrderMixin`, `AnvilOrderMixin`, `PreviewItemSourceMixin`, `AnyFlowerMixin` | Give multiblocks the same blocks and lists in every run                                                                                            |
-| `ChestHolidayMixin`                                                                 | Draws chests as chests from 24 to 26 December, when the game shows presents                                                                        |
-| `ThermalPaddingMixin`                                                               | Draws thermal armor at its brightest instead of partly faded out                                                                                   |
-| `client-options.ts`                                                                 | Turns off what could wait, ask or run in the background, such as AE2's item list                                                                   |
+| File                                                                                | Job                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ExportAutomationController`                                                        | Creates the world, waits for NEI, exports, exits                                                                                                                             |
+| `ExportProgress`                                                                    | Reports every two seconds. After four minutes without progress it saves all thread stacks and ends the game. Also ends it when the command is gone                           |
+| `BrowserTableStore`                                                                 | Keeps the tables in memory instead of a SQL database, and writes the same script                                                                                             |
+| `BrowserIconReader`, `BrowserIconWriter`, `PngWriter`                               | Read drawn icons back in batches and compress them on other threads                                                                                                          |
+| `IconMoment`                                                                        | Draws every icon at the same [moment](#icons) and with NEI's settings                                                                                                        |
+| `StillClock`, `StillAgent`                                                          | Stop the time and repeat the random numbers that the game and its mods ask for. No key counts as pressed                                                                     |
+| `RuntimeSpecialAdapter`                                                             | Reads crops, ores, meteors, loot, trades and other special data                                                                                                              |
+| `BrowserNeiRegistryCapture`                                                         | Reads every NEI handler on its own. A failure is listed as a problem. A handler that hangs isn't asked for lookups on the retry                                              |
+| `BrowserMultiblockCapture`, `CandidateTooltips`, `FailedSearches`                   | Record [multiblocks](multiblocks.md#exporting). What the game answered once is asked again only now and then, to compare                                                     |
+| `BrowserOreDiagramExporter`                                                         | Reads diagrams and the items that open them                                                                                                                                  |
+| `BrowserNeiTabReference`, `BrowserNeiPageImages`                                    | Record what NEI shows, for the comparison                                                                                                                                    |
+| `BrowserNeiHandlerArt`                                                              | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                                                   |
+| `ItemTooltip`                                                                       | Reads tooltips. Adds the enchantments of enchanted books, which Chromatic Tooltips draws itself, and removes that mod's marks (`§z<number>§Z`) and GuideNH's occasional hint |
+| `LetterWidths`, `OwnFontMixin`                                                      | Give new font renderers the widths of the letters, which Angelica then uses to measure all text                                                                              |
+| `RecipeOutputIndex`, `AspectRecipeScanMixin`                                        | Save Thaumcraft from reading every recipe for every item, which takes two minutes                                                                                            |
+| `OreBlockOrderMixin`, `AnvilOrderMixin`, `PreviewItemSourceMixin`, `AnyFlowerMixin` | Give multiblocks the same blocks and lists in every run                                                                                                                      |
+| `ItemOrderMixin`, `MaterialOrderMixin`                                              | Register items in the same order in every run, so their numbers stay                                                                                                         |
+| `UpgradeOrderMixin`                                                                 | Gives the machines in the tooltips of upgrade cards the same order in every run                                                                                              |
+| `ColorfulUpgradeMixin`                                                              | Gives a Computronics upgrade one color, which it takes from the item's address                                                                                               |
+| `HandlerTimeMixin`                                                                  | Starts the moving slots of NEI pages at their first item                                                                                                                     |
+| `LoreLineMixin`, `ChangingNameMixin`, `PrimalCharmMixin`                            | Settle names and lines that the game picks at random                                                                                                                         |
+| `PyrolusiumLeafMixin`, `UnstableTextureMixin`                                       | Settle pictures that the game picks at random                                                                                                                                |
+| `TextureSetOrderMixin`                                                              | Gives GT++ alloys the same textures in every run                                                                                                                             |
+| `ChestHolidayMixin`                                                                 | Draws chests as chests from 24 to 26 December, when the game shows presents                                                                                                  |
+| `MobSoulMixin`                                                                      | Shows the front of the mobs in Draconic mob souls                                                                                                                            |
+| `ThermalPaddingMixin`                                                               | Draws thermal armor at its brightest instead of partly faded out                                                                                                             |
+| `client-options.ts`                                                                 | Turns off what could wait, ask or run in the background, such as AE2's item list                                                                                             |
 
 ### Timing
 
@@ -175,11 +186,28 @@ Three things in the game depend on timing. The export settles them:
 The special adapters also create items before the exporter's plugins listen. `early-items.patch` tells the plugins
 afterwards, so those items get aspects too.
 
+### Icons
+
+Two exports of a release draw the same pictures:
+
+- **Moment.** Moving items are drawn four ticks into their animation, when nearly all of them are easy to recognize.
+  The clock, the world, the tick counts of mods and random numbers all stand still there. Moving textures show their
+  first picture, except for nanites, which start as a cloud of specks.
+- **Settings.** `IconMoment.enter` sets what NEI's item panel sets before each icon. Without it, glass, frames and
+  spawners showed the backs of their far sides whenever the game had left them on.
+- **A mod with its own tick count or random numbers** needs a line in `IconMoment`. An export fails if one of the listed
+  ones is gone while the pack has the mod.
+
+Tooltips and NEI's handlers are read with the same stopped clock, because some change with the time or pick a line at
+random. In the world it stays noon. What a mod picks at random while the game starts needs a mixin.
+
 ### Item identity
 
 - An item's ID contains a hash of its NBT text, and the game prints equal NBT in different orders. `ItemNbt.java` gives
   equal items the first spelling it met. **Always use `ItemNbt.text(stack)` for identity**, never
   `getTagCompound().toString()`. The export fails if an item still comes out twice.
+- The multiblock preview marks its items with a Java object's address. `ItemNbt` writes the ID of the controller
+  instead.
 - Old links keep working through `src/lib/generated/item-spellings.json`. If an exporter update changes IDs again, run
   `npm run build:item-spellings -- <old data.bin> <new data.bin>` with the `processed/data.bin` of both runs.
 
@@ -190,6 +218,7 @@ Tooltips show the number that the game shows with F3+H. It includes metadata onl
 - The game's own answer is recorded as `itemSubtypes` and published with the [order of items](search.md#order-of-items).
 - Datasets from before that use a guess (`itemSubtypes.ts`), with `src/lib/generated/worn-items.json` for items whose
   metadata is wear. Both can go once every public dataset has the record.
+- `itemBlocks` lists the item types that have a block in the same way. They are published as ranges of numbers.
 
 ### Items that NEI hides
 
@@ -220,7 +249,6 @@ Where each mod defines its pages: [GregTech ores](gtneioreplugin-integration.md)
 - Deleted quests are logged, and only their requirements and positions are left out.
 - The build fails if an item is missing from the inventory or the dataset.
 - Files that no quest index uses any more are removed.
-- `itemBlocks` lists the item types that have a block in the same way. They are published as ranges of numbers.
 - Navigation button icons are cropped from the dataset's own icons. `assets/source/navigation-icons/provenance.json`
   records where they came from.
 - 2.8.0 predates the native export report. It reuses the original icons and lists unresolved items in its audit.

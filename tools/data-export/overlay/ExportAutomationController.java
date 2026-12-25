@@ -49,6 +49,9 @@ public final class ExportAutomationController {
   /** The client keeps ticking while NEI loads, so this phase needs its own limit. */
   private static final int NEI_LOAD_TIMEOUT_TICKS = 12_000;
 
+  /** The time of day in the world during the whole export. */
+  public static final long NOON = 6000;
+
   private enum Phase {
     BOOTING,
     STARTING_WORLD,
@@ -147,6 +150,7 @@ public final class ExportAutomationController {
         neiLoadRequested = true;
         ExportProgress.step("nei-items");
         writeStatus(Phase.LOADING_NEI, "Waiting for the complete NEI item registry", null);
+        stopTheSun();
         RecipeOutputIndex.enable();
         rebuildFacades();
         ItemList.loadItems();
@@ -159,13 +163,13 @@ public final class ExportAutomationController {
         return;
       }
 
+      // The preview marks its recipes with the multiblocks, so every item with a mark needs them.
+      if (!BrowserMultiblockCapture.scanned()) return;
+
       if (BrowserMultiblockCapture.enabled() && !recorded) {
         boolean only = Boolean.getBoolean("nesql.multiblocks.only");
         if (phase != Phase.EXPORTING) writeStatus(Phase.EXPORTING, "Recording multiblocks", null);
         try {
-      // The preview marks its recipes with the multiblocks, so every item with a mark needs them.
-      if (!BrowserMultiblockCapture.scanned()) return;
-
           if (!BrowserMultiblockCapture.tick()) return;
         } catch (Throwable error) {
           if (only) throw error;
@@ -198,6 +202,9 @@ public final class ExportAutomationController {
         );
         return;
       }
+      if (minecraft.theWorld.getWorldTime() != NOON) throw new IllegalStateException(
+        "It is not noon in the world but " + minecraft.theWorld.getWorldTime()
+      );
 
       // Handlers draw while their pages are recorded, so the NEI registry
       // capture needs the client thread. The exporter thread converts it.
@@ -217,6 +224,12 @@ public final class ExportAutomationController {
     } catch (Throwable error) {
       fail("Client bootstrap failed", error);
     }
+  }
+
+  /** Some tooltips, pages and icons follow the time of day. */
+  private void stopTheSun() {
+    minecraft.thePlayer.sendChatMessage("/gamerule doDaylightCycle false");
+    minecraft.thePlayer.sendChatMessage("/time set " + NOON);
   }
 
   private void preparePlayer() {

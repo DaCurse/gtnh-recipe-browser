@@ -8,6 +8,7 @@ import {
   auditRenderedItemPaths,
   validateCombinedTooltipSchema,
   assertItemBlocks,
+  assertReadableTooltips,
   nextRolloutEpoch,
   withPublishedVersion,
   type VersionsIndex,
@@ -105,6 +106,33 @@ describe('data export tooling', () => {
         examples: ['item/gregtech/tool~120~missing.png'],
         itemTypes: new Set(['gregtech:tool', "misc:wood'sGlass"]),
       });
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects tooltips with a mark that only the game can draw', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'gtnh-export-tooltips-'));
+    try {
+      const write = async (name: string, content: string) => {
+        await writeFile(join(directory, name), content, 'utf8');
+        return join(directory, name);
+      };
+      const clean = await write(
+        'clean.script',
+        'Tier \\u00a7e12\\u00a7r\\u000a\\u00a7zText\\u00a7Z 1303',
+      );
+      // Longer than one read, with the mark across its end.
+      const split = await write('split.json', `${'x'.repeat(65_534)}§z1303§Z`);
+
+      await expect(assertReadableTooltips([clean])).resolves.toBeUndefined();
+      await expect(
+        assertReadableTooltips([
+          clean,
+          await write('table.script', 'Name\\u000a\\u00a7Z7\\u00a7z'),
+        ]),
+      ).rejects.toThrow(/^table\.script has a tooltip with a mark/);
+      await expect(assertReadableTooltips([split])).rejects.toThrow(/split\.json/);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

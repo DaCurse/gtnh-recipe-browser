@@ -35,7 +35,7 @@ names the ones they used.
 - A line numbers every different picture once. A version adds sheets with its new pictures and uses the older sheets.
 - **Invisible differences don't count.** The game draws the same icon one shade differently in every export. Such an icon
   keeps the picture that the item had before.
-- **Moving items share one picture.** An export catches them at a random moment. The store keeps one real capture, unless
+- **Moving items share one picture.** Older exports caught them at a random moment. The store keeps one real capture, unless
   the item was redrawn. `stills.ts` tells the two apart by how much the captures differ.
 
 ## In the app

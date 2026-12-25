@@ -109,7 +109,7 @@ export const recordingDigest = (directory: string) =>
 
 /** What a recording reported. */
 export async function finishedRecording(directory: string, attempts = 1): Promise<GameRun> {
-  const file = join(directory, 'report.json');
+  const file = join(directory, RECORDING_REPORT);
   const report = JSON.parse(await readFile(file, 'utf8')) as Omit<GameRun, 'attempts'>;
   return { ...report, attempts };
 }
@@ -198,11 +198,14 @@ async function attempt(
     extractNatives: true,
   });
   runtime.jvmArgs.push(
+    `-javaagent:${options.exporter.agentJar}`,
     '-Xms2G',
     `-Xmx${options.heap}`,
     '-XX:+UseParallelGC',
     '-Djava.awt.headless=false',
     '-Djava.net.preferIPv4Stack=true',
+    // StillClock.java makes Java's random numbers repeat themselves.
+    '--add-opens=java.base/java.util=ALL-UNNAMED',
     // ContentKey.java compares the filters that Java's own functions join.
     '--add-opens=java.base/java.util.function=ALL-UNNAMED',
     '-Dnesql.automation.enabled=true',

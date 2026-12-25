@@ -12,6 +12,8 @@ import codechicken.nei.recipe.RecipeCatalysts;
 import codechicken.nei.recipe.StackInfo;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import com.github.dcysteine.nesql.exporter.util.ItemNbt;
+import com.github.dcysteine.nesql.exporter.util.LetterWidths;
+import com.github.dcysteine.nesql.still.StillClock;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
@@ -179,11 +181,17 @@ public final class BrowserNeiRegistryCapture {
       } catch (Exception error) {
         throw new IllegalStateException("Unreadable NEI tank", error);
       }
-      if (stack.items != null) for (ItemStack item : stack.items) {
-        if (item == null || item.getItem() == null) continue;
-        total++;
-        if (items.size() < MAX_ALTERNATIVES) items.add(item.copy());
-      }
+      if (stack.items == null) return;
+      List<ItemStack> fitting = new ArrayList<>();
+      for (ItemStack item : stack.items)
+        if (item != null && item.getItem() != null) fitting.add(item);
+      total = fitting.size();
+      // Ender IO lists mobs by their place in memory. The same ones have to stay in every run.
+      if (total > MAX_ALTERNATIVES) fitting.sort(
+        java.util.Comparator.comparing(BrowserNeiRegistryCapture::stackKey)
+      );
+      for (ItemStack item : fitting.subList(0, Math.min(total, MAX_ALTERNATIVES)))
+        items.add(item.copy());
     }
   }
 
@@ -334,6 +342,8 @@ public final class BrowserNeiRegistryCapture {
     guiDrawFont.set(null, recorder);
     minecraftFont.set(minecraft, recorder);
     List<ICraftingHandler> lists;
+    // Handlers pick what a slot shows by the time or at random.
+    StillClock.stop(0);
     try {
       lists = recipeLists(handlers);
       // Handlers whose own query hung the previous attempt, one key per line.
@@ -347,6 +357,7 @@ public final class BrowserNeiRegistryCapture {
         Handler handler = handlers.get(key);
         if (handler == null) continue;
         ExportProgress.step("handler " + key);
+        StillClock.stop(0);
         // One broken handler must not cost the other 200. Whatever was read
         // stays, and the report lists what is missing.
         try {
@@ -366,6 +377,7 @@ public final class BrowserNeiRegistryCapture {
         );
       }
     } finally {
+      StillClock.start();
       guiDrawFont.set(null, guiDrawOriginal);
       minecraftFont.set(minecraft, original);
     }
@@ -1452,15 +1464,7 @@ public final class BrowserNeiRegistryCapture {
         false
       );
       this.delegate = delegate;
-      // Angelica before 2.2.43 measures all text with the newest renderer's widths,
-      // and a new renderer has none. Without this every letter is 0 wide.
-      try {
-        Field widths = field(FontRenderer.class, "charWidth", "field_78286_d");
-        int[] known = (int[]) widths.get(delegate);
-        System.arraycopy(known, 0, (int[]) widths.get(this), 0, known.length);
-      } catch (ReflectiveOperationException error) {
-        throw new IllegalStateException("Unreadable letter widths", error);
-      }
+      LetterWidths.share(this);
       if (delegate.getStringWidth("Width") <= 0) throw new IllegalStateException(
         "The game measures text as 0 wide"
       );

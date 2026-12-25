@@ -43,6 +43,7 @@ import type { QuestItemReference } from '../questbook/references';
 import { assertSharpIcons } from './icon-sharpness';
 import {
   assertItemBlocks,
+  assertReadableTooltips,
   auditRenderedItemPaths,
   directoryDigest,
   validateCombinedTooltipSchema,
@@ -110,6 +111,15 @@ export async function validateExport(
     join(directory, 'native-nei-handlers.json'),
   );
   assertItemBlocks(native.neiRegistry.itemBlocks, audit.itemTypes);
+  await assertReadableTooltips(
+    [
+      'nesql-db.script',
+      'native-nei-handlers.json',
+      'browser-nei-special.json',
+      'browser-quest-items.json',
+      'nei-reference.json',
+    ].map((name) => join(directory, name)),
+  );
   await assertSharpIcons(images, toolchain);
   const requests = await json<{ references: QuestItemReference[] }>(
     join(directory, 'quest-item-requests.json'),
@@ -330,16 +340,6 @@ function validateRepository(repository: DecodedRepository, quests: QuestExportRe
     throw new Error('No tooltip has more than one line');
 }
 
-/** Record counts per recipe type and NEI page, compared between exports. */
-export interface ExportSummary {
-  items: number;
-  fluids: number;
-  recipes: Record<string, number>;
-  special: Record<string, number>;
-  /** Missing in exports from before multiblocks were part of them. */
-  multiblocks?: number;
-}
-
 /** Items and fluids that multiblocks show and `data.bin` does not have. */
 export async function missingMultiblockGoods(
   dataPath: string,
@@ -352,6 +352,16 @@ export async function missingMultiblockGoods(
     controllers: [...shown].filter((id) => !present.has(id)),
     others: goodsIds.filter((id) => !present.has(id) && !shown.has(id)),
   };
+}
+
+/** Record counts per recipe type and NEI page, compared between exports. */
+export interface ExportSummary {
+  items: number;
+  fluids: number;
+  recipes: Record<string, number>;
+  special: Record<string, number>;
+  /** Missing in exports from before multiblocks were part of them. */
+  multiblocks?: number;
 }
 
 function count(values: readonly string[]): Record<string, number> {

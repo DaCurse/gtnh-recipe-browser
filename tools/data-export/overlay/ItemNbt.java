@@ -1,7 +1,11 @@
 package com.github.dcysteine.nesql.exporter.util;
 
+import com.github.dcysteine.nesql.exporter.main.BrowserMultiblockCapture;
+import com.github.dcysteine.nesql.exporter.main.ExportProgress;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,6 +26,12 @@ public final class ItemNbt {
 
   private static final Map<Key, String> TEXTS = new HashMap<>();
 
+  /** Java's name for an object, which some mods store. Its number is another one in every game. */
+  private static final Pattern OBJECT = Pattern.compile("\"((?:\\w+\\.)+[\\w$]+)@[0-9a-f]{1,8}\"");
+
+  /** The first object of each class that isn't a multiblock. */
+  private static final Map<String, String> OBJECTS = new HashMap<>();
+
   private ItemNbt() {}
 
   /** NBT text for a stack that has a tag. */
@@ -29,10 +39,36 @@ public final class ItemNbt {
     NBTTagCompound tag = stack.getTagCompound();
     String known = TEXTS.get(new Key(stack, tag));
     if (known != null) return known;
-    String text = tag.toString();
+    String text = withoutAddresses(tag.toString());
     // The stack may still change, so the key needs its own copy.
     TEXTS.put(new Key(stack, (NBTTagCompound) tag.copy()), text);
     return text;
+  }
+
+  /**
+   * The multiblock preview marks the recipes of its tab with their multiblock. The controller tells
+   * which one it is in every game. Others only have the name of their class.
+   */
+  private static String withoutAddresses(String text) {
+    Matcher object = OBJECT.matcher(text);
+    StringBuffer result = new StringBuffer();
+    while (object.find()) {
+      String type = object.group(1);
+      String quoted = object.group();
+      String controller = BrowserMultiblockCapture.controllerOf(
+        quoted.substring(1, quoted.length() - 1)
+      );
+      if (controller == null) {
+        String first = OBJECTS.putIfAbsent(type, quoted);
+        if (first != null && !first.equals(quoted)) ExportProgress.problem(
+          "items with the tag " + text,
+          new IllegalStateException("Several objects of the class would become the same item")
+        );
+      }
+      String name = "\"" + type + (controller == null ? "" : "@" + controller) + "\"";
+      object.appendReplacement(result, Matcher.quoteReplacement(name));
+    }
+    return object.appendTail(result).toString();
   }
 
   private static final class Key {
