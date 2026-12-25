@@ -114,18 +114,21 @@ try {
   });
   await row('2.9.0').getByRole('button', { name: 'Remove 2.9.0 download' }).click();
   await row('2.9.0').getByText('Available offline', { exact: true }).waitFor({ state: 'detached' });
+  await page.waitForFunction(
+    (value) => Number(document.querySelector('.storage-use li data')?.value) < value,
+    shared + needed,
+  );
+  // The open version keeps what it can use of the shared data that came with the download.
+  const kept = (await storage('Shared')) - shared;
+  assert(kept >= 0 && kept < needed / 100, `${kept} of ${needed} shared bytes stay`);
   const megabytes = (value) => `${(value / 1024 ** 2).toFixed(1)} MB`;
   assert.equal(
     question,
-    `Remove the 2.9.0 download? This frees ${megabytes(own)} and ${megabytes(needed)} ` +
+    `Remove the 2.9.0 download? This frees ${megabytes(own)} and ${megabytes(needed - kept)} ` +
       'of shared data that no other version here uses.',
   );
-  await page.waitForFunction(
-    (value) => Number(document.querySelector('.storage-use li data')?.value) === value,
-    shared,
-  );
-  assert.deepEqual(await size('2.9.0'), [own, needed]);
-  console.log(JSON.stringify({ sizesAtFirst, needed, shared, question }));
+  assert.deepEqual(await size('2.9.0'), [own, needed - kept]);
+  console.log(JSON.stringify({ sizesAtFirst, needed, shared, kept, question }));
   console.log('Unselected download shows preparation, transfer progress, and offline completion.');
 } finally {
   await browser.close();
