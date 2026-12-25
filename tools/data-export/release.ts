@@ -35,6 +35,7 @@ const COMPILE_MODS: ReadonlyArray<{ modId: string; jar: RegExp; coordinate?: str
   { modId: 'blockrenderer6343', jar: /^blockrenderer6343-.*\.jar$/i },
   { modId: 'structurelib', jar: /^structurelib-.*\.jar$/i },
   { modId: 'gtnhlib', jar: /^gtnhlib-.*\.jar$/i },
+  { modId: 'betterquesting', jar: /^BetterQuesting-.*\.jar$/i },
   // GregTech's published metadata names a Galacticraft build that Maven no longer has.
   {
     modId: 'GalacticraftCore',

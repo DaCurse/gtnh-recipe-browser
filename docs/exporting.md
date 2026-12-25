@@ -6,7 +6,7 @@ The site has its own export pipeline, built on ShadowTheAge's
 
 - An unattended run, from downloading the client to a checked dataset
 - Every NEI tab with its layout, order and icons, plus ore processing diagrams
-- Quests with their items, and the complete list of machines for each recipe type
+- Quests with their items and [mobs](quest-mobs.md), and the complete list of machines for each recipe type
 - The tools and large item families that the calculator leaves out
 - Faster exporting, with tables kept in memory and icons compressed in parallel
 
@@ -58,6 +58,7 @@ A step runs again only when something it depends on changed.
 | `game`            | Runs the game and writes its data                                                      | The client archive, exporter code, game arguments        |
 | `multiblocks`     | Records the [multiblocks](multiblocks.md#exporting), in the `game` run if both are due | The same as `game`, `pictures.json`                      |
 | `multiblock-pack` | Packs the recording and compares every setting with it                                 | The recording, `tools/multiblocks/`                      |
+| `quest-mobs`      | Packs the [mobs of quests](quest-mobs.md)                                              | The recording, `tools/questbook/mobPack.ts`              |
 | `sidecar`         | Turns captured NEI pages into records                                                  | The game output, the NEI scripts                         |
 | `processor`       | Runs the upstream processor                                                            | The tables, icons, kept goods, processor patches         |
 | `worn-items`      | Lists items whose metadata is wear                                                     | The game output                                          |
@@ -99,8 +100,9 @@ A dataset is staged only when:
 - The numbers of items, recipes and tools are plausible.
 - The dataset has every controller that a multiblock tab shows. The export keeps the other items they show too, and lists
   missing ones as problems.
+- Nine of ten mobs of quests have a model. The others are listed as problems.
 - Multiblocks differ from the game only as `tools/multiblocks/known-differences.json` says, with a reason for each.
-- No recipe type or NEI page lost records, and no multiblocks are missing, since the last export in `tools/data-export/summaries/`, or since the public
+- No recipe type or NEI page lost records, and no multiblocks or mobs of quests are missing, since the last export in `tools/data-export/summaries/`, or since the public
   dataset if there is none. The same release may differ by 1%, a new one by 25%.
 - `verify-pack` accepts the hashes, layout, references and 100 icons.
 - After a change to the pack builder, two builds of the same input are identical.
@@ -160,6 +162,7 @@ of the exporter.
 | `BrowserNeiRegistryCapture`                                                         | Reads every NEI handler on its own. A failure is listed as a problem. A handler that hangs isn't asked for lookups on the retry                                              |
 | `BrowserMultiblockCapture`, `CandidateTooltips`, `FailedSearches`                   | Record [multiblocks](multiblocks.md#exporting). What the game answered once is asked again only now and then, to compare                                                     |
 | `SpecialModels`, `ModelPartMixin`, `ModelFileMixin`                                 | Record what special renderers draw, for blocks that have nothing else                                                                                                        |
+| `BrowserMobCapture`, `DrawTap`                                                      | Record the [mobs of quests](quest-mobs.md#exporting) as the graphics card gets them                                                                                          |
 | `BrowserOreDiagramExporter`                                                         | Reads diagrams and the items that open them                                                                                                                                  |
 | `BrowserNeiTabReference`, `BrowserNeiPageImages`                                    | Record what NEI shows, for the comparison                                                                                                                                    |
 | `BrowserNeiHandlerArt`                                                              | Draws empty pages with Shadow UI, for `npm run ui:nei-art`                                                                                                                   |

@@ -1,5 +1,7 @@
 import type { AssetDescriptor, CatalogEntry } from '../types';
 import type { SpecialGoods } from '../special/specialData';
+import type { FoundMob } from './mobs';
+import type { TaskMob } from './text';
 
 export interface QuestSection {
   type: string;
@@ -93,7 +95,5 @@ export function questUrlId(id: string): string {
   return 'q' + BigInt('0x' + id.replaceAll('-', '')).toString(36);
 }
 
-/** Looks up a mob by its registered name. Gives nothing if the open version has no portraits. */
-export type FindMob = (
-  name: string,
-) => Promise<{ title: string; portrait: string } | undefined> | undefined;
+/** Looks up the mob of a task. Gives nothing before a version is open. */
+export type FindMob = (task: TaskMob) => Promise<FoundMob | undefined> | undefined;

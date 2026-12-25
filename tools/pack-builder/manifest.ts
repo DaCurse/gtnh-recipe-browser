@@ -104,6 +104,8 @@ export interface GeneratedPackManifest {
     specialDataSha256?: string;
     /** `multiblocks.mpk` in the pack, whose parts go into the store as they are. */
     multiblocksSha256?: string;
+    /** The same for `quest-mobs.mpk`. */
+    questMobsSha256?: string;
   };
   catalogAssets: CatalogAsset[];
   goodsDetailShards: GoodsDetailShardAsset[];

@@ -166,7 +166,7 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
     throw new Error('The order of the item list differs');
   if (JSON.stringify(await reader.part('chains')) !== JSON.stringify(await chainsPart(dataset)))
     throw new Error('The recipe chain data differs');
-  for (const [key, value] of await dataset.multiblocks())
+  for (const [key, value] of await dataset.readyParts())
     if (!isDeepStrictEqual(await reader.part(key), value)) throw new Error(`${key} differs`);
   if (JSON.stringify(reader.version.manifest) !== JSON.stringify(await storedManifest(dataset)))
     throw new Error('The manifest differs');

@@ -76,6 +76,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/BrowserNeiTabReference.java', 'main'],
   ['tools/data-export/overlay/BrowserOreDiagramExporter.java', 'main'],
   ['tools/data-export/overlay/BrowserMultiblockCapture.java', 'main'],
+  ['tools/data-export/overlay/BrowserMobCapture.java', 'main'],
   ['tools/data-export/overlay/CandidateTooltips.java', 'main'],
   ['tools/data-export/overlay/ContentKey.java', 'main'],
   ['tools/data-export/overlay/FailedSearches.java', 'main'],
@@ -84,6 +85,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
 
 /** Compiled into a Java agent of their own, which the client starts with. */
 const AGENT = [
+  'tools/data-export/overlay/DrawTap.java',
   'tools/data-export/overlay/StillAgent.java',
   'tools/data-export/overlay/StillClock.java',
 ];

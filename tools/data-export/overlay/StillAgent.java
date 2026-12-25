@@ -18,12 +18,14 @@ import java.util.jar.JarFile;
 /**
  * Java agent that makes the game and its mods ask {@link StillClock} wherever they ask for the time,
  * and Java's dice wherever they are thrown. No key is ever held down for them. LWJGL, the exporter
- * and the rest of Java keep the computer's clock.
+ * and the rest of Java keep the computer's clock. Angelica draws through {@link DrawTap}.
  */
 public final class StillAgent implements ClassFileTransformer {
 
   private static final String CLOCK = "com/github/dcysteine/nesql/still/StillClock";
+  private static final String TAP = "com/github/dcysteine/nesql/still/DrawTap";
   private static final String DICE = "java/util/Random";
+  private static final String ANGELICA = "com/gtnewhorizons/angelica/";
 
   private static final String[] UNCHANGED = {
     "java/",
@@ -35,9 +37,10 @@ public final class StillAgent implements ClassFileTransformer {
     "com/github/dcysteine/nesql/",
   };
 
-  /** What a class uses, and the method of the clock that answers instead. */
+  /** What a class uses, and the method of the clock or the tap that answers instead. */
   private static final Map<String, String> TIME = new HashMap<>();
   private static final Map<String, String> CHANCE = new HashMap<>();
+  private static final Map<String, String> DRAWS = new HashMap<>();
 
   static {
     TIME.put("java/lang/System.currentTimeMillis()J", "date()J");
@@ -57,6 +60,23 @@ public final class StillAgent implements ClassFileTransformer {
       "seed(Ljava/util/concurrent/atomic/AtomicLong;)J"
     );
     CHANCE.put("java/util/Random.haveNextNextGaussianZ", "hasGaussian(Ljava/util/Random;)Z");
+    draw("GL20", "linkProgram(I)V");
+    draw("GL11", "drawArrays(III)V");
+    draw("GL11", "drawElements(IIIJ)V");
+    draw("GL11", "drawElements(ILjava/nio/ByteBuffer;)V");
+    draw("GL11", "drawElements(ILjava/nio/ShortBuffer;)V");
+    draw("GL11", "drawElements(ILjava/nio/IntBuffer;)V");
+    draw("GL14", "multiDrawArrays(ILjava/nio/IntBuffer;Ljava/nio/IntBuffer;)V");
+    draw("GL31", "drawArraysInstanced(IIII)V");
+    draw("GL31", "drawElementsInstanced(IIIJI)V");
+    draw("GL32", "drawElementsBaseVertex(IIIJI)V");
+  }
+
+  /** LWJGL has each method in two classes. */
+  private static void draw(String type, String method) {
+    String name = ".gl" + Character.toUpperCase(method.charAt(0)) + method.substring(1);
+    for (String suffix : new String[] { "", "C" })
+      DRAWS.put("org/lwjgl/opengl/" + type + suffix + name, method);
   }
 
   public static void premain(String options, Instrumentation java) throws Exception {
@@ -92,10 +112,15 @@ public final class StillAgent implements ClassFileTransformer {
     byte[] type
   ) {
     try {
-      if (DICE.equals(name)) return redirect(type, CHANCE);
+      if (DICE.equals(name)) return redirect(type, CHANCE, CLOCK);
       if (name == null) return null;
       for (String prefix : UNCHANGED) if (name.startsWith(prefix)) return null;
-      return redirect(type, TIME);
+      byte[] timed = redirect(type, TIME, CLOCK);
+      if (!name.startsWith(ANGELICA)) return timed;
+      byte[] tapped = redirect(timed == null ? type : timed, DRAWS, TAP);
+      if (tapped == null) return timed;
+      DrawTap.loader = loader;
+      return tapped;
     } catch (Throwable error) {
       // Java ignores it. IconMoment asks for the names and fails.
       StillClock.cannotRead(name);
@@ -105,11 +130,12 @@ public final class StillAgent implements ClassFileTransformer {
   }
 
   /**
-   * Replaces calls by calls of the clock. For static methods that takes new entries in the class's
+   * Replaces calls by calls of another class. For static methods that takes new entries in the class's
    * table of names. A use of an object is as long and works the same as a static method that gets
    * the object, so only its first byte and its number change. Null means that nothing changed.
    */
-  private static byte[] redirect(byte[] type, Map<String, String> targets) throws IOException {
+  private static byte[] redirect(byte[] type, Map<String, String> targets, String receiver)
+    throws IOException {
     ByteBuffer in = ByteBuffer.wrap(type);
     int count = in.getShort(8) & 0xFFFF;
     int[] entries = new int[count];
@@ -158,7 +184,7 @@ public final class StillAgent implements ClassFileTransformer {
       if (target == null) continue;
       int split = target.indexOf('(');
       out.writeByte(1);
-      out.writeUTF(CLOCK);
+      out.writeUTF(receiver);
       out.writeByte(7);
       out.writeShort(next);
       out.writeByte(1);

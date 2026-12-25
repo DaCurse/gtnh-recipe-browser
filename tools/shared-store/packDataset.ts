@@ -60,14 +60,21 @@ export class PackDataset {
     };
   }
 
-  /** The multiblock parts, if the pack has them. */
-  async multiblocks(): Promise<Array<[key: string, value: unknown]>> {
-    const { multiblocksSha256 } = this.manifest.source;
-    if (!multiblocksSha256) return [];
-    const bytes = await readFile(join(this.directory, 'multiblocks.mpk'));
-    if (createHash('sha256').update(bytes).digest('hex') !== multiblocksSha256)
-      throw new Error(`The multiblocks of ${this.manifest.datasetId} are from another export`);
-    return decode(bytes) as Array<[string, unknown]>;
+  /** The parts that the pack holds ready, for multiblocks and the mobs of quests. */
+  async readyParts(): Promise<Array<[key: string, value: unknown]>> {
+    const { multiblocksSha256, questMobsSha256 } = this.manifest.source;
+    const parts: Array<[string, unknown]> = [];
+    for (const [name, digest] of [
+      ['multiblocks.mpk', multiblocksSha256],
+      ['quest-mobs.mpk', questMobsSha256],
+    ] as const) {
+      if (!digest) continue;
+      const bytes = await readFile(join(this.directory, name));
+      if (createHash('sha256').update(bytes).digest('hex') !== digest)
+        throw new Error(`${name} of ${this.manifest.datasetId} is from another export`);
+      parts.push(...(decode(bytes) as Array<[string, unknown]>));
+    }
+    return parts;
   }
 
   /** The exact bytes of a logical shard, checked against the manifest. */

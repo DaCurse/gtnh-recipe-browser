@@ -87,6 +87,8 @@ export interface BuildPackOptions {
   machineCraftersPath?: string;
   /** The packed multiblocks. */
   multiblocksPath?: string;
+  /** The packed mobs of quests. */
+  questMobsPath?: string;
   /** Persistent append-only prefix layout required by the shared pack. */
   layoutPath?: string;
   /** Receives how the NEI registry was tied to recipe types and GT recipes. */
@@ -1306,6 +1308,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     ? parseMachineCrafters(JSON.parse(machineCraftersBytes.toString()))
     : undefined;
   const multiblocks = options.multiblocksPath ? await readFile(options.multiblocksPath) : undefined;
+  const questMobs = options.questMobsPath ? await readFile(options.questMobsPath) : undefined;
   const baseUrl = options.baseUrl ?? '../..';
   const repository = sharedRepository(originalRepository);
   // Datasets exported with the NEI registry capture carry NEI's handler list;
@@ -1400,6 +1403,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
       atlasSha256,
       ...(specialDataSha256 ? { specialDataSha256 } : {}),
       ...(multiblocks ? { multiblocksSha256: sha256(multiblocks) } : {}),
+      ...(questMobs ? { questMobsSha256: sha256(questMobs) } : {}),
     },
     catalogAssets,
     goodsDetailShards,
@@ -1438,6 +1442,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
     buildCatalogOrder(repository, manifest, specialData),
   );
   if (multiblocks) await writeFile(join(staging, 'multiblocks.mpk'), multiblocks);
+  if (questMobs) await writeFile(join(staging, 'quest-mobs.mpk'), questMobs);
   await rename(staging, outputDirectory);
   return { manifest, manifestPath: join(outputDirectory, 'pack-manifest.json') };
 }

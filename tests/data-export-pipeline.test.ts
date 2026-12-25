@@ -141,6 +141,14 @@ describe('export checks', () => {
     ]);
   });
 
+  it('compares the mobs of quests with exports that have them', () => {
+    const recorded = summary({ questMobs: 88 });
+    expect(findRegressions(recorded, summary(), 0.01)).toEqual([]);
+    expect(findRegressions(summary({ questMobs: 60 }), recorded, 0.01)).toEqual([
+      'mobs of quests: 88 before, 60 now',
+    ]);
+  });
+
   it('stops when a multiblock has no NEI tab', () => {
     const multiblocks = [{ handler: 'mod.First' }, { handler: 'mod.Second' }];
     const tabs = [{ specialViewTypeId: 'nei-mod.First' }, {}];

@@ -109,7 +109,7 @@ function dataset(gtnhVersion: string, revision: string, names: string[], shade =
     goods: async () => structuredClone(shards.goods!.goods),
     shard: read,
     shards: (assets: Array<{ logicalId: string }>) => Promise.all(assets.map(read)),
-    multiblocks: async () => [],
+    readyParts: async () => [],
     pictureHashes: async () =>
       new Map([[sheet, pictures.map((p) => createHash('sha256').update(p).digest('base64'))]]),
     pictures: async function* (cells: Iterable<string>) {
@@ -216,7 +216,7 @@ describe('adding versions to a store', () => {
     const without = await addVersion(dataset('1.0', 'a', names), store);
     const withThem = await addVersion(
       Object.assign(dataset('1.1', 'b', names), {
-        multiblocks: async () => [['multiblocks', multiblocks]],
+        readyParts: async () => [['multiblocks', multiblocks]],
       }),
       store,
     );

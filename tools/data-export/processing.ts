@@ -22,6 +22,7 @@ import { openCompressionCache } from '../pack-builder/compressionCache';
 import { decodeFormat5 } from '../pack-builder/decoder';
 import { nbtIdentity } from '../../src/lib/items/nbt';
 import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
+import { QUEST_MOBS_PART, type QuestMobIndex } from '../../src/lib/questbook/mobFormat';
 import type { StartPart } from '../../src/lib/dataset/store/storeFormat';
 import type { MultiblockReport } from '../multiblocks/recording';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
@@ -380,6 +381,8 @@ export interface ExportSummary {
   special: Record<string, number>;
   /** Missing in exports from before multiblocks were part of them. */
   multiblocks?: number;
+  /** Mobs of quests with a model. Missing in exports from before that. */
+  questMobs?: number;
 }
 
 function count(values: readonly string[]): Record<string, number> {
@@ -391,7 +394,7 @@ function count(values: readonly string[]): Record<string, number> {
 function summarize(
   repository: DecodedRepository,
   special: SpecialData,
-  multiblocks: number,
+  counts: Pick<ExportSummary, 'multiblocks' | 'questMobs'>,
 ): ExportSummary {
   const names = new Map(
     repository.recipeTypes.map((type) => [type.id, `${type.category}/${type.name}`]),
@@ -401,7 +404,7 @@ function summarize(
     fluids: repository.fluids.length,
     recipes: count(repository.recipes.map((recipe) => names.get(recipe.recipeTypeId)!)),
     special: count(special.records.map((record) => record.category)),
-    multiblocks,
+    ...counts,
   };
 }
 
@@ -431,6 +434,10 @@ export async function storedSummary(store: string, datasetId: string): Promise<E
       multiblocks: reader.has(MULTIBLOCKS_PART)
         ? ((await reader.part(MULTIBLOCKS_PART)) as MultiblockIndex).multiblocks.length
         : 0,
+      questMobs: reader.has(QUEST_MOBS_PART)
+        ? ((await reader.part(QUEST_MOBS_PART)) as QuestMobIndex).mobs.filter(({ body }) => body)
+            .length
+        : 0,
     };
   } finally {
     await close();
@@ -458,6 +465,7 @@ export function findRegressions(
   for (const [name, before] of Object.entries(reference.special))
     compare(`NEI pages of ${name}`, current.special[name] ?? 0, before);
   compare('multiblocks', current.multiblocks ?? 0, reference.multiblocks ?? 0);
+  compare('mobs of quests', current.questMobs ?? 0, reference.questMobs ?? 0);
   return lost;
 }
 
@@ -545,6 +553,8 @@ export async function buildDataset(options: {
   layout: SharedPartitionLayout;
   /** What `multiblocks.mpk` has. */
   multiblocks: MultiblockReport['multiblocks'];
+  /** Mobs with a model in `quest-mobs.mpk`. */
+  questMobs: number;
   /** Hash of the pack builder; a new one is built twice to prove it is deterministic. */
   builderKey: string;
   toolchain: Toolchain;
@@ -557,6 +567,7 @@ export async function buildDataset(options: {
   const specialDataPath = at('sidecar/special.json');
   const machineCraftersPath = at('sidecar/machine-crafters.json');
   const multiblocksPath = at('multiblocks.mpk');
+  const questMobsPath = at('quest-mobs.mpk');
   const layoutPath = at('shared-layout.json');
   const data = await readFile(dataPath);
   const repository = decodeFormat5(data);
@@ -587,6 +598,7 @@ export async function buildDataset(options: {
     specialDataPath,
     machineCraftersPath,
     multiblocksPath,
+    questMobsPath,
     layoutPath,
   };
   const proof = join(options.cacheDirectory, 'determinism', `${options.builderKey}.json`);
@@ -610,7 +622,7 @@ export async function buildDataset(options: {
           ...['--data', dataPath, '--atlas', atlasPath, '--gtnh-version', version],
           ...['--output', second, '--layout', layoutPath],
           ...['--special-data', specialDataPath, '--machine-crafters', machineCraftersPath],
-          ...['--multiblocks', multiblocksPath],
+          ...['--multiblocks', multiblocksPath, '--quest-mobs', questMobsPath],
         ],
         { cwd: root, log: at('logs/repeat-build.log') },
       )
@@ -655,7 +667,10 @@ export async function buildDataset(options: {
     datasetId: manifest.datasetId,
     revision: manifest.revision,
     verification,
-    summary: summarize(repository, special, options.multiblocks.length),
+    summary: summarize(repository, special, {
+      multiblocks: options.multiblocks.length,
+      questMobs: options.questMobs,
+    }),
     unlinkedHandlers,
     unlinkedRecipeTypes,
   };

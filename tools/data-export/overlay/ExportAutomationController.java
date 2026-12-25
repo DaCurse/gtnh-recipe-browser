@@ -217,6 +217,10 @@ public final class ExportAutomationController {
         BrowserNeiRegistryCapture.captureClientThread();
         ExportProgress.step("tab-reference");
         BrowserNeiTabReference.write();
+        if (BrowserMobCapture.enabled()) {
+          ExportProgress.step("quest-mobs");
+          BrowserMobCapture.capture();
+        }
         ExportProgress.step("settle");
         return;
       }

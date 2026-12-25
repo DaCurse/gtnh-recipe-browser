@@ -26,12 +26,14 @@ export interface TaskMob {
   amount: number;
   /** The task is to meet the mob, not to kill it. */
   meet: boolean;
+  /** NBT that the mob must have. */
+  conditions?: string;
   /** The task's other lines. */
   lines: string[];
 }
 
 /** The mob that a task asks for, from a line such as "LavaSlime × 20". */
-export function taskMob({ type, lines }: QuestSection): TaskMob | undefined {
+export function taskMob({ type, lines, conditions }: QuestSection): TaskMob | undefined {
   if (type !== 'hunt' && type !== 'meeting') return undefined;
   for (const line of lines) {
     const [, name, amount] = /^(.+) × (\d+)$/.exec(line) ?? [];
@@ -40,6 +42,7 @@ export function taskMob({ type, lines }: QuestSection): TaskMob | undefined {
         name,
         amount: Number(amount),
         meet: type === 'meeting',
+        ...(conditions ? { conditions } : {}),
         lines: lines.filter((other) => other !== line),
       };
   }

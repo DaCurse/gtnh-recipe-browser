@@ -22,6 +22,8 @@ import {
   newDifferences,
   type KnownDifference,
 } from '../multiblocks/differences';
+import { assertEnoughMobs, encodeParts, packQuestMobs, type RawMobs } from '../questbook/mobPack';
+import type { QuestMobRequests } from '../questbook/mobs';
 import { removeVersions, storedVersions } from '../shared-store/storeFiles';
 import { readVersionsIndex } from '../shared-store/versionsIndex';
 import { tabsToReview } from './nei-reference';
@@ -68,7 +70,8 @@ changed.
   --activate         Also make the staged dataset the public one for its version.
                      Needs every NEI tab compared with the game (npm run nei:review)
   --fresh <steps>    Repeat steps even if nothing changed: game, multiblocks,
-                     multiblock-pack, sidecar, processor, pack, stage or all
+                     multiblock-pack, quest-mobs, sidecar, processor, pack,
+                     stage or all
   --keep-game        Build from the last game runs even though the exporter changed.
                      Use it when only the later steps have something new. Add
                      --fresh multiblocks to record only the multiblocks again
@@ -85,6 +88,7 @@ const STEPS = [
   'game',
   'multiblocks',
   'multiblock-pack',
+  'quest-mobs',
   'sidecar',
   'processor',
   'pack',
@@ -396,6 +400,30 @@ async function main(): Promise<number> {
           `${KNOWN_DIFFERENCES} with the reason:\n${JSON.stringify(unknown, null, 2)}`,
       );
 
+    const mobs = await stages.run(
+      'quest-mobs',
+      await fingerprint(root, {
+        files: ['tools/questbook/mobPack.ts', 'package-lock.json'],
+        imports: true,
+        values: [
+          gameOutputs['export/quest-mob-requests.json'],
+          gameOutputs['export/quest-mobs.json'],
+        ],
+      }),
+      ['quest-mobs.mpk'],
+      async () => {
+        const read = async <T>(name: string) =>
+          JSON.parse(await readFile(join(exportDirectory, name), 'utf8')) as T;
+        const requests = await read<QuestMobRequests>('quest-mob-requests.json');
+        const pack = packQuestMobs(requests, await read<RawMobs>('quest-mobs.json'));
+        assertEnoughMobs(pack, requests.mobs.length);
+        const { parts, problems, recorded } = pack;
+        await writeFile(at('quest-mobs.mpk'), encodeParts(parts));
+        return { problems, recorded };
+      },
+    );
+    report.problems.push(...mobs.problems);
+
     const sidecarOutputs = ['special', 'machine-crafters', 'retained'].map(
       (name) => `sidecar/${name}.json`,
     );
@@ -486,6 +514,7 @@ async function main(): Promise<number> {
           sidecar['sidecar/special.json'],
           sidecar['sidecar/machine-crafters.json'],
           (await stages.outputs('multiblock-pack'))['multiblocks.mpk'],
+          (await stages.outputs('quest-mobs'))['quest-mobs.mpk'],
         ],
       }),
       ['pack', 'shared-layout.json'],
@@ -498,6 +527,7 @@ async function main(): Promise<number> {
           version,
           layout,
           multiblocks: packed.multiblocks,
+          questMobs: mobs.recorded,
           builderKey,
           toolchain,
           log,
