@@ -1,5 +1,7 @@
 <script lang="ts">
+  import MobPreview from '../mobs/MobPreview.svelte';
   import FloatingTooltip from '../tooltips/FloatingTooltip.svelte';
+  import type { InfoMob } from '../mobs/mobFormat';
   import { RECIPE_UI_SCALE } from '../recipes/machineUi';
   import type { SpecialRecord } from './specialData';
 
@@ -7,7 +9,9 @@
   // its chances behind the icon below it.
   let { record }: { record: SpecialRecord } = $props();
 
-  const portrait = $derived((record.payload as { portraitPng?: string }).portraitPng);
+  const { figure, portraitPng: portrait } = $derived(
+    record.payload as { figure?: InfoMob; portraitPng?: string },
+  );
   let hovered = $state(false);
   let focused = $state(false);
   let anchor = $state<DOMRect>();
@@ -21,9 +25,11 @@
 </script>
 
 <div class="header" style:--unit={`${RECIPE_UI_SCALE}px`}>
-  {#if portrait}<img src={`data:image/png;base64,${portrait}`} alt={record.title} />{/if}
+  {#if figure}<MobPreview mob={figure} name={record.title} />
+  {:else if portrait}<img src={`data:image/png;base64,${portrait}`} alt={record.title} />{/if}
   <button
     type="button"
+    class="chances"
     aria-label="How to read drop chances"
     aria-describedby={hovered || focused ? id : undefined}
     onpointerenter={show}
@@ -58,7 +64,7 @@
     object-fit: contain;
     image-rendering: pixelated;
   }
-  button {
+  .chances {
     position: absolute;
     left: calc(28 * var(--unit));
     top: calc(62 * var(--unit));
@@ -69,7 +75,7 @@
     background: transparent;
     cursor: help;
   }
-  button:focus-visible {
+  .chances:focus-visible {
     outline: 2px solid var(--color-focus);
   }
   .tip {

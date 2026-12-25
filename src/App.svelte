@@ -11,6 +11,7 @@
   import Feedback from './lib/feedback/Feedback.svelte';
   import type { RecipeConstraints } from './lib/finder/recipeFinder';
   import { provideCatalogEntrySource, useCatalogEntry } from './lib/items/catalogEntryLoad.svelte';
+  import { provideMobSource } from './lib/mobs/mobSource';
   import ItemOverview from './lib/items/ItemOverview.svelte';
   import { resolveConstraints, resolveItemId } from './lib/items/itemSpellings';
   import { clearItemTouch, itemTouchState } from './lib/items/itemTouch.svelte';
@@ -85,6 +86,7 @@
   provideCatalogEntrySource(() =>
     screen === 'quests' && questbook.repository ? questbook.repository : repository,
   );
+  provideMobSource(() => repository);
   const detailsOpen = $derived(screen === 'item');
   const selection = useCatalogEntry(() => (detailsOpen ? selectedId : undefined));
   const navigationBase = $derived.by(() => {

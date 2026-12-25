@@ -527,8 +527,11 @@
   .special-goods-grid.positioned {
     position: relative;
     display: block;
+    /* Lets through to what the page has between its slots, such as a mob. */
+    pointer-events: none;
   }
   .positioned .special-good-cell {
+    pointer-events: auto;
     position: absolute;
     min-width: 0;
     width: 48px;

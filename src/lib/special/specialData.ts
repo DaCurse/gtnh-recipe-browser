@@ -514,7 +514,9 @@ export function specialSearchText(record: SpecialRecord): string {
     ...(record.goodsIds ?? []),
     flatten(
       record.category === 'mob-info'
-        ? Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'portraitPng'))
+        ? Object.fromEntries(
+            Object.entries(payload).filter(([key]) => key !== 'portraitPng' && key !== 'figure'),
+          )
         : payload,
     ),
   ]
