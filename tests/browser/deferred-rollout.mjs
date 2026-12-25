@@ -75,11 +75,11 @@ async function returningClient() {
       }),
     index.rollout.epoch - 1,
   );
-  await context.unroute('**/versions-v8.json');
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
   });
+  // It takes over from the first list at once, so a background request can't get the policy early.
   await context.route('**/versions-v8.json', async (route) => {
     await gate;
     await route.continue();

@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { launchBrowser } from './harness.mjs';
 /* global document, requestAnimationFrame */
 const [base, screenshots] = process.argv.slice(2);
-const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser({ guided: true, args: ['--enable-unsafe-swiftshader'] });
 if (screenshots) await mkdir(screenshots, { recursive: true });
 
 async function open(options, guided) {

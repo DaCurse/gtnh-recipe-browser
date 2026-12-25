@@ -4,7 +4,7 @@ import { collectEvents, launchBrowser, SITE_URL } from './harness.mjs';
 /* global HTMLCanvasElement */
 /** Usage of the multiblock view, the guides, offline downloads and secret quests. */
 const [appUrl] = process.argv.slice(2);
-const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser({ guided: true, args: ['--enable-unsafe-swiftshader'] });
 const MULTIBLOCK = 'i:gregtech:gt.blockmachines:1000';
 
 async function open(options = {}) {

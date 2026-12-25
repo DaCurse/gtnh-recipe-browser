@@ -2,12 +2,27 @@ import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
-/** Playwright's own Chromium when it is installed, otherwise Chrome or Edge. */
-export async function launchBrowser(options = {}) {
+/** Open every context as a visitor who has seen the multiblock guide, which covers the item list. */
+function skipGuide(browser) {
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await newContext(options);
+    await context.addInitScript(() => localStorage.setItem('gtnh-multiblocks-discovered', '1'));
+    return context;
+  };
+  return browser;
+}
+
+/**
+ * Playwright's own Chromium when it is installed, otherwise Chrome or Edge.
+ * With `guided`, visitors get the multiblock guide.
+ */
+export async function launchBrowser({ guided = false, ...options } = {}) {
   const failures = [];
   for (const channel of [undefined, 'chrome', 'msedge'])
     try {
-      return await chromium.launch({ headless: true, channel, ...options });
+      const browser = await chromium.launch({ headless: true, channel, ...options });
+      return guided ? browser : skipGuide(browser);
     } catch (error) {
       failures.push(error);
     }
