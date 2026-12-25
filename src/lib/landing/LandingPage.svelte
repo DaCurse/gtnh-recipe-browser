@@ -97,8 +97,8 @@
       {@render count(totals?.searchableEntries, 6.5)}items and
       {@render count(totals?.recipes, 6.5)}recipes, and view
       {@render count(totals?.multiblocks, 3)}multiblock structures. Find recipes by their
-      ingredients, follow a production chain, or explore the questbook. Switch between GTNH
-      versions, or download one to use offline.
+      ingredients, follow a production chain, or explore the questbook. Switch between multiple
+      supported GTNH versions, or download one to use offline.
     </p>
     <div class="actions">
       <FeatureLink
