@@ -90,7 +90,8 @@ A dataset is staged only when:
 
 - Every quest item was resolved, or marked unavailable by the game, and is in the dataset.
 - No NEI tab is blank, empty or merged with another. `nei-empty-tabs.json` lists tabs that are empty in the game too.
-- Every item has its own icon, and tooltips kept their lines and colors.
+- Every item has its own icon, and tooltips kept their lines and colors, without marks that a mod left in them.
+- The export says which items are blocks, and names some of its own items.
 - The numbers of items, recipes and tools are plausible.
 - No recipe type or NEI page lost records, and no multiblocks are missing, since the last export in `tools/data-export/summaries/`, or since the public
   dataset if there is none. The same release may differ by 1%, a new one by 25%.
@@ -217,6 +218,7 @@ Where each mod defines its pages: [GregTech ores](gtneioreplugin-integration.md)
 - Deleted quests are logged, and only their requirements and positions are left out.
 - The build fails if an item is missing from the inventory or the dataset.
 - Files that no quest index uses any more are removed.
+- `itemBlocks` lists the item types that have a block in the same way. They are published as ranges of numbers.
 - Navigation button icons are cropped from the dataset's own icons. `assets/source/navigation-icons/provenance.json`
   records where they came from.
 - 2.8.0 predates the native export report. It reuses the original icons and lists unresolved items in its audit.

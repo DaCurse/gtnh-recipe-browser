@@ -59,10 +59,37 @@ describe('numeric catalogue order', () => {
     );
     expect(JSON.parse(result)).not.toHaveProperty('subtypes');
     expect(
-      JSON.parse(buildCatalogOrder(source, manifest, ['fixture:stone', 'fixture:gone'])).subtypes,
+      JSON.parse(
+        buildCatalogOrder(source, manifest, { itemSubtypes: ['fixture:stone', 'fixture:gone'] }),
+      ).subtypes,
     ).toEqual(['i:fixture:stone']);
     source.items[1]!.numericId = 2;
     expect(() => buildCatalogOrder(source, manifest)).toThrow('Conflicting registry ID');
+  });
+  it('lists the numbers of blocks as ranges that hold no other item type', () => {
+    const numbers = { stone: 1, dirt: 3, sand: 9, ingot: 10, machine: 11147, wire: 11150 };
+    const source = {
+      items: Object.entries(numbers).map(([name, numericId]) => ({
+        id: `i:fixture:${name}:0`,
+        numericId,
+      })),
+      // Fluids have numbers of their own, so this one splits nothing.
+      fluids: [{ id: 'f:fixture:water', numericId: 2 }],
+    } as unknown as DecodedRepository;
+    const manifest = { datasetId: 'fixture', source: {} } as GeneratedPackManifest;
+    const blocks = (itemBlocks?: string[]) =>
+      JSON.parse(buildCatalogOrder(source, manifest, { itemBlocks })).blocks as unknown;
+    expect(
+      blocks(['fixture:dirt', 'fixture:gone', 'fixture:machine', 'fixture:sand', 'fixture:stone']),
+    ).toEqual([
+      [1, 9],
+      [11147, 11147],
+    ]);
+    expect(blocks()).toBeUndefined();
+    expect(() => blocks(['fixture:gone'])).toThrow('names no block');
+    // Two item types with one number cannot be told apart.
+    source.items[0]!.numericId = 10;
+    expect(() => blocks(['fixture:stone'])).toThrow('wrong about');
   });
   it('takes the item types with variants from the export when it lists them', () => {
     // Neither is what the guess for older datasets would say.

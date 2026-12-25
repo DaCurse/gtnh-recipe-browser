@@ -29,8 +29,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -1614,16 +1617,23 @@ public final class BrowserNeiRegistryCapture {
     JsonArray unlistedGoods = new JsonArray();
     for (String id : unlisted) unlistedGoods.add(new com.google.gson.JsonPrimitive(id));
     root.add("unlistedGoods", unlistedGoods);
-    root.add("itemSubtypes", itemSubtypes());
+    root.add("itemSubtypes", itemTypes(Item::getHasSubtypes));
+    root.add("itemBlocks", itemTypes(BrowserNeiRegistryCapture::isBlock));
     root.add("gtRecipeCategories", gtRecipeCategories(retain, retainFluid));
     return root;
   }
 
-  /** Item types whose tooltip shows metadata after the item's number, by the game's own test. */
-  private static JsonArray itemSubtypes() {
+  /** Whether the game has a block for an item type. Doors, signs and seeds only place one. */
+  private static boolean isBlock(Item item) {
+    Block block = Block.getBlockFromItem(item);
+    return block != null && block != Blocks.air;
+  }
+
+  /** The sorted names of the item types that pass one of the game's own tests. */
+  private static JsonArray itemTypes(Predicate<Item> test) {
     java.util.TreeSet<String> names = new java.util.TreeSet<>();
     for (Object item : Item.itemRegistry) {
-      if (((Item) item).getHasSubtypes()) names.add(Item.itemRegistry.getNameForObject(item));
+      if (test.test((Item) item)) names.add(Item.itemRegistry.getNameForObject(item));
     }
     JsonArray out = new JsonArray();
     for (String name : names) out.add(new JsonPrimitive(name));

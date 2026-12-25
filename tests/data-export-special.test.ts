@@ -269,6 +269,7 @@ describe('NEI special sidecar contract', () => {
       gtRecipeCategories: [],
       unlistedGoods: [],
       itemSubtypes: ['minecraft:wool'],
+      itemBlocks: ['minecraft:stone', 'minecraft:wool'],
     };
     expect(specialDataSha256(empty)).toBe(digest(empty));
   });

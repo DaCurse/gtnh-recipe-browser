@@ -40,7 +40,12 @@ import { openStore, storedVersions, type StoredVersion } from '../shared-store/s
 import { readVersionsIndex, stagedVersions } from '../shared-store/versionsIndex';
 import type { QuestItemReference } from '../questbook/references';
 import { assertSharpIcons } from './icon-sharpness';
-import { auditRenderedItemPaths, directoryDigest, validateCombinedTooltipSchema } from './lib';
+import {
+  assertItemBlocks,
+  auditRenderedItemPaths,
+  directoryDigest,
+  validateCombinedTooltipSchema,
+} from './lib';
 import { validateQuestExport, validateQuestGoods, type QuestExportReport } from './quest-items';
 import { readSpecialSidecar, validateCropsNhSeedReferences, type SpecialData } from './special';
 import { capture, run, type Toolchain } from './toolchain';
@@ -100,6 +105,10 @@ export async function validateExport(
       `The icon archive lacks ${audit.missingVariantPaths} of ${audit.totalItemPaths} item icons, ` +
         `for example ${audit.examples.join(', ')}`,
     );
+  const native = await json<{ neiRegistry: Pick<SpecialData, 'itemBlocks'> }>(
+    join(directory, 'native-nei-handlers.json'),
+  );
+  assertItemBlocks(native.neiRegistry.itemBlocks, audit.itemTypes);
   await assertSharpIcons(images, toolchain);
   const requests = await json<{ references: QuestItemReference[] }>(
     join(directory, 'quest-item-requests.json'),

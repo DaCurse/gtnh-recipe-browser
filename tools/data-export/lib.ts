@@ -79,11 +79,27 @@ export async function validateCombinedTooltipSchema(
   }
 }
 
+/** Rejects a list of blocks that is missing, or that has nothing to do with the exported items. */
+export function assertItemBlocks(
+  itemBlocks: readonly string[] | undefined,
+  itemTypes: ReadonlySet<string>,
+): void {
+  if (!itemBlocks?.length) throw new Error('The export does not say which items are blocks');
+  if (!itemBlocks.some((name) => itemTypes.has(name)))
+    throw new Error('The export names no block that is among its items');
+}
+
 export interface RenderedImageAudit {
   totalItemPaths: number;
   missingVariantPaths: number;
   examples: string[];
+  /** Registry names of the items, such as `minecraft:stone`. */
+  itemTypes: Set<string>;
 }
+
+/** The picture, the name and the mod of an item. */
+const ITEM_ROW =
+  /^INSERT INTO ITEM VALUES\('(?:[^']|'')*','((?:[^']|'')+)','((?:[^']|'')*)',-?\d+,-?\d+,'(?:[^']|'')*',-?\d+,-?\d+,'((?:[^']|'')*)'/;
 
 function itemVariantPrefix(path: string): string | undefined {
   if (!path.startsWith('item/') || !path.endsWith('.png')) return undefined;
@@ -109,10 +125,13 @@ export async function auditRenderedItemPaths(
   let totalItemPaths = 0;
   let missingVariantPaths = 0;
   const examples: string[] = [];
+  const itemTypes = new Set<string>();
   for await (const line of lines) {
-    const match = /^INSERT INTO ITEM VALUES\('[^']*','([^']+)'/.exec(line);
-    const path = match?.[1];
-    if (!path) continue;
+    if (!line.startsWith('INSERT INTO ITEM VALUES(')) continue;
+    const match = ITEM_ROW.exec(line);
+    if (!match) throw new Error(`Cannot read an exported item: ${line.slice(0, 200)}`);
+    const path = match[1]!.replaceAll("''", "'");
+    itemTypes.add(`${match[3]}:${match[2]}`.replaceAll("''", "'"));
     totalItemPaths++;
     if (exactPaths.has(path)) continue;
     const variantPrefix = itemVariantPrefix(path);
@@ -121,7 +140,7 @@ export async function auditRenderedItemPaths(
     if (examples.length < 5) examples.push(path);
   }
   lines.close();
-  return { totalItemPaths, missingVariantPaths, examples };
+  return { totalItemPaths, missingVariantPaths, examples, itemTypes };
 }
 
 /**

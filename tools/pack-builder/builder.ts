@@ -1435,7 +1435,7 @@ export async function buildPack(options: BuildPackOptions): Promise<BuildPackRes
   await writeFile(manifestPath, `${JSON.stringify(manifest)}\n`, { flag: 'wx' });
   await writeFile(
     join(staging, 'catalog-order.json'),
-    buildCatalogOrder(repository, manifest, specialData?.itemSubtypes),
+    buildCatalogOrder(repository, manifest, specialData),
   );
   if (multiblocks) await writeFile(join(staging, 'multiblocks.mpk'), multiblocks);
   await rename(staging, outputDirectory);

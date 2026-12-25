@@ -7,6 +7,7 @@ import {
   argumentsMap,
   auditRenderedItemPaths,
   validateCombinedTooltipSchema,
+  assertItemBlocks,
   nextRolloutEpoch,
   withPublishedVersion,
   type VersionsIndex,
@@ -84,9 +85,10 @@ describe('data export tooling', () => {
       await writeFile(
         script,
         [
-          "INSERT INTO ITEM VALUES('generic','item/gregtech/tool~120.png')",
-          "INSERT INTO ITEM VALUES('matched','item/gregtech/tool~120~matched.png')",
-          "INSERT INTO ITEM VALUES('missing','item/gregtech/tool~120~missing.png')",
+          "INSERT INTO ITEM VALUES('generic','item/gregtech/tool~120.png','tool',120,7,'Tool',0,1,'gregtech','','','')",
+          "INSERT INTO ITEM VALUES('matched','item/gregtech/tool~120~matched.png','tool',120,7,'Tool',0,1,'gregtech','','','')",
+          "INSERT INTO ITEM VALUES('missing','item/gregtech/tool~120~missing.png','tool',120,7,'Tool',0,1,'gregtech','','','')",
+          "INSERT INTO ITEM VALUES('quoted','item/misc/wood''sGlass~0.png','wood''sGlass',0,8,'Wood''s Glass',0,64,'misc','','','')",
         ].join('\n'),
         'utf8',
       );
@@ -94,16 +96,27 @@ describe('data export tooling', () => {
       const audit = await auditRenderedItemPaths(script, [
         'item/gregtech/tool~120~first-sibling.png',
         'item/gregtech/tool~120~matched.png',
+        "item/misc/wood'sGlass~0.png",
       ]);
 
       expect(audit).toEqual({
-        totalItemPaths: 3,
+        totalItemPaths: 4,
         missingVariantPaths: 1,
         examples: ['item/gregtech/tool~120~missing.png'],
+        itemTypes: new Set(['gregtech:tool', "misc:wood'sGlass"]),
       });
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
+  });
+
+  it('rejects an export without its blocks', () => {
+    const items = new Set(['minecraft:stone', 'minecraft:stick']);
+
+    expect(() => assertItemBlocks(['minecraft:stone', 'other:block'], items)).not.toThrow();
+    expect(() => assertItemBlocks(undefined, items)).toThrow(/does not say/);
+    expect(() => assertItemBlocks([], items)).toThrow(/does not say/);
+    expect(() => assertItemBlocks(['other:block'], items)).toThrow(/no block/);
   });
 
   it('handles dangling quest prerequisites without pinning an individual quest ID', async () => {
