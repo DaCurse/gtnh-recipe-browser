@@ -40,7 +40,10 @@ The official repository's variables:
 
 ## Privacy
 
-- The only free text in events is cleaned-up search terms. NBT, URL fragments and person profiles are left out.
+- The only free text in events is cleaned-up search terms and the messages of errors. NBT, URL fragments and person
+  profiles are left out.
+- Events about a failure have the error's name and message. `errorDetail` replaces addresses, item IDs and hashes in it.
+  When the 3D view can't start, the message is the browser's reason, which can name the graphics card.
 - `item_viewed` names the item and its dataset ID. Page addresses leave both out.
 - Feedback is sent only as `feedback_submitted`, without GeoIP and with a random ID per message. A retry uses the same
   ID, so it counts once.

@@ -10,6 +10,7 @@
     specialRecordsForExport,
   } from '../export/browserExport';
   import type { DatasetRepository } from '../dataset/dataset';
+  import { loadFailure } from '../dataset/loadDiagnostics';
   import ItemIcon from '../items/ItemIcon.svelte';
   import MachineUsagesGuide from './MachineUsagesGuide.svelte';
   import RecipeCard from './RecipeCard.svelte';
@@ -25,7 +26,7 @@
   import type { DownloadChoice } from './downloadChoice';
   import { handlerIconUrl } from './neiHandlerArt';
   import SpecialCard from '../special/SpecialCard.svelte';
-  import { RecipeBrowserState, recipeTabKey } from './recipeBrowserState.svelte';
+  import { RecipeBrowserState, recipeTabKey, type BrowserTab } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
   import { isMultiblockView } from '../multiblocks/repository';
   import type { Multiblocks } from '../multiblocks/state.svelte';
@@ -189,6 +190,18 @@
     );
   });
   const recipeCount = (view: RecipeView) => browserState.recipeCount(view);
+
+  /** Reports a tab that the visitor chose, unlike `special_viewed` for one that opened. */
+  function reportTab({ kind, label, catalyst }: BrowserTab) {
+    trackEvent('recipe_tab_opened', {
+      tab: label,
+      kind,
+      view: mode,
+      machine_recipes: catalyst ?? false,
+      item_name: selected.name,
+      dataset_version: repository.gtnhVersion,
+    });
+  }
   let recipeListWidth = $state(0);
   const oreCardWidth = $derived(browserState.oreCardWidth);
   $effect(() => {
@@ -382,7 +395,12 @@
       downloadBrowserExport(value, browserExportFilename(value));
       reportExport(value.records.length);
     } catch (error) {
-      trackEvent('data_export_failed', { target, choice, dataset_version: repository.gtnhVersion });
+      trackEvent('data_export_failed', {
+        target,
+        choice,
+        dataset_version: repository.gtnhVersion,
+        ...loadFailure(error),
+      });
       exportError = error instanceof Error ? error.message : String(error);
     } finally {
       exportWorking = false;
@@ -460,8 +478,11 @@
       data-app-only={tab.appOnly ? 'true' : undefined}
       class:special-tab={special}
       class:active={activeTab}
-      onclick={() =>
-        special ? browserState.selectSpecialType(tab.key) : browserState.selectRecipeType(tab.key)}
+      onclick={() => {
+        if (!activeTab) reportTab(tab);
+        if (special) browserState.selectSpecialType(tab.key);
+        else browserState.selectRecipeType(tab.key);
+      }}
       title={`${tab.label} (${tab.count})`}
       aria-label={tab.label}
     >

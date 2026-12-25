@@ -46,11 +46,32 @@ export function classifyDatasetLoadError(error: unknown, online = true): Dataset
 export function loadFailure(error: unknown) {
   return {
     failure: classifyDatasetLoadError(error, navigator.onLine !== false),
-    error_name: datasetLoadErrorName(error),
+    ...errorReport(error),
   };
 }
 
-/** The constructor name only; messages can contain URLs and asset identifiers. */
+/** What events say about any error. */
+export function errorReport(error: unknown) {
+  const detail = errorDetail(error);
+  return { error_name: datasetLoadErrorName(error), ...(detail && { error_detail: detail }) };
+}
+
+const MAX_DETAIL_LENGTH = 200;
+
+/** An error's message without addresses, items and hashes, which can tell what someone looked at. */
+export function errorDetail(error: unknown): string {
+  const message =
+    error instanceof Error || error instanceof DOMException ? error.message : String(error);
+  return message
+    .replace(/\b[a-z][\w+.-]*:\/\/\S+/gi, '<url>')
+    .replace(/\b(?:i|f|o|g|group|special):\S+/g, '<id>')
+    .replace(/\b[0-9a-f]{8,}\b/gi, '<hash>')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_DETAIL_LENGTH);
+}
+
+/** The constructor name only. */
 export function datasetLoadErrorName(error: unknown): string {
   if (error instanceof Error || error instanceof DOMException) return error.name.slice(0, 40);
   return typeof error;

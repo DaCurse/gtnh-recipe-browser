@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackEvent } from '../analytics';
   import { thaumcraftUiFor } from './thaumcraftUi';
   import { ItemTouch } from '../items/itemTouch.svelte';
   import type { CatalogEntry, Recipe, RecipeView } from '../types';
@@ -109,6 +110,7 @@
   function openCrafterModal() {
     tooltipVisible = false;
     crafterModalOpen = true;
+    trackEvent('machine_list_opened', { tab: title, machines: crafterOptions.length });
   }
 
   function inspectCrafter(id: string, view: RecipeView) {

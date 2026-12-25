@@ -98,6 +98,7 @@ export class DatasetManagerState {
   }
 
   show() {
+    trackEvent('versions_opened', { new_version: this.newVersion !== undefined });
     this.open = true;
     this.acknowledgeVersions();
     void this.refresh();
@@ -225,6 +226,11 @@ export class DatasetManagerState {
       versions: published.map(({ gtnhVersion }) => gtnhVersion),
       newBytes: missingBytes(assets.flat(), stored),
     };
+    trackEvent('renewal_notice_shown', {
+      reason: notice.sameFormat ? 'new_data' : 'smaller_format',
+      version_count: this.renewalNotice.versions.length,
+      megabytes: Math.round(this.renewalNotice.newBytes / 1e6),
+    });
   }
 
   async closeRenewalNotice() {

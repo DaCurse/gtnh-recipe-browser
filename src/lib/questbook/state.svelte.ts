@@ -1,4 +1,5 @@
 import { trackEvent } from '../analytics';
+import { loadFailure } from '../dataset/loadDiagnostics';
 import { questAnalyticsProperties } from './analytics';
 import { loadQuestbook, questVersions, type QuestRepository } from './repository';
 import type { QuestChapter, QuestPlacement, QuestVersion } from './types';
@@ -109,6 +110,7 @@ class QuestbookState {
       if (generation === this.generation) {
         trackEvent('questbook_load_failed', {
           duration_ms: Math.round(performance.now() - started),
+          ...loadFailure(error),
         });
         this.error = error instanceof Error ? error.message : String(error);
         this.status = 'error';

@@ -80,6 +80,7 @@ try {
 
     // Downloads report how they ended.
     await page.getByRole('button', { name: /Change version/ }).click();
+    await waitEvent('versions_opened', (p) => typeof p.new_version === 'boolean');
     const manager = page.getByRole('dialog', { name: 'Versions' });
     const row = manager.locator('section:visible article').filter({ hasText: '2.8.0' });
     await row.getByRole('button', { name: 'Download', exact: true }).click();
@@ -121,7 +122,8 @@ try {
     });
     await page.goto(`${SITE_URL}?item=${MULTIBLOCK}&view=recipes`);
     await page.getByRole('button', { name: 'Multiblock Structure' }).click({ timeout: 120000 });
-    await waitEvent('multiblock_failed', (p) => p.reason === 'draw');
+    const failed = await waitEvent('multiblock_failed', (p) => p.reason === 'draw');
+    assert.match(failed.properties.error_detail, /^This browser has no WebGL 2/);
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
@@ -131,6 +133,13 @@ try {
     });
     await page.goto(`${SITE_URL}?item=i:minecraft:iron_ingot:0&view=recipes`);
     await page.locator('.machine-tab:not(.special-tab)').first().click({ timeout: 120000 });
+    await page.locator('.machine-tab:not(.special-tab):not(.active)').first().click();
+    const tab = await waitEvent('recipe_tab_opened', (p) => p.kind === 'recipes');
+    assert.equal(tab.properties.machine_recipes, false);
+    await page.locator('.recipe-list .machine-mark.interactive').first().click();
+    const machines = await waitEvent('machine_list_opened');
+    assert.ok(machines.properties.machines > 0);
+    await page.keyboard.press('Escape');
     await page.getByRole('textbox', { name: 'Filter recipes' }).fill('Block');
     await waitEvent('recipe_filter_search', (p) => p.query === 'block' && p.view === 'recipes');
 

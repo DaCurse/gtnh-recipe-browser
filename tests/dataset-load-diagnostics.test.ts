@@ -3,6 +3,7 @@ import {
   classifyDatasetLoadError,
   datasetLoadErrorName,
   datasetLoadStage,
+  errorDetail,
 } from '../src/lib/dataset/loadDiagnostics';
 
 describe('dataset load diagnostics', () => {
@@ -38,6 +39,19 @@ describe('dataset load diagnostics', () => {
       'TypeError',
     );
     expect(datasetLoadErrorName(42)).toBe('number');
+  });
+
+  it('leaves addresses, items and hashes out of messages', () => {
+    const hash = 'a1b2c3d4'.repeat(8);
+    expect(
+      errorDetail(new Error(`Unable to download https://example.com/a?b=c of ${hash}:  HTTP 404`)),
+    ).toBe('Unable to download <url> of <hash>: HTTP 404');
+    for (const id of ['i:minecraft:stone:0', 'f:water', 'o:ingotIron', 'g:12'])
+      expect(errorDetail(new Error(`Missing details of ${id}`))).toBe('Missing details of <id>');
+    expect(errorDetail(new Error('This browser has no WebGL 2: Disabled'))).toBe(
+      'This browser has no WebGL 2: Disabled',
+    );
+    expect(errorDetail('x '.repeat(500)).length).toBeLessThanOrEqual(200);
   });
 
   it('drops page counts from stages in any number format', () => {
