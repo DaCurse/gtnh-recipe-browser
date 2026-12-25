@@ -31,43 +31,62 @@ async function questIndex(name: string, versions: readonly string[]): Promise<Qu
   return index;
 }
 
-/** Serves the site as if every staged dataset were already public. */
-export async function stagedSite(): Promise<{ plugin: Plugin; datasetIds: string[] }> {
+/** The staged datasets, and the index as it will be once each of them is activated in turn. */
+async function readStaged() {
   const published = await readVersionsIndex('public');
   const staged = stagedVersions(published, await storedVersions('public/store'));
-  const releases = staged.map(({ version }) => version.manifest.gtnhVersion);
-  // The index as it will be once each staged dataset is activated in turn.
-  const index = staged.reduce(
-    (current, stored) =>
-      withActivated(
-        current,
-        stored,
-        nextRolloutEpoch(current, stored.version.manifest.gtnhVersion),
-      ),
-    published,
-  );
-  const overlay = new Map<string, unknown>([['/versions-v8.json', index]]);
-  for (const name of QUEST_INDEXES)
-    overlay.set(`/quests/${name}`, await questIndex(name, releases));
+  return {
+    datasetIds: staged.map(({ version }) => version.manifest.datasetId),
+    releases: staged.map(({ version }) => version.manifest.gtnhVersion),
+    index: staged.reduce(
+      (current, stored) =>
+        withActivated(
+          current,
+          stored,
+          nextRolloutEpoch(current, stored.version.manifest.gtnhVersion),
+        ),
+      published,
+    ),
+  };
+}
+
+/**
+ * Serves the site as if every staged dataset were already public. An export
+ * replaces staged files while this runs, so each request for an index reads
+ * them again.
+ */
+export async function stagedSite(): Promise<{ plugin: Plugin; datasetIds: string[] }> {
+  let current = await readStaged();
+  const indexes = new Map<string, () => Promise<unknown>>([
+    ['/versions-v8.json', async () => current.index],
+    ...QUEST_INDEXES.map((name): [string, () => Promise<unknown>] => [
+      `/quests/${name}`,
+      () => questIndex(name, current.releases),
+    ]),
+  ]);
 
   const serve: Connect.NextHandleFunction = (request, response, next) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
-    const json = overlay.get(path);
-    if (json) {
-      response.setHeader('Content-Type', 'application/json');
-      response.setHeader('Cache-Control', 'no-store');
-      response.end(JSON.stringify(json));
+    const index = indexes.get(path);
+    if (index) {
+      void (async () => {
+        current = await readStaged();
+        const json = JSON.stringify(await index());
+        response.setHeader('Content-Type', 'application/json');
+        response.setHeader('Cache-Control', 'no-store');
+        response.end(json);
+      })().catch(next);
       return;
     }
     const quest = /^\/quests\/([0-9a-f]+(?:\.links)?\.mpk)$/.exec(path)?.[1];
-    const file = releases
+    const file = current.releases
       .map((version) => normalize(join(questDirectory(version), quest ?? '')))
       .find((candidate) => quest && existsSync(candidate));
     if (file) readFile(file).then((bytes) => response.end(bytes), next);
     else next();
   };
   return {
-    datasetIds: staged.map(({ version }) => version.manifest.datasetId),
+    datasetIds: current.datasetIds,
     plugin: {
       name: 'staged-datasets',
       configureServer: ({ middlewares }) => void middlewares.use(serve),
