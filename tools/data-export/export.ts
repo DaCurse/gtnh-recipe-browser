@@ -7,13 +7,21 @@ import {
   EXPORT_FILES,
   finishedRecording,
   gameArguments,
+  isRecorded,
+  recordingDigest,
   runGame,
   runMultiblockGame,
 } from './client';
 import { buildExporter } from './exporter-build';
 import { assertNativeTabs } from './nei-tabs';
 import { compareGtnhVersions } from '../../src/lib/dataset/datasetVersions';
-import type { MultiblockReport } from '../multiblocks/build';
+import type { MultiblockReport } from '../multiblocks/recording';
+import {
+  describeDifference,
+  KNOWN_DIFFERENCES,
+  newDifferences,
+  type KnownDifference,
+} from '../multiblocks/differences';
 import { removeVersions, storedVersions } from '../shared-store/storeFiles';
 import { readVersionsIndex } from '../shared-store/versionsIndex';
 import { tabsToReview } from './nei-reference';
@@ -21,6 +29,7 @@ import {
   buildDataset,
   buildSidecar,
   findRegressions,
+  missingMultiblockGoods,
   packLayout,
   PROCESSOR_FILES,
   runProcessor,
@@ -30,7 +39,7 @@ import {
   validateExport,
   type ExportSummary,
 } from './processing';
-import { directoryDigest, nextRolloutEpoch } from './lib';
+import { nextRolloutEpoch } from './lib';
 import { rebuildStore } from './rebuild-store';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
@@ -324,10 +333,10 @@ async function main(): Promise<number> {
       return { ...result, checks: await validateExport(exportDirectory, version, toolchain) };
     });
     const recording = await stages.run('multiblocks', recordingKey, ['multiblocks'], async () => {
-      if (existsSync(join(recorded, 'report.json'))) {
+      if (isRecorded(recorded)) {
         await rename(recorded, at('multiblocks'));
         const result = await finishedRecording(at('multiblocks'));
-        return { ...result, digest: await directoryDigest(at('multiblocks')) };
+        return { ...result, digest: await recordingDigest(at('multiblocks')) };
       }
       await checkResources(workDirectory, { diskGb: 8, ramGb: 3 });
       const result = await runMultiblockGame(
@@ -344,7 +353,7 @@ async function main(): Promise<number> {
         },
         pictured,
       );
-      return { ...result, digest: await directoryDigest(at('multiblocks')) };
+      return { ...result, digest: await recordingDigest(at('multiblocks')) };
     });
     report.problems = [...game.problems, ...recording.problems];
     report.gameSteps = [...game.steps, ...recording.steps];
@@ -375,7 +384,17 @@ async function main(): Promise<number> {
         return JSON.parse(await readFile(at('multiblocks.json'), 'utf8')) as MultiblockReport;
       },
     );
-    report.problems.push(...packed.problems);
+    report.problems.push(...packed.differences.map(describeDifference));
+    // Outside the step, so a difference that was looked at does not pack them again.
+    const unknown = newDifferences(
+      packed.differences,
+      JSON.parse(await readFile(join(root, KNOWN_DIFFERENCES), 'utf8')) as KnownDifference[],
+    );
+    if (unknown.length)
+      throw new Error(
+        `Multiblocks differ from the game in a new way. Fix them, or add them to ` +
+          `${KNOWN_DIFFERENCES} with the reason:\n${JSON.stringify(unknown, null, 2)}`,
+      );
 
     const sidecarOutputs = ['special', 'machine-crafters', 'retained'].map(
       (name) => `sidecar/${name}.json`,
@@ -437,6 +456,16 @@ async function main(): Promise<number> {
       [],
       () => updateWornItems(root, at('export/nesql-db.script')),
     );
+
+    stages.current = 'multiblock-goods';
+    const { controllers, others } = await missingMultiblockGoods(at('processed/data.bin'), packed);
+    if (controllers.length)
+      throw new Error(`The dataset lacks controllers of multiblocks: ${controllers.join(', ')}`);
+    for (const id of others)
+      report.problems.push({
+        subject: id,
+        error: 'A multiblock shows it, but the dataset lacks it',
+      });
 
     const layout = await packLayout(root, version);
     const builderKey = await fingerprint(root, {

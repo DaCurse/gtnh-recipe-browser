@@ -1,11 +1,20 @@
 import { inflateSync } from 'node:zlib';
 
+/** Counts up when BrowserMultiblockCapture.java writes something else. It has the same number. */
+export const RECORDING_FORMAT = 2;
+
+/** `index.json` of a recording. The first format was a plain list. */
+export interface RawIndex {
+  format: number;
+  multiblocks: Array<{ name: string; controller: string; file: string }>;
+}
+
 /** What BrowserMultiblockCapture.java writes for one multiblock. */
 export interface RawMultiblock {
   name: string;
   handler: string;
-  class: string;
   controller: string;
+  /** `cut` is the last value in the game if the recording stops earlier. */
   controls: Array<{ key: string; min: number; max: number; defined: boolean; cut?: number }>;
   hints: Record<string, string>;
   /** Goods, then the tier it opens with and the channels that tier is for. */
@@ -20,7 +29,6 @@ export interface RawMultiblock {
     opaque: boolean;
     block: string;
     meta: number;
-    specialRenderer?: string;
     drawsNothingElse?: boolean;
   }>;
   /** Each quad: texture, 0, then x, y, z, u, v and color of four corners. */
@@ -38,7 +46,7 @@ export interface RawSprite {
   animation?: Array<[number, number]>;
 }
 
-/** Numbers per block in a state: position, block, model, drawn quads and element. */
+/** Numbers per block in a state: position, block, model, drawn quads (or -1) and element. */
 export const CELL_VALUES = 7;
 
 export function stateCells(cells: string): Int32Array {

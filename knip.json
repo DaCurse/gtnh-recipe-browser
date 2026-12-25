@@ -8,6 +8,7 @@
     "tests/browser/nei-pages/main.ts",
     "tests/browser/*.mjs",
     "tools/data-export/publish.ts",
+    "tools/multiblocks/build.ts",
     "tools/shared-store/verify.ts"
   ],
   "project": ["src/**/*.{ts,svelte}", "tools/**/*.{ts,mjs}", "tests/**/*.{ts,mjs}", "*.{ts,js}"]

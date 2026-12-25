@@ -24,6 +24,11 @@ public final class FailedSearches {
     searched = null;
   }
 
+  static void clear() {
+    USES.clear();
+    setActive(false);
+  }
+
   public static boolean isKnown(Object filter) {
     searched = null;
     if (!active || !BrowserMultiblockCapture.onClientThread()) return false;

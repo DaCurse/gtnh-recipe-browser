@@ -196,14 +196,18 @@ export function withPublishedVersion(
   };
 }
 
-export async function directoryDigest(root: string): Promise<string> {
+/** Hash of the files in a folder, or of those with a matching path in it. */
+export async function directoryDigest(
+  root: string,
+  included: (path: string) => boolean = () => true,
+): Promise<string> {
   const files: string[] = [];
   const visit = async (directory: string, prefix: string) => {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
       const path = join(directory, entry.name);
       if (entry.isDirectory()) await visit(path, relative);
-      else if (entry.isFile()) files.push(relative);
+      else if (entry.isFile() && included(relative)) files.push(relative);
     }
   };
   await visit(root, '');

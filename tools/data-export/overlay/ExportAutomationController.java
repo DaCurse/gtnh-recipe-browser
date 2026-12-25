@@ -163,6 +163,9 @@ public final class ExportAutomationController {
         boolean only = Boolean.getBoolean("nesql.multiblocks.only");
         if (phase != Phase.EXPORTING) writeStatus(Phase.EXPORTING, "Recording multiblocks", null);
         try {
+      // The preview marks its recipes with the multiblocks, so every item with a mark needs them.
+      if (!BrowserMultiblockCapture.scanned()) return;
+
           if (!BrowserMultiblockCapture.tick()) return;
         } catch (Throwable error) {
           if (only) throw error;

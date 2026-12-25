@@ -23,6 +23,7 @@ import { decodeFormat5 } from '../pack-builder/decoder';
 import { nbtIdentity } from '../../src/lib/items/nbt';
 import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
 import type { StartPart } from '../../src/lib/dataset/store/storeFormat';
+import type { MultiblockReport } from '../multiblocks/recording';
 import type { GeneratedPackManifest } from '../pack-builder/manifest';
 import type { DecodedRepository } from '../pack-builder/model';
 import {
@@ -337,6 +338,20 @@ export interface ExportSummary {
   special: Record<string, number>;
   /** Missing in exports from before multiblocks were part of them. */
   multiblocks?: number;
+}
+
+/** Items and fluids that multiblocks show and `data.bin` does not have. */
+export async function missingMultiblockGoods(
+  dataPath: string,
+  { multiblocks, goodsIds }: Pick<MultiblockReport, 'multiblocks' | 'goodsIds'>,
+): Promise<{ controllers: string[]; others: string[] }> {
+  const { items, fluids } = decodeFormat5(await readFile(dataPath));
+  const present = new Set([...items, ...fluids].map(({ id }) => id));
+  const shown = new Set(multiblocks.map(({ controller }) => controller));
+  return {
+    controllers: [...shown].filter((id) => !present.has(id)),
+    others: goodsIds.filter((id) => !present.has(id) && !shown.has(id)),
+  };
 }
 
 function count(values: readonly string[]): Record<string, number> {

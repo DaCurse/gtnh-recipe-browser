@@ -15,6 +15,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { questItemReferences } from '../questbook/references';
 import { createLaunchPlan, launchRuntime, resolveRuntime } from './direct-runtime';
 import type { ExporterBuild } from './exporter-build';
+import { directoryDigest } from './lib';
 import { ensureShadowUi, type Release } from './release';
 import { formatDuration } from './stages';
 import { capture, type Toolchain } from './toolchain';
@@ -84,7 +85,7 @@ export interface ClientOptions {
   log: (message: string) => void;
 }
 
-/** Where the multiblocks go, and the names of those to photograph in the game. */
+/** Where the multiblocks go, and the controllers of those to photograph in the game. */
 export interface MultiblockRecording {
   directory: string;
   pictures: readonly string[];
@@ -97,7 +98,16 @@ function recordingArguments({ directory, pictures }: MultiblockRecording): strin
   ];
 }
 
-/** What a recording reported. The client writes it after everything else. */
+const RECORDING_REPORT = 'report.json';
+
+/** Whether the client recorded everything. It writes the report last. */
+export const isRecorded = (directory: string) => existsSync(join(directory, RECORDING_REPORT));
+
+/** The data of a recording, without how long it took and its pictures for comparison. */
+export const recordingDigest = (directory: string) =>
+  directoryDigest(directory, (name) => name !== RECORDING_REPORT && !name.startsWith('pictures/'));
+
+/** What a recording reported. */
 export async function finishedRecording(directory: string, attempts = 1): Promise<GameRun> {
   const file = join(directory, 'report.json');
   const report = JSON.parse(await readFile(file, 'utf8')) as Omit<GameRun, 'attempts'>;
@@ -295,8 +305,8 @@ async function restoreAssets(
 
 /**
  * Start a fresh client that only records multiblocks into the export folder.
- * It also saves the game's own pictures of the named ones. A run that fails is
- * repeated once.
+ * It also saves the game's own pictures of some. A run that fails is repeated
+ * once.
  */
 export async function runMultiblockGame(
   options: ClientOptions,
@@ -337,7 +347,8 @@ export async function runMultiblockGame(
  * Start a fresh client, let it export itself, collect the files and delete it.
  * A run that fails is repeated once. If it hung inside one NEI handler, the
  * second attempt skips that handler's lookup and reports it as a problem. With
- * a recording, the same client records the multiblocks first.
+ * a recording, the same client records the multiblocks first, and the second
+ * attempt keeps a finished recording.
  */
 export async function runGame(
   options: ClientOptions,
@@ -379,7 +390,7 @@ export async function runGame(
   const failures: string[] = [];
   let recordingArgs = recording ? recordingArguments(recording) : [];
   for (let number = 1; number <= 2; number++) {
-    if (recording) await removeTree(recording.directory);
+    if (recording && !isRecorded(recording.directory)) await removeTree(recording.directory);
     const outcome = await attempt(options, client, [...jvmArguments, ...recordingArgs], number);
     // Downloads made by the client are worth keeping even when the export fails.
     await assets.keep();
@@ -406,7 +417,8 @@ export async function runGame(
     failures.push(`Attempt ${number}: ${outcome.failure}`);
     options.log(`game: attempt ${number} failed, ${outcome.failure.split('\n')[0]}`);
     // The export comes first. A recording that failed gets a run of its own.
-    if (outcome.step?.startsWith('multiblock')) recordingArgs = [];
+    if (outcome.step?.startsWith('multiblock') || (recording && isRecorded(recording.directory)))
+      recordingArgs = [];
     const hung = /^handler (.*)$/s.exec(outcome.step ?? '')?.[1];
     if (hung) {
       await writeFile(skipFile, `${hung}\n`);

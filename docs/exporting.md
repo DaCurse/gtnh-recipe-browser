@@ -93,6 +93,8 @@ A dataset is staged only when:
 - Every item has its own icon, and tooltips kept their lines and colors, without marks that a mod left in them.
 - The export says which items are blocks, and names some of its own items.
 - The numbers of items, recipes and tools are plausible.
+- The dataset has every controller that a multiblock tab shows. Other missing items are listed as problems.
+- Multiblocks differ from the game only as `tools/multiblocks/known-differences.json` says, with a reason for each.
 - No recipe type or NEI page lost records, and no multiblocks are missing, since the last export in `tools/data-export/summaries/`, or since the public
   dataset if there is none. The same release may differ by 1%, a new one by 25%.
 - `verify-pack` accepts the hashes, layout, references and 100 icons.

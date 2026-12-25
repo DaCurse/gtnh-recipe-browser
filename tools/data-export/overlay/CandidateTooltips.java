@@ -13,8 +13,12 @@ public final class CandidateTooltips {
 
   private CandidateTooltips() {}
 
+  static void clear() {
+    KNOWN.clear();
+  }
+
   public static List<?> of(ItemStack stack, EntityPlayer player, boolean advanced) {
-    if (!BrowserMultiblockCapture.enabled()) return stack.getTooltip(player, advanced);
+    if (!BrowserMultiblockCapture.recording()) return stack.getTooltip(player, advanced);
     List<?> known = KNOWN.get(stack);
     if (known == null) KNOWN.put(stack, (known = stack.getTooltip(player, advanced)));
     return known;

@@ -69,15 +69,18 @@ A set channel decides about its blocks. A channel that is not set follows the ti
    blocks for every value of every slider, for pairs of sliders that influence each other, and for random settings of
    all sliders.
 2. `multiblock-pack`: `tools/multiblocks/` packs the recording. It rebuilds every recorded setting from the packed data
-   and compares it.
+   and compares it. A difference that `tools/multiblocks/known-differences.json` does not list stops the export.
+
+Faces between see-through blocks are recorded for the first setting that has such blocks next to each other.
+`index.json` has the format of the recording, which `build.ts` checks.
 
 In `.export-work/runs/<version>/`:
 
-| Path                       | Holds                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------- |
-| `report.json`              | Under problems, the settings and blocks that differ from the game                     |
-| `multiblocks/pictures/`    | The game's tab for those in `tools/multiblocks/pictures.json`, as it opens and with H |
-| `browser/multiblock-*.png` | The same next to the app's                                                            |
+| Path                       | Holds                                                                                           |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `report.json`              | Under problems, the settings and blocks that differ from the game                               |
+| `multiblocks/pictures/`    | The game's tab for the controllers in `tools/multiblocks/pictures.json`, as it opens and with H |
+| `browser/multiblock-*.png` | The same next to the app's                                                                      |
 
 To record only the multiblocks again: `npm run export -- <version> --keep-game --fresh multiblocks`.
 
@@ -86,7 +89,9 @@ To record only the multiblocks again: `npm run export -- <version> --keep-game -
 - **Mana Pool, Altar of GregoriusT's Blood, Natura Pylon, Mana Pylon:** only the game's own renderer draws these blocks.
   The tab lists them, and their place is empty.
 - **Rock Crusher:** the game shows it without blocks, so it has no tab.
-- **Hydro Pumps and Hydro Turbines of some tiers:** NEI hides their controllers. The tabs of their casings have them.
+- **Hydro Pumps and Hydro Turbines of some tiers:** NEI hides their controllers. The dataset has them, and the tabs of
+  their casings show them.
+- **Neutron Activator:** its height goes up to 256 in the game, and to 64 here. The levels repeat.
 - **Lapotronic Supercapacitor:** the game stops building when the capacitor is too strong for the glass. The tab shows
   that for the first tier, and the whole multiblock for the others. With all three sliders moved, the list of what fits
   can have one line more or less.

@@ -80,6 +80,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.ForgeDirection;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -96,11 +97,14 @@ import org.lwjgl.opengl.GL11;
 public final class BrowserMultiblockCapture {
 
   private static final String DIRECTORY = "nesql.multiblocks.directory";
-  /** Display names of the controllers whose tab to photograph, separated by "|". */
+  /** IDs of the controllers whose tab to photograph, separated by "|". */
   private static final String PICTURES = "nesql.multiblocks.pictures";
   private static final String INSTRUMENT = "blockrenderer6343";
-  /** Sliders without an upper limit stop here. */
-  private static final int MAX_VALUE = 64;
+  /** Counts up when the files hold something else. tools/multiblocks/raw.ts has the same number. */
+  private static final int FORMAT = 2;
+  /** Every value of a slider is recorded up to this one. Longer sliders stop at the second one. */
+  private static final int LONGEST_SLIDER = 128;
+  private static final int CUT_SLIDER = 64;
   /** Random settings to check the result with, by number of sliders. */
   private static final int[] CHECKS = { 0, 12, 48 };
   private static final int PICTURE_WIDTH = 1000;
@@ -115,9 +119,15 @@ public final class BrowserMultiblockCapture {
   private static final int COMPARED_LATER = 256;
 
   private static BrowserMultiblockCapture instance;
+  private static final List<Multiblock> all = new java.util.concurrent.CopyOnWriteArrayList<>();
+  private static int scanTicks;
 
   static boolean enabled() {
     return System.getProperty(DIRECTORY) != null;
+  }
+
+  static boolean recording() {
+    return instance != null;
   }
 
   /** Does one piece of work per client tick. True once everything is written. */
@@ -126,7 +136,14 @@ public final class BrowserMultiblockCapture {
       new File(System.getProperty(DIRECTORY))
     );
     ExportProgress.tick();
-    return instance.work();
+    BrowserMultiblockCapture recording = instance;
+    boolean goesOn = false;
+    try {
+      goesOn = !recording.work();
+      return !goesOn;
+    } finally {
+      if (!goesOn) recording.close();
+    }
   }
 
   /** The two kinds of preview, with the protected members this needs. */
@@ -274,12 +291,20 @@ public final class BrowserMultiblockCapture {
     final IConstructable constructable;
     final ItemStack controller;
     final String name;
+    final String id;
 
     Multiblock(MultiblockHandler handler, IConstructable constructable) {
       this.handler = handler;
       this.constructable = constructable;
       this.controller = handler.getConstructableStack(constructable);
       this.name = controller.getDisplayName();
+      this.id = BrowserNeiRegistryCapture.goodsId(controller);
+    }
+
+    /** Many share a name. */
+    @Override
+    public String toString() {
+      return name + " (" + id + ")";
     }
 
     boolean gregtech() {
@@ -302,13 +327,14 @@ public final class BrowserMultiblockCapture {
   /** A preview lists its blocks as NEI's catalysts, so these are what was there before. */
   private final Map<MultiblockHandler, List<ItemStack>> catalysts = new LinkedHashMap<>();
   private final JsonArray index = new JsonArray();
-  private int listedCount;
   private Preview current;
-  private int scanTicks;
   private boolean listed;
   private boolean finished;
   private int pictureTicks;
   private MultiblockHandler shown;
+  private boolean complete;
+  /** Width, height and scale of the window before the pictures. */
+  private int[] window;
 
   private BrowserMultiblockCapture(File directory) throws Exception {
     this.directory = directory;
@@ -330,12 +356,6 @@ public final class BrowserMultiblockCapture {
 
   private boolean work() throws Exception {
     if (!listed) {
-      if (!scansFinished()) {
-        if (++scanTicks > SCAN_TIMEOUT_TICKS) throw new IllegalStateException(
-          "The multiblock preview did not finish scanning"
-        );
-        return false;
-      }
       list();
       listed = true;
       return false;
@@ -343,12 +363,12 @@ public final class BrowserMultiblockCapture {
     long tickEnd = System.nanoTime() + TICK_NANOS;
     while (!waiting.isEmpty()) {
       Multiblock multiblock = waiting.poll();
-      ExportProgress.step("multiblock " + multiblock.name);
+      ExportProgress.step("multiblock " + multiblock);
       FailedSearches.setActive(true);
       try {
         capture(multiblock);
       } catch (Throwable error) {
-        ExportProgress.problem("multiblock " + multiblock.name, error);
+        ExportProgress.problem("multiblock " + multiblock, error);
       } finally {
         current = null;
         FailedSearches.setActive(false);
@@ -358,13 +378,16 @@ public final class BrowserMultiblockCapture {
     if (!finished) {
       finished = true;
       // A single one that fails is a problem in the report. The export compares the count.
-      if (index.size() * 10 < listedCount * 9) throw new IllegalStateException(
-        "Recorded only " + index.size() + " of " + listedCount + " multiblocks"
+      if (index.size() * 10 < all.size() * 9) throw new IllegalStateException(
+        "Recorded only " + index.size() + " of " + all.size() + " multiblocks"
       );
       ExportProgress.step("multiblock-textures");
       write("marks.json", marks());
       sprites.write(new File(directory, "sprites"));
-      write("index.json", index);
+      JsonObject contents = new JsonObject();
+      contents.addProperty("format", FORMAT);
+      contents.add("multiblocks", index);
+      write("index.json", contents);
       ExportProgress.step("multiblock-pictures");
       return false;
     }
@@ -372,20 +395,79 @@ public final class BrowserMultiblockCapture {
       picture(pictures.peek());
       return false;
     }
-    minecraft.displayGuiScreen(null);
-    catalysts.forEach(MultiblockHandler::resetPositionedIngredients);
-    ExportProgress.split(new File(directory, "report.json"));
+    complete = true;
     return true;
   }
 
-  private static boolean scansFinished() throws Exception {
+  /** Gives the game back as it was, also after a failure, because the export goes on in it. */
+  private void close() throws Exception {
+    instance = null;
+    current = null;
+    MinecraftForge.EVENT_BUS.unregister(this);
+    CandidateTooltips.clear();
+    FailedSearches.clear();
+    Neighborhoods.STATES.clear();
+    try {
+      catalysts.forEach(MultiblockHandler::resetPositionedIngredients);
+      minecraft.displayGuiScreen(null);
+      if (window != null) resize(window[0], window[1], window[2]);
+    } finally {
+      // The export's own report then only has the problems of the export.
+      ExportProgress.split(new File(directory, complete ? "report.json" : "failed.json"));
+    }
+  }
+
+  /** Lists the multiblocks once the preview has found them. Called in every tick until then. */
+  static boolean scanned() throws Exception {
+    if (!all.isEmpty()) return true;
     // Loading the handlers starts their scans.
-    new GTNEIMultiblockHandler();
-    new StructureCompatNEIHandler();
-    return (
-      components(GTNEIMultiblockHandler.class) != null &&
-      components(StructureCompatNEIHandler.class) != null
+    MultiblockHandler gregtech = new GTNEIMultiblockHandler();
+    MultiblockHandler compat = new StructureCompatNEIHandler();
+    if (
+      components(GTNEIMultiblockHandler.class) == null ||
+      components(StructureCompatNEIHandler.class) == null
+    ) {
+      if (++scanTicks > SCAN_TIMEOUT_TICKS) throw new IllegalStateException(
+        "The multiblock preview did not finish scanning"
+      );
+      return false;
+    }
+    List<Multiblock> found = new ArrayList<>();
+    for (Object constructable : GTNEIMultiblockHandler.multiblocksList)
+      found.add(new Multiblock(gregtech, (IConstructable) constructable));
+    List<Multiblock> others = new ArrayList<>();
+    for (IConstructable constructable : (IConstructable[]) field(
+      StructureCompatNEIHandler.class,
+      "allMultiblocks"
+    ).get(null))
+      others.add(new Multiblock(compat, constructable));
+    others.sort(
+      Comparator.<Multiblock, String>comparing(multiblock -> multiblock.name).thenComparing(
+        multiblock -> multiblock.id
+      )
     );
+    found.addAll(others);
+    if (found.isEmpty()) throw new IllegalStateException("The multiblock preview found nothing");
+    all.addAll(found);
+    return true;
+  }
+
+  /** The controller of the multiblock that the preview marks a recipe with, or null. */
+  public static String controllerOf(String mark) {
+    for (Multiblock multiblock : all) {
+      Object marked = multiblock.constructable;
+      String name =
+        marked.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(marked));
+      if (name.equals(mark)) return multiblock.id;
+    }
+    return null;
+  }
+
+  /** NEI hides some controllers, but the tabs of their blocks show them. */
+  public static List<ItemStack> controllers() {
+    List<ItemStack> items = new ArrayList<>();
+    for (Multiblock multiblock : all) items.add(multiblock.controller);
+    return items;
   }
 
   /** Which multiblocks each item opens, by the preview's own item hash. */
@@ -402,29 +484,15 @@ public final class BrowserMultiblockCapture {
     catalysts.put(handler, items);
   }
 
-  private void list() throws Exception {
-    List<Multiblock> all = new ArrayList<>();
-    MultiblockHandler gregtech = new GTNEIMultiblockHandler();
-    keepCatalysts(gregtech);
-    for (Object constructable : GTNEIMultiblockHandler.multiblocksList)
-      all.add(new Multiblock(gregtech, (IConstructable) constructable));
-    MultiblockHandler compat = new StructureCompatNEIHandler();
-    keepCatalysts(compat);
-    List<Multiblock> others = new ArrayList<>();
-    for (IConstructable constructable : (IConstructable[]) field(
-      StructureCompatNEIHandler.class,
-      "allMultiblocks"
-    ).get(null))
-      others.add(new Multiblock(compat, constructable));
-    others.sort(Comparator.comparing(multiblock -> multiblock.name));
-    all.addAll(others);
+  private void list() {
+    Set<MultiblockHandler> handlers = new java.util.LinkedHashSet<>();
+    for (Multiblock multiblock : all) handlers.add(multiblock.handler);
+    handlers.forEach(this::keepCatalysts);
     waiting.addAll(all);
-    listedCount = all.size();
     Set<String> wanted = new HashSet<>(
       Arrays.asList(System.getProperty(PICTURES, "").split("\\|"))
     );
-    for (Multiblock multiblock : all)
-      if (wanted.contains(multiblock.name)) pictures.add(multiblock);
+    for (Multiblock multiblock : all) if (wanted.contains(multiblock.id)) pictures.add(multiblock);
   }
 
   private static Preview open(Multiblock multiblock) {
@@ -446,7 +514,6 @@ public final class BrowserMultiblockCapture {
   // Capture ------------------------------------------------------------------
 
   private void capture(Multiblock multiblock) throws Exception {
-    long started = System.nanoTime();
     ConstructableData data = multiblock.data();
     Preview preview = open(multiblock);
     current = preview;
@@ -454,7 +521,7 @@ public final class BrowserMultiblockCapture {
 
     Shapes shapes = new Shapes(preview);
     Map<String, Integer> limits = new LinkedHashMap<>();
-    limits.put("tier", Math.min(MAX_VALUE, Math.max(1, data.getMaxTotalTier())));
+    limits.put("tier", Math.max(1, recordedUpTo(data.getMaxTotalTier())));
     JsonArray controls = new JsonArray();
     controls.add(control("tier", 1, data.getMaxTotalTier(), false));
     for (Object entry : ((Map<?, ?>) data.getChannelMaxTierMap()).entrySet()) {
@@ -471,17 +538,15 @@ public final class BrowserMultiblockCapture {
               ).getMinimumValue()
             );
       controls.add(control(channel, minimum, maximum, definition != null));
-      limits.put(channel, Math.min(MAX_VALUE, maximum));
+      limits.put(channel, recordedUpTo(maximum));
     }
 
-    States recorder = new States(preview, shapes, limits);
-    JsonArray states = recorder.record();
+    JsonArray states = new States(preview, shapes, limits).record();
 
     JsonObject result = new JsonObject();
     result.addProperty("name", multiblock.name);
     result.addProperty("handler", multiblock.handler.getClass().getName());
-    result.addProperty("class", multiblock.constructable.getClass().getName());
-    result.addProperty("controller", BrowserNeiRegistryCapture.goodsId(multiblock.controller));
+    result.addProperty("controller", multiblock.id);
     result.add("controls", controls);
     result.add("hints", hints(preview));
     result.add("components", componentItems(multiblock, data));
@@ -491,20 +556,22 @@ public final class BrowserMultiblockCapture {
     write(file, result);
     JsonObject entry = new JsonObject();
     entry.addProperty("name", multiblock.name);
+    entry.addProperty("controller", multiblock.id);
     entry.addProperty("file", file);
-    entry.addProperty("milliseconds", (System.nanoTime() - started) / 1_000_000);
-    entry.addProperty("buildMilliseconds", recorder.buildNanos / 1_000_000);
-    entry.addProperty("candidateMilliseconds", shapes.candidateNanos / 1_000_000);
     index.add(entry);
+  }
+
+  private static int recordedUpTo(int maximum) {
+    return maximum > LONGEST_SLIDER ? CUT_SLIDER : maximum;
   }
 
   private static JsonObject control(String key, int minimum, int maximum, boolean canBeUnset) {
     JsonObject control = new JsonObject();
     control.addProperty("key", key);
     control.addProperty("min", minimum);
-    control.addProperty("max", Math.min(MAX_VALUE, maximum));
+    control.addProperty("max", recordedUpTo(maximum));
     control.addProperty("defined", canBeUnset);
-    if (maximum > MAX_VALUE) control.addProperty("cut", maximum);
+    if (maximum > LONGEST_SLIDER) control.addProperty("cut", maximum);
     return control;
   }
 
@@ -522,7 +589,6 @@ public final class BrowserMultiblockCapture {
     private final Map<String, LongOpenHashSet> changed = new HashMap<>();
     private final JsonArray states = new JsonArray();
     private final List<Future<String>> packed = new ArrayList<>();
-    long buildNanos;
 
     States(Preview preview, Shapes shapes, Map<String, Integer> limits) {
       this.preview = preview;
@@ -613,9 +679,7 @@ public final class BrowserMultiblockCapture {
       Long2LongOpenHashMap look = looks.get(settings);
       if (look != null) return look;
       ExportProgress.tick();
-      long started = System.nanoTime();
       preview.show(settings);
-      buildNanos += System.nanoTime() - started;
       look = new Long2LongOpenHashMap();
       look.defaultReturnValue(-1);
       JsonObject set = new JsonObject();
@@ -853,7 +917,8 @@ public final class BrowserMultiblockCapture {
       new IdentityHashMap<>();
     private final Map<Object, Accepted> candidates = new HashMap<>();
     private final Map<Neighborhood, Integer> modelsAround = new HashMap<>();
-    long candidateNanos;
+    /** See-through blocks whose faces next to their own kind are recorded. */
+    private final Set<Object> measured = new HashSet<>();
 
     Shapes(Preview preview) {
       this.preview = preview;
@@ -862,6 +927,8 @@ public final class BrowserMultiblockCapture {
     /**
      * x, y, z, block, model, drawn quads (-1 if not looked at) and element of
      * every block, as 32-bit numbers. Adds block, model and element of each position to the look.
+     * The drawn quads are recorded for the first setting, and for the first one in which a
+     * see-through block touches its own kind.
      */
     @SuppressWarnings("unchecked")
     byte[] cells(Long2LongOpenHashMap look, boolean withDrawn) throws Exception {
@@ -875,6 +942,7 @@ public final class BrowserMultiblockCapture {
           ? (Map<Long, Integer>) field(GTGuiMultiblockHandler.class, "dotForPos").get(preview)
           : Collections.<Long, Integer>emptyMap();
       Neighborhoods neighborhoods = withDrawn ? null : Neighborhoods.of(world, positions);
+      Set<Object> measuredNow = new HashSet<>();
       int done = 0;
       for (long position : positions) {
         if (++done % 4096 == 0) ExportProgress.tick();
@@ -885,7 +953,9 @@ public final class BrowserMultiblockCapture {
         cells.putInt(x).putInt(y).putInt(z);
         int model;
         int drawn = -1;
-        if (withDrawn) {
+        Object joining = joining(world, block, x, y, z);
+        if (joining != null) measuredNow.add(joining);
+        if (withDrawn || joining != null) {
           List<int[]> full = quads(world, block, x, y, z, true);
           model = modelNumber(full);
           drawn = drawnMask(full, quads(world, block, x, y, z, false));
@@ -905,7 +975,30 @@ public final class BrowserMultiblockCapture {
         long accepted = element < 0 ? 0 : elementContents.get(element) + 1;
         look.put(position, ((long) kind << 44) | ((long) model << 20) | accepted);
       }
+      measured.addAll(measuredNow);
       return cells.array();
+    }
+
+    /** The kind of a see-through block that touches its own, unless it was recorded before. */
+    private Object joining(TrackedDummyWorld world, Block block, int x, int y, int z) {
+      if (block.isOpaqueCube()) return null;
+      Object kind = kindAt(world, x, y, z);
+      if (measured.contains(kind)) return null;
+      for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+        Object next = kindAt(world, x + side.offsetX, y + side.offsetY, z + side.offsetZ);
+        if (kind.equals(next)) return kind;
+      }
+      return null;
+    }
+
+    /** Block, metadata and, as all machines share those, the machine. */
+    private Object kindAt(TrackedDummyWorld world, int x, int y, int z) {
+      TileEntity tile = world.getTileEntity(x, y, z);
+      return Arrays.asList(
+        world.getBlock(x, y, z),
+        world.getBlockMetadata(x, y, z),
+        tile instanceof IGregTechTileEntity ? ((IGregTechTileEntity) tile).getMetaTileID() : -1
+      );
     }
 
     /**
@@ -1010,18 +1103,14 @@ public final class BrowserMultiblockCapture {
           entry.addProperty("pickedName", picked.getDisplayName());
         }
       } catch (Throwable error) {
-        entry.addProperty("pickError", error.toString());
+        ExportProgress.problem("item of " + Block.blockRegistry.getNameForObject(block), error);
       }
       entry.addProperty("opaque", block.isOpaqueCube());
       entry.addProperty("block", String.valueOf(Block.blockRegistry.getNameForObject(block)));
       entry.addProperty("meta", meta);
-      if (tile != null && TileEntityRendererDispatcher.instance.hasSpecialRenderer(tile)) {
-        entry.addProperty(
-          "specialRenderer",
-          TileEntityRendererDispatcher.instance.getSpecialRenderer(tile).getClass().getName()
-        );
-        entry.addProperty("drawsNothingElse", invisible);
-      }
+      if (
+        tile != null && TileEntityRendererDispatcher.instance.hasSpecialRenderer(tile)
+      ) entry.addProperty("drawsNothingElse", invisible);
       String text = entry.toString();
       Integer number = blockNumbers.get(text);
       if (number == null) {
@@ -1085,7 +1174,6 @@ public final class BrowserMultiblockCapture {
 
     /** Elements that hold the same accept the same. */
     private JsonArray accepted(IStructureElement<?> element, long position) {
-      long started = System.nanoTime();
       Object content = ContentKey.of(element);
       Accepted known = candidates.get(content);
       if (known == null) candidates.put(
@@ -1101,10 +1189,8 @@ public final class BrowserMultiblockCapture {
             new IllegalStateException("They depend on more than what the element holds")
           );
         }
-        candidateNanos += System.nanoTime() - started;
         return now;
       }
-      candidateNanos += System.nanoTime() - started;
       return known.items;
     }
 
@@ -1337,7 +1423,13 @@ public final class BrowserMultiblockCapture {
             image = new BufferedImage(columns, rows * frames, BufferedImage.TYPE_INT_ARGB);
             for (int frame = 0; frame < frames; frame++) {
               int[][] levels = icon.getFrameTextureData(frame);
-              if (levels == null || levels[0] == null) continue;
+              if (levels == null || levels[0] == null) {
+                ExportProgress.problem(
+                  "texture " + icon.getIconName(),
+                  new IllegalStateException("Frame " + frame + " is missing")
+                );
+                continue;
+              }
               image.setRGB(0, frame * rows, columns, rows, levels[0], 0, columns);
             }
             JsonArray order = new JsonArray();
@@ -1404,7 +1496,14 @@ public final class BrowserMultiblockCapture {
   private void picture(Multiblock multiblock) {
     try {
       if (pictureTicks++ == 0) {
-        resize(PICTURE_WIDTH, PICTURE_HEIGHT);
+        if (window == null) {
+          window = new int[] {
+            minecraft.displayWidth,
+            minecraft.displayHeight,
+            minecraft.gameSettings.guiScale,
+          };
+          resize(PICTURE_WIDTH, PICTURE_HEIGHT, 2);
+        }
         shown = openTab(multiblock);
       } else if (pictureTicks == PICTURE_TICKS) {
         save(multiblock, "");
@@ -1417,7 +1516,7 @@ public final class BrowserMultiblockCapture {
         nextPicture();
       }
     } catch (Throwable error) {
-      ExportProgress.problem("picture of " + multiblock.name, error);
+      ExportProgress.problem("picture of " + multiblock, error);
       nextPicture();
     }
   }
@@ -1451,9 +1550,8 @@ public final class BrowserMultiblockCapture {
     throw new IllegalStateException("The controller has no Multiblock Structure tab");
   }
 
-  private void resize(int width, int height) throws Exception {
-    if (minecraft.displayWidth == width && minecraft.displayHeight == height) return;
-    minecraft.gameSettings.guiScale = 2;
+  private void resize(int width, int height, int scale) throws Exception {
+    minecraft.gameSettings.guiScale = scale;
     Method resize;
     try {
       resize = method(Minecraft.class, "resize", int.class, int.class);
@@ -1484,7 +1582,7 @@ public final class BrowserMultiblockCapture {
     ImageIO.write(
       image,
       "png",
-      new File(target, multiblock.name.replaceAll("[^A-Za-z0-9]+", "-") + suffix + ".png")
+      new File(target, multiblock.id.replaceAll("[^A-Za-z0-9]+", "-") + suffix + ".png")
     );
   }
 

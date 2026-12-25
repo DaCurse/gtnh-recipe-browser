@@ -1,6 +1,7 @@
 package com.github.dcysteine.nesql.exporter.special;
 
 import codechicken.nei.ItemList;
+import com.github.dcysteine.nesql.exporter.main.BrowserMultiblockCapture;
 import com.github.dcysteine.nesql.exporter.main.BrowserNeiHandlerExporter;
 import com.github.dcysteine.nesql.exporter.main.BrowserOreDiagramExporter;
 import com.google.gson.JsonObject;
@@ -100,6 +101,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
     resetItemValidation();
     requirePinnedRuntime();
     RuntimeQuestItems.export(sink);
+    for (ItemStack controller : BrowserMultiblockCapture.controllers()) sink.retainItem(controller);
     captureNeiHandlers(sink);
     registerViewTypes(sink);
 

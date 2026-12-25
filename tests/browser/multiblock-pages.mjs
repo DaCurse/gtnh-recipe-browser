@@ -15,13 +15,7 @@ if (!output)
 const WORKERS = 2;
 const GAP = 12;
 const TAB = '.special-tab[aria-label="Multiblock Structure"]';
-const { multiblocks: all, problems } = JSON.parse(
-  await readFile(join(run, 'multiblocks.json'), 'utf8'),
-);
-/** Some of their blocks are only drawn by the game, which can be all blocks of the first tier. */
-const partlyDrawn = new Set(
-  problems.filter(({ error }) => error.startsWith('not drawn')).map(({ subject }) => subject),
-);
+const { multiblocks: all } = JSON.parse(await readFile(join(run, 'multiblocks.json'), 'utf8'));
 const multiblocks = all.filter(({ name }) => new RegExp(only, 'i').test(name));
 const pictures = join(run, 'multiblocks/pictures');
 const drawn = new Set(existsSync(pictures) ? await readdir(pictures) : []);
@@ -46,7 +40,7 @@ async function isEmpty(picture) {
   return channels.every(({ stdev }) => stdev < 1);
 }
 
-async function open(page, { name, handler, controller }) {
+async function open(page, { name, handler, controller, invisible }) {
   await show(page, controller);
   await page.waitForFunction(
     (item) => document.querySelector('.multiblock')?.dataset.controller !== item,
@@ -74,10 +68,12 @@ async function open(page, { name, handler, controller }) {
   const picture = await canvas.screenshot();
   if (await isEmpty(picture)) {
     const tier = view.getByRole('slider', { name: 'Tier' });
-    if (partlyDrawn.has(name)) await tier.fill(await tier.getAttribute('max'));
+    // Some blocks are only drawn by the game, which can be all blocks of the first tier.
+    if (invisible.length) await tier.fill(await tier.getAttribute('max'));
     if (await isEmpty(await canvas.screenshot())) throw new Error('It shows nothing');
   }
-  const file = `${name.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
+  // As BrowserMultiblockCapture.java names them.
+  const file = `${controller.replace(/[^A-Za-z0-9]+/g, '-')}.png`;
   if (!drawn.has(file)) return;
   const game = await sharp(join(pictures, file)).metadata();
   const browser = await sharp(picture).metadata();
@@ -123,7 +119,7 @@ try {
         await open(page, next).catch((error) => errors.push(error.message.split('\n')[0]));
         if (!errors.length) continue;
         failed++;
-        console.log(`${next.name}: ${errors.join('; ')}`);
+        console.log(`${next.name} (${next.controller}): ${errors.join('; ')}`);
       }
     }),
   );

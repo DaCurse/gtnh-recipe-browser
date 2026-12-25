@@ -30,10 +30,12 @@ export interface PackReport {
   mismatches: Array<{ set: Record<string, number>; blocks: number }>;
   /** Settings where a position lists other candidates than in the game. */
   candidateDifferences: number;
-  /** Faces next to see-through blocks that the game draws differently. */
-  faceDifferences: number;
   /** Blocks that the game draws only with a special renderer, so they are not visible here. */
   invisible: string[];
+  /** See-through blocks that touch their own kind, but no multiblock has the faces in between. */
+  unmeasured: string[];
+  /** Sliders that stop before the game's, with the last value there. */
+  cut: Array<{ key: string; max: number; game: number }>;
 }
 
 export interface PackedMultiblocks {
@@ -83,7 +85,8 @@ function shapeOf(quad: readonly number[]): MultiblockShape {
 /** A model as recorded: a shape and a texture for each quad. */
 interface Look {
   shapes: number[];
-  sprites: number[];
+  /** Textures as the game numbers them. */
+  textures: number[];
   key: string;
 }
 
@@ -110,6 +113,8 @@ interface Recorded {
   size: Triple;
   looks: Look[];
   states: State[];
+  /** See-through kinds that touch their own kind in some setting. */
+  touching: ReadonlySet<number>;
   report: PackReport;
 }
 
@@ -143,8 +148,14 @@ export class MultiblockPacker {
   private readonly slots = new Numbering<string[]>();
   private readonly recorded: Recorded[] = [];
 
-  /** `sprite` gives the number that a recorded texture has in the dataset. */
-  constructor(private readonly sprite: (recorded: number) => number) {}
+  /**
+   * `sprite` gives the number that a recorded texture has in the dataset, and
+   * `rank` its place in the order that pairs the textures of similar blocks.
+   */
+  constructor(
+    private readonly sprite: (recorded: number) => number,
+    private readonly rank: (recorded: number) => number = (recorded) => recorded,
+  ) {}
 
   /** Returns false for a multiblock that the game shows without any blocks. */
   add(raw: RawMultiblock): boolean {
@@ -152,12 +163,11 @@ export class MultiblockPacker {
     if (this.recorded.some((other) => other.raw.controller === raw.controller))
       throw new Error(`${raw.name} has the controller of another multiblock`);
     const looks = raw.models.map((model): Look => {
-      const sprites = model.map(([texture]) => {
-        if (texture! < 0) throw new Error(`${raw.name} uses a texture outside the block textures`);
-        return this.sprite(texture!);
-      });
+      const textures = model.map(([texture]) => texture!);
+      if (textures.some((texture) => texture < 0))
+        throw new Error(`${raw.name} uses a texture outside the block textures`);
       const shapes = model.map((quad) => this.shapes.of(shapeOf(quad)));
-      return { shapes, sprites, key: `${shapes.join()}|${sprites.join()}` };
+      return { shapes, textures, key: `${shapes.join()}|${textures.join()}` };
     });
     const kinds = raw.blocks.map((block) => {
       // A placed machine drops with its settings, which make no other item of it.
@@ -211,6 +221,7 @@ export class MultiblockPacker {
       size,
       looks,
       states,
+      touching: this.countFaces(raw, cells, low, size, kinds),
       report: {
         name: raw.name,
         handler: raw.handler,
@@ -219,7 +230,8 @@ export class MultiblockPacker {
         states: states.length,
         mismatches: [],
         candidateDifferences: 0,
-        faceDifferences: this.countFaces(raw, cells[0]!, low, size, kinds),
+        unmeasured: [],
+        cut: raw.controls.flatMap(({ key, max, cut }) => (cut ? [{ key, max, game: cut }] : [])),
         invisible: [
           ...new Set(
             raw.blocks.flatMap(({ drawsNothingElse, name, block }) =>
@@ -235,49 +247,59 @@ export class MultiblockPacker {
   /**
    * The game leaves out faces that touch a solid block. Glass and the like also
    * leave them out next to their own kind, which shows in the recorded faces.
-   * Returns how many other faces are missing.
+   * Only the settings that bring something new have them. Returns the kinds that
+   * touch their own in any setting.
    */
   private countFaces(
     raw: RawMultiblock,
-    cells: Int32Array,
+    states: readonly Int32Array[],
     low: Triple,
     size: Triple,
     kinds: readonly number[],
-  ): number {
-    const blocks = new Int32Array(size[0] * size[1] * size[2]).fill(-1);
-    const position = (at: number, side?: number) => {
-      const target = low.map(
-        (value, axis) => cells[at + axis]! - value + (side === undefined ? 0 : SIDES[side]![axis]!),
-      ) as Triple;
-      return target.every((value, axis) => value >= 0 && value < size[axis]!)
-        ? place(size, target)
-        : -1;
-    };
-    for (let at = 0; at < cells.length; at += CELL_VALUES) blocks[position(at)] = cells[at + 3]!;
+  ): Set<number> {
+    const clear = raw.blocks.map(({ opaque }) => !opaque);
+    const touching = new Set<number>();
+    if (!clear.includes(true)) return touching;
+    const [width, , depth] = size;
+    const steps = SIDES.map(([x, y, z]) => (y * depth + z) * width + x);
     const sides = raw.models.map((model) => model.map(quadSide));
-    let other = 0;
-    for (let at = 0; at < cells.length; at += CELL_VALUES) {
-      const mask = cells[at + 5]!;
-      if (mask === -1) continue;
-      const own = kinds[cells[at + 3]!]!;
-      for (const [quad, side] of sides[cells[at + 4]!]!.entries()) {
-        const target = side === NO_SIDE ? -1 : position(at, side);
-        const neighbor = target < 0 ? -1 : blocks[target]!;
-        if (neighbor >= 0 && raw.blocks[neighbor]!.opaque) continue;
-        const shown = (mask >> quad) & 1;
-        if (neighbor >= 0 && kinds[neighbor] === own)
-          this.kinds.values[own]![shown ? 'drawn' : 'left']++;
-        else if (!shown) other++;
+    const blocks = new Int32Array(size[0] * size[1] * size[2]);
+    for (const cells of states) {
+      blocks.fill(-1);
+      const places: number[] = [];
+      for (let at = 0; at < cells.length; at += CELL_VALUES) {
+        const target = low.map((value, axis) => cells[at + axis]! - value) as Triple;
+        places.push(place(size, target));
+        blocks[places.at(-1)!] = cells[at + 3]!;
+      }
+      for (const [index, position] of places.entries()) {
+        const at = index * CELL_VALUES;
+        const block = cells[at + 3]!;
+        const mask = cells[at + 5]!;
+        if (!clear[block] || (mask === -1 && touching.has(kinds[block]!))) continue;
+        for (const [quad, side] of sides[cells[at + 4]!]!.entries()) {
+          if (side === NO_SIDE) continue;
+          const inside = SIDES[side]!.every((step, axis) => {
+            const next = cells[at + axis]! - low[axis]! + step;
+            return next >= 0 && next < size[axis]!;
+          });
+          const neighbor = inside ? blocks[position + steps[side]!]! : -1;
+          if (neighbor < 0 || kinds[neighbor] !== kinds[block]) continue;
+          touching.add(kinds[block]!);
+          if (mask === -1) continue;
+          this.kinds.values[kinds[block]!]![(mask >> quad) & 1 ? 'drawn' : 'left']++;
+        }
       }
     }
-    return other;
+    return touching;
   }
 
   /**
    * Kinds that differ only in their textures share a set of models. It has what
    * any of them showed, because another setting can give a glass the
-   * connections that only another glass had in the recording. The game registers
-   * the textures of each glass in the same order, which pairs them up.
+   * connections that only another glass had in the recording. The textures of
+   * each glass have the same names in a folder of their own, and their order
+   * pairs them up. Two of a kind can look the same, so they keep their places.
    */
   private modelSets(): {
     sets: MultiblockModel[][];
@@ -286,21 +308,23 @@ export class MultiblockPacker {
     const sets = new Map<string, { models: Map<string, MultiblockModel>; number: number }>();
     const kinds = this.kinds.values.map(({ looks }) => {
       const list = [...looks.values()];
-      const sprites = [...new Set(list.flatMap((look) => look.sprites))].sort((a, b) => a - b);
+      const textures = [...new Set(list.flatMap((look) => look.textures))].sort(
+        (left, right) => this.rank(left) - this.rank(right),
+      );
       const outlines = [...new Set(list.map(({ shapes }) => shapes.join()))].sort();
-      const key = `${sprites.length}|${outlines.join('|')}`;
+      const key = `${textures.length}|${outlines.join('|')}`;
       const set = sets.get(key) ?? { models: new Map(), number: sets.size };
       sets.set(key, set);
       const models = list.map((look) => {
         const model = {
           shapes: look.shapes,
-          textures: look.sprites.map((sprite) => sprites.indexOf(sprite)),
+          textures: look.textures.map((texture) => textures.indexOf(texture)),
         };
         const name = JSON.stringify(model);
         set.models.set(name, model);
         return [look.key, name] as const;
       });
-      return { set, sprites, models };
+      return { set, sprites: textures.map(this.sprite), models };
     });
     const places = [...sets.values()].map(({ models }) =>
       [...models].sort(
@@ -346,7 +370,11 @@ export class MultiblockPacker {
     const index: MultiblockIndex = { multiblocks: [], items: [] };
     const items = new Map<string, MultiblockIndex['items'][number]['uses']>();
     for (const [multiblock, recorded] of this.recorded.entries()) {
-      const { raw, states } = recorded;
+      const { raw, states, report, touching } = recorded;
+      report.unmeasured = [...touching].flatMap((kind) => {
+        const { block, drawn, left } = this.kinds.values[kind]!;
+        return drawn + left ? [] : [block.name];
+      });
       const looks = states.map(({ kinds, looks }) =>
         looks.map((look, position) => {
           const kind = kinds[position]!;
@@ -354,7 +382,7 @@ export class MultiblockPacker {
         }),
       );
       const structure = packStructure(recorded, looks);
-      check(new Structure(structure, library), recorded, looks);
+      check(new Structure(structure, library), recorded, looks, this.sprite);
       const group = groupOf(raw.controller);
       groups.set(group, [...(groups.get(group) ?? []), structure]);
       const kinds = new Set(states[0]!.kinds);
@@ -420,11 +448,24 @@ function packStructure(
 /** Rebuilds every recorded setting from the packed structure. */
 function check(
   structure: Structure,
-  { states, report }: Recorded,
+  { states, report, looks: models }: Recorded,
   looks: readonly Uint16Array[],
+  sprite: (recorded: number) => number,
 ): void {
   const { library, data } = structure;
-  for (const [index, { set, settings, kinds, elements }] of states.entries()) {
+  /** Whether a block has the textures that the game gave it, by kind and recorded model. */
+  const textured = new Map<string, boolean>();
+  const hasTextures = (kind: MultiblockKind, model: MultiblockModel, name: string, look: Look) => {
+    let right = textured.get(name);
+    if (right === undefined) {
+      right = model.textures.every(
+        (texture, index) => kind.sprites[texture] === sprite(look.textures[index]!),
+      );
+      textured.set(name, right);
+    }
+    return right;
+  };
+  for (const [index, { set, settings, kinds, elements, looks: recorded }] of states.entries()) {
     let blocks = 0;
     for (const [position, entry] of structure.cells(settings).entries()) {
       const kind = kinds[position]!;
@@ -434,7 +475,13 @@ function check(
         entry &&
         expected &&
         structure.kind(entry) === expected &&
-        structure.model(entry) === library.modelSets[expected.models]![looks[index]![position]!];
+        structure.model(entry) === library.modelSets[expected.models]![looks[index]![position]!] &&
+        hasTextures(
+          expected,
+          structure.model(entry),
+          `${kind} ${recorded[position]!}`,
+          models[recorded[position]!]!,
+        );
       if (!right) blocks++;
     }
     // The first setting is stored as it is.

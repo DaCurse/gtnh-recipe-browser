@@ -14,7 +14,7 @@ import { loadMultiblocks } from '../src/lib/multiblocks/repository';
 import { FADED, Structure } from '../src/lib/multiblocks/structure';
 import { decodeColumns, encodeColumns } from '../src/lib/dataset/store/columns';
 import { MultiblockPacker } from '../tools/multiblocks/pack';
-import type { RawMultiblock } from '../tools/multiblocks/raw';
+import { CELL_VALUES, stateCells, type RawMultiblock } from '../tools/multiblocks/raw';
 
 const NO_GOODS = { ids: [], numbers: new Map<string, number>() };
 const CASING = 0;
@@ -60,6 +60,13 @@ function state(set: Record<string, number>, blocks: Cell[]): RawMultiblock['stat
   return { set, cells: deflateSync(Buffer.from(Int32Array.from(cells).buffer)).toString('base64') };
 }
 
+/** The same, as recorded for a setting that brings no new see-through block. */
+function withoutFaces({ set, cells }: RawMultiblock['states'][number]) {
+  const numbers = stateCells(cells);
+  for (let at = 5; at < numbers.length; at += CELL_VALUES) numbers[at] = -1;
+  return { set, cells: deflateSync(Buffer.from(numbers.buffer)).toString('base64') };
+}
+
 function raw(
   states: RawMultiblock['states'],
   controls = [{ key: 'tier', min: 1, max: 1, defined: false }],
@@ -68,7 +75,6 @@ function raw(
   return {
     name: 'Test',
     handler: 'test',
-    class: 'Test',
     controller: 'i:test:4',
     controls,
     hints: { 1: 'Any Hatch' },
@@ -187,7 +193,7 @@ describe('multiblock structure', () => {
 
   it('leaves out the faces the game leaves out', () => {
     const { structure, report } = pack(raw([state({ tier: 1 }, row)]));
-    expect(report.faceDifferences).toBe(0);
+    expect(report.unmeasured).toEqual([]);
     const cells = structure.cells(structure.defaults());
     // Solid: 24 sides less 6 between them. Below glass the casing shows. Glass: 12 less 2 less 2.
     expect(structure.faces(cells).opaque.length / 2).toBe(18 + 8);
@@ -300,6 +306,33 @@ describe('multiblock sliders', () => {
       ]),
     );
     expect(report.mismatches).toEqual([]);
+  });
+
+  it('knows the faces between blocks that only a later setting has', () => {
+    const wall = (tier: number, block: number): Cell[] => [
+      [0, 0, 0, CONTROLLER],
+      [0, 1, 0, block],
+      [1, 1, 0, block],
+      ...(tier === 2 ? ([[0, 2, 0, block]] as Cell[]) : []),
+    ];
+    const settings = [
+      state({ tier: 1 }, wall(1, TINTED)),
+      state({ tier: 1, glass: 1 }, wall(1, TINTED)),
+      state({ tier: 1, glass: 2 }, wall(1, GLASS)),
+      state({ tier: 2 }, wall(2, TINTED)),
+    ];
+    const { structure, report } = pack(raw(settings, controls));
+    expect(report.unmeasured).toEqual([]);
+    const faces = (glass: number) => {
+      const { opaque, translucent } = structure.faces(structure.cells([1, glass]));
+      return (opaque.length + translucent.length) / 2;
+    };
+    // 18 less the one on the controller. Only plain glass leaves out the two in between.
+    expect([faces(0), faces(2)]).toEqual([17, 15]);
+
+    // Without the faces of the second glass it would look like it has them all.
+    settings[2] = withoutFaces(settings[2]!);
+    expect(pack(raw(settings, controls)).report.unmeasured).toEqual(['Glass']);
   });
 
   it('gives a glass the connections that only another glass was recorded with', () => {
