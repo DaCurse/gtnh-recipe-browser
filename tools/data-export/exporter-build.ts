@@ -49,6 +49,8 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/LoreLineMixin.java', 'mixins'],
   ['tools/data-export/overlay/MaterialOrderMixin.java', 'mixins'],
   ['tools/data-export/overlay/MobSoulMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ModelFileMixin.java', 'mixins'],
+  ['tools/data-export/overlay/ModelPartMixin.java', 'mixins'],
   ['tools/data-export/overlay/OreBlockOrderMixin.java', 'mixins'],
   ['tools/data-export/overlay/OwnFontMixin.java', 'mixins'],
   ['tools/data-export/overlay/PreviewItemSourceMixin.java', 'mixins'],
@@ -77,6 +79,7 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/CandidateTooltips.java', 'main'],
   ['tools/data-export/overlay/ContentKey.java', 'main'],
   ['tools/data-export/overlay/FailedSearches.java', 'main'],
+  ['tools/data-export/overlay/SpecialModels.java', 'main'],
 ];
 
 /** Compiled into a Java agent of their own, which the client starts with. */

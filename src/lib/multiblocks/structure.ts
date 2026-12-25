@@ -206,10 +206,11 @@ export class Structure {
         const number = kind.sprites[textures[index]!]!;
         const sprite = this.sprite(number);
         const { translucent, animation } = this.library.sprites[number]!;
+        const { side, colors } = this.library.shapes[shape]!;
         return {
-          side: this.library.shapes[shape]!.side,
+          side,
           sprite,
-          translucent,
+          translucent: translucent || colors.some((color) => color >>> 24 < 0xff),
           moves: animation !== undefined,
           code: shape | (sprite << SHAPE_BITS),
         };

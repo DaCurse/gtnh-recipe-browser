@@ -34,6 +34,8 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
@@ -69,7 +71,10 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.client.resources.data.AnimationMetadataSection;
@@ -78,6 +83,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -101,7 +107,7 @@ public final class BrowserMultiblockCapture {
   private static final String PICTURES = "nesql.multiblocks.pictures";
   private static final String INSTRUMENT = "blockrenderer6343";
   /** Counts up when the files hold something else. tools/multiblocks/raw.ts has the same number. */
-  private static final int FORMAT = 2;
+  private static final int FORMAT = 3;
   /** Every value of a slider is recorded up to this one. Longer sliders stop at the second one. */
   private static final int LONGEST_SLIDER = 128;
   private static final int CUT_SLIDER = 64;
@@ -980,7 +986,7 @@ public final class BrowserMultiblockCapture {
         Object joining = joining(world, block, x, y, z);
         if (joining != null) measuredNow.add(joining);
         if (withDrawn || joining != null) {
-          List<int[]> full = quads(world, block, x, y, z, true);
+          List<int[]> full = look(world, block, x, y, z);
           model = modelNumber(full);
           drawn = drawnMask(full, quads(world, block, x, y, z, false));
         } else model = modelAt(world, block, x, y, z, neighborhoods);
@@ -1038,12 +1044,12 @@ public final class BrowserMultiblockCapture {
       Neighborhoods neighborhoods
     ) {
       Neighborhood around = neighborhoods == null ? null : neighborhoods.at(x, y, z);
-      if (around == null) return modelNumber(quads(world, block, x, y, z, true));
+      if (around == null) return modelNumber(look(world, block, x, y, z));
       int[] uses = modelUses.computeIfAbsent(around.block(), ignored -> new int[1]);
-      if (uses[0] < 0) return modelNumber(quads(world, block, x, y, z, true));
+      if (uses[0] < 0) return modelNumber(look(world, block, x, y, z));
       Integer known = modelsAround.get(around);
       if (known != null && uses[0]++ >= COMPARED && uses[0] % COMPARED_LATER != 0) return known;
-      int model = modelNumber(quads(world, block, x, y, z, true));
+      int model = modelNumber(look(world, block, x, y, z));
       if (known == null) modelsAround.put(around, model);
       else if (known != model) {
         if (uses[0] > COMPARED) ExportProgress.problem(
@@ -1280,9 +1286,43 @@ public final class BrowserMultiblockCapture {
   // Geometry -----------------------------------------------------------------
 
   /**
-   * The quads the game draws for one block, relative to it. Each is a texture,
-   * a tint, and x, y, z, u, v for four corners, in 1/256 of a block or texture.
+   * The quads of one block, relative to it. Each is a texture, whether a special renderer draws it,
+   * and x, y, z, u, v and color for four corners, in 1/256 of a block or texture.
    */
+  private List<int[]> look(TrackedDummyWorld world, Block block, int x, int y, int z) {
+    List<int[]> quads = quads(world, block, x, y, z, true);
+    TileEntity tile = quads.isEmpty() ? world.getTileEntity(x, y, z) : null;
+    if (
+      tile == null || !TileEntityRendererDispatcher.instance.hasSpecialRenderer(tile)
+    ) return quads;
+    try {
+      List<int[]> special = new ArrayList<>();
+      for (SpecialModels.Side side : SpecialModels.of(tile)) special.add(quad(side));
+      return special;
+    } catch (RuntimeException error) {
+      // The block then counts as one that can't be seen, which stops the export.
+      ExportProgress.problem("special model of " + tile.getClass().getName(), error);
+    }
+    return quads;
+  }
+
+  private int[] quad(SpecialModels.Side side) {
+    Sprite sprite = sprites.bound(side);
+    int[] values = new int[2 + 4 * 6];
+    values[0] = sprite == null ? -1 : sprite.number;
+    values[1] = 1;
+    for (int i = 0; i < 4; i++) {
+      int at = 2 + i * 6;
+      float[] corner = side.corners[i];
+      for (int axis = 0; axis < 3; axis++) values[at + axis] = Math.round(corner[axis] * 256);
+      values[at + 3] = sprite == null ? 0 : sprite.u(corner[3]);
+      values[at + 4] = sprite == null ? 0 : sprite.v(corner[4]);
+      values[at + 5] = side.color;
+    }
+    return values;
+  }
+
+  /** What the game's block renderer draws. */
   private List<int[]> quads(
     TrackedDummyWorld world,
     Block block,
@@ -1344,19 +1384,56 @@ public final class BrowserMultiblockCapture {
   private static final class Sprite {
 
     final int number;
+    /** Null for a texture of its own, which special renderers use. */
     final TextureAtlasSprite icon;
+    final TextureFile file;
 
-    Sprite(int number, TextureAtlasSprite icon) {
+    Sprite(int number, TextureAtlasSprite icon, TextureFile file) {
       this.number = number;
       this.icon = icon;
+      this.file = file;
     }
 
     int u(float value) {
+      if (icon == null) return Math.round(value * file.across * 256);
       return Math.round(((value - icon.getMinU()) / (icon.getMaxU() - icon.getMinU())) * 256);
     }
 
     int v(float value) {
+      if (icon == null) return Math.round(value * file.down * 256);
       return Math.round(((value - icon.getMinV()) / (icon.getMaxV() - icon.getMinV())) * 256);
+    }
+  }
+
+  /** A texture outside the block textures, with empty space that makes it a square. */
+  private static final class TextureFile {
+
+    final ResourceLocation name;
+    final BufferedImage square;
+    /** The parts of the square that the texture fills. */
+    final float across;
+    final float down;
+
+    TextureFile(ResourceLocation name) throws IOException {
+      this.name = name;
+      BufferedImage image;
+      try (
+        InputStream in = Minecraft.getMinecraft()
+          .getResourceManager()
+          .getResource(name)
+          .getInputStream()
+      ) {
+        image = ImageIO.read(in);
+      }
+      int size = Math.max(image.getWidth(), image.getHeight());
+      square = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+      for (int y = 0; y < image.getHeight(); y++) for (
+        int x = 0;
+        x < image.getWidth();
+        x++
+      ) square.setRGB(x, y, image.getRGB(x, y));
+      across = image.getWidth() / (float) size;
+      down = image.getHeight() / (float) size;
     }
   }
 
@@ -1369,7 +1446,8 @@ public final class BrowserMultiblockCapture {
     private final int height;
     private final int columns;
     private final TextureAtlasSprite[] cells;
-    private final Map<TextureAtlasSprite, Sprite> used = new LinkedHashMap<>();
+    /** By block texture, or by the name of another one. */
+    private final Map<Object, Sprite> used = new LinkedHashMap<>();
 
     Sprites() {
       TextureMap map = (TextureMap) minecraft
@@ -1411,9 +1489,43 @@ public final class BrowserMultiblockCapture {
     }
 
     Sprite of(IIcon icon) {
-      return used.computeIfAbsent((TextureAtlasSprite) icon, sprite ->
-        new Sprite(used.size(), sprite)
+      return used.computeIfAbsent(icon, sprite ->
+        new Sprite(used.size(), (TextureAtlasSprite) sprite, null)
       );
+    }
+
+    /** The texture that a special renderer had bound for a side. */
+    Sprite bound(SpecialModels.Side side) {
+      if (side.texture == texture) {
+        float u = 0;
+        float v = 0;
+        for (float[] corner : side.corners) {
+          u += corner[3] / 4;
+          v += corner[4] / 4;
+        }
+        return at(u, v);
+      }
+      Map<?, ?> loaded = ReflectionHelper.getPrivateValue(
+        TextureManager.class,
+        minecraft.getTextureManager(),
+        "mapTextureObjects",
+        "field_110585_a"
+      );
+      for (Map.Entry<?, ?> entry : loaded.entrySet()) {
+        ITextureObject object = (ITextureObject) entry.getValue();
+        if (!(object instanceof SimpleTexture) || object.getGlTextureId() != side.texture) continue;
+        Sprite known = used.get(entry.getKey());
+        if (known != null) return known;
+        ResourceLocation name = (ResourceLocation) entry.getKey();
+        try {
+          known = new Sprite(used.size(), null, new TextureFile(name));
+        } catch (IOException error) {
+          throw new IllegalStateException("The texture " + name + " can't be read", error);
+        }
+        used.put(name, known);
+        return known;
+      }
+      return null;
     }
 
     void write(File target) throws Exception {
@@ -1432,6 +1544,13 @@ public final class BrowserMultiblockCapture {
         for (Sprite sprite : used.values()) {
           TextureAtlasSprite icon = sprite.icon;
           JsonObject entry = new JsonObject();
+          list.add(entry);
+          if (icon == null) {
+            BufferedImage square = sprite.file.square;
+            entry.addProperty("name", sprite.file.name.toString());
+            save(target, entry, sprite, square, square.getHeight());
+            continue;
+          }
           entry.addProperty("name", icon.getIconName());
           int columns = icon.getIconWidth();
           int rows = icon.getIconHeight();
@@ -1473,18 +1592,22 @@ public final class BrowserMultiblockCapture {
             entry.addProperty("frames", frames);
             entry.add("animation", order);
           } else image = stored(icon, columns, rows);
-          String file = String.format("%04d.png", sprite.number);
-          ImageIO.write(image, "png", new File(target, file));
-          entry.addProperty("file", file);
-          entry.addProperty("width", columns);
-          entry.addProperty("height", rows);
-          list.add(entry);
+          save(target, entry, sprite, image, rows);
         }
       } finally {
         minecraft.getFramebuffer().bindFramebuffer(true);
         OpenGlHelper.func_153174_h(buffer);
       }
       BrowserMultiblockCapture.this.write("sprites.json", list);
+    }
+
+    private void save(File target, JsonObject entry, Sprite sprite, BufferedImage image, int height)
+      throws IOException {
+      String file = String.format("%04d.png", sprite.number);
+      ImageIO.write(image, "png", new File(target, file));
+      entry.addProperty("file", file);
+      entry.addProperty("width", image.getWidth());
+      entry.addProperty("height", height);
     }
 
     private BufferedImage stored(TextureAtlasSprite icon, int columns, int rows) {

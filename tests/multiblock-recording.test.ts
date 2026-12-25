@@ -220,7 +220,7 @@ describe('a recording', () => {
 
   it('is refused if an earlier exporter made it', async () => {
     await record([await texture('test:a', plain(RED))], [0, 0, 0], 1);
-    await expect(packRecording(folder)).rejects.toThrow('format 1 instead of 2');
+    await expect(packRecording(folder)).rejects.toThrow('format 1 instead of 3');
     await writeFile(join(folder, 'index.json'), '[]');
     await expect(packRecording(folder)).rejects.toThrow('--fresh multiblocks');
   });

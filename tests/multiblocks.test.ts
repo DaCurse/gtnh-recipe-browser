@@ -245,6 +245,26 @@ describe('multiblock structure', () => {
     expect(structure.faces(cells, 1).opaque.length / 2).toBe(12);
   });
 
+  it('shows every side of a model from a special renderer', () => {
+    const input = raw([state({ tier: 1 }, row)]);
+    const drawn = (color: number) =>
+      cube(GLASS).map(([texture, , ...corners]) => [
+        texture!,
+        1,
+        ...corners.map((value, at) => (at % 6 === 5 ? color : value)),
+      ]);
+    const faces = (color: number) => {
+      const models = input.models.with(GLASS, drawn(color));
+      const { structure, report } = pack({ ...input, models });
+      expect(report.unmeasured).toEqual([]);
+      const { opaque, translucent } = structure.faces(structure.cells([1]));
+      return [opaque.length / 2, translucent.length / 2];
+    };
+    expect(faces(0xffffffff)).toEqual([18 + 12, 0]);
+    // A color can be see-through where the texture is not.
+    expect(faces(0x80ffffff)).toEqual([18, 12]);
+  });
+
   it('fades blocks and shows what is behind them', () => {
     const { structure } = pack(raw([state({ tier: 1 }, row)]));
     const cells = structure.cells(structure.defaults());

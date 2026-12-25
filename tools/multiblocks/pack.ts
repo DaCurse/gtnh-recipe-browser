@@ -62,8 +62,9 @@ class Numbering<T> {
   }
 }
 
-/** The side of the block a quad lies on, or NO_SIDE. */
+/** The side of the block a quad lies on, or NO_SIDE. Special renderers draw every side always. */
 function quadSide(quad: readonly number[]): number {
+  if (quad[1]) return NO_SIDE;
   for (const [side, normal] of SIDES.entries()) {
     const axis = normal.findIndex((value) => value !== 0);
     const plane = normal[axis]! > 0 ? UNIT : 0;

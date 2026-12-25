@@ -30,6 +30,8 @@ public final class ExporterMixins implements ILateMixinLoader {
       "LoreLineMixin",
       "MaterialOrderMixin",
       "MobSoulMixin",
+      "ModelFileMixin",
+      "ModelPartMixin",
       "OreBlockOrderMixin",
       "OwnFontMixin",
       "PreviewItemSourceMixin",

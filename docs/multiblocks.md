@@ -30,7 +30,7 @@ offline download has them. `src/lib/multiblocks/format.ts` describes every field
 | Part                      | Holds                                        | Loaded                              |
 | ------------------------- | -------------------------------------------- | ----------------------------------- |
 | `multiblocks`             | Names, and which items open which multiblock | With the version, about 15 kB       |
-| `multiblock-library`      | Everything that multiblocks share            | With the first tab, about 60 kB     |
+| `multiblock-library`      | Everything that multiblocks share            | With the first tab, about 70 kB     |
 | `multiblock-structures-N` | About 20 multiblocks                         | With a tab, about 17 kB             |
 | `multiblock-textures`     | The first picture of every texture           | With the first tab, about 190 kB    |
 | `multiblock-frames`       | All pictures of moving textures              | When one is on screen, about 290 kB |
@@ -70,6 +70,9 @@ A set channel decides about its blocks. A channel that is not set follows the ti
    all sliders.
 2. `multiblock-pack`: `tools/multiblocks/` packs the recording. It rebuilds every recorded setting from the packed data
    and compares it. A difference that `tools/multiblocks/known-differences.json` does not list stops the export.
+
+`SpecialModels` records blocks that only a special renderer draws, such as Mana Pools. It has them at the moment of the
+[icons](exporting.md#icons), lit as in the preview. Their textures get empty space until they are square.
 
 Faces between see-through blocks are recorded for the first setting that has such blocks next to each other.
 `index.json` has the format of the recording, which `build.ts` checks.

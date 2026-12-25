@@ -1,14 +1,5 @@
 [
   {
-    "name": "Altar of GregoriusT's Blood",
-    "controller": "i:AWWayofTime:Altar:0",
-    "kind": "invisible",
-    "amounts": {
-      "Altar of GregoriusT's Blood": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
-  },
-  {
     "name": "Electric Implosion Compressor",
     "controller": "i:gregtech:gt.blockmachines:15563",
     "kind": "blocks",
@@ -17,34 +8,6 @@
       "settings": 1
     },
     "reason": "Warded Glass at tier 8 lacks one inner face on four blocks. The block next to it is another one from that tier on"
-  },
-  {
-    "name": "Elven Gateway Core",
-    "controller": "i:Botania:alfheimPortal:0",
-    "kind": "invisible",
-    "amounts": {
-      "Mana Pool": 1,
-      "Natura Pylon": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
-  },
-  {
-    "name": "Fountain of Alchemy",
-    "controller": "i:botanichorizons:automatedAlchemyPool:0",
-    "kind": "invisible",
-    "amounts": {
-      "Mana Pool": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
-  },
-  {
-    "name": "Fountain of Conjuration",
-    "controller": "i:botanichorizons:automatedConjurationPool:0",
-    "kind": "invisible",
-    "amounts": {
-      "Mana Pool": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
   },
   {
     "name": "Lapotronic Supercapacitor",
@@ -66,24 +29,6 @@
     "reason": "With all three sliders moved. The game stops building when the capacitor is too strong for the glass, and what fits then has one line more or less"
   },
   {
-    "name": "Mana Enchanter",
-    "controller": "i:Botania:enchanter:0",
-    "kind": "invisible",
-    "amounts": {
-      "Mana Pylon": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
-  },
-  {
-    "name": "Mana Fountain",
-    "controller": "i:botanichorizons:automatedCraftingPool:0",
-    "kind": "invisible",
-    "amounts": {
-      "Mana Pool": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
-  },
-  {
     "name": "Neutron Activator",
     "controller": "i:gregtech:gt.blockmachines:32013",
     "kind": "cut",
@@ -98,14 +43,5 @@
     "kind": "empty",
     "amounts": {},
     "reason": "The preview in the game is empty too"
-  },
-  {
-    "name": "Synthetic Elven Gateway",
-    "controller": "i:botanichorizons:automatedAlfPortal:0",
-    "kind": "invisible",
-    "amounts": {
-      "Natura Pylon": 1
-    },
-    "reason": "A special renderer of the mod draws them, which the recording can not catch"
   }
 ]

@@ -36,7 +36,7 @@ import org.lwjgl.opengl.GL12;
  * same pictures. An item can move by the computer's clock, by the world's time, by a count of ticks
  * that its mod keeps, by random numbers or because its texture moves.
  */
-final class IconMoment {
+public final class IconMoment {
 
   /**
    * The moment, in ticks. Of the moments in the first ten seconds this one shows the most items
@@ -110,7 +110,7 @@ final class IconMoment {
     }
   }
 
-  IconMoment() {
+  public IconMoment() {
     if (!COUNTERS.isEmpty()) return;
     ticks("CodeChickenCore", "codechicken.core.internal.CCCEventHandler", "renderTime");
     part("CodeChickenCore", "codechicken.core.internal.CCCEventHandler", "renderFrame");
@@ -339,11 +339,8 @@ final class IconMoment {
 
   // ------------------------------------------------------------ for an icon
 
-  /**
-   * Stops the game's time, undoes what the last icon left behind, and sets what an item in NEI's
-   * panel gets.
-   */
-  void enter() {
+  /** Stops the game's time until `leave`. */
+  public void stop() {
     StillClock.stop(TICKS * 50L);
     World world = minecraft.theWorld;
     EntityPlayer player = minecraft.thePlayer;
@@ -368,6 +365,14 @@ final class IconMoment {
     } catch (ReflectiveOperationException error) {
       throw new IllegalStateException(error);
     }
+  }
+
+  /**
+   * Stops the game's time, undoes what the last icon left behind, and sets what an item in NEI's
+   * panel gets.
+   */
+  void enter() {
+    stop();
     failed.clear();
     GuiContainerManager.drawItems.zLevel = 0;
     GuiContainerManager.setColouredItemRender(false);
@@ -444,7 +449,7 @@ final class IconMoment {
   }
 
   /** The game's own time goes on. */
-  void leave() {
+  public void leave() {
     // An item that couldn't be drawn leaves its settings on a stack that holds 32.
     for (
       int depth = GL11.glGetInteger(GL11.GL_ATTRIB_STACK_DEPTH);

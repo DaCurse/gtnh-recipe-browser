@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib';
 
 /** Counts up when BrowserMultiblockCapture.java writes something else. It has the same number. */
-export const RECORDING_FORMAT = 2;
+export const RECORDING_FORMAT = 3;
 
 /** `index.json` of a recording. The first format was a plain list. */
 export interface RawIndex {
@@ -31,7 +31,10 @@ export interface RawMultiblock {
     meta: number;
     drawsNothingElse?: boolean;
   }>;
-  /** Each quad: texture, 0, then x, y, z, u, v and color of four corners. */
+  /**
+   * Each quad: texture, 1 if a special renderer draws it or else 0, then x, y,
+   * z, u, v and color of four corners.
+   */
   models: number[][][];
   elements: Array<{ dot?: number; candidates: string[][] }>;
   states: Array<{ set: Record<string, number>; cells: string }>;
