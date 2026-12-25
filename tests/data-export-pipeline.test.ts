@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  assertMultiblockTabs,
   baseLayout,
   findRegressions,
   findSplitItems,
@@ -138,6 +139,13 @@ describe('export checks', () => {
     expect(findRegressions(summary({ multiblocks: 300 }), recorded, 0.01)).toEqual([
       'multiblocks: 348 before, 300 now',
     ]);
+  });
+
+  it('stops when a multiblock has no NEI tab', () => {
+    const multiblocks = [{ handler: 'mod.First' }, { handler: 'mod.Second' }];
+    const tabs = [{ specialViewTypeId: 'nei-mod.First' }, {}];
+    expect(() => assertMultiblockTabs(multiblocks.slice(0, 1), tabs)).not.toThrow();
+    expect(() => assertMultiblockTabs(multiblocks, tabs)).toThrow(/mod\.Second/);
   });
 
   it('finds an item exported twice because its NBT keys changed order', () => {

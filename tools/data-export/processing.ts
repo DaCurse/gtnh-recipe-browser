@@ -49,7 +49,12 @@ import {
   validateCombinedTooltipSchema,
 } from './lib';
 import { validateQuestExport, validateQuestGoods, type QuestExportReport } from './quest-items';
-import { readSpecialSidecar, validateCropsNhSeedReferences, type SpecialData } from './special';
+import {
+  readSpecialSidecar,
+  validateCropsNhSeedReferences,
+  type NeiHandlerSource,
+  type SpecialData,
+} from './special';
 import { capture, run, type Toolchain } from './toolchain';
 
 const PREVIOUS_DATA = 'tests/fixtures/shadowtheage-v5-2.8.0/data.bin';
@@ -354,6 +359,19 @@ export async function missingMultiblockGoods(
   };
 }
 
+/** Without the link the app shows the multiblocks in a tab without NEI's icon and place. */
+export function assertMultiblockTabs(
+  multiblocks: ReadonlyArray<Pick<MultiblockReport['multiblocks'][number], 'handler'>>,
+  tabs: ReadonlyArray<Pick<NeiHandlerSource, 'specialViewTypeId'>>,
+): void {
+  const linked = new Set(tabs.map(({ specialViewTypeId }) => specialViewTypeId));
+  const missing = [...new Set(multiblocks.map(({ handler }) => handler))].filter(
+    (handler) => !linked.has(`nei-${handler}`),
+  );
+  if (missing.length)
+    throw new Error(`Multiblocks have no NEI tab: ${missing.join(', ')}. See nei_registry.py`);
+}
+
 /** Record counts per recipe type and NEI page, compared between exports. */
 export interface ExportSummary {
   items: number;
@@ -525,8 +543,8 @@ export async function buildDataset(options: {
   version: string;
   /** The layout of the stored versions, which this one extends. */
   layout: SharedPartitionLayout;
-  /** How many multiblocks `multiblocks.mpk` has. */
-  multiblocks: number;
+  /** What `multiblocks.mpk` has. */
+  multiblocks: MultiblockReport['multiblocks'];
   /** Hash of the pack builder; a new one is built twice to prove it is deterministic. */
   builderKey: string;
   toolchain: Toolchain;
@@ -547,6 +565,7 @@ export async function buildDataset(options: {
     await json<QuestExportReport>(join(options.exportDirectory, 'browser-quest-items.json')),
   );
   const special = await readSpecialSidecar(specialDataPath);
+  assertMultiblockTabs(options.multiblocks, special.neiHandlers ?? []);
   const closeCache = await openCompressionCache(
     join(options.cacheDirectory, 'compression'),
     version,
@@ -636,7 +655,7 @@ export async function buildDataset(options: {
     datasetId: manifest.datasetId,
     revision: manifest.revision,
     verification,
-    summary: summarize(repository, special, options.multiblocks),
+    summary: summarize(repository, special, options.multiblocks.length),
     unlinkedHandlers,
     unlinkedRecipeTypes,
   };

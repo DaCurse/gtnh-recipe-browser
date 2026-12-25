@@ -497,7 +497,7 @@ async function main(): Promise<number> {
           exportDirectory,
           version,
           layout,
-          multiblocks: packed.multiblocks.length,
+          multiblocks: packed.multiblocks,
           builderKey,
           toolchain,
           log,

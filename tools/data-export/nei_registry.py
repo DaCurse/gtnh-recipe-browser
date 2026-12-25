@@ -79,6 +79,9 @@ RECIPES_ONLY = {"com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHa
 
 GENERIC_PREFIX = "nei-"
 
+# Multiblocks are recorded on their own, and before 2.9.0 the mod gives NEI no pages.
+MULTIBLOCK_CLASSES = "blockrenderer6343."
+
 
 def handler_key(entry):
     """NEI's own identity in handlerordering.csv and hiddenhandlers.cfg."""
@@ -287,6 +290,9 @@ def add_nei_registry(sidecar, registry):
             alike = looks.count((entry["class"], entry.get("tabName"))) > 1
             size = (entry.get("width", 166), entry.get("height", 65))
             add_generic_pages(sidecar, row, entry["pages"], category, size, alike)
+        elif entry["class"].startswith(MULTIBLOCK_CLASSES):
+            row["specialViewTypeId"] = GENERIC_PREFIX + handler_id
+            row["lookup"] = "native"
         rows.append(row)
     sidecar["neiHandlers"] = rows
     sidecar["neiConfig"] = registry.get("config", {})

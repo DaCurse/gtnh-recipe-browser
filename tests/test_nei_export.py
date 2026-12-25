@@ -326,6 +326,29 @@ class NeiExportTest(unittest.TestCase):
             [drop["goodsId"] for drop in records[0]["payload"]["drops"]], ["c", "a"]
         )
 
+    def test_multiblock_tabs_without_pages(self):
+        def handler(name, **extra):
+            return {
+                "class": name,
+                "handlerId": name,
+                "tabName": "Multiblock Structure",
+                "order": 0,
+                **extra,
+            }
+
+        multiblocks = "blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler"
+        data = {"records": []}
+        add_nei_registry(
+            data,
+            {
+                "schemaVersion": 1,
+                "handlers": [handler(multiblocks, pages=[]), handler("other.Empty")],
+            },
+        )
+        tab, empty = data["neiHandlers"]
+        self.assertEqual(tab["specialViewTypeId"], f"nei-{multiblocks}")
+        self.assertNotIn("specialViewTypeId", empty)
+
     def test_native_scenes_replace_legacy_records(self):
         for category in ("worldgen-loot", "gt-ore-processing"):
             data = dict(
