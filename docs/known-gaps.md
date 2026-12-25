@@ -15,7 +15,6 @@ so remove a fixed one there too.
 | The Electric Implosion Compressor lacks an inner face on four glass blocks at tier 8                                                                                          | Faces between see-through blocks are recorded for the first setting that has such blocks next to each other        | Record them again when a slider changes the block next to the glass          |
 | Four blocks can't be opened from a multiblock: `EnderIO:blockDarkSteelAnvil:3`, `thaumicbases:thaumicAnvil:3`, `thaumicbases:voidAnvil:4` and `bartworks:coloredFluidBlock:0` | They aren't in the dataset. `report.json` lists them under problems                                                | Keep the items that multiblocks show, as the export does for special records |
 | The Rock Crusher has no tab                                                                                                                                                   | The game shows its tab without blocks                                                                              | Needs a fix in the game                                                      |
-| Turning a multiblock takes more work the more glass it has                                                                                                                    | `StructureRenderer` sorts all see-through faces whenever the camera enters another block                           | Sort blocks instead of faces, or sort in steps                               |
 
 ## Items
 
@@ -23,15 +22,18 @@ so remove a fixed one there too.
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | 104 items have an error report as their tooltip: 102 BuildCraft facades, 2 from Forestry | The mods fail while the export reads the name or tooltip, for example of the block a facade shows | Keep only the item's name in `ItemTooltip`, and list the item as a problem |
 
+## Quests
+
+| Gap                                                                                            | Cause                                                | Where to start                                                               |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| The mob of a kill or meeting task stands still. In the game it turns around once in 30 seconds | Mob Info has one picture of each mob, from the front | Record each mob from several sides, tilted by 15° as in `PanelEntityPreview` |
+| `SpecialMobs.SpecialEnderman` has no picture, and shows this name                              | Mob Info has no page for it                          | Record the mobs that quests ask for as well                                  |
+
 ## Datasets
 
 | Gap                                                                                                     | Cause                                                                         | Where to start                                                  |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Publishing a version again makes everyone download it again, even if almost nothing changed in the game | The dataset ID is a hash of everything in it, and every export gets a new one | Find what still differs between two exports of the same release |
-
-## Analytics
-
-These have no events yet: machine tabs, machine lists, the version window, and the notice about smaller downloads.
 
 ## More differences
 

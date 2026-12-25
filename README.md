@@ -5,6 +5,7 @@
 An item, recipe and quest browser for GregTech: New Horizons that runs outside the game.
 
 - **Items.** Search items and fluids, and see their recipes and usages laid out as in NEI.
+- **Multiblocks.** Turn every multiblock around in 3D, change its tiers, go through its layers, and see which blocks it needs and which hatches fit where.
 - **Recipe Finder.** Find recipes in any machine by their inputs and outputs. **Recipe Chain** finds the steps from what you have to what you want.
 - **Questbook Browser.** Read the GTNH questbook.
 - **Versions.** Switch between GTNH versions, or download one to use offline.
