@@ -204,6 +204,8 @@ dependencies {
     compileOnly(still.output)
 ${jars.join('\n')}
 }
+// The exporter names a build that Maven no longer has, and uses nothing of it.
+configurations.configureEach { exclude(group = "com.github.GTNewHorizons", module = "GTNH-Intergalactic") }
 ${forced ? `configurations.configureEach { resolutionStrategy.force(${forced}) }\n` : ''}`,
     );
     // No daemon: nothing may outlive the export. `assemble` skips the
