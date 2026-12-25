@@ -153,7 +153,7 @@ try {
       { viewport: { width: 1280, height: 960 } },
       'i:gregtech:gt.blockmachines:1000',
     );
-    assert.equal(await page.locator('.category-export').count(), 0, 'A model has no download');
+    assert.ok(await page.locator('.category-export').isDisabled(), 'A model has no download');
     // Enter picks the block in the middle, and lets go of it.
     const fits = page.locator('.multiblock .candidates .special-good');
     await view.press('Enter');

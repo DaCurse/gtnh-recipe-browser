@@ -135,7 +135,16 @@
   });
   const entryById = $derived(repository.catalogEntriesById);
   const related = $derived(itemDataLoading || itemDataError ? [] : browserState.related);
-  const tabs = $derived(itemDataLoading || itemDataError ? [] : browserState.tabs);
+  const tabs = $derived.by(() => {
+    if (itemDataLoading || itemDataError) return [];
+    const all = browserState.tabs;
+    // Tabs without recipes are known first, and would move once the recipes come.
+    const early =
+      browserState.recipeLoading &&
+      !browserState.showingSpecial &&
+      !all.some(({ kind }) => kind === 'recipes');
+    return early ? [] : all;
+  });
   const activeLabel = $derived(
     tabs.find((tab) => tab.kind === 'recipes' && tab.key === browserState.type)?.label,
   );
@@ -193,8 +202,13 @@
   let exportOpen = $state(false);
   let exportWorking = $state(false);
   let exportError = $state('');
+  /** A multiblock is a model, not a list of records. */
+  const showsModel = $derived(
+    browserState.showingSpecial && isMultiblockView(browserState.specialType),
+  );
   const exportDisabled = $derived(
-    itemDataLoading ||
+    showsModel ||
+      itemDataLoading ||
       browserState.itemDataLoading ||
       Boolean(itemDataError) ||
       exportWorking ||
@@ -203,7 +217,7 @@
       recipeSearchPending ||
       browserState.specialSearchPending,
   );
-  const exportTitle = $derived(`Export ${mode}`);
+  const exportTitle = $derived(showsModel ? 'Multiblocks can’t be exported' : `Export ${mode}`);
   /** What can be saved from here, from the narrowest to everything. */
   const exportChoices = $derived.by(() => {
     const special = browserState.showingSpecial;
@@ -388,8 +402,7 @@
   >
     Usages {#if recipeCount('usages') !== undefined}<span>{recipeCount('usages')}</span>{/if}
   </button>
-  <!-- A multiblock is a model, not a list of records. -->
-  {#if browserState.showingSpecial ? !isMultiblockView(browserState.specialType) : related.length > 0}
+  {#if related.length > 0 || browserState.showingSpecial}
     <button
       class="mc-button icon-button category-export"
       type="button"
