@@ -1,5 +1,6 @@
 import { CORNER_NUMBERS, numbersOf, TEXEL_STEPS, type MobDraw, type MobModel } from './mobFormat';
 import { figureOf, type MobFigure } from './mobFigure';
+import { MobPainter } from './mobPainter';
 import type { MobView } from './mobView';
 
 const VERTEX = `#version 300 es
@@ -298,7 +299,9 @@ class MobRenderer {
   }
 }
 
-let shared: MobRenderer | undefined;
+let shared: MobRenderer | MobPainter | undefined;
+/** The painter rests this many times as long as it draws, so that the page stays quick. */
+const RESTS = 4;
 const users = new Map<MobModel, number>();
 /** A page that changes often shows the same mob again a moment later. */
 const KEPT_MILLISECONDS = 5_000;
@@ -312,17 +315,32 @@ function forgetUnused(model: MobModel): void {
   shared = undefined;
 }
 
+function drawShared(target: HTMLCanvasElement, model: MobModel, view: MobView): void {
+  if (shared?.lost) shared = undefined;
+  try {
+    shared ??= new MobRenderer();
+    shared.draw(target, model, view);
+  } catch (error) {
+    if (shared instanceof MobPainter) throw error;
+    // No WebGL 2, or a driver that fails.
+    shared?.destroy();
+    shared = new MobPainter();
+    shared.draw(target, model, view);
+  }
+}
+
 /** Shows a model for as long as a page uses it. The browser may end the graphics context. */
 export function useMob(model: MobModel): {
-  draw: (target: HTMLCanvasElement, view: MobView) => void;
+  /** Gives the milliseconds to wait before it draws again. */
+  draw: (target: HTMLCanvasElement, view: MobView) => number;
   stop: () => void;
 } {
   users.set(model, (users.get(model) ?? 0) + 1);
   return {
     draw: (target, view) => {
-      if (shared?.lost) shared = undefined;
-      shared ??= new MobRenderer();
-      shared.draw(target, model, view);
+      const start = performance.now();
+      drawShared(target, model, view);
+      return shared instanceof MobPainter ? (performance.now() - start) * RESTS : 0;
     },
     stop: () => {
       users.set(model, users.get(model)! - 1);

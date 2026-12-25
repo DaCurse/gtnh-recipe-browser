@@ -9,34 +9,32 @@ const SHARPEST = 3;
 
 /**
  * Draws a mob for as long as it is on the screen: when it looks different, or all the time while
- * `turns` says so. Without WebGL 2 it tells `failed`.
+ * `turns` says so.
  */
 export function mobCanvas(
   model: MobModel,
   look: (time: number, canvas: HTMLCanvasElement) => MobView,
   turns: () => boolean,
-  failed: () => void,
 ): Attachment<HTMLCanvasElement> {
   return (canvas) => {
     const figure = useMob(model);
     let frame = 0;
+    let rest: ReturnType<typeof setTimeout> | undefined;
     let onScreen = false;
     const draw = (time = performance.now()) => {
       cancelAnimationFrame(frame);
-      frame = 0;
+      clearTimeout(rest);
       if (!onScreen) return;
       const scale = Math.min(devicePixelRatio.current ?? 1, SHARPEST);
       const width = Math.max(1, Math.round(canvas.clientWidth * scale));
       const height = Math.max(1, Math.round(canvas.clientHeight * scale));
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
-      try {
-        figure.draw(canvas, look(time, canvas));
-      } catch {
-        untrack(failed);
-        return;
-      }
-      if (turns()) frame = requestAnimationFrame(draw);
+      const wait = figure.draw(canvas, look(time, canvas));
+      if (!turns()) return;
+      const next = () => (frame = requestAnimationFrame(draw));
+      if (wait) rest = setTimeout(next, wait);
+      else next();
     };
     const resize = new ResizeObserver(() => draw());
     const visible = new IntersectionObserver((entries) => {
@@ -54,6 +52,7 @@ export function mobCanvas(
       resize.disconnect();
       visible.disconnect();
       cancelAnimationFrame(frame);
+      clearTimeout(rest);
       figure.stop();
     };
   };

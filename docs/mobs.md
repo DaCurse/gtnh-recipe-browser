@@ -67,5 +67,6 @@ The app loads a model when its mob is on the screen. The offline download has th
   With the keyboard, arrow keys turn it, plus and minus zoom, and Enter makes it look ahead.
 - With reduced motion, mobs in quests stand still, turned 30° to the side, and the Snow Guardian keeps its armor. Mobs in
   Mob Info still look at the mouse.
-- Without WebGL 2, or in versions without models, quests and Mob Info show the picture if there is one. Otherwise a note
-  takes the place of the mob.
+- Without WebGL 2, `mobPainter.ts` draws the same models with the processor. It draws at most 200 rows, and rests four
+  times as long as it draws.
+- Versions without models show the picture if there is one.

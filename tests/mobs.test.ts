@@ -1,6 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { figureOf } from '../src/lib/mobs/mobFigure';
+import { paint } from '../src/lib/mobs/mobPainter';
 import { numbersOf, TEXEL_STEPS, type MobModel, type QuestBody } from '../src/lib/mobs/mobFormat';
 import {
   infoLook,
@@ -474,5 +475,85 @@ describe('the mob of a task', () => {
       at(yaw, place).forEach((value, axis) => expect(value).toBeCloseTo(expected[axis]!));
     // The near side comes down.
     expect(at(0, [0, 0, 1], 15)[1]).toBeLessThan(-0.5);
+  });
+});
+
+describe('a mob without a graphics card', () => {
+  const flat = [0, 0, 1] as [number, number, number];
+  /** The screen shows 0 to 8 blocks in both directions, and what has a larger z is in front. */
+  const view = {
+    matrix: Float32Array.from([0.25, 0, 0, 0, 0, 0.25, 0, 0, 0, 0, -0.1, 0, -1, -1, 0, 1]),
+    lights: [flat, flat] as [typeof flat, typeof flat],
+  };
+  type Quad = { from: number; to: number; z: number; color: number[] };
+  const model = (quads: Quad[], draws: MobModel['draws']): MobModel => {
+    const corners = quads.flatMap(({ from, to, z, color }) =>
+      [
+        [from, from],
+        [to, from],
+        [to, to],
+        [from, to],
+      ].map(([x, y]) => ({ place: [x!, y!, z, 0, 0], color })),
+    );
+    const numbers = [0, 1, 2, 3, 4].flatMap((axis) => corners.map(({ place }) => place[axis]!));
+    return {
+      textures: [],
+      draws,
+      step: 1,
+      corners: [...numbers.map((value) => value & 255), ...numbers.map((value) => value >> 8)],
+      colors: [0, 1, 2, 3].flatMap((channel) => corners.map(({ color }) => color[channel]!)),
+    };
+  };
+  const RED = [255, 0, 0, 255];
+  const BLUE = [0, 0, 255, 255];
+  const LEQUAL: [number, number] = [0x203, 1];
+  const pixel = (painting: ReturnType<typeof paint>, x: number, y: number) => {
+    const { left, top, width, pixels } = painting!;
+    const at = ((y - top) * width + (x - left)) * 4;
+    return [...pixels.subarray(at, at + 4)];
+  };
+
+  it('covers only the area that the mob fills', () => {
+    const quads = [{ from: 2, to: 6, z: 0, color: RED }];
+    const painting = paint(model(quads, [{ quads: 1 }]), view, 8, 8)!;
+    expect(painting).toMatchObject({ left: 2, top: 2, width: 4, height: 4 });
+    expect(new Set(painting.pixels)).toEqual(new Set([255, 0]));
+    expect(paint(model([{ ...quads[0]!, from: 9, to: 12 }], [{ quads: 1 }]), view, 8, 8)).toBe(
+      undefined,
+    );
+  });
+
+  it('keeps what is in front, whatever is drawn first', () => {
+    const quads = [
+      { from: 2, to: 6, z: 2, color: RED },
+      { from: 0, to: 8, z: 1, color: BLUE },
+    ];
+    const painting = paint(model(quads, [{ quads: 2, depth: LEQUAL }]), view, 8, 8);
+    expect(pixel(painting, 4, 4)).toEqual(RED);
+    expect(pixel(painting, 0, 0)).toEqual(BLUE);
+  });
+
+  it('mixes, adds and leaves out colors as the game does', () => {
+    const quads = [
+      { from: 0, to: 8, z: 0, color: BLUE },
+      { from: 0, to: 4, z: 0, color: [255, 0, 0, 51] },
+      { from: 4, to: 8, z: 0, color: [255, 0, 0, 51] },
+      { from: 0, to: 8, z: 0, color: [0, 255, 0, 20] },
+    ];
+    const painting = paint(
+      model(quads, [
+        { quads: 1 },
+        { quads: 1, blend: [0x302, 0x303] },
+        { quads: 1, blend: [1, 1] },
+        { quads: 1, alpha: [0x204, 0.1] },
+      ]),
+      view,
+      8,
+      8,
+    );
+    // The screen has its rows from the top.
+    expect(pixel(painting, 1, 6)).toEqual([51, 0, 204, 255]);
+    expect(pixel(painting, 6, 1)).toEqual([255, 0, 255, 255]);
+    expect(pixel(painting, 1, 1)).toEqual(BLUE);
   });
 });

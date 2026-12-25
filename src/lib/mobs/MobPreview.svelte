@@ -6,7 +6,6 @@
   import { mousePlace } from './mobPointer.svelte';
   import { useMobSource } from './mobSource';
   import { INFO_BOX, INFO_ZOOM, infoMouse, infoView } from './mobView';
-  import NoModel from './NoModel.svelte';
 
   // MobUtils.renderMobPreview: the mob looks at the mouse, and the wheel zooms.
   // Without a mouse it looks ahead, a finger or the arrow keys turn it, and two fingers zoom.
@@ -31,7 +30,6 @@
   let box = $state<HTMLElement>();
   let seen = $state(false);
   let onScreen = $state(false);
-  let undrawable = $state(false);
   let attempt = $state(0);
   let zoom = $state(1);
   /** What the mob looks at once a finger or a key has turned it, until the mouse moves. */
@@ -155,9 +153,7 @@
 
 <svelte:window {onpointerdown} {onpointermove} onpointerup={letGo} onpointercancel={letGo} />
 
-{#if undrawable}
-  <div class="preview" role="img" aria-label={name} {style}><NoModel /></div>
-{:else if mob.parts.length}
+{#if mob.parts.length}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
@@ -179,7 +175,6 @@
               model,
               (_, canvas) => infoView(mob, look(canvas), zoom),
               () => false,
-              () => (undrawable = true),
             )}
           ></canvas>
         {/if}

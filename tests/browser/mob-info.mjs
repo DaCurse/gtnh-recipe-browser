@@ -195,9 +195,20 @@ try {
         { viewport: { width: 390, height: 844 } },
         { withoutWebGl: true },
       );
-      const note = page.locator('.header').getByText('This browser can’t show mobs in 3D');
-      await note.first().waitFor({ timeout: 45000 });
+      const box = boxes(page).first();
+      await box.locator('canvas').waitFor({ timeout: 45000 });
+      await box.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+      await settle(page);
       await save('mobile-without-3d');
+      const drawn = await box.locator('canvas').evaluate((canvas) => {
+        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+        return data.some((value, at) => at % 4 === 3 && value > 0);
+      });
+      assert(drawn, 'A browser without WebGL 2 shows the mob');
+      const ahead = await picture(box);
+      await box.focus();
+      await page.keyboard.press('ArrowLeft');
+      await changes(box, ahead, 'A mob turns without WebGL 2');
       await context.close();
     }
   }

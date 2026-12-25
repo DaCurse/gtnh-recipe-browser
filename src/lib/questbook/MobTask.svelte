@@ -2,7 +2,6 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { mobCanvas } from '../mobs/mobCanvas.svelte';
   import { QUEST_HEIGHT, questView, STILL_YAW, yawAt } from '../mobs/mobView';
-  import NoModel from '../mobs/NoModel.svelte';
   import type { FoundMob } from './mobs';
   import { drawVisiblePart } from './portrait';
   import type { TaskMob } from './text';
@@ -13,8 +12,6 @@
   let { mob, findMob }: { mob: TaskMob; findMob?: FindMob } = $props();
 
   const search = $derived(findMob?.(mob));
-  /** The browser can't draw models, so the portrait has to do. */
-  let undrawable = $state(false);
 
   const turning = ({ body, model }: NonNullable<FoundMob['figure']>) =>
     mobCanvas(
@@ -26,7 +23,6 @@
           prefersReducedMotion.current ? STILL_YAW : yawAt(time),
         ),
       () => !prefersReducedMotion.current,
-      () => (undrawable = true),
     );
 </script>
 
@@ -41,7 +37,7 @@
       <div class="mob-area loading"></div>
     {:then found}
       {@render text(found?.title ?? mob.name)}
-      {#if found?.figure && !undrawable}
+      {#if found?.figure}
         <div class="mob-area" role="img" aria-label={found.title}>
           <canvas class="figure" {@attach turning(found.figure)}></canvas>
         </div>
@@ -55,8 +51,6 @@
                 use:drawVisiblePart={portrait}
               ></canvas>
             </div>
-          {:else if found.figure}
-            <div class="mob-area"><NoModel /></div>
           {/if}
         {:catch}
           <!-- The text says it all. -->

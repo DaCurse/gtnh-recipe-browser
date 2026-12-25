@@ -2,10 +2,12 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { launchBrowser } from './harness.mjs';
+/* global HTMLCanvasElement */
 
 // Draws every mob of quests and Mob Info as the game took a picture of it, puts the two next
 // to each other, and fails on a mob that is missing or looks different. Mob Info's mobs look
-// ahead once, and once at a mouse between the places that they were recorded with.
+// ahead once, and once at a mouse between the places that they were recorded with. Each mob is
+// drawn with WebGL, and again the way that a browser without it does.
 const [base, exportDirectory, figures, output, only = ''] = process.argv.slice(2);
 if (!output)
   throw new Error(
@@ -131,12 +133,24 @@ const failed = new Set();
 /** Mobs of Mob Info that have a picture instead of a model. */
 const flat = new Set();
 const shares = [];
+const paintedShares = [];
 try {
-  const page = await browser.newPage();
   const url = new URL('tests/browser/mobs/index.html', base);
   url.search = new URL(base).search;
-  await page.goto(url.href);
-  await page.waitForFunction(() => globalThis.drawMob);
+  const open = async (withoutWebGl) => {
+    const page = await browser.newPage();
+    if (withoutWebGl)
+      await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+          apply: (target, canvas, args) =>
+            args[0] === 'webgl2' ? null : Reflect.apply(target, canvas, args),
+        });
+      });
+    await page.goto(url.href);
+    await page.waitForFunction(() => globalThis.drawMob);
+    return page;
+  };
+  const [page, painted] = await Promise.all([open(false), open(true)]);
   for (const picture of wanted) {
     const { name, file, request } = picture;
     if (!request) {
@@ -146,9 +160,10 @@ try {
     }
     const game = await gamePicture(picture);
     const { width, height } = game.info;
-    const drawn = await page.evaluate(
-      ([mob, size]) => globalThis.drawMob(mob, size),
-      [request, { width, height }],
+    const [drawn, drawnWithout] = await Promise.all(
+      [page, painted].map((from) =>
+        from.evaluate(([mob, size]) => globalThis.drawMob(mob, size), [request, { width, height }]),
+      ),
     );
     if (!drawn) {
       failed.add(name);
@@ -164,6 +179,15 @@ try {
       failed.add(name);
       console.log(`${name} (${file}): ${Math.round(share * 100)}% of it looks different`);
     }
+    const other = await pixels(Buffer.from(drawnWithout, 'base64'));
+    const otherShare = difference(game.data, other.data, game.info) ?? (empty ? 0 : 1);
+    paintedShares.push({ share: otherShare, file, name });
+    if (otherShare > DIFFERENT_SHARE && !KNOWN.has(name)) {
+      failed.add(name);
+      console.log(
+        `${name} (${file}): ${Math.round(otherShare * 100)}% of it looks different without WebGL 2`,
+      );
+    }
     const raw = { width, height, channels: 3 };
     const beside = await sharp(onPage(app.data, false), { raw }).png().toBuffer();
     await sharp(onPage(game.data, true), { raw })
@@ -175,11 +199,16 @@ try {
 } finally {
   await browser.close();
 }
-shares.sort((one, other) => other.share - one.share);
-for (const { share, file, name } of shares.slice(0, 5))
-  console.log(
-    `most different${KNOWN.has(name) ? ' for a known reason' : ''}: ${name} (${file}), ${(share * 100).toFixed(1)}%`,
-  );
+for (const [way, all] of [
+  ['most different', shares],
+  ['most different without WebGL 2', paintedShares],
+]) {
+  all.sort((one, other) => other.share - one.share);
+  for (const { share, file, name } of all.slice(0, 5))
+    console.log(
+      `${way}${KNOWN.has(name) ? ' for a known reason' : ''}: ${name} (${file}), ${(share * 100).toFixed(1)}%`,
+    );
+}
 const names = new Set(wanted.map(({ name }) => name));
 console.log(
   `${names.size - failed.size - flat.size} of ${names.size} mobs look as in the game, and ` +
