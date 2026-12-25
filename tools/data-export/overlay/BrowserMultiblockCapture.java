@@ -118,6 +118,9 @@ public final class BrowserMultiblockCapture {
   private static final int COMPARED = 64;
   private static final int COMPARED_LATER = 256;
 
+  /** Private before BlockRenderer6343 1.4.25, which GTNH 2.9.0 has. */
+  private static final Method SET_SLIDER = sliderSetter();
+
   private static BrowserMultiblockCapture instance;
   private static final List<Multiblock> all = new java.util.concurrent.CopyOnWriteArrayList<>();
   private static int scanTicks;
@@ -167,6 +170,21 @@ public final class BrowserMultiblockCapture {
     return trigger;
   }
 
+  /** Sets all sliders but the tier. The next build uses them. */
+  private static void setSliders(GuiMultiblockHandler handler, Map<String, Integer> settings) {
+    try {
+      for (Map.Entry<String, Integer> setting : settings.entrySet())
+        if (!setting.getKey().equals("tier")) SET_SLIDER.invoke(
+          handler,
+          setting.getKey(),
+          setting.getValue(),
+          false
+        );
+    } catch (ReflectiveOperationException error) {
+      throw new IllegalStateException(error);
+    }
+  }
+
   private static final class GregTechPreview extends GTGuiMultiblockHandler implements Preview {
 
     @Override
@@ -182,12 +200,7 @@ public final class BrowserMultiblockCapture {
     @Override
     public void show(Map<String, Integer> settings) {
       trigger = BrowserMultiblockCapture.trigger(settings, getOriginalTriggerStack());
-      for (Map.Entry<String, Integer> setting : settings.entrySet())
-        if (!setting.getKey().equals("tier")) setChannelTier(
-          setting.getKey(),
-          setting.getValue(),
-          false
-        );
+      setSliders(this, settings);
       initializeSceneRenderer(false);
     }
 
@@ -258,12 +271,7 @@ public final class BrowserMultiblockCapture {
     @Override
     public void show(Map<String, Integer> settings) {
       trigger = BrowserMultiblockCapture.trigger(settings, getOriginalTriggerStack());
-      for (Map.Entry<String, Integer> setting : settings.entrySet())
-        if (!setting.getKey().equals("tier")) setChannelTier(
-          setting.getKey(),
-          setting.getValue(),
-          false
-        );
+      setSliders(this, settings);
       initializeSceneRenderer(false);
     }
 
@@ -423,7 +431,9 @@ public final class BrowserMultiblockCapture {
     // Loading the handlers starts their scans.
     MultiblockHandler gregtech = new GTNEIMultiblockHandler();
     MultiblockHandler compat = new StructureCompatNEIHandler();
+    Map<?, ?> controllers = (Map<?, ?>) field(StructureCompatNEIHandler.class, "stacks").get(null);
     if (
+      controllers == null ||
       components(GTNEIMultiblockHandler.class) == null ||
       components(StructureCompatNEIHandler.class) == null
     ) {
@@ -436,11 +446,8 @@ public final class BrowserMultiblockCapture {
     for (Object constructable : GTNEIMultiblockHandler.multiblocksList)
       found.add(new Multiblock(gregtech, (IConstructable) constructable));
     List<Multiblock> others = new ArrayList<>();
-    for (IConstructable constructable : (IConstructable[]) field(
-      StructureCompatNEIHandler.class,
-      "allMultiblocks"
-    ).get(null))
-      others.add(new Multiblock(compat, constructable));
+    for (Object constructable : controllers.keySet())
+      others.add(new Multiblock(compat, (IConstructable) constructable));
     others.sort(
       Comparator.<Multiblock, String>comparing(multiblock -> multiblock.name).thenComparing(
         multiblock -> multiblock.id
@@ -505,6 +512,8 @@ public final class BrowserMultiblockCapture {
         preview.handler(),
         true
       );
+    } catch (NoSuchFieldException older) {
+      // BlockRenderer6343 before 1.4.25 makes the list after every build.
     } catch (Exception error) {
       throw new IllegalStateException(error);
     }
@@ -524,20 +533,12 @@ public final class BrowserMultiblockCapture {
     limits.put("tier", Math.max(1, recordedUpTo(data.getMaxTotalTier())));
     JsonArray controls = new JsonArray();
     controls.add(control("tier", 1, data.getMaxTotalTier(), false));
+    Map<String, Integer> minimums = sliderMinimums(data);
     for (Object entry : ((Map<?, ?>) data.getChannelMaxTierMap()).entrySet()) {
       String channel = (String) ((Map.Entry<?, ?>) entry).getKey();
       int maximum = (Integer) ((Map.Entry<?, ?>) entry).getValue();
-      Object definition = ((Map<?, ?>) data.getChannelDefinitions()).get(channel);
-      int minimum =
-        definition == null
-          ? 0
-          : Math.max(
-              1,
-              (
-                (com.gtnewhorizon.structurelib.structure.IChannelDefinition) definition
-              ).getMinimumValue()
-            );
-      controls.add(control(channel, minimum, maximum, definition != null));
+      Integer minimum = minimums.get(channel);
+      controls.add(control(channel, minimum == null ? 0 : minimum, maximum, minimum != null));
       limits.put(channel, recordedUpTo(maximum));
     }
 
@@ -559,6 +560,27 @@ public final class BrowserMultiblockCapture {
     entry.addProperty("controller", multiblock.id);
     entry.addProperty("file", file);
     index.add(entry);
+  }
+
+  /** The first values of the sliders that a mod defines. Before GTNH 2.9.0 none could. */
+  private static Map<String, Integer> sliderMinimums(ConstructableData data)
+    throws ReflectiveOperationException {
+    Map<String, Integer> minimums = new HashMap<>();
+    Method definitions;
+    try {
+      definitions = ConstructableData.class.getMethod("getChannelDefinitions");
+    } catch (NoSuchMethodException older) {
+      return minimums;
+    }
+    Method minimum = Class.forName(
+      "com.gtnewhorizon.structurelib.structure.IChannelDefinition"
+    ).getMethod("getMinimumValue");
+    for (Map.Entry<?, ?> entry : ((Map<?, ?>) definitions.invoke(data)).entrySet())
+      minimums.put(
+        (String) entry.getKey(),
+        Math.max(1, (Integer) minimum.invoke(entry.getValue()))
+      );
+    return minimums;
   }
 
   private static int recordedUpTo(int maximum) {
@@ -740,6 +762,8 @@ public final class BrowserMultiblockCapture {
       if (tier != null) {
         item.add(new com.google.gson.JsonPrimitive((Integer) tier));
         Object names = channels.get(hash);
+        // One name before BlockRenderer6343 1.4.25.
+        if (names instanceof String) names = Collections.singleton(names);
         if (names != null) for (Object name : (Collection<?>) names)
           item.add(new com.google.gson.JsonPrimitive((String) name));
       }
@@ -1597,6 +1621,20 @@ public final class BrowserMultiblockCapture {
         .toJson(value)
         .getBytes(StandardCharsets.UTF_8)
     );
+  }
+
+  private static Method sliderSetter() {
+    try {
+      return method(
+        GuiMultiblockHandler.class,
+        "setChannelTier",
+        String.class,
+        int.class,
+        boolean.class
+      );
+    } catch (NoSuchMethodException error) {
+      throw new IllegalStateException(error);
+    }
   }
 
   private static Field field(Class<?> type, String name) throws NoSuchFieldException {
