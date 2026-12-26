@@ -105,6 +105,8 @@ and commit the result:
 npm run ui:nei-art -- <version>
 ```
 
+`--add` keeps the pictures there are and adds the tabs that only `<version>` has, such as those of 2.8.
+
 - The app picks a picture by handler class and tab name. The same index has the tab icons that are textures.
 - Item positions mean the item inside the slot. Tank positions mean the fluid itself.
 - The picture shows a handler's first page. Handlers that build their background from the recipe, such as Bee Produce or

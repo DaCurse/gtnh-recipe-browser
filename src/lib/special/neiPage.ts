@@ -9,8 +9,8 @@ export interface NeiPage {
   /** Background in the captured handler art, optionally only its top part. */
   artKey?: string;
   artHeight?: number;
-  /** Faint ink made for the light theme, drawn light instead. */
-  inkArt?: boolean;
+  /** Ink made for the light theme, drawn light instead. Faint ink is thickened as well. */
+  inkArt?: 'faint' | 'solid';
   /**
    * Parts of the handler art and where this page draws them, for handlers that
    * assemble their background from the recipe. Replaces the whole picture.

@@ -1,11 +1,14 @@
 {
   "source": "BrowserNeiHandlerArt: TemplateRecipeHandler.drawBackground(0) at GUI scale 1",
-  "gtnhVersion": "2.9.2",
+  "gtnhVersions": [
+    "2.9.2",
+    "2.8.0"
+  ],
   "resourcePack": "Shadow UI 5.47",
   "resourcePackSha256": "dbff3a014e64703df3cd82c0ae46ca8762d7da851bafe2e18752dc46c6eff273",
   "license": "CC-BY-NC-SA-4.0 (Shadow UI) over the mods’ own GUI textures",
-  "atlas": "nei-handlers-3daedd70a4ebfdffd5b3.png",
-  "atlasSha256": "3daedd70a4ebfdffd5b30e05103b9e12304b15d577d0de86ad704fb4a9678019",
+  "atlas": "nei-handlers-6df967d7b30ff8b088f6.png",
+  "atlasSha256": "6df967d7b30ff8b088f6a41eb1ab626921603a5c2b683cd4e823afa9d6dc3d36",
   "icons": {
     "codechicken.nei.recipe.FuelRecipeHandler|Fuel": "nei-tab-9c019e24e8ce9a7b6d56.png",
     "codechicken.nei.recipe.InformationHandler|Information": "nei-tab-cd3bd10d0587787e124e.png",
@@ -652,80 +655,10 @@
     },
     {
       "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "17c59ab6a0afd98c894710ea8ed4c0e74708bebcb75bcabbca99bb01091223fb",
+      "sha256": "8a20426563ce80a93842becf4a7cb87abc93998269d8b38cff1eb0d814090c4b",
       "rect": [
         670,
         1550,
-        166,
-        125
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "4b80fe762afc52b268ab2f71039893d1f3362a6e2f93dae9fdc829da310d1232",
-      "rect": [
-        837,
-        1550,
-        166,
-        145
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "675c922cb3f251f057bab2cf98a43116435e1159b7a15b31d09d8bc66bd63c47",
-      "rect": [
-        0,
-        1883,
-        166,
-        145
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "1437f17a3c092eaf18d00b87312cc4689b10e9411406ad08a771d0f64ffefe6c",
-      "rect": [
-        167,
-        1883,
-        166,
-        160
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "9a7c7cf91b6435cf9e3f3ce193cf5540745e4c46e9155a7a20455d09994d04e5",
-      "rect": [
-        334,
-        1883,
-        166,
-        160
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "4e72d38df40641d411d10ba932a8ad959e56161a8544e2e6bf56a92835ff4c31",
-      "rect": [
-        501,
-        1883,
-        166,
-        160
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "ac7775db002f5d081dd78276837bd03937db3a1055bee7804c296a35c0b8fb8a",
-      "rect": [
-        668,
-        1883,
-        166,
-        180
-      ]
-    },
-    {
-      "handler": "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench",
-      "sha256": "8a20426563ce80a93842becf4a7cb87abc93998269d8b38cff1eb0d814090c4b",
-      "rect": [
-        835,
-        1883,
         166,
         180
       ]
@@ -734,8 +667,8 @@
       "handler": "net.bdew.gendustry.nei.TransposerHandler|Genetic Transposer",
       "sha256": "6f6161eb42372fcae232f04606aa0b757b67123eddda395e1b7a945c6ef02051",
       "rect": [
-        0,
-        2064,
+        837,
+        1550,
         166,
         68
       ]
@@ -744,8 +677,8 @@
       "handler": "micdoodle8.mods.galacticraft.planets.asteroids.nei.AstroMinerRecipeHandler|§9NASA Workbench",
       "sha256": "c8e879ad6d5eec9591e9a94d924bfe1546542f1439b598752bf581c580c742c0",
       "rect": [
-        167,
-        2064,
+        0,
+        1883,
         166,
         100
       ]
@@ -754,8 +687,8 @@
       "handler": "micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|§9NASA Workbench",
       "sha256": "19c6021c9e98924e1f91be58eda046876ef5a01ecb8bc8c7753ed4c638723af4",
       "rect": [
-        334,
-        2064,
+        167,
+        1883,
         166,
         125
       ]
@@ -764,8 +697,8 @@
       "handler": "gtPlusPlus.nei.DecayableRecipeHandler|Decayables",
       "sha256": "a4c7d76aaaefbe8bbc360dbf258fe1e3962daa1ff014eec510d4ba990f8212b4",
       "rect": [
-        501,
-        2064,
+        334,
+        1883,
         166,
         75
       ]
@@ -774,8 +707,8 @@
       "handler": "witchinggadgets.client.nei.NEISpinningWheelHandler|Spinning Wheel",
       "sha256": "d5ca5d62feff5f0dbc838008bcf222e951abc71d7a59c2d451c65098bdd895df",
       "rect": [
-        668,
-        2064,
+        501,
+        1883,
         166,
         110
       ]
@@ -784,8 +717,8 @@
       "handler": "alkalus.main.nei.NEI_Handler_Oven|Witches Oven",
       "sha256": "957d1d899cfd86f7d9d96c9e45a722585322bcaba46532c059654f71d68694de",
       "rect": [
-        835,
-        2064,
+        668,
+        1883,
         166,
         65
       ]
@@ -794,8 +727,8 @@
       "handler": "alkalus.main.nei.NEI_Handler_Distillery|Distillery",
       "sha256": "b2770b45ab67f3c3716b5ffd97ae31b7c0da97c3db7d97510dddc06e25dfc8b0",
       "rect": [
-        0,
-        2190,
+        835,
+        1883,
         166,
         140
       ]
@@ -804,8 +737,8 @@
       "handler": "alkalus.main.nei.NEI_Handler_Kettle|Kettle",
       "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
       "rect": [
-        167,
-        2190,
+        0,
+        2024,
         166,
         65
       ]
@@ -814,8 +747,8 @@
       "handler": "com.recursive_pineapple.matter_manipulator.client.nei.UpdateRecipeNEIHandler|Manipulator Upgrades",
       "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
       "rect": [
-        334,
-        2190,
+        167,
+        2024,
         166,
         65
       ]
@@ -824,8 +757,8 @@
       "handler": "binnie.genetics.nei.IsolatorRecipeHandler|Isolator",
       "sha256": "e684f47f4ae21e1d90e4683c877e8bcdd4588df2f9a8a9a8c4f6675feaff3e5f",
       "rect": [
-        501,
-        2190,
+        334,
+        2024,
         166,
         76
       ]
@@ -834,8 +767,8 @@
       "handler": "binnie.genetics.nei.SequencerRecipeHandler|Sequencer",
       "sha256": "c7c156237a3da183591819c30d97418354e350f43a24f60279129caeb7af583a",
       "rect": [
-        668,
-        2190,
+        501,
+        2024,
         166,
         76
       ]
@@ -844,8 +777,8 @@
       "handler": "alkalus.main.nei.NEI_Handler_Cauldron|Witch's Cauldron",
       "sha256": "f111d67ae78e2f86072e1df18b60830be8f00c85651045402061e8ee8944c32e",
       "rect": [
-        835,
-        2190,
+        668,
+        2024,
         166,
         65
       ]
@@ -854,8 +787,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary|Petal Apothecary",
       "sha256": "c95c58650047e113fc1c888774b7421aeca7d4256b87c5653fa30f8df9354420",
       "rect": [
-        0,
-        2331,
+        835,
+        2024,
         137,
         102
       ]
@@ -864,8 +797,8 @@
       "handler": "alkalus.main.nei.NEI_Handler_SpinningWheel|Spinning Wheel",
       "sha256": "b2510f291d84e3d28921fe64ecf7ba0205737ac35d45d288ce120f577d065b9a",
       "rect": [
-        138,
-        2331,
+        0,
+        2127,
         166,
         65
       ]
@@ -874,8 +807,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar|Runic Altar",
       "sha256": "c745abec609c5dc36ae673f0a8223a32cb318a4304a3a45f62aedb60fe418e96",
       "rect": [
-        305,
-        2331,
+        167,
+        2127,
         137,
         122
       ]
@@ -884,8 +817,8 @@
       "handler": "binnie.genetics.nei.PolymeriserRecipeHandler|Polymeriser",
       "sha256": "cca6ec5daaa85a4ab79fba3c4fb4716aa707a8c1dc362b8781389de50026ab6c",
       "rect": [
-        443,
-        2331,
+        305,
+        2127,
         166,
         76
       ]
@@ -894,8 +827,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool|Mana Infusion",
       "sha256": "4c9c1008e89d3fa704a6fc48cdefbe284c3603c5067fed7fc267475cada6f17d",
       "rect": [
-        610,
-        2331,
+        472,
+        2127,
         137,
         90
       ]
@@ -904,8 +837,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade|Elven Trade",
       "sha256": "b31130581dcace87371ff1983c1f28214b6e3e91a0e5bddfcfa3e2e241512e0a",
       "rect": [
-        748,
-        2331,
+        610,
+        2127,
         130,
         90
       ]
@@ -914,8 +847,8 @@
       "handler": "gtnhintergalactic.nei.SpacePumpModuleRecipeHandler|Space Pumping Module",
       "sha256": "25a2422f75e017335937f97cd8f57011ce382ff446d5af810f60a93635486153",
       "rect": [
-        0,
-        2454,
+        741,
+        2127,
         160,
         90
       ]
@@ -924,8 +857,8 @@
       "handler": "binnie.genetics.nei.InoculatorRecipeHandler|Inoculator",
       "sha256": "a8e2f799de061971441d6bd495e2e7d723f32c1c70ba4f9ea0f65d49393f3fd7",
       "rect": [
-        161,
-        2454,
+        0,
+        2250,
         166,
         76
       ]
@@ -934,8 +867,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery|Botanical Brewery",
       "sha256": "05b482014ebc2d81047a53ff027cc18834cdbb2965639d47ff1d17d9b6a8663b",
       "rect": [
-        328,
-        2454,
+        167,
+        2250,
         166,
         80
       ]
@@ -944,8 +877,8 @@
       "handler": "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEISeedGeneratorHandler|Seed Generator",
       "sha256": "2a7ebac2e5d7b931082f4fbc09f06580ee5223e9ac48f5dd4ab13205e636dd10",
       "rect": [
-        495,
-        2454,
+        334,
+        2250,
         166,
         135
       ]
@@ -954,8 +887,8 @@
       "handler": "bartworks.neiHandler.BioVatNEIHandler|Bacterial Vat",
       "sha256": "750ef0e4ee6af7e085cf2a627f0f7a92806a1f12fcaa301ba2cc84fa15ca2517",
       "rect": [
-        662,
-        2454,
+        501,
+        2250,
         166,
         135
       ]
@@ -964,8 +897,8 @@
       "handler": "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropBreederHandler|Crop Breeder",
       "sha256": "3742444f42e8583a6fb6a77ff9a05426c84ef6f9bd8395f399872fc9dc8d518b",
       "rect": [
-        829,
-        2454,
+        668,
+        2250,
         166,
         135
       ]
@@ -974,8 +907,8 @@
       "handler": "binnie.genetics.nei.AnalyserRecipeHandler|Analyzer",
       "sha256": "c5eddf81ecfb713e4b3d139754bf80fb842c58767c2fea6578735d7f7c418596",
       "rect": [
-        0,
-        2590,
+        835,
+        2250,
         166,
         76
       ]
@@ -984,8 +917,8 @@
       "handler": "binnie.genetics.nei.IncubatorRecipeHandler|Incubator",
       "sha256": "2aded34c516a1250398d636bf40cbce6a71e80ec323b8b7dffdf7cedec97056f",
       "rect": [
-        167,
-        2590,
+        0,
+        2386,
         166,
         76
       ]
@@ -994,8 +927,8 @@
       "handler": "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropGeneExtractorHandler|Crop Gene Extractor",
       "sha256": "e7521cf34b09837218f8e06d504a52bfdfc052db9edc4a8499435f6fc0c0fdd7",
       "rect": [
-        334,
-        2590,
+        167,
+        2386,
         166,
         135
       ]
@@ -1004,8 +937,8 @@
       "handler": "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropSynthesizerHandler|Crop Synthesizer",
       "sha256": "29f44ba4bf0616a1e61c39406af875ea162a1d977811d23b64ecef47d75e81a8",
       "rect": [
-        501,
-        2590,
+        334,
+        2386,
         166,
         135
       ]
@@ -1014,8 +947,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy|Pure Daisy",
       "sha256": "9e232ed339f1cf9af3615decf2dcd88c447036bcf72ebde98eb0230e53381b05",
       "rect": [
-        668,
-        2590,
+        501,
+        2386,
         166,
         65
       ]
@@ -1024,8 +957,8 @@
       "handler": "com.rwtema.extrautils.nei.EnderConstructorHandler|QED Recipes",
       "sha256": "cb3b19bb1fafb0bd5543cfaa42f35f03f3a0240a56209e64f2d4b155093d098e",
       "rect": [
-        835,
-        2590,
+        668,
+        2386,
         166,
         68
       ]
@@ -1034,8 +967,8 @@
       "handler": "gtnhintergalactic.nei.GasSiphonRecipeHandler|Planetary Gas Siphon",
       "sha256": "25a2422f75e017335937f97cd8f57011ce382ff446d5af810f60a93635486153",
       "rect": [
-        0,
-        2726,
+        835,
+        2386,
         160,
         90
       ]
@@ -1044,8 +977,8 @@
       "handler": "binnie.genetics.nei.GenepoolRecipeHandler|Genepool",
       "sha256": "386d888e63437e2488b9bf5293a86009626eb7afa079e2f31195aec57f93900d",
       "rect": [
-        161,
-        2726,
+        0,
+        2522,
         166,
         76
       ]
@@ -1054,8 +987,8 @@
       "handler": "bartworks.neiHandler.BioLabNEIHandler|Bio Lab",
       "sha256": "5622fcb55e4102067ed31e4efe9db4b6beca358a962a0013c2e0622e48a8b108",
       "rect": [
-        328,
-        2726,
+        167,
+        2522,
         166,
         135
       ]
@@ -1064,8 +997,8 @@
       "handler": "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania|Lexica Botania",
       "sha256": "0ef3fa7c5b629ebfee31ae5861da97145467065c1c8cd32a97ffbb36feec6ce1",
       "rect": [
-        495,
-        2726,
+        334,
+        2522,
         166,
         65
       ]
@@ -1074,8 +1007,8 @@
       "handler": "binnie.genetics.nei.AcclimatiserRecipeHandler|Acclimatiser",
       "sha256": "7c06626299320ad0909c68c671cb7c122ff7f8e4194caa3dfb37a60f21dd0e8d",
       "rect": [
-        662,
-        2726,
+        501,
+        2522,
         166,
         76
       ]
@@ -1084,8 +1017,8 @@
       "handler": "dev.rndmorris.salisarcana.common.compat.nei.WandCoreSubstitutionHandler|Wand Core Substitution",
       "sha256": "09ac0d635fb8d5a5d6982eefb5219051f0f9c941febceafc0b86189d9f933968",
       "rect": [
-        829,
-        2726,
+        668,
+        2522,
         166,
         144
       ]
@@ -1094,8 +1027,8 @@
       "handler": "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat|Vein Stats",
       "sha256": "493f47178bfa3cf3cb3701fade3922cc11998b76ab820723e8fd6f496248d66a",
       "rect": [
-        0,
-        2871,
+        835,
+        2522,
         166,
         160
       ]
@@ -1104,8 +1037,8 @@
       "handler": "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat|Small Ore Stats",
       "sha256": "60a8a466f1fea147ad20873ada3b6990fe450d50a6974692423d94644f97ead5",
       "rect": [
-        167,
-        2871,
+        0,
+        2683,
         166,
         160
       ]
@@ -1114,8 +1047,8 @@
       "handler": "gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid|Underground Fluid Stats",
       "sha256": "dc95d1d1cbc6b6cb433bd852c54271b77fe21075d4a867ea254fff901bd42b69",
       "rect": [
-        334,
-        2871,
+        167,
+        2683,
         166,
         160
       ]
@@ -1124,8 +1057,8 @@
       "handler": "binnie.genetics.nei.SplicerRecipeHandler|Splicer",
       "sha256": "6d155b87ac46fb9b6efb7ab548683655526393fe4f8085509e8ca137770d4f8c",
       "rect": [
-        501,
-        2871,
+        334,
+        2683,
         166,
         76
       ]
@@ -1134,8 +1067,8 @@
       "handler": "dev.rndmorris.salisarcana.common.compat.nei.WandCapSubstitutionHandler|Wand Cap Substitution",
       "sha256": "09ac0d635fb8d5a5d6982eefb5219051f0f9c941febceafc0b86189d9f933968",
       "rect": [
-        668,
-        2871,
+        501,
+        2683,
         166,
         144
       ]
@@ -1144,8 +1077,8 @@
       "handler": "binnie.genetics.nei.DatabaseRecipeHandler|Gene Database",
       "sha256": "08b4c4596350ccc5cb8b41e49f393ce15802397645f89916b72be3057d8bc049",
       "rect": [
-        835,
-        2871,
+        668,
+        2683,
         166,
         76
       ]
@@ -1154,8 +1087,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler|Alchemic Chemistry Set",
       "sha256": "48222072c7c490f4c30f680e4caad47a6ce674c86fe0eded77d12c8998fceba1",
       "rect": [
-        0,
-        3032,
+        835,
+        2683,
         166,
         68
       ]
@@ -1164,8 +1097,8 @@
       "handler": "tonius.neiintegration.mods.railcraft.RecipeHandlerBlastFurnace|Advanced Coke Oven",
       "sha256": "35c86920f818ac385462fb0a84a85a5a89dda8b73559a8b9c2a7941523e4af21",
       "rect": [
-        167,
-        3032,
+        0,
+        2844,
         166,
         65
       ]
@@ -1174,8 +1107,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler|Altar of GregoriusT's Blood",
       "sha256": "6cb46bd44e8d6c75f54f1c9c33c82256ed86f31cf2568e634b7d2cb6d1df8c5b",
       "rect": [
-        334,
-        3032,
+        167,
+        2844,
         166,
         65
       ]
@@ -1184,8 +1117,8 @@
       "handler": "tonius.neiintegration.mods.railcraft.RecipeHandlerCokeOven|Coke Oven",
       "sha256": "2a7e703e3864d2c0385c4276175b0e97f0ababbce21049b92a4f3e4476129591",
       "rect": [
-        501,
-        3032,
+        334,
+        2844,
         166,
         65
       ]
@@ -1194,8 +1127,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler|Shaped Orb Crafting",
       "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
       "rect": [
-        668,
-        3032,
+        501,
+        2844,
         166,
         65
       ]
@@ -1204,8 +1137,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapelessHandler|Shapeless Orb Crafting",
       "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
       "rect": [
-        835,
-        3032,
+        668,
+        2844,
         166,
         65
       ]
@@ -1214,8 +1147,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEIBindingRitualHandler|Binding Ritual",
       "sha256": "6d5417ffc79933f8bbc965c0cb0dca5170a87e4d3adee532ec89f45be9781fe8",
       "rect": [
-        0,
-        3101,
+        835,
+        2844,
         166,
         50
       ]
@@ -1224,8 +1157,8 @@
       "handler": "tonius.neiintegration.mods.railcraft.RecipeHandlerRollingMachineShaped|Rolling Machine",
       "sha256": "a50d6f515f0835efd7404acd1006a331a69e2e17604c78a6b8608b433aa10eb0",
       "rect": [
-        167,
-        3101,
+        0,
+        2910,
         166,
         65
       ]
@@ -1234,8 +1167,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler|Meteor Ritual",
       "sha256": "8e476cbd1c5945599d54d6b9c6d3d91ad48aeb1e7b4c05ec19ea5e0abac8c415",
       "rect": [
-        334,
-        3101,
+        167,
+        2910,
         166,
         181
       ]
@@ -1244,8 +1177,8 @@
       "handler": "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler|Alchemic Calcinator",
       "sha256": "c6ac23e184e156ff19625d296957bb3bc57ae5fa2239b297da1e66a547c83e2d",
       "rect": [
-        501,
-        3101,
+        334,
+        2910,
         166,
         55
       ]
@@ -1254,8 +1187,8 @@
       "handler": "micdoodle8.mods.galacticraft.core.nei.BuggyRecipeHandler|§9NASA Workbench",
       "sha256": "6964ee5f0cea28259e48d9a66a32cac7b403edcce9fcfd8773201ed3835a6c39",
       "rect": [
-        668,
-        3101,
+        501,
+        2910,
         166,
         135
       ]
@@ -1264,8 +1197,8 @@
       "handler": "witchinggadgets.client.nei.NEIInfernalBlastfurnaceHandler|Infernal Blast Furnace",
       "sha256": "58cccf2d347c34cd8b7376e742cb8d3668c4e4768ea3999e1105de06d3fcd152",
       "rect": [
-        835,
-        3101,
+        668,
+        2910,
         166,
         65
       ]
@@ -1274,8 +1207,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerCarpenter|Carpenter",
       "sha256": "42eca6337dd8ff5a4670e648e5193cab0a2a00e0771541c2441f01cdff6a14ad",
       "rect": [
-        0,
-        3283,
+        835,
+        2910,
         166,
         95
       ]
@@ -1284,8 +1217,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerCentrifuge|Centrifuge",
       "sha256": "2cded8551f60c98b4900a37d49c1de0803785d4f93ee266950ed425398d0b401",
       "rect": [
-        167,
-        3283,
+        0,
+        3092,
         166,
         81
       ]
@@ -1294,8 +1227,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerFabricator|Thermionic Fabricator",
       "sha256": "84b6e98e954d9948faa9d3bf14e0c6aa239fe6d5c4164a114851d173a6a0f7ba",
       "rect": [
-        334,
-        3283,
+        167,
+        3092,
         166,
         65
       ]
@@ -1304,8 +1237,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerFermenter|Fermenter",
       "sha256": "2f38f6fd6291f362665ecab9969e20152df9a1860c6000b8796ea1c5ffc5118c",
       "rect": [
-        501,
-        3283,
+        334,
+        3092,
         166,
         69
       ]
@@ -1314,8 +1247,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerMoistener|Moistener",
       "sha256": "61ce7c9bd869597d2c7f9df9e572e4aa9a348ed22453fce3cf98f8a0297a03d0",
       "rect": [
-        668,
-        3283,
+        501,
+        3092,
         166,
         70
       ]
@@ -1324,8 +1257,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerSqueezer|Squeezer",
       "sha256": "dce5754fea319318bac227a1e2d9decc56f923f532f0da39b3e54097ec5a7f13",
       "rect": [
-        835,
-        3283,
+        668,
+        3092,
         166,
         98
       ]
@@ -1334,8 +1267,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerStill|Still",
       "sha256": "0dc3b7e6508a91cdaf83bc76b05f6b21f78d911f8747d49b0315d63e52ea365a",
       "rect": [
-        0,
-        3382,
+        835,
+        3092,
         166,
         69
       ]
@@ -1344,8 +1277,8 @@
       "handler": "ic2.neiIntegration.core.recipehandler.ScrapboxRecipeHandler|Scrapbox",
       "sha256": "2ca1815d950711ac3a304b263550df34add09e8a205eb58c92375dce7fc5b0bb",
       "rect": [
-        167,
-        3382,
+        0,
+        3191,
         166,
         50
       ]
@@ -1354,8 +1287,8 @@
       "handler": "com.kuba6000.mobsinfo.nei.VillagerTradesHandler|Villager Trades",
       "sha256": "ca1aa08dbde944fa8bc01a0196e6acd6d49e6c37337496f60bee72c0a95d702c",
       "rect": [
-        334,
-        3382,
+        167,
+        3191,
         168,
         445
       ]
@@ -1364,8 +1297,8 @@
       "handler": "flaxbeard.thaumicexploration.integration.nei.ReplicatorHandler|Thaumic Replication",
       "sha256": "670f80543a677cb996e70cd2fbb5782389cbb05d96f1f8769bcad9d21b68043b",
       "rect": [
-        503,
-        3382,
+        336,
+        3191,
         166,
         18
       ]
@@ -1374,8 +1307,8 @@
       "handler": "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler|LootBag",
       "sha256": "50844866825f0f730742eb7d0ea983c0a4133892fc7aaa23018b8353343c0e29",
       "rect": [
-        670,
-        3382,
+        503,
+        3191,
         166,
         238
       ]
@@ -1384,8 +1317,8 @@
       "handler": "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|World-Gen Loot",
       "sha256": "e3d8e43a5076b007ea34cc6f95be1e497ec048b2c6685db82dd16da71f1af2d2",
       "rect": [
-        837,
-        3382,
+        670,
+        3191,
         166,
         65
       ]
@@ -1394,8 +1327,8 @@
       "handler": "bq_standard.integration.nei.QuestRecipeHandler|BetterQuesting",
       "sha256": "77218b12bad855ab74249436c280a60873fb6065c8a417d99a3669fbdf4df53e",
       "rect": [
-        0,
-        3828,
+        837,
+        3191,
         166,
         105
       ]
@@ -1404,8 +1337,8 @@
       "handler": "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler|Vending Machine",
       "sha256": "df3ef4b35f0170ba03b03924c87fef6ca3e3dc8474ee9418eb74f81a4ccc49f0",
       "rect": [
-        167,
-        3828,
+        0,
+        3637,
         166,
         140
       ]
@@ -1414,8 +1347,8 @@
       "handler": "forestry.factory.recipes.nei.NEIHandlerBottler|Bottler",
       "sha256": "0b7a512ebc486228f6a857946ef37fe2788ed322b697f580203eb64f5f04d83e",
       "rect": [
-        334,
-        3828,
+        167,
+        3637,
         166,
         71
       ]
@@ -1424,8 +1357,8 @@
       "handler": "team.chisel.compat.nei.RecipeHandlerChisel|Chisel",
       "sha256": "d8ee7fbfa194e3336d84c86a2297b31f742030286e264e0cb6906e210ce0b8c4",
       "rect": [
-        501,
-        3828,
+        334,
+        3637,
         166,
         135
       ]
@@ -1434,8 +1367,8 @@
       "handler": "buildcraft.compat.nei.RecipeHandlerAssemblyTable|Assembly Table",
       "sha256": "7184fb60093b177b3a500ebf508cc1ce53b283321a899b33c5e7313aea244fa1",
       "rect": [
-        668,
-        3828,
+        501,
+        3637,
         166,
         100
       ]
@@ -1444,8 +1377,8 @@
       "handler": "com.rwtema.extrautils.nei.FMPMicroBlocksHandler|Microblock Crafting",
       "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
       "rect": [
-        835,
-        3828,
+        668,
+        3637,
         166,
         65
       ]
@@ -1454,8 +1387,8 @@
       "handler": "com.rwtema.extrautils.nei.MicroBlocksHandler|Extra Utilities: Microblocks",
       "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
       "rect": [
-        0,
-        3969,
+        835,
+        3637,
         166,
         65
       ]
@@ -1464,8 +1397,8 @@
       "handler": "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Material Tools",
       "sha256": "5f9d77141eeb49cc517220edf418692546181b6de3264fa7169eee798c1a0bd6",
       "rect": [
-        167,
-        3969,
+        0,
+        3778,
         166,
         256
       ]
@@ -1474,8 +1407,8 @@
       "handler": "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Material Parts",
       "sha256": "b1092c2742242de7bf24fab5252a474edc51c175bd5b2d906eacfa9cfcd5f1bb",
       "rect": [
-        334,
-        3969,
+        167,
+        3778,
         166,
         325
       ]
@@ -1484,8 +1417,8 @@
       "handler": "ganymedes01.etfuturum.compat.nei.SmokerRecipeHandler|Smoking",
       "sha256": "35c86920f818ac385462fb0a84a85a5a89dda8b73559a8b9c2a7941523e4af21",
       "rect": [
-        501,
-        3969,
+        334,
+        3778,
         166,
         65
       ]
@@ -1494,8 +1427,8 @@
       "handler": "ganymedes01.etfuturum.compat.nei.BlastFurnaceRecipeHandler|Blasting",
       "sha256": "35c86920f818ac385462fb0a84a85a5a89dda8b73559a8b9c2a7941523e4af21",
       "rect": [
-        668,
-        3969,
+        501,
+        3778,
         166,
         65
       ]
@@ -1504,10 +1437,160 @@
       "handler": "com.kuba6000.mobsinfo.nei.MobHandlerFishing|Fishing Loot Table",
       "sha256": "78bb94c0fe9be1914af741b852b605f22e813a2d6effad689b1f21b00ab2ee37",
       "rect": [
-        835,
-        3969,
+        668,
+        3778,
         168,
         332
+      ]
+    },
+    {
+      "handler": "buildcraft.compat.nei.RecipeHandlerRefinery|Refinery",
+      "sha256": "7f3ca0c082ec2494082b9fcae293032052eed51ee7e112a2c67f1ecfa8d91ed4",
+      "rect": [
+        837,
+        3778,
+        166,
+        60
+      ]
+    },
+    {
+      "handler": "com.github.dcysteine.neicustomdiagram.api.diagram.CustomDiagramGroup|GregTech Circuits",
+      "sha256": "c8f40c4a97ca9706184933bebb8928007aa28d0c4557ef94422aba37f4ba6388",
+      "rect": [
+        0,
+        4111,
+        166,
+        332
+      ]
+    },
+    {
+      "handler": "com.kuba6000.mobsinfo.nei.MobHandlerInfernal|Infernal Drops",
+      "sha256": "90618c5e4a3310f509e843f3ad67e0fdad2b57b05d536589e9538f5436beebe5",
+      "rect": [
+        167,
+        4111,
+        168,
+        105
+      ]
+    },
+    {
+      "handler": "ic2.neiIntegration.core.recipehandler.AdvRecipeHandler|Shaped IC2 Crafting",
+      "sha256": "e65019af0f669b42d8e624b0ff77137eb5c9808b9f4807032b712d5dbdfe069f",
+      "rect": [
+        336,
+        4111,
+        166,
+        65
+      ]
+    },
+    {
+      "handler": "ic2.neiIntegration.core.recipehandler.MetalFormerRecipeHandlerCutting|Metal Former",
+      "sha256": "49b6175241624714f782bf3611137cbbc3a4d4764485ee1ef69739f92b8638f2",
+      "rect": [
+        503,
+        4111,
+        166,
+        65
+      ]
+    },
+    {
+      "handler": "ic2.neiIntegration.core.recipehandler.SolidCannerRecipeHandler|Canning Machine",
+      "sha256": "8158468636c565cfcceff612404aac9d5e30a9b878a37cd06f8fcec87a7c74f9",
+      "rect": [
+        670,
+        4111,
+        166,
+        65
+      ]
+    },
+    {
+      "handler": "ic2.neiIntegration.core.recipehandler.FluidCannerRecipeHandler|Fluid Canning Machine",
+      "sha256": "f5f7f20ce1fc774f7a04dd07542cb5e7e5de145f428dba1a9bd44bdb83ccdd15",
+      "rect": [
+        837,
+        4111,
+        166,
+        85
+      ]
+    },
+    {
+      "handler": "micdoodle8.mods.galacticraft.core.nei.RefineryRecipeHandler|Refinery",
+      "sha256": "1083a4590a41f800361e00d8d8d481d906bfa7e5243410f8ebea23d68fc7cc8e",
+      "rect": [
+        0,
+        4444,
+        166,
+        65
+      ]
+    },
+    {
+      "handler": "micdoodle8.mods.galacticraft.core.nei.CircuitFabricatorRecipeHandler|Circuit Fabricator",
+      "sha256": "995253687a22be020ce48f79a200324eb63dc2b8339e3127df5a9ceb0b082a98",
+      "rect": [
+        167,
+        4444,
+        166,
+        65
+      ]
+    },
+    {
+      "handler": "ru.timeconqueror.tcneiadditions.nei.arcaneworkbench.ArcaneCraftingShapedHandler|Shaped A.Worktable",
+      "sha256": "288db5dd614d2e65ae3f524ffadfb607b094efb700ff8a4206e8594f6f8fc64a",
+      "rect": [
+        334,
+        4444,
+        166,
+        140
+      ]
+    },
+    {
+      "handler": "ru.timeconqueror.tcneiadditions.nei.arcaneworkbench.ArcaneCraftingShapelessHandler|Shapeless A.Worktable",
+      "sha256": "27aee917b54f9d920f76cedef229d5f33701cb39f880bd1d64c0bc112a562bb5",
+      "rect": [
+        501,
+        4444,
+        166,
+        140
+      ]
+    },
+    {
+      "handler": "ru.timeconqueror.tcneiadditions.nei.TCNACrucibleRecipeHandler|Crucible",
+      "sha256": "69c6de0259c6f400e995050be1af6662cb7e0c9ce67ee6dca5140428132ce75e",
+      "rect": [
+        668,
+        4444,
+        166,
+        140
+      ]
+    },
+    {
+      "handler": "ru.timeconqueror.tcneiadditions.nei.TCNAInfusionRecipeHandler|Arcane Infusion",
+      "sha256": "3458969edc6a7bfbbcf6bba4e4079c5ebde4c016d2a967aa4613b23fdb943ad0",
+      "rect": [
+        835,
+        4444,
+        166,
+        140
+      ]
+    },
+    {
+      "handler": "speiger.src.crops.prediction.NEIPlugin|IC2 Crop Breeding",
+      "sha256": "001d2296295ac17dc419ab91ff66b67a68d139dab4ebeb7167845ae0f644360a",
+      "rect": [
+        0,
+        4585,
+        166,
+        135
+      ]
+    },
+    {
+      "handler": "ru.timeconqueror.tcneiadditions.nei.AspectFromItemStackHandler|Aspect from ItemStack",
+      "sha256": "f6f02c6f500cb00d3ebc07ab26639ec85077daf236cc9ef3d5068b0105250f62",
+      "rect": [
+        167,
+        4585,
+        166,
+        140
       ]
     }
   ],

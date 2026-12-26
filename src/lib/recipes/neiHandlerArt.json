@@ -1,10 +1,10 @@
 {
-  "gtnhVersion": "2.9.2",
+  "gtnhVersions": ["2.9.2", "2.8.0"],
   "resourcePack": "Shadow UI 5.47",
   "resourcePackSha256": "dbff3a014e64703df3cd82c0ae46ca8762d7da851bafe2e18752dc46c6eff273",
-  "atlas": "nei-handlers-3daedd70a4ebfdffd5b3.png",
+  "atlas": "nei-handlers-6df967d7b30ff8b088f6.png",
   "width": 1024,
-  "height": 4301,
+  "height": 4725,
   "icons": {
     "codechicken.nei.recipe.FuelRecipeHandler|Fuel": "nei-tab-9c019e24e8ce9a7b6d56.png",
     "codechicken.nei.recipe.InformationHandler|Information": "nei-tab-cd3bd10d0587787e124e.png",
@@ -126,150 +126,187 @@
     "com.kuba6000.mobsinfo.nei.MobHandler|Mob Info": [167, 1550, 168, 332],
     "net.bdew.gendustry.nei.LiquifierHandler|Protein Liquifier": [336, 1550, 166, 68],
     "net.bdew.gendustry.nei.ReplicatorHandler|Genetic Replicator": [503, 1550, 166, 68],
-    "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench": [835, 1883, 166, 180],
-    "net.bdew.gendustry.nei.TransposerHandler|Genetic Transposer": [0, 2064, 166, 68],
+    "galaxyspace.core.nei.RocketRecipeHandler|NASA Workbench": [670, 1550, 166, 180],
+    "net.bdew.gendustry.nei.TransposerHandler|Genetic Transposer": [837, 1550, 166, 68],
     "micdoodle8.mods.galacticraft.planets.asteroids.nei.AstroMinerRecipeHandler|§9NASA Workbench": [
-      167, 2064, 166, 100
+      0, 1883, 166, 100
     ],
     "micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|§9NASA Workbench": [
-      334, 2064, 166, 125
+      167, 1883, 166, 125
     ],
-    "gtPlusPlus.nei.DecayableRecipeHandler|Decayables": [501, 2064, 166, 75],
-    "witchinggadgets.client.nei.NEISpinningWheelHandler|Spinning Wheel": [668, 2064, 166, 110],
-    "alkalus.main.nei.NEI_Handler_Oven|Witches Oven": [835, 2064, 166, 65],
-    "alkalus.main.nei.NEI_Handler_Distillery|Distillery": [0, 2190, 166, 140],
-    "alkalus.main.nei.NEI_Handler_Kettle|Kettle": [167, 2190, 166, 65],
+    "gtPlusPlus.nei.DecayableRecipeHandler|Decayables": [334, 1883, 166, 75],
+    "witchinggadgets.client.nei.NEISpinningWheelHandler|Spinning Wheel": [501, 1883, 166, 110],
+    "alkalus.main.nei.NEI_Handler_Oven|Witches Oven": [668, 1883, 166, 65],
+    "alkalus.main.nei.NEI_Handler_Distillery|Distillery": [835, 1883, 166, 140],
+    "alkalus.main.nei.NEI_Handler_Kettle|Kettle": [0, 2024, 166, 65],
     "com.recursive_pineapple.matter_manipulator.client.nei.UpdateRecipeNEIHandler|Manipulator Upgrades": [
-      334, 2190, 166, 65
+      167, 2024, 166, 65
     ],
-    "binnie.genetics.nei.IsolatorRecipeHandler|Isolator": [501, 2190, 166, 76],
-    "binnie.genetics.nei.SequencerRecipeHandler|Sequencer": [668, 2190, 166, 76],
-    "alkalus.main.nei.NEI_Handler_Cauldron|Witch's Cauldron": [835, 2190, 166, 65],
+    "binnie.genetics.nei.IsolatorRecipeHandler|Isolator": [334, 2024, 166, 76],
+    "binnie.genetics.nei.SequencerRecipeHandler|Sequencer": [501, 2024, 166, 76],
+    "alkalus.main.nei.NEI_Handler_Cauldron|Witch's Cauldron": [668, 2024, 166, 65],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPetalApothecary|Petal Apothecary": [
-      0, 2331, 137, 102
+      835, 2024, 137, 102
     ],
-    "alkalus.main.nei.NEI_Handler_SpinningWheel|Spinning Wheel": [138, 2331, 166, 65],
+    "alkalus.main.nei.NEI_Handler_SpinningWheel|Spinning Wheel": [0, 2127, 166, 65],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerRunicAltar|Runic Altar": [
-      305, 2331, 137, 122
+      167, 2127, 137, 122
     ],
-    "binnie.genetics.nei.PolymeriserRecipeHandler|Polymeriser": [443, 2331, 166, 76],
+    "binnie.genetics.nei.PolymeriserRecipeHandler|Polymeriser": [305, 2127, 166, 76],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerManaPool|Mana Infusion": [
-      610, 2331, 137, 90
+      472, 2127, 137, 90
     ],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerElvenTrade|Elven Trade": [
-      748, 2331, 130, 90
+      610, 2127, 130, 90
     ],
-    "gtnhintergalactic.nei.SpacePumpModuleRecipeHandler|Space Pumping Module": [0, 2454, 160, 90],
-    "binnie.genetics.nei.InoculatorRecipeHandler|Inoculator": [161, 2454, 166, 76],
+    "gtnhintergalactic.nei.SpacePumpModuleRecipeHandler|Space Pumping Module": [741, 2127, 160, 90],
+    "binnie.genetics.nei.InoculatorRecipeHandler|Inoculator": [0, 2250, 166, 76],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerBrewery|Botanical Brewery": [
-      328, 2454, 166, 80
+      167, 2250, 166, 80
     ],
     "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEISeedGeneratorHandler|Seed Generator": [
-      495, 2454, 166, 135
+      334, 2250, 166, 135
     ],
-    "bartworks.neiHandler.BioVatNEIHandler|Bacterial Vat": [662, 2454, 166, 135],
+    "bartworks.neiHandler.BioVatNEIHandler|Bacterial Vat": [501, 2250, 166, 135],
     "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropBreederHandler|Crop Breeder": [
-      829, 2454, 166, 135
+      668, 2250, 166, 135
     ],
-    "binnie.genetics.nei.AnalyserRecipeHandler|Analyzer": [0, 2590, 166, 76],
-    "binnie.genetics.nei.IncubatorRecipeHandler|Incubator": [167, 2590, 166, 76],
+    "binnie.genetics.nei.AnalyserRecipeHandler|Analyzer": [835, 2250, 166, 76],
+    "binnie.genetics.nei.IncubatorRecipeHandler|Incubator": [0, 2386, 166, 76],
     "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropGeneExtractorHandler|Crop Gene Extractor": [
-      334, 2590, 166, 135
+      167, 2386, 166, 135
     ],
     "com.gtnewhorizon.cropsnh.compatibility.NEI.CropsNHNEICropSynthesizerHandler|Crop Synthesizer": [
-      501, 2590, 166, 135
+      334, 2386, 166, 135
     ],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerPureDaisy|Pure Daisy": [
-      668, 2590, 166, 65
+      501, 2386, 166, 65
     ],
-    "com.rwtema.extrautils.nei.EnderConstructorHandler|QED Recipes": [835, 2590, 166, 68],
-    "gtnhintergalactic.nei.GasSiphonRecipeHandler|Planetary Gas Siphon": [0, 2726, 160, 90],
-    "binnie.genetics.nei.GenepoolRecipeHandler|Genepool": [161, 2726, 166, 76],
-    "bartworks.neiHandler.BioLabNEIHandler|Bio Lab": [328, 2726, 166, 135],
+    "com.rwtema.extrautils.nei.EnderConstructorHandler|QED Recipes": [668, 2386, 166, 68],
+    "gtnhintergalactic.nei.GasSiphonRecipeHandler|Planetary Gas Siphon": [835, 2386, 160, 90],
+    "binnie.genetics.nei.GenepoolRecipeHandler|Genepool": [0, 2522, 166, 76],
+    "bartworks.neiHandler.BioLabNEIHandler|Bio Lab": [167, 2522, 166, 135],
     "vazkii.botania.client.integration.nei.recipe.RecipeHandlerLexicaBotania|Lexica Botania": [
-      495, 2726, 166, 65
+      334, 2522, 166, 65
     ],
-    "binnie.genetics.nei.AcclimatiserRecipeHandler|Acclimatiser": [662, 2726, 166, 76],
+    "binnie.genetics.nei.AcclimatiserRecipeHandler|Acclimatiser": [501, 2522, 166, 76],
     "dev.rndmorris.salisarcana.common.compat.nei.WandCoreSubstitutionHandler|Wand Core Substitution": [
-      829, 2726, 166, 144
+      668, 2522, 166, 144
     ],
-    "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat|Vein Stats": [0, 2871, 166, 160],
-    "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat|Small Ore Stats": [167, 2871, 166, 160],
+    "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat|Vein Stats": [835, 2522, 166, 160],
+    "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat|Small Ore Stats": [0, 2683, 166, 160],
     "gtneioreplugin.plugin.gregtech5.PluginGT5UndergroundFluid|Underground Fluid Stats": [
-      334, 2871, 166, 160
+      167, 2683, 166, 160
     ],
-    "binnie.genetics.nei.SplicerRecipeHandler|Splicer": [501, 2871, 166, 76],
+    "binnie.genetics.nei.SplicerRecipeHandler|Splicer": [334, 2683, 166, 76],
     "dev.rndmorris.salisarcana.common.compat.nei.WandCapSubstitutionHandler|Wand Cap Substitution": [
-      668, 2871, 166, 144
+      501, 2683, 166, 144
     ],
-    "binnie.genetics.nei.DatabaseRecipeHandler|Gene Database": [835, 2871, 166, 76],
+    "binnie.genetics.nei.DatabaseRecipeHandler|Gene Database": [668, 2683, 166, 76],
     "WayofTime.alchemicalWizardry.client.nei.NEIAlchemyRecipeHandler|Alchemic Chemistry Set": [
-      0, 3032, 166, 68
+      835, 2683, 166, 68
     ],
     "tonius.neiintegration.mods.railcraft.RecipeHandlerBlastFurnace|Advanced Coke Oven": [
-      167, 3032, 166, 65
+      0, 2844, 166, 65
     ],
     "WayofTime.alchemicalWizardry.client.nei.NEIAltarRecipeHandler|Altar of GregoriusT's Blood": [
-      334, 3032, 166, 65
+      167, 2844, 166, 65
     ],
-    "tonius.neiintegration.mods.railcraft.RecipeHandlerCokeOven|Coke Oven": [501, 3032, 166, 65],
+    "tonius.neiintegration.mods.railcraft.RecipeHandlerCokeOven|Coke Oven": [334, 2844, 166, 65],
     "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapedHandler|Shaped Orb Crafting": [
-      668, 3032, 166, 65
+      501, 2844, 166, 65
     ],
     "WayofTime.alchemicalWizardry.client.nei.NEIBloodOrbShapelessHandler|Shapeless Orb Crafting": [
-      835, 3032, 166, 65
+      668, 2844, 166, 65
     ],
     "WayofTime.alchemicalWizardry.client.nei.NEIBindingRitualHandler|Binding Ritual": [
-      0, 3101, 166, 50
+      835, 2844, 166, 50
     ],
     "tonius.neiintegration.mods.railcraft.RecipeHandlerRollingMachineShaped|Rolling Machine": [
-      167, 3101, 166, 65
+      0, 2910, 166, 65
     ],
     "WayofTime.alchemicalWizardry.client.nei.NEIMeteorRecipeHandler|Meteor Ritual": [
-      334, 3101, 166, 181
+      167, 2910, 166, 181
     ],
     "WayofTime.alchemicalWizardry.client.nei.NEICalcinatorHandler|Alchemic Calcinator": [
-      501, 3101, 166, 55
+      334, 2910, 166, 55
     ],
     "micdoodle8.mods.galacticraft.core.nei.BuggyRecipeHandler|§9NASA Workbench": [
-      668, 3101, 166, 135
+      501, 2910, 166, 135
     ],
     "witchinggadgets.client.nei.NEIInfernalBlastfurnaceHandler|Infernal Blast Furnace": [
-      835, 3101, 166, 65
+      668, 2910, 166, 65
     ],
-    "forestry.factory.recipes.nei.NEIHandlerCarpenter|Carpenter": [0, 3283, 166, 95],
-    "forestry.factory.recipes.nei.NEIHandlerCentrifuge|Centrifuge": [167, 3283, 166, 81],
-    "forestry.factory.recipes.nei.NEIHandlerFabricator|Thermionic Fabricator": [334, 3283, 166, 65],
-    "forestry.factory.recipes.nei.NEIHandlerFermenter|Fermenter": [501, 3283, 166, 69],
-    "forestry.factory.recipes.nei.NEIHandlerMoistener|Moistener": [668, 3283, 166, 70],
-    "forestry.factory.recipes.nei.NEIHandlerSqueezer|Squeezer": [835, 3283, 166, 98],
-    "forestry.factory.recipes.nei.NEIHandlerStill|Still": [0, 3382, 166, 69],
-    "ic2.neiIntegration.core.recipehandler.ScrapboxRecipeHandler|Scrapbox": [167, 3382, 166, 50],
-    "com.kuba6000.mobsinfo.nei.VillagerTradesHandler|Villager Trades": [334, 3382, 168, 445],
+    "forestry.factory.recipes.nei.NEIHandlerCarpenter|Carpenter": [835, 2910, 166, 95],
+    "forestry.factory.recipes.nei.NEIHandlerCentrifuge|Centrifuge": [0, 3092, 166, 81],
+    "forestry.factory.recipes.nei.NEIHandlerFabricator|Thermionic Fabricator": [167, 3092, 166, 65],
+    "forestry.factory.recipes.nei.NEIHandlerFermenter|Fermenter": [334, 3092, 166, 69],
+    "forestry.factory.recipes.nei.NEIHandlerMoistener|Moistener": [501, 3092, 166, 70],
+    "forestry.factory.recipes.nei.NEIHandlerSqueezer|Squeezer": [668, 3092, 166, 98],
+    "forestry.factory.recipes.nei.NEIHandlerStill|Still": [835, 3092, 166, 69],
+    "ic2.neiIntegration.core.recipehandler.ScrapboxRecipeHandler|Scrapbox": [0, 3191, 166, 50],
+    "com.kuba6000.mobsinfo.nei.VillagerTradesHandler|Villager Trades": [167, 3191, 168, 445],
     "flaxbeard.thaumicexploration.integration.nei.ReplicatorHandler|Thaumic Replication": [
-      503, 3382, 166, 18
+      336, 3191, 166, 18
     ],
-    "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler|LootBag": [670, 3382, 166, 238],
+    "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler|LootBag": [503, 3191, 166, 238],
     "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|World-Gen Loot": [
-      837, 3382, 166, 65
+      670, 3191, 166, 65
     ],
-    "bq_standard.integration.nei.QuestRecipeHandler|BetterQuesting": [0, 3828, 166, 105],
+    "bq_standard.integration.nei.QuestRecipeHandler|BetterQuesting": [837, 3191, 166, 105],
     "com.cubefury.vendingmachine.integration.nei.NeiRecipeHandler|Vending Machine": [
-      167, 3828, 166, 140
+      0, 3637, 166, 140
     ],
-    "forestry.factory.recipes.nei.NEIHandlerBottler|Bottler": [334, 3828, 166, 71],
-    "team.chisel.compat.nei.RecipeHandlerChisel|Chisel": [501, 3828, 166, 135],
-    "buildcraft.compat.nei.RecipeHandlerAssemblyTable|Assembly Table": [668, 3828, 166, 100],
-    "com.rwtema.extrautils.nei.FMPMicroBlocksHandler|Microblock Crafting": [835, 3828, 166, 65],
-    "com.rwtema.extrautils.nei.MicroBlocksHandler|Extra Utilities: Microblocks": [0, 3969, 166, 65],
+    "forestry.factory.recipes.nei.NEIHandlerBottler|Bottler": [167, 3637, 166, 71],
+    "team.chisel.compat.nei.RecipeHandlerChisel|Chisel": [334, 3637, 166, 135],
+    "buildcraft.compat.nei.RecipeHandlerAssemblyTable|Assembly Table": [501, 3637, 166, 100],
+    "com.rwtema.extrautils.nei.FMPMicroBlocksHandler|Microblock Crafting": [668, 3637, 166, 65],
+    "com.rwtema.extrautils.nei.MicroBlocksHandler|Extra Utilities: Microblocks": [
+      835, 3637, 166, 65
+    ],
     "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Material Tools": [
-      167, 3969, 166, 256
+      0, 3778, 166, 256
     ],
     "com.github.dcysteine.neicustomdiagram.api.diagram.DiagramGroup|GregTech Material Parts": [
-      334, 3969, 166, 325
+      167, 3778, 166, 325
     ],
-    "ganymedes01.etfuturum.compat.nei.SmokerRecipeHandler|Smoking": [501, 3969, 166, 65],
-    "ganymedes01.etfuturum.compat.nei.BlastFurnaceRecipeHandler|Blasting": [668, 3969, 166, 65],
-    "com.kuba6000.mobsinfo.nei.MobHandlerFishing|Fishing Loot Table": [835, 3969, 168, 332]
+    "ganymedes01.etfuturum.compat.nei.SmokerRecipeHandler|Smoking": [334, 3778, 166, 65],
+    "ganymedes01.etfuturum.compat.nei.BlastFurnaceRecipeHandler|Blasting": [501, 3778, 166, 65],
+    "com.kuba6000.mobsinfo.nei.MobHandlerFishing|Fishing Loot Table": [668, 3778, 168, 332],
+    "buildcraft.compat.nei.RecipeHandlerRefinery|Refinery": [837, 3778, 166, 60],
+    "com.github.dcysteine.neicustomdiagram.api.diagram.CustomDiagramGroup|GregTech Circuits": [
+      0, 4111, 166, 332
+    ],
+    "com.kuba6000.mobsinfo.nei.MobHandlerInfernal|Infernal Drops": [167, 4111, 168, 105],
+    "ic2.neiIntegration.core.recipehandler.AdvRecipeHandler|Shaped IC2 Crafting": [
+      336, 4111, 166, 65
+    ],
+    "ic2.neiIntegration.core.recipehandler.MetalFormerRecipeHandlerCutting|Metal Former": [
+      503, 4111, 166, 65
+    ],
+    "ic2.neiIntegration.core.recipehandler.SolidCannerRecipeHandler|Canning Machine": [
+      670, 4111, 166, 65
+    ],
+    "ic2.neiIntegration.core.recipehandler.FluidCannerRecipeHandler|Fluid Canning Machine": [
+      837, 4111, 166, 85
+    ],
+    "micdoodle8.mods.galacticraft.core.nei.RefineryRecipeHandler|Refinery": [0, 4444, 166, 65],
+    "micdoodle8.mods.galacticraft.core.nei.CircuitFabricatorRecipeHandler|Circuit Fabricator": [
+      167, 4444, 166, 65
+    ],
+    "ru.timeconqueror.tcneiadditions.nei.arcaneworkbench.ArcaneCraftingShapedHandler|Shaped A.Worktable": [
+      334, 4444, 166, 140
+    ],
+    "ru.timeconqueror.tcneiadditions.nei.arcaneworkbench.ArcaneCraftingShapelessHandler|Shapeless A.Worktable": [
+      501, 4444, 166, 140
+    ],
+    "ru.timeconqueror.tcneiadditions.nei.TCNACrucibleRecipeHandler|Crucible": [668, 4444, 166, 140],
+    "ru.timeconqueror.tcneiadditions.nei.TCNAInfusionRecipeHandler|Arcane Infusion": [
+      835, 4444, 166, 140
+    ],
+    "speiger.src.crops.prediction.NEIPlugin|IC2 Crop Breeding": [0, 4585, 166, 135],
+    "ru.timeconqueror.tcneiadditions.nei.AspectFromItemStackHandler|Aspect from ItemStack": [
+      167, 4585, 166, 140
+    ]
   }
 }

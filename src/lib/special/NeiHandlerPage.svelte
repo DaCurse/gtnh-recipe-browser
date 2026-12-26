@@ -123,6 +123,7 @@
         <div
           class="art"
           class:ink={page.inkArt}
+          class:faint={page.inkArt === 'faint'}
           style:background-image={'url("' + machineUiAsset(art.atlas) + '")'}
           style:background-size={art.width * scale + 'px ' + art.height * scale + 'px'}
           style:background-position={-(crop![0]! + x) * scale +
@@ -307,6 +308,9 @@
     image-rendering: pixelated;
   }
   .art.ink {
+    filter: invert(1);
+  }
+  .art.ink.faint {
     /* The shadows thicken the faint strokes without blurring them. */
     filter: invert(1) drop-shadow(0 0 0 var(--color-text)) drop-shadow(0 0 0 var(--color-text));
   }

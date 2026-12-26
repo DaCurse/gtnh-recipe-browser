@@ -824,7 +824,35 @@ const craftingTable = (): Partial<NeiPage> => ({
   artKey: 'codechicken.nei.recipe.ShapedRecipeHandler|Shaped Crafting',
 });
 
-const lightInk = (): Partial<NeiPage> => ({ inkArt: true });
+const lightInk = (): Partial<NeiPage> => ({ inkArt: 'faint' });
+
+const centered = (text: string, x: number, y: number) => ({
+  text,
+  x,
+  y,
+  align: 'center' as const,
+});
+
+type Area = [x: number, y: number, width: number, height: number];
+/** Where the captured art of TC NEI Additions shows the aspects of the first recipe. */
+const ARCANE_ASPECTS: Area = [24, 114, 142, 18];
+
+/** The four sides around an area that every recipe fills in its own way. */
+const withoutAspects =
+  ([x, y, width, height]: Area) =>
+  (): Partial<NeiPage> => ({
+    inkArt: 'solid',
+    pieces: (
+      [
+        [0, 0, 166, y],
+        [0, y, x, height],
+        [x + width, y, 166 - x - width, height],
+        [0, y + height, 166, 140 - y - height],
+      ] as Area[]
+    )
+      .filter(([, , wide, high]) => wide > 0 && high > 0)
+      .map((from): Piece => ({ from, to: [from[0], from[1]] })),
+  });
 
 /**
  * Handlers that build their background from the recipe. The captured art shows
@@ -848,21 +876,36 @@ const BACKGROUNDS: Record<string, (page: HandlerPage) => Partial<NeiPage>> = {
   }),
   'com.gtnewhorizons.aspectrecipeindex.nei.AspectCombinationHandler': (page) => {
     const primal = page.slots.length === 1;
-    const sign = (label: string, x: number, y: number) => ({
-      text: label,
-      x,
-      y,
-      align: 'center' as const,
-    });
     return {
-      inkArt: true,
+      inkArt: 'faint',
       pieces: [{ from: [66, 0, 34, 24], to: primal ? [66, 0] : [33, 8] }],
       texts: [
         ...page.texts,
-        ...(primal ? [sign('Primal Aspect', 84, 25)] : [sign('=', 68, 17), sign('+', 100, 17)]),
+        ...(primal
+          ? [centered('Primal Aspect', 84, 25)]
+          : [centered('=', 68, 17), centered('+', 100, 17)]),
       ],
     };
   },
+  // GTNH 2.8 shows aspects with TC NEI Additions, whose pages have no picture behind the result.
+  'ru.timeconqueror.tcneiadditions.nei.AspectCombinationHandler': (page) => ({
+    // "Primal Aspect" is below the end of the page.
+    height: page.slots.length === 1 ? 36 : page.height,
+    texts: [
+      ...page.texts,
+      ...(page.slots.length === 1
+        ? [centered('Primal Aspect', 83, 25)]
+        : [centered('=', 67, 10), centered('+', 99, 10)]),
+    ],
+  }),
+  'ru.timeconqueror.tcneiadditions.nei.arcaneworkbench.ArcaneCraftingShapedHandler':
+    withoutAspects(ARCANE_ASPECTS),
+  'ru.timeconqueror.tcneiadditions.nei.arcaneworkbench.ArcaneCraftingShapelessHandler':
+    withoutAspects(ARCANE_ASPECTS),
+  'ru.timeconqueror.tcneiadditions.nei.TCNACrucibleRecipeHandler': withoutAspects([58, 74, 44, 20]),
+  'ru.timeconqueror.tcneiadditions.nei.TCNAInfusionRecipeHandler': withoutAspects([
+    0, 126, 166, 14,
+  ]),
   'com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.WandRecipeHandler': lightInk,
   'dev.rndmorris.salisarcana.common.compat.nei.WandCoreSubstitutionHandler': lightInk,
   'dev.rndmorris.salisarcana.common.compat.nei.WandCapSubstitutionHandler': lightInk,
