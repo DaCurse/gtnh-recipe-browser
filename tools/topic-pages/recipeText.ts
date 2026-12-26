@@ -39,7 +39,7 @@ export async function drawnRecipes(
   const types = new Map(recipeTypes.map((type) => [type.id, type]));
   const drawn = new Map<number, DrawnRecipe>();
   const panels = sections.flatMap((section) => ('panels' in section ? section.panels : []));
-  for (const { recipe: index } of [...(showcase ? [showcase.panel] : []), ...panels])
+  for (const { recipe: index } of [...(showcase?.panels ?? []), ...panels])
     if (!drawn.has(index)) {
       const recipe = await applyFrontendPresentation(
         materializeRecipe(recipes[index]!, 0, types, groups as never, gtnhVersion),

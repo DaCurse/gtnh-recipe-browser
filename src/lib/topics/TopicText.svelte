@@ -43,11 +43,26 @@
         />{/if}{word}{/each}</span
   >{/snippet}
 
-{#snippet card({ recipe }: TopicPanel)}
+{#snippet caption(list: TopicIngredient[])}{list
+    .map(
+      ({ goods, amount, notes }) =>
+        `${amount ? `${amount}\u00a0` : ''}${goods.name}${notes.length ? ` (${notes.join(', ')})` : ''}`,
+    )
+    .join(' + ')}{/snippet}
+
+{#snippet card({ recipe, inputs, outputs }: TopicPanel, title?: string)}
   {@const { shardId, record, ...drawn } = recipes.get(recipe)!}
-  <div data-recipe={JSON.stringify({ shardId, record })}>
-    <RecipeCard {...drawn} navigate={() => {}} {resolve} />
-  </div>
+  <figure class="recipe">
+    <div data-recipe={JSON.stringify({ shardId, record })}>
+      <RecipeCard {...drawn} navigate={() => {}} {resolve} />
+    </div>
+    <figcaption>
+      {#if title}<h2>{title}</h2>{/if}
+      {drawn.title ?? drawn.recipe.type}: {@render caption(inputs)}
+      {#if inputs.length && outputs.length}→{/if}
+      {@render caption(outputs)}
+    </figcaption>
+  </figure>
 {/snippet}
 
 <h1>{content.heading}</h1>
@@ -56,26 +71,17 @@
   {#if content.runs}It runs recipes of the {@render links(content.runs)}.{/if}
 </p>
 {#if content.picture || content.showcase}
-  <div class="showcase">
+  <div class="panels">
     {#if content.picture}
       {@const { src, width, height, alt, view } = content.picture}
-      <figure class="nei-panel">
+      <figure class="picture nei-panel">
         <img src={`./${src}`} {width} {height} {alt} />
         <button class="mc-button" type="button" data-view={view}>View in 3D</button>
       </figure>
     {/if}
-    {#if content.showcase}
-      {@const { title, panel } = content.showcase}
-      {@render card(panel)}
-      <div class="caption">
-        <h2>{title}</h2>
-        <p>
-          {@render ingredients(panel.inputs)}
-          {#if panel.inputs.length && panel.outputs.length}<b>→</b>{/if}
-          {@render ingredients(panel.outputs)}
-        </p>
-      </div>
-    {/if}
+    {#each content.showcase?.panels as panel, at (panel.recipe)}
+      {@render card(panel, at ? undefined : content.showcase!.title)}
+    {/each}
   </div>
 {/if}
 
@@ -86,18 +92,11 @@
       {#if section.note}<small>{section.note}</small>{/if}</summary
     >
     {#if 'machines' in section}
-      {#each section.panels as panel (panel.recipe)}
-        <div class="recipe">
-          {@render card(panel)}
-          <ul>
-            {#each panel.inputs as item, at (at)}<li>{@render ingredient(item)}</li>{/each}
-            {#each panel.outputs as item, at (at)}<li>
-                <b>→</b>
-                {@render ingredient(item)}
-              </li>{/each}
-          </ul>
+      {#if section.panels.length}
+        <div class="panels">
+          {#each section.panels as panel (panel.recipe)}{@render card(panel)}{/each}
         </div>
-      {/each}
+      {/if}
       {#each section.machines as { machine, recipes }, at (at)}
         <div class="group">
           <h3>{@render link(machine)}</h3>

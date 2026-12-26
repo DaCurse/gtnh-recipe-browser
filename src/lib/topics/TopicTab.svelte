@@ -80,21 +80,25 @@
 
     const open = (event: MouseEvent) => {
       const target = event.target as Element;
+      const isElsewhere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
       const panel = target.closest<HTMLElement>('[data-recipe]');
       if (panel) {
-        const at = [...panel.querySelectorAll('button')].indexOf(target.closest('button')!);
-        // Its own controls work once it is drawn.
-        if (at >= 0 && !panel.dataset.ready)
+        // Its own controls work once it is drawn. Until then, slots are links.
+        const control = target.closest('button, a');
+        const at = [...panel.querySelectorAll('button, a')].indexOf(control!);
+        if (at >= 0 && !panel.dataset.ready && !isElsewhere) {
+          event.preventDefault();
           void draw(panel).then(
             () => panel.querySelectorAll('button')[at]?.click(),
             () => {},
           );
+        }
         return;
       }
       const view = target.closest<HTMLElement>('[data-view]')?.dataset.view;
       if (view) return setMode(recipeViewFromUrl(view));
       const link = target.closest('a');
-      if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (!link || isElsewhere) return;
       const { searchParams } = new URL(link.href);
       const item = searchParams.get('item');
       if (!item) return;

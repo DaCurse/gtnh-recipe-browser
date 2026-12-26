@@ -46,37 +46,39 @@
   color: var(--color-text-subtle);
   font-size: var(--text-sm);
 }
-/* The picture and the first recipe, next to each other where both fit. */
-.topic-text .showcase {
+/* Pictures and recipes, next to each other where both fit. */
+.topic-text .panels {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
-.topic-text .showcase:has(.wide) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.topic-text figure + [data-recipe] {
-  display: grid;
-}
-.topic-text figure ~ .caption {
-  grid-column: 1 / -1;
-}
-.topic-text .caption {
-  align-self: center;
-}
-.topic-text .caption h2 {
-  font: 600 var(--text-base) / 22px var(--font-sans);
-  text-shadow: none;
-}
 .topic-text figure {
   position: relative;
-  min-height: 260px;
   margin: 0;
+}
+.topic-text .recipe,
+.topic-text [data-recipe] {
+  display: grid;
+  min-width: 0;
+}
+.topic-text .recipe:has(.wide) {
+  grid-column: 1 / -1;
+}
+/* What a drawn recipe says, for screen readers and search engines. */
+.topic-text figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.topic-text .picture {
+  min-height: 260px;
   container-type: inline-size;
 }
 /* The structure is in the middle square of the picture. */
-.topic-text figure img {
+.topic-text .picture img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -84,7 +86,7 @@
   margin: auto;
   object-fit: cover;
 }
-.topic-text figure button {
+.topic-text .picture button {
   position: absolute;
   right: var(--space-3);
   bottom: var(--space-3);
@@ -115,18 +117,6 @@
 }
 .topic-text summary small {
   margin-left: auto;
-}
-/* A recipe as in the game, with its ingredients next to it. */
-.topic-text .recipe {
-  display: grid;
-  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-  gap: var(--space-2) var(--space-5);
-  align-items: center;
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-.topic-text .recipe:has(.wide) {
-  grid-template-columns: minmax(0, 1fr);
 }
 .topic-text a + .symbol {
   display: block;
@@ -200,7 +190,6 @@
   overflow-wrap: break-word;
 }
 @media (max-width: 800px) {
-  .topic-text .recipe,
   .topic-text .group,
   .topic-text .group li:has(> span + small) {
     grid-template-columns: minmax(0, 1fr);
@@ -225,16 +214,16 @@
     padding: 0;
     background: none;
   }
-  .topic-text figure {
+  .topic-text .picture {
     display: grid;
     justify-items: center;
     padding-bottom: var(--space-3);
   }
-  .topic-text figure img {
+  .topic-text .picture img {
     position: static;
     height: auto;
   }
-  .topic-text figure button {
+  .topic-text .picture button {
     position: static;
   }
 }

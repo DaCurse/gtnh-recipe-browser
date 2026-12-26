@@ -167,6 +167,7 @@
             }}
             style:left={positions ? `${positions[slot]!.pos[0] * RECIPE_UI_SCALE}px` : undefined}
             style:top={positions ? `${positions[slot]!.pos[1] * RECIPE_UI_SCALE}px` : undefined}
+            data-item={entry.id}
             aria-label={ingredient.ingredientGroupId
               ? ingredientGroupLabel(ingredient, entry.name, alternativeIndex, alternatives.length)
               : entry.name}

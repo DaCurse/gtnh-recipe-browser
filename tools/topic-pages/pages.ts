@@ -226,17 +226,35 @@ export function pageBuilder(
   }
 
   const panelOf = (recipe: number, preferred?: ReadonlySet<string>): TopicPanel => {
-    const { inputs, outputs } = write(recipes[recipe]!, preferred);
-    return { recipe, inputs, outputs };
+    const packed = recipes[recipe]!;
+    const { inputs, outputs } = write(packed, preferred);
+    const slots = new Set(
+      [...packed.inputs, ...packed.outputs].flatMap(
+        // The first of a group is shown.
+        ({ goodsId }) => data.groups.get(goodsId)?.itemIds[0] ?? goodsId,
+      ),
+    );
+    return {
+      recipe,
+      inputs,
+      outputs,
+      slots: [...slots].flatMap((id) => {
+        const href = names.has(id) && linkTo(id).href;
+        return href ? [{ id, href }] : [];
+      }),
+    };
   };
 
-  /** Shows the first recipe of a section at the top of the page, and the rest where they were. */
-  function showFirst(section: TopicSection | undefined, title: string, others: string) {
+  /** Shows the first recipes of a section at the top of the page, and the rest where they were. */
+  function showFirst(
+    section: TopicSection | undefined,
+    { title, others, amount }: { title: string; others: string; amount: number },
+  ) {
     if (!section || !('panels' in section)) return { rest: [] };
-    const [panel, ...panels] = section.panels;
+    const panels = section.panels.slice(amount);
     const isMore = panels.length > 0 || section.machines.length > 0;
     return {
-      showcase: { title, panel: panel! },
+      showcase: { title, panels: section.panels.slice(0, amount) },
       rest: isMore || section.extras ? [{ ...section, title: others, panels }] : [],
     };
   }
@@ -480,8 +498,12 @@ export function pageBuilder(
       recipeSection('Recipes', topic, own, chosen, {
         note: ', starting with the products that most other recipes need',
       }),
-      'Example recipe',
-      'More recipes',
+      // Two fill the row, and one does next to a picture.
+      {
+        title: 'Example recipes',
+        others: 'More recipes',
+        amount: structureOf.has(topic.mainItem) ? 1 : 2,
+      },
     );
     sections.push(...rest);
     return {
@@ -545,11 +567,11 @@ export function pageBuilder(
           lines: topic.items.map((id) => ({ label: names.get(id)!, symbol: id.slice(2) })),
         },
       ];
-    const { showcase, rest } = showFirst(
-      making,
-      'How to craft the controller',
-      own.length > 1 ? 'All controllers' : 'Other controller recipes',
-    );
+    const { showcase, rest } = showFirst(making, {
+      title: 'How to craft the controller',
+      others: own.length > 1 ? 'All controllers' : 'Other controller recipes',
+      amount: 1,
+    });
     return {
       tab: `nei-${main.handler}`,
       heading: `${topic.name} multiblock`,

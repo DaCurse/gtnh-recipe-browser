@@ -22,10 +22,13 @@ export interface TopicRecipe {
   stats: string[];
 }
 
-/** A recipe that is drawn as in the game, with what it takes and makes next to it. */
+/** A recipe that is drawn as in the game. What it takes and makes is its caption, which only screen
+ * readers and search engines get. */
 export interface TopicPanel extends Omit<TopicRecipe, 'stats'> {
   /** Its place in the dataset. */
   recipe: number;
+  /** Where its slots lead. */
+  slots: Array<{ id: string; href: string }>;
 }
 
 /** What the panel of a recipe shows, and where the app finds the recipe. */
@@ -73,8 +76,8 @@ export interface TopicContent {
   runs?: TopicLink[];
   /** The finished structure, and the tab of the item that shows it in 3D. */
   picture?: { src: string; width: number; height: number; alt: string; view: RecipeView };
-  /** The recipe to show first, next to the picture. */
-  showcase?: { title: string; panel: TopicPanel };
+  /** The recipes to show first, next to the picture. */
+  showcase?: { title: string; panels: TopicPanel[] };
   sections: TopicSection[];
   related: TopicLink[];
 }
