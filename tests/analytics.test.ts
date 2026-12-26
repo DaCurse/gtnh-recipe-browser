@@ -170,6 +170,8 @@ describe('focused analytics', () => {
       'https://site.test/?view=usages',
     );
     expect(analyticsUrl('bad-url')).toBe('');
+    for (const topic of ['materials/steel/', 'materials/', 'multiblocks/coke-oven/index.html'])
+      expect(analyticsUrl(`https://site.test/app/${topic}`), topic).toBe('https://site.test/app/');
     expect(
       analyticsUrl(
         'https://site.test/?page=quests&quest=q0&chapter=q1&quest-search=private&quest-version=2.9.0#raw',
@@ -280,6 +282,7 @@ describe('focused analytics', () => {
       properties: {
         $current_url: location.href,
         $session_entry_url: location.href,
+        $pathname: '/gtnh-recipe-browser/materials/steel/',
         $referrer: 'https://example.test/private?secret=1',
         $set_once: { raw: 'secret' },
       },
@@ -288,6 +291,7 @@ describe('focused analytics', () => {
       $current_url: 'https://dacurse.github.io/gtnh-recipe-browser/?page=finder&finder-mode=chain',
       $session_entry_url:
         'https://dacurse.github.io/gtnh-recipe-browser/?page=finder&finder-mode=chain',
+      $pathname: '/gtnh-recipe-browser/',
       $referrer: 'https://example.test',
     });
     expect(config.before_send({ event: '$autocapture', properties: {} })).toBeNull();

@@ -45,6 +45,8 @@ The official repository's variables:
 - Events about a failure have the error's name and message. `errorDetail` replaces addresses, item IDs and hashes in it.
   When the 3D view can't start, the message is the browser's reason, which can name the graphics card.
 - `item_viewed` names the item and its dataset ID. Page addresses leave both out.
+- On a [topic page](topic-pages.md), the first `$pageview` has `topic_group`, such as `materials`. Page addresses leave the
+  group and the topic out.
 - Feedback is sent only as `feedback_submitted`, without GeoIP and with a random ID per message. A retry uses the same
   ID, so it counts once.
 - Analytics also stop for Do Not Track and Global Privacy Control.

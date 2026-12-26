@@ -396,6 +396,38 @@ try {
       errors,
     }),
   );
+
+  // A page of a topic tells its group, and only on the first page view.
+  const topicContext = await browser.newContext({ serviceWorkers: 'block' });
+  const topic = await collectEvents(topicContext, appUrl);
+  const index = await (await fetch(appUrl)).text();
+  await topicContext.route(`${production}/materials/steel/`, (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: index.replace(
+        '<head>',
+        `<head><base href="../../" /><meta name="app-address" content="./?version=${datasetId}&amp;item=i:gregtech:gt.metaitem.01:11305&amp;view=recipes" />`,
+      ),
+    }),
+  );
+  const topicVisit = await topicContext.newPage();
+  await topicVisit.goto(`${production}/materials/steel/`);
+  const landed = await topic.waitEvent('$pageview');
+  assert.equal(landed.properties.topic_group, 'materials');
+  await topicVisit.locator('.topic-progress, [data-view=usages]').first().waitFor();
+  await topicVisit.locator('.view-tabs [data-view=usages]').last().click();
+  const later = await topic.waitEvent('$pageview', () => true, 2);
+  assert.equal(later.properties.topic_group, undefined);
+  for (const { properties } of topic.events)
+    for (const key of [
+      '$current_url',
+      '$pathname',
+      '$session_entry_url',
+      '$session_entry_pathname',
+    ])
+      assert.doesNotMatch(properties[key] ?? '', /materials|steel/, key);
+  assert.ok(events.every(({ properties }) => !('topic_group' in properties)));
+  await topicContext.close();
 } finally {
   await browser.close();
 }

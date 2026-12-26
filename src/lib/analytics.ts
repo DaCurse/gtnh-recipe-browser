@@ -1,5 +1,6 @@
 import type { PostHog } from 'posthog-js';
 import { reportingConfig, type ReportingConfig } from './deployment';
+import { pathWithoutTopic } from './topics/topicGroups';
 
 const EVENT_NAMES = [
   'feedback_prompt_shown',
@@ -129,7 +130,7 @@ function inInstalledApp(): boolean {
   );
 }
 
-/** Keep navigation categories, never searches, exact item/NBT IDs, or URL fragments. */
+/** Keep navigation categories, never searches, exact item/NBT IDs, topics, or URL fragments. */
 export function analyticsUrl(value: string): string {
   try {
     const url = new URL(value);
@@ -141,6 +142,7 @@ export function analyticsUrl(value: string): string {
     } else if (['recipes', 'usages'].includes(url.searchParams.get('view') ?? '')) {
       params.set('view', url.searchParams.get('view')!);
     }
+    url.pathname = pathWithoutTopic(url.pathname);
     url.search = params.toString();
     url.hash = '';
     return url.href;
@@ -162,6 +164,7 @@ function sanitizeUrlProperties(properties: Record<string, unknown>) {
   for (const key of Object.keys(properties)) {
     const value = properties[key];
     if (typeof value !== 'string') continue;
+    if (key.endsWith('pathname')) properties[key] = pathWithoutTopic(value);
     const referrer = key.endsWith('referrer');
     if (!key.toLowerCase().includes('url') && !referrer) continue;
     if (referrer && value === '$direct') continue;
