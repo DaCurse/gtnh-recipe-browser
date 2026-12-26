@@ -296,6 +296,12 @@ describe('the published version', () => {
       expect(content.sections.length, path).toBeGreaterThan(0);
       if (path.startsWith('multiblocks/'))
         expect(content.summary, path).toMatch(/ is \d+x\d+x\d+ \(LxWxH\)\./);
+      for (const section of content.sections)
+        for (const table of [section, ...(section.extras ?? [])]) {
+          if (!('rows' in table)) continue;
+          const cells = table.rows.flat().reduce((sum, { span = 1 }) => sum + span, 0);
+          expect(cells, `${path} ${table.title}`).toBe(table.rows.length * table.columns.length);
+        }
       for (const [, href] of JSON.stringify(content).matchAll(/"href":"([^"]*)"/g))
         if (!href!.startsWith('./?item=')) linked.add(href!);
     }

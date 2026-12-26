@@ -8,7 +8,11 @@
     TopicIngredient,
     TopicLink,
     TopicPanel,
+    TopicTable,
   } from './topicContent';
+
+  /** Longer tables below a section are folded. */
+  const MOST_OPEN_ROWS = 14;
 
   let {
     content,
@@ -65,6 +69,31 @@
   </figure>
 {/snippet}
 
+{#snippet table({ columns, rows }: TopicTable)}
+  <table>
+    <thead>
+      <tr
+        >{#each columns as column (column)}<th scope="col">{column}</th>{/each}</tr
+      >
+    </thead>
+    <tbody>
+      {#each rows as row, at (at)}
+        <tr
+          >{#each row as cell, column (column)}<td class:icon={cell.icon} rowspan={cell.span}
+              >{#if cell.icon}<ItemIcon
+                  entry={resolve(cell.icon)!}
+                  size={36}
+                />{/if}{#if cell.links}{@render links(
+                  cell.links,
+                )}{/if}{#if cell.symbol}{@render symbol(cell.symbol)}{/if}{cell.amount ??
+                ''}{cell.text ?? ''}</td
+            >{/each}</tr
+        >
+      {/each}
+    </tbody>
+  </table>
+{/snippet}
+
 <h1>{content.heading}</h1>
 <p>
   {content.summary}
@@ -118,28 +147,7 @@
         </details>
       {/if}
     {:else if 'rows' in section}
-      <table>
-        <thead>
-          <tr
-            >{#each section.columns as column (column)}<th scope="col">{column}</th>{/each}</tr
-          >
-        </thead>
-        <tbody>
-          {#each section.rows as row, at (at)}
-            <tr
-              >{#each row as cell, column (column)}<td class:icon={cell.icon}
-                  >{#if cell.icon}<ItemIcon
-                      entry={resolve(cell.icon)!}
-                      size={36}
-                    />{/if}{#if cell.links}{@render links(
-                      cell.links,
-                    )}{/if}{#if cell.symbol}{@render symbol(cell.symbol)}{/if}{cell.amount ??
-                    ''}{cell.text ?? ''}</td
-                >{/each}</tr
-            >
-          {/each}
-        </tbody>
-      </table>
+      {@render table(section)}
     {:else}
       {#each section.lists as { title, links: list, left }, at (at)}
         {#if title}
@@ -156,22 +164,14 @@
         {/if}
       {/each}
     {/if}
-    {#each section.extras as { title, note, lines }, at (at)}
-      <div class="group">
-        <h3>{title}</h3>
-        <ul>
-          {#each lines as { label, links: list, text, symbol: id }, row (row)}
-            <li>
-              <span
-                >{#if label}{label}{list || text ? ': ' : ' '}{/if}{#if list}{@render links(
-                    list,
-                  )}{/if}{text ?? ''}{#if id}{@render symbol(id)}{/if}</span
-              >
-            </li>
-          {/each}
-          {#if note}<li><small>{note}</small></li>{/if}
-        </ul>
-      </div>
+    {#each section.extras as extra (extra.title)}
+      <details class="more" open={extra.rows.length <= MOST_OPEN_ROWS}>
+        <summary
+          ><h3>{extra.title}</h3>
+          {#if extra.note}<small>{extra.note}</small>{/if}</summary
+        >
+        {@render table(extra)}
+      </details>
     {/each}
   </details>
 {/each}

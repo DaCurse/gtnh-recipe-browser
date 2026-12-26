@@ -9,8 +9,8 @@ interface Variation {
   name: string;
   /** Steps that all add the same are told at once. */
   steady?: { first: number; last: number; added: Component[] };
-  /** What differs from the smallest build, for each value. */
-  values: Array<{ value: number; changed: Component[] }>;
+  /** What differs from the smallest build. Values in a row that are the same are told at once. */
+  values: Array<{ first: number; last: number; changed: Component[] }>;
   /** Values that are left out. */
   left: number;
 }
@@ -25,6 +25,9 @@ const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1).repl
 const isBlock = ({ group }: Component) => group !== 'hatch';
 const total = (blocks: readonly Component[]) =>
   blocks.reduce((count, { amount }) => count + amount, 0);
+
+const blockList = (components: readonly Component[]) =>
+  components.map(({ goods, amount }) => `${goods} ${amount}`).join();
 
 /** The components of one build that another one doesn't have in the same number. */
 function difference(from: readonly Component[], to: readonly Component[]): Component[] {
@@ -41,10 +44,9 @@ function steadyStep(builds: Component[][]): Component[] | undefined {
     }));
   });
   const [first] = steps;
-  const key = (step: Component[]) => step.map(({ goods, amount }) => `${goods} ${amount}`).join();
   return first?.length &&
     first.every(({ amount }) => amount > 0) &&
-    steps.every((step) => key(step) === key(first))
+    steps.every((step) => blockList(step) === blockList(first))
     ? first
     : undefined;
 }
@@ -79,16 +81,20 @@ export function describeStructure(structure: Structure) {
       .map(({ value }, index) => ({ value, changed: difference(blocks, builds[index]!) }))
       .filter(({ changed }) => changed.length);
     // A channel usually repeats what the tier does.
-    const isNew = changes.some(
-      ({ changed }) => !seen.has(changed.map(({ goods, amount }) => `${goods} ${amount}`).join()),
-    );
-    for (const { changed } of changes)
-      seen.add(changed.map(({ goods, amount }) => `${goods} ${amount}`).join());
+    const isNew = changes.some(({ changed }) => !seen.has(blockList(changed)));
+    for (const { changed } of changes) seen.add(blockList(changed));
+    const merged: Variation['values'] = [];
+    for (const { value, changed } of changes) {
+      const before = merged.at(-1);
+      if (before?.last === value - 1 && blockList(before.changed) === blockList(changed))
+        before.last = value;
+      else merged.push({ first: value, last: value, changed });
+    }
     if (isNew)
       variations.push({
         name: capitalize(key),
-        values: changes.slice(0, MOST_VALUES),
-        left: Math.max(0, changes.length - MOST_VALUES),
+        values: merged.slice(0, MOST_VALUES),
+        left: Math.max(0, merged.length - MOST_VALUES),
       });
   }
 

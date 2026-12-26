@@ -41,13 +41,19 @@ export interface TopicCell {
   amount?: string;
   /** The item to draw. */
   icon?: string;
+  /** How many rows it is for. The rows after the first don't have the cell. */
+  span?: number;
+}
+
+export interface TopicTable {
+  columns: string[];
+  rows: TopicCell[][];
 }
 
 /** More about the subject of a section, below it. */
-export interface TopicExtra {
+export interface TopicExtra extends TopicTable {
   title: string;
   note?: string;
-  lines: Array<{ label?: string; links?: TopicLink[]; text?: string; symbol?: string }>;
 }
 
 export type TopicSection = {
@@ -60,7 +66,7 @@ export type TopicSection = {
       /** Folded, and drawn by the app once they are opened. */
       more: TopicPanel[];
     }
-  | { columns: string[]; rows: TopicCell[][] }
+  | TopicTable
   | { lists: Array<{ title?: TopicLink; links: TopicLink[]; left?: number }> }
 );
 

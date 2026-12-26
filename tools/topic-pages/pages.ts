@@ -539,11 +539,6 @@ export function pageBuilder(
     const main = own.find(({ controller }) => controller === topic.mainItem)!;
     const structure = describeStructure(main.structure);
     const { blocks, placedHatches, count: total, size, variations, hatches } = structure;
-    const amounts = (components: typeof blocks) =>
-      components.map(({ goods, name, amount }) => ({
-        ...(names.has(goods) ? linkTo(goods) : { name }),
-        name: `${amount.toLocaleString('en-US')} × ${names.get(goods) ?? name}`,
-      }));
     const row = ({ goods, name, amount }: Component, called?: string): TopicCell[] => {
       const link = names.has(goods) ? linkTo(goods) : { name };
       return [
@@ -556,25 +551,39 @@ export function pageBuilder(
     if (hatches.length)
       extras.push({
         title: 'Where hatches go',
-        lines: hatches.map(({ where, positions, fits }) => ({
-          label: fits,
-          text: positions ? `${where}, ${count(positions, 'position')}` : 'See the 3D view',
-        })),
+        columns: ['Place', 'Positions', 'Hatches'],
+        rows: hatches.map(({ where, positions, fits }) => [
+          { text: positions ? where : 'See the 3D view' },
+          { amount: positions ? positions.toLocaleString('en-US') : '' },
+          { text: fits },
+        ]),
       });
     for (const { name, steady, values, left } of variations)
       extras.push(
         steady
           ? {
               title: `${name} ${steady.first} to ${steady.last}`,
-              lines: [{ label: 'Every step adds', links: amounts(steady.added) }],
+              note: 'For each step.',
+              columns: ['', 'Amount', 'Block'],
+              rows: steady.added.map((block) => row(block)),
             }
           : {
               title: name === 'Tier' ? 'Other tiers' : `${name} options`,
               ...(left && { note: `${left} more are in the app.` }),
-              lines: values.map(({ value, changed }) => ({
-                label: String(value),
-                links: amounts(changed),
-              })),
+              columns: [name, '', 'Amount', 'Block'],
+              rows: values.flatMap(({ first, last, changed }) =>
+                changed.map((block, index) => [
+                  ...(index
+                    ? []
+                    : [
+                        {
+                          text: first === last ? `${first}` : `${first}–\u2060${last}`,
+                          ...(changed.length > 1 && { span: changed.length }),
+                        },
+                      ]),
+                  ...row(block),
+                ]),
+              ),
             },
       );
     const [making] = makingSections(topic);
@@ -582,7 +591,8 @@ export function pageBuilder(
       making.extras = [
         {
           title: 'IDs',
-          lines: topic.items.map((id) => ({ label: names.get(id)!, symbol: id.slice(2) })),
+          columns: ['Name', 'ID'],
+          rows: topic.items.map((id) => [{ text: names.get(id)! }, { symbol: id.slice(2) }]),
         },
       ];
     const { showcase, rest } = showFirst(making, {
