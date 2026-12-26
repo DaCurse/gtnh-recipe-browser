@@ -21,7 +21,7 @@ names the ones they used.
   `order` are what the item list needs. `chains` is the graph for Recipe Chain. [Multiblocks](multiblocks.md#data) and
   the [mobs](mobs.md#data) have parts of their own, which some versions lack.
 - **Lines.** Versions with the same icon size form a line. It numbers every item once, and each version appends its new
-  ones. 2.8.0 is its own line, with 32px icons.
+  ones.
 - **Columns** (`columns.ts`). A part stores all names together, then all amounts, and so on, because similar values
   compress better. Items are stored as their numbers.
 - **Built on older versions** (`zstd.ts`). A part can be compressed against the same part of an older version. Reading
@@ -68,7 +68,7 @@ To start over without old data, for example after an exporter change:
    the new size.
 3. Add `--activate` to make the result public.
 
-2.8.0 is copied. Everyone downloads their offline versions again, and the repository grows by the whole store, so do it
+Everyone downloads their offline versions again, and the repository grows by the whole store, so do it
 only when most of the data is new.
 
 ## Tried and dropped

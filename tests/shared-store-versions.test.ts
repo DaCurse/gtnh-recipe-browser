@@ -261,16 +261,13 @@ describe('adding versions to a store', () => {
     store = join(old, 'rebuilt');
     try {
       const add = (directory: string, pack: PackDataset) => addVersion(pack, directory);
-      const copied = { from: old, versions: versions.slice(0, 1) };
-      const rebuilt = await buildStore(store, copied, [newest], add);
+      const oldest = dataset('1.0', 'a', ['iron', 'gold', 'tin']);
+      await buildStore(store, [newest, oldest], add);
       expect((await read('1.0')).items).toEqual(expected(['iron', 'gold', 'tin']));
       expect((await read('1.1')).items).toEqual(expected(['iron', 'zinc', 'tin']));
-      // A copied version keeps its files, and new data has a new ID.
-      expect(rebuilt[0]!.name).toBe(versions[0]!.name);
-      expect(movedVersions(index, rebuilt)).toEqual([]);
 
       const alone = dataset('1.1', 'b', ['iron', 'lead', 'tin']);
-      const compacted = await buildStore(store, { from: old, versions: [] }, [alone], add);
+      const compacted = await buildStore(store, [alone], add);
       expect(compacted).toHaveLength(1);
       expect(compacted[0]!.version.parts.every(({ prefix }) => prefix === undefined)).toBe(true);
       // The same data in other files would cost visitors their downloads.

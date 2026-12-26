@@ -73,7 +73,6 @@ export async function rebuildStore(options: {
   const rebuilt = join(root, '.export-work/rebuilt-store');
   const runDirectory = (version: string) => join(root, '.export-work/runs', version);
 
-  const releases = await readJson<object>(join(root, 'tools/data-export/releases.json'));
   const index = await readVersionsIndex(publicRoot);
   const stored = await storedVersions(store);
   const unpublished = stagedVersions(index, stored)
@@ -84,17 +83,10 @@ export async function rebuildStore(options: {
       `Make ${unpublished.join(', ')} public first; a rebuild has public versions only`,
     );
 
-  // Versions from before the export command keep their files. The newest comes
-  // first, because it is the one most visitors read.
-  const copied = stored.filter(({ version }) =>
-    index.versions.some(
-      ({ datasetId, gtnhVersion }) =>
-        datasetId === version.manifest.datasetId && !(gtnhVersion in releases),
-    ),
+  // The newest comes first, because it is the one most visitors read.
+  const exported = [...index.versions].sort((left, right) =>
+    compareGtnhVersions(right.gtnhVersion, left.gtnhVersion),
   );
-  const exported = index.versions
-    .filter(({ gtnhVersion }) => gtnhVersion in releases)
-    .sort((left, right) => compareGtnhVersions(right.gtnhVersion, left.gtnhVersion));
   const problems: string[] = [];
   for (const { gtnhVersion, datasetId } of exported) {
     const manifest = join(runDirectory(gtnhVersion), 'pack/pack-manifest.json');
@@ -113,7 +105,6 @@ export async function rebuildStore(options: {
 
   const versions = await buildStore(
     rebuilt,
-    { from: store, versions: copied },
     exported.map(({ gtnhVersion }) => gtnhVersion),
     async (directory, version) => {
       log(`${version}: adding it and comparing it with its export`);

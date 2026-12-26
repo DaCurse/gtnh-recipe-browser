@@ -1,5 +1,4 @@
 import { applyCatalogOrder } from './catalogOrderIndex';
-import { markSubtypes } from './itemSubtypes';
 import { goodsIdentityFromId } from '../items/goodsIdentity';
 import { materializeCatalog } from './catalogMaterialization';
 import { buildCatalogBrowseEntries } from './catalogVariants';
@@ -42,7 +41,6 @@ export function prepareCatalogEntries(
 ): PreparedCatalog {
   const resolved = materializeCatalog(manifest, manifestUrl, catalog, false);
   if (order) applyCatalogOrder(resolved.entries, order);
-  markSubtypes(resolved.entries);
   clearBootstrapRelations(resolved.entries);
   const browse = buildCatalogBrowseEntries(resolved.entries);
   return {

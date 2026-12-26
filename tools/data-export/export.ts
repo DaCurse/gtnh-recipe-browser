@@ -45,7 +45,6 @@ import { nextRolloutEpoch } from './lib';
 import { rebuildStore } from './rebuild-store';
 import { resolveRelease } from './release';
 import { fingerprint, formatDuration, Stages } from './stages';
-import { updateWornItems } from './worn-items';
 import {
   acquireLock,
   capture,
@@ -479,16 +478,6 @@ async function main(): Promise<number> {
           toolchain,
           log: at('logs/processor.log'),
         }),
-    );
-
-    await stages.run(
-      'worn-items',
-      await fingerprint(root, {
-        files: ['tools/data-export/worn-items.ts'],
-        values: [gameOutputs['export/nesql-db.script']],
-      }),
-      [],
-      () => updateWornItems(root, at('export/nesql-db.script')),
     );
 
     stages.current = 'multiblock-goods';

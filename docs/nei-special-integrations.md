@@ -22,8 +22,6 @@ positions, at 8/3 of the game's size. Phones scroll it sideways.
 
 - The dataset's handler registry gives the order, names, icons, hidden flags and catalysts. The pack builder links
   recipe types to handlers. Quests come last.
-- 2.8.0 predates the registry. It uses the order of 2.9.0's `handlerordering.csv` in `specialData.ts`, and the page says
-  so.
 - A handler with too many lookups gets a simpler rule: outputs for Recipes, inputs for Usages.
 
 **Counts**
@@ -36,7 +34,7 @@ positions, at 8/3 of the game's size. Phones scroll it sideways.
 **Usages of a machine or table.** NEI answers with the handler's whole list, up to the machine's tier. The list loads
 when its tab opens. `machineLists` in `dataset.ts` says which lists a machine has:
 
-- Which tabs: the catalysts in the handler registry. For 2.8.0, the recipe types of the machine.
+- Which tabs: the catalysts in the handler registry.
 - Which tier: [`machine-crafters.json`](machine-crafters.md).
 - How many recipes: `recipeCounts`, which is stored with each version.
 

@@ -107,7 +107,7 @@ Recipes are split within their recipe type. Goods and special records use the sa
 ### Icons
 
 - Identical pictures are stored once, in WebP sheets 1024px wide. The catalog maps an owner to a sheet and cell.
-- Icons are 64px, as the game export draws them. 2.8.0 has 32px icons.
+- Icons are 64px, as the game export draws them.
 
 ## Storage in the browser
 

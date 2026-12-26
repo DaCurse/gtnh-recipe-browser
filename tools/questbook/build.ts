@@ -59,10 +59,7 @@ const releases = JSON.parse(await readFile('tools/data-export/releases.json', 'u
   string,
   { sourceCommit: string }
 >;
-const sourceCommit =
-  questVersion === '2.8.0'
-    ? 'c3ba07ccba1b772777f6fc57e53bb70c8547adb7'
-    : releases[questVersion ?? '']?.sourceCommit;
+const sourceCommit = releases[questVersion ?? '']?.sourceCommit;
 if (!questVersion || !modpackPath || !sourceCommit)
   throw new Error(
     'Usage: npm run build:quests -- <version> --export <run directory> <dataset-id>\n' +

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compareCatalogOrder } from '../src/lib/catalog/catalogOrder';
 import { applyCatalogOrder } from '../src/lib/catalog/catalogOrderIndex';
-import { markSubtypes } from '../src/lib/catalog/itemSubtypes';
 import { buildCatalogBrowseEntries } from '../src/lib/catalog/catalogVariants';
 import { buildCatalogOrder } from '../tools/catalog-order';
 import { openStore, storedVersions } from '../tools/shared-store/storeFiles';
@@ -92,13 +91,11 @@ describe('numeric catalogue order', () => {
     expect(() => blocks(['fixture:stone'])).toThrow('wrong about');
   });
   it('takes the item types with variants from the export when it lists them', () => {
-    // Neither is what the guess for older datasets would say.
     const items = [
       { ...entry('i:fixture:snowball:0', 1), internalName: 'snowball' },
       { ...entry('i:fixture:paper:5', 2, 5), internalName: 'paper' },
     ];
     applyCatalogOrder(items, { registryIds: [], subtypes: ['i:fixture:snowball'] });
-    markSubtypes(items);
     expect(items.map(({ hasSubtypes }) => hasSubtypes)).toEqual([true, false]);
   });
   it('puts Stone first in a published version without hardcoding an order', async () => {

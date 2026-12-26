@@ -44,6 +44,7 @@ const legacyVersions: Readonly<Record<string, string>> = {
   '2.9.0-beta-3-v6-rd5d4ec826817': '2.9.0-beta-3',
   '2.9.0-beta-2-v6-rfd81b2eed8b0': '2.9.0-beta-2',
   '2.8.0-v6-r6d351536': '2.8.0',
+  '2.8.0-v7-r6d351536': '2.8.0',
 };
 
 /** Resolve legacy links and cache rows before choosing a manifest. */

@@ -68,6 +68,8 @@ describe('dataset revision availability', () => {
     const current = version('2.9.0-v7-rae28c145974d', '2.9.0');
     expect(preferredDatasetId([current], [], '2.9.0-v7-r9ec25114d4a7')).toBe(current.datasetId);
     expect(preferredDatasetId([current], [], '2.8.0-v7-r123456789abc')).toBeUndefined();
+    const other = version('2.8.0-v7-r123456789abc', '2.8.0');
+    expect(preferredDatasetId([current, other], [], '2.8.0-v7-r6d351536')).toBe(other.datasetId);
   });
 
   it('transfers active state when a semantic version gets a new dataset ID', () => {

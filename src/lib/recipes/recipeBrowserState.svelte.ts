@@ -8,7 +8,6 @@ import { RECIPE_UI_SCALE } from './machineUi';
 import { toRecipeSearchCatalogEntry, toRecipeSearchRecord } from './recipeSearch';
 import {
   specialLabel,
-  compareLegacySpecialViewTypes,
   isSpecialViewEnabled,
   specialLookupMatchesView,
   specialRepository,
@@ -453,10 +452,8 @@ export class RecipeBrowserState {
         const count = this.specialCount(mode, viewType.id);
         return typeof count === 'number' && Number.isFinite(count) && count > 0;
       });
-    // The unified registry orders all modern tabs together in tabs().
-    return this.context.repository().neiRegistry.available
-      ? views
-      : views.sort(compareLegacySpecialViewTypes);
+    // The handler registry orders all tabs together in tabs().
+    return views;
   }
 
   get specialTypeLabel(): string {
