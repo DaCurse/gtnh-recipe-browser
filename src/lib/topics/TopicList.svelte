@@ -58,16 +58,14 @@
     <h1>{heading}</h1>
     <p>{summary}</p>
     {#if searchable}
-      <p>
-        This is a selection. The app has all {searchable.toLocaleString('en-US')} items and fluids:
-      </p>
+      <p>Search all {searchable.toLocaleString('en-US')} items and fluids</p>
       <form action="./" role="search">
         <input type="hidden" name="page" value="items" />
         <SearchField
           value=""
           name="search"
           label="Search all items"
-          placeholder="Search all items"
+          placeholder="Item or fluid name"
         />
         <button class="mc-button">Search</button>
       </form>

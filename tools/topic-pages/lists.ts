@@ -37,15 +37,15 @@ const CONTENTS: Record<TopicGroup, string> = {
   machines: 'and crafting methods, with what they make',
   multiblocks: 'with their blocks and size',
   chemicals: 'and other fluids that can be made',
-  components: 'that many recipes, several quests or multiblocks need',
+  components: 'used in many recipes, quests or multiblocks',
 };
 
 const collator = new Intl.Collator('en', { numeric: true });
 const count = (value: number) => value.toLocaleString('en-US');
 const inGroup = (pages: readonly Listed[], group: TopicGroup) =>
   pages.filter(({ topic }) => topic.group === group);
-const describe = (pages: readonly Listed[], group: TopicGroup) =>
-  `${count(inGroup(pages, group).length)} ${group} ${CONTENTS[group]}`;
+const describe = (pages: readonly Listed[], group: TopicGroup, kind = '') =>
+  `${count(inGroup(pages, group).length)} ${kind}${group} ${CONTENTS[group]}`;
 
 export function groupList(
   group: TopicGroup,
@@ -68,7 +68,8 @@ export function groupList(
     content: {
       group,
       heading: label,
-      summary: `${describe(pages, group)} in GT New Horizons ${gtnhVersion}.`,
+      // Every multiblock has a page.
+      summary: `${describe(pages, group, group === 'multiblocks' ? '' : 'highlighted ')} in GT New Horizons ${gtnhVersion}.`,
       letters: [...letters].map(([letter, list]) => ({ letter, topics: list })),
       searchable,
     },
@@ -84,7 +85,7 @@ export const glossary = (
   title: `Glossary of GTNH ${gtnhVersion}`,
   content: {
     heading: 'Glossary',
-    summary: `The main materials, machines, multiblocks, chemicals and components of GT New Horizons ${gtnhVersion}.`,
+    summary: `Highlighted materials, machines, multiblocks, chemicals and components from GT New Horizons ${gtnhVersion}.`,
     links: TOPIC_GROUPS.map((group) => ({
       name: groupLabel(group),
       href: listPath(group),
