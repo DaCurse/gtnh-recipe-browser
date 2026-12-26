@@ -7,6 +7,7 @@ import type { PackedSpecialShard } from '../src/lib/dataset/datasetSchema';
 import { descriptorForStableId } from '../src/lib/dataset/entryShards';
 import { specialShardRecords } from '../src/lib/dataset/packedSpecial';
 import type { InfoMob } from '../src/lib/mobs/mobFormat';
+import { QUEST_MOBS_PART, recordedMob, type QuestMobIndex } from '../src/lib/questbook/mobs';
 import type { QuestLinksData } from '../src/lib/questbook/linksTypes';
 import { taskMob } from '../src/lib/questbook/text';
 import type { QuestPack, QuestVersions } from '../src/lib/questbook/types';
@@ -79,6 +80,15 @@ describe('published dataset store', () => {
       );
       expect(mobs.size).toBeGreaterThan(80);
       const { reader, close } = openStore('public/store', version);
+      // Tasks find their models by the exact name and NBT.
+      const recorded = (await reader.part(QUEST_MOBS_PART)) as QuestMobIndex;
+      const tasks = pack.quests.flatMap(({ tasks }) =>
+        tasks.flatMap((task) => taskMob(task) ?? []),
+      );
+      expect(
+        tasks.filter((task) => !recordedMob(recorded, task)),
+        gtnhVersion,
+      ).toEqual([]);
       const asked = new Set(
         [...mobs].flatMap(
           (mob) => descriptorForStableId(shards, 'mob-info', mobInfoId(mob))?.logicalId ?? [],

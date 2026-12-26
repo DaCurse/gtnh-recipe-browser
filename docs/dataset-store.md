@@ -59,6 +59,7 @@ npx tsx tools/shared-store/verify.ts public/store .export-work/runs/<version>/pa
 This rebuilds every shard, compares its SHA-256 with the pack, and compares all icons.
 
 - A version is appended. Files of older versions stay as they are.
+- A change to `tools/shared-store/` applies to versions that are added after it. `--rebuild-store` applies it to all.
 - Replacing a version appends the new one. Data of the old one stays while other versions build on it.
 
 To start over without old data, for example after an exporter change:

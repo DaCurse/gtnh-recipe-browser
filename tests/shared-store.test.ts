@@ -154,6 +154,14 @@ describe('calculated IDs', () => {
     expect(JSON.stringify(restoreCalculatedIds(stored))).toBe(JSON.stringify(published));
   });
 
+  it('leaves out the IDs of NEI pages, which published versions rely on', () => {
+    const path = 'tests/fixtures/nei-page-ids/records.json';
+    const records = JSON.parse(readFileSync(path, 'utf8')) as Array<{ id: string }>;
+    const stored = dropCalculatedIds({ records }) as { records: object[] };
+    for (const record of stored.records) expect(record).not.toHaveProperty('id');
+    expect(restoreCalculatedIds(stored)).toEqual({ records });
+  });
+
   it('keeps IDs that come out different', () => {
     const published = recipe('r~something-else', {
       recipeTypeId: 'recipeType:minecraft:Crafting%20(Shaped)',

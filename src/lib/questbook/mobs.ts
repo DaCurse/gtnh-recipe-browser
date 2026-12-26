@@ -44,7 +44,7 @@ export interface MobSource {
 }
 
 /** The recording for a task, or nothing if there is none. */
-function recordedMob(
+export function recordedMob(
   index: QuestMobIndex | undefined,
   { meet, name, conditions }: Pick<TaskMob, 'meet' | 'name' | 'conditions'>,
 ): QuestMob | undefined {

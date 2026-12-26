@@ -297,6 +297,10 @@ async function main(): Promise<number> {
         'tools/data-export/client.ts',
         'tools/data-export/client-options.ts',
         'tools/data-export/split_questbook.py',
+        // What the game is asked to record.
+        'tools/questbook/mobs.ts',
+        'tools/questbook/references.ts',
+        'tools/questbook/source.ts',
         'tests/browser/nei-parity-samples.json',
       ],
       values: [gtnh.archive.sha256, exporter.key, gameArguments(gtnh)],
@@ -487,7 +491,7 @@ async function main(): Promise<number> {
     for (const id of others)
       report.problems.push({
         subject: id,
-        error: 'A multiblock shows it, but the dataset lacks it',
+        error: 'A multiblock shows it, but the dataset lacks it. Export again with --fresh game',
       });
 
     const layout = await packLayout(root, version);

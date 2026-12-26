@@ -1,0 +1,605 @@
+[
+  {
+    "id": "nei-bq_quest:e2482f216d1f799143dc",
+    "category": "nei-bq_quest",
+    "title": "BetterQuesting",
+    "searchText": "BetterQuesting §nPermanent Offhand!",
+    "payload": {
+      "artKey": "bq_standard.integration.nei.QuestRecipeHandler|BetterQuesting",
+      "handlerId": "bq_quest",
+      "height": 105,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:gregtech:gt.metaitem.02:32565"
+          ],
+          "role": "input",
+          "x": 93,
+          "y": 29
+        }
+      ],
+      "texts": [
+        {
+          "color": 0,
+          "text": "§nPermanent Offhand!",
+          "x": 34,
+          "y": 16
+        }
+      ],
+      "width": 166
+    },
+    "pageIndex": 2,
+    "productionGoodsIds": [
+      "i:gregtech:gt.metaitem.02:32565"
+    ],
+    "usageGoodsIds": []
+  },
+  {
+    "id": "nei-mobsinfo.villagertradeshandler:44dd222226b7127ac183",
+    "category": "nei-mobsinfo.villagertradeshandler",
+    "title": "Villager Trades",
+    "searchText": "Villager Trades Name: Tok'ra Mod: sgcraft",
+    "payload": {
+      "artKey": "com.kuba6000.mobsinfo.nei.VillagerTradesHandler|Villager Trades",
+      "handlerId": "mobsinfo.villagertradeshandler",
+      "height": 105,
+      "slots": [],
+      "texts": [
+        {
+          "color": 5592405,
+          "text": "Name: Tok'ra",
+          "x": 57,
+          "y": 17
+        },
+        {
+          "color": 5592405,
+          "text": "Mod: sgcraft",
+          "x": 57,
+          "y": 27
+        }
+      ],
+      "width": 168
+    },
+    "pageIndex": 10,
+    "productionGoodsIds": [],
+    "usageGoodsIds": []
+  },
+  {
+    "id": "nei-mobsinfo.villagertradeshandler:9929534318c37b5fd6fd",
+    "category": "nei-mobsinfo.villagertradeshandler",
+    "title": "Villager Trades",
+    "searchText": "Villager Trades Name: Tok'ra Mod: sgcraft",
+    "payload": {
+      "artKey": "com.kuba6000.mobsinfo.nei.VillagerTradesHandler|Villager Trades",
+      "handlerId": "mobsinfo.villagertradeshandler",
+      "height": 125,
+      "slots": [],
+      "texts": [
+        {
+          "color": 5592405,
+          "text": "Name: Tok'ra",
+          "x": 57,
+          "y": 17
+        },
+        {
+          "color": 5592405,
+          "text": "Mod: sgcraft",
+          "x": 57,
+          "y": 27
+        }
+      ],
+      "width": 168
+    },
+    "pageIndex": 11,
+    "productionGoodsIds": [],
+    "usageGoodsIds": []
+  },
+  {
+    "id": "nei-forestry.carpenter:fed98c7264b673df3f4b",
+    "category": "nei-forestry.carpenter",
+    "title": "Carpenter",
+    "searchText": "Carpenter",
+    "payload": {
+      "artKey": "forestry.factory.recipes.nei.NEIHandlerCarpenter|Carpenter",
+      "handlerId": "forestry.carpenter",
+      "height": 81,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:Forestry:cratedPeat:0"
+          ],
+          "role": "input",
+          "x": 5,
+          "y": 6
+        },
+        {
+          "amounts": [
+            9
+          ],
+          "goodsIds": [
+            "i:Forestry:peat:0"
+          ],
+          "role": "output",
+          "x": 75,
+          "y": 37
+        }
+      ],
+      "texts": [],
+      "width": 166
+    },
+    "pageIndex": 8,
+    "productionGoodsIds": [
+      "i:Forestry:peat:0"
+    ],
+    "usageGoodsIds": [
+      "i:Forestry:cratedPeat:0"
+    ]
+  },
+  {
+    "id": "nei-forestry.carpenter:68e426cea84b88528821",
+    "category": "nei-forestry.carpenter",
+    "title": "Carpenter",
+    "searchText": "Carpenter",
+    "payload": {
+      "artKey": "forestry.factory.recipes.nei.NEIHandlerCarpenter|Carpenter",
+      "handlerId": "forestry.carpenter",
+      "height": 95,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:Forestry:cratedResin:0"
+          ],
+          "role": "input",
+          "x": 5,
+          "y": 6
+        },
+        {
+          "amounts": [
+            9
+          ],
+          "goodsIds": [
+            "i:IC2:itemHarz:0"
+          ],
+          "role": "output",
+          "x": 75,
+          "y": 37
+        }
+      ],
+      "texts": [],
+      "width": 166
+    },
+    "pageIndex": 115,
+    "productionGoodsIds": [
+      "i:IC2:itemHarz:0"
+    ],
+    "usageGoodsIds": [
+      "i:Forestry:cratedResin:0"
+    ]
+  },
+  {
+    "id": "nei-forestry.centrifuge:6031c6fbc4c0142bfdc7",
+    "category": "nei-forestry.centrifuge",
+    "title": "Centrifuge",
+    "searchText": "Centrifuge",
+    "payload": {
+      "artKey": "forestry.factory.recipes.nei.NEIHandlerCentrifuge|Centrifuge",
+      "handlerId": "forestry.centrifuge",
+      "height": 81,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:Forestry:propolis:0"
+          ],
+          "role": "input",
+          "x": 25,
+          "y": 26
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:IC2:itemHarz:0"
+          ],
+          "role": "output",
+          "x": 93,
+          "y": 8
+        }
+      ],
+      "texts": [],
+      "width": 166
+    },
+    "pageIndex": 30,
+    "productionGoodsIds": [
+      "i:IC2:itemHarz:0"
+    ],
+    "usageGoodsIds": [
+      "i:Forestry:propolis:0"
+    ]
+  },
+  {
+    "id": "nei-forestry.squeezer:01133c867dd0863268d1",
+    "category": "nei-forestry.squeezer",
+    "title": "Squeezer",
+    "searchText": "Squeezer",
+    "payload": {
+      "artKey": "forestry.factory.recipes.nei.NEIHandlerSqueezer|Squeezer",
+      "handlerId": "forestry.squeezer",
+      "height": 84,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:Natura:berry:2"
+          ],
+          "role": "input",
+          "x": 12,
+          "y": 10
+        },
+        {
+          "amounts": [
+            8
+          ],
+          "capacity": 10000,
+          "goodsIds": [
+            "f:Forestry:juice"
+          ],
+          "height": 58,
+          "role": "output",
+          "tank": true,
+          "width": 16,
+          "x": 117,
+          "y": 7
+        }
+      ],
+      "texts": [],
+      "width": 166
+    },
+    "pageIndex": 67,
+    "productionGoodsIds": [
+      "f:Forestry:juice"
+    ],
+    "usageGoodsIds": [
+      "i:Natura:berry:2"
+    ]
+  },
+  {
+    "id": "nei-fuel:9662a1f104a2ff00f7b8",
+    "category": "nei-fuel",
+    "title": "Fuel",
+    "searchText": "Fuel Smelts 1.5 items",
+    "goodsIds": [
+      "i:GalaxySpace:barnardaEoreiron:0",
+      "i:Natura:tree:1",
+      "i:minecraft:iron_ingot:0"
+    ],
+    "payload": {
+      "artKey": "codechicken.nei.recipe.FuelRecipeHandler|Fuel",
+      "handlerId": "fuel",
+      "height": 65,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalaxySpace:barnardaEoreiron:0"
+          ],
+          "role": "input",
+          "x": 51,
+          "y": 6
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:minecraft:iron_ingot:0"
+          ],
+          "role": "output",
+          "x": 111,
+          "y": 24
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:Natura:tree:1"
+          ],
+          "role": "auxiliary",
+          "x": 51,
+          "y": 42
+        }
+      ],
+      "texts": [
+        {
+          "color": 0,
+          "text": "Smelts 1.5 items",
+          "x": 73,
+          "y": 51
+        }
+      ],
+      "width": 166
+    },
+    "pageIndex": 2104,
+    "productionGoodsIds": [],
+    "usageGoodsIds": [
+      "i:Natura:tree:1"
+    ]
+  },
+  {
+    "id": "nei-galacticraft.cargoRocket:2ae0a409fbddc97f687c",
+    "category": "nei-galacticraft.cargoRocket",
+    "title": "§9NASA Workbench",
+    "searchText": "§9NASA Workbench",
+    "payload": {
+      "artKey": "micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|§9NASA Workbench",
+      "handlerId": "galacticraft.cargoRocket",
+      "height": 125,
+      "slots": [
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.basicItem:14"
+          ],
+          "role": "input",
+          "x": 130,
+          "y": -6
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalaxySpace:item.RocketControlComputer:101"
+          ],
+          "role": "input",
+          "x": 130,
+          "y": 12
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalaxySpace:item.ModuleSmallFuelCanister:0"
+          ],
+          "role": "input",
+          "x": 112,
+          "y": 3
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalaxySpace:item.ModuleSmallFuelCanister:0"
+          ],
+          "role": "input",
+          "x": 148,
+          "y": 3
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalaxySpace:item.ModuleSmallFuelCanister:0"
+          ],
+          "role": "input",
+          "x": 112,
+          "y": 21
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.noseCone:0"
+          ],
+          "role": "input",
+          "x": 49,
+          "y": 3
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 40,
+          "y": 21
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 58,
+          "y": 21
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 40,
+          "y": 39
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 58,
+          "y": 39
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 40,
+          "y": 57
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 58,
+          "y": 57
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 40,
+          "y": 75
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.null:3"
+          ],
+          "role": "input",
+          "x": 58,
+          "y": 75
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.engine:0"
+          ],
+          "role": "input",
+          "x": 49,
+          "y": 93
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.rocketFins:0"
+          ],
+          "role": "input",
+          "x": 22,
+          "y": 75
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.rocketFins:0"
+          ],
+          "role": "input",
+          "x": 76,
+          "y": 75
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.rocketFins:0"
+          ],
+          "role": "input",
+          "x": 22,
+          "y": 93
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftCore:item.rocketFins:0"
+          ],
+          "role": "input",
+          "x": 76,
+          "y": 93
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:IronChest:BlockIronChest:1"
+          ],
+          "role": "input",
+          "x": 130,
+          "y": 30
+        },
+        {
+          "amounts": [
+            1
+          ],
+          "goodsIds": [
+            "i:GalacticraftMars:item.spaceshipTier2:13"
+          ],
+          "role": "output",
+          "x": 130,
+          "y": 57
+        }
+      ],
+      "texts": [],
+      "width": 166
+    },
+    "pageIndex": 1,
+    "productionGoodsIds": [
+      "i:GalacticraftMars:item.spaceshipTier2:13"
+    ],
+    "usageGoodsIds": [
+      "i:GalacticraftCore:item.basicItem:14",
+      "i:GalacticraftCore:item.engine:0",
+      "i:GalacticraftCore:item.noseCone:0",
+      "i:GalacticraftCore:item.rocketFins:0",
+      "i:GalacticraftMars:item.null:3",
+      "i:GalaxySpace:item.ModuleSmallFuelCanister:0",
+      "i:GalaxySpace:item.RocketControlComputer:101",
+      "i:IronChest:BlockIronChest:1"
+    ]
+  }
+]
