@@ -17,7 +17,15 @@ interface AssetLoadProgress {
 
 type AssetProgressHandler = (progress: AssetLoadProgress) => void;
 
-const assetLoads = new Map<string, Promise<Uint8Array>>();
+/** A download and those who wait for it. */
+interface AssetLoad {
+  bytes: Promise<Uint8Array>;
+  cancel: () => void;
+  waiting: number;
+  watching: Set<AssetProgressHandler>;
+}
+
+const assetLoads = new Map<string, AssetLoad>();
 
 function abortIfNeeded(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException('Operation was cancelled', 'AbortError');
@@ -116,26 +124,55 @@ async function downloadVerified(
   return bytes;
 }
 
+function startLoad(asset: DatasetAsset, manifestUrl: string): AssetLoad {
+  const controller = new AbortController();
+  const watching = new Set<AssetProgressHandler>();
+  const report: AssetProgressHandler = (progress) => {
+    for (const watch of watching) watch(progress);
+  };
+  const forget = () => {
+    if (assetLoads.get(asset.sha256) === load) assetLoads.delete(asset.sha256);
+  };
+  const load: AssetLoad = {
+    bytes: downloadVerified(asset, manifestUrl, report, controller.signal),
+    cancel: () => {
+      forget();
+      controller.abort();
+    },
+    waiting: 0,
+    watching,
+  };
+  assetLoads.set(asset.sha256, load);
+  void load.bytes.then(forget, forget);
+  return load;
+}
+
 /**
- * Reads an asset from this device or the network and checks it. Callers share one download.
- * It is kept on this device if there is room.
+ * Reads an asset from this device or the network and checks it. Callers share one download, which
+ * goes on until all of them cancel. It is kept on this device if there is room.
  */
-export function fetchVerified(
+export async function fetchVerified(
   asset: DatasetAsset,
   manifestUrl: string,
   onProgress?: AssetProgressHandler,
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
-  let pending = assetLoads.get(asset.sha256);
-  if (!pending) {
-    pending = downloadVerified(asset, manifestUrl, onProgress, signal);
-    assetLoads.set(asset.sha256, pending);
-    void pending.then(
-      () => assetLoads.delete(asset.sha256),
-      () => assetLoads.delete(asset.sha256),
-    );
+  abortIfNeeded(signal);
+  const load = assetLoads.get(asset.sha256) ?? startLoad(asset, manifestUrl);
+  load.waiting++;
+  if (onProgress) load.watching.add(onProgress);
+  let stop = () => {};
+  const cancelled = new Promise<never>((_, reject) => {
+    stop = () => reject(new DOMException('Operation was cancelled', 'AbortError'));
+  });
+  signal?.addEventListener('abort', stop);
+  try {
+    return await Promise.race([load.bytes, cancelled]);
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    if (onProgress) load.watching.delete(onProgress);
+    if (!--load.waiting) load.cancel();
   }
-  return pending;
 }
 
 /** Makes sure that this device keeps an asset. Fails if there is no room for it. */

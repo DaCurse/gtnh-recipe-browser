@@ -127,6 +127,52 @@ describe('asynchronous asset integrity', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('goes on with a shared download until everyone cancels', async () => {
+    const bytes = new Uint8Array([4, 5, 6]);
+    const asset = {
+      id: 'shared',
+      bytes: bytes.length,
+      sha256: assetDigest(bytes),
+      encoding: 'identity' as const,
+      url: 'shared.bin',
+    };
+    const manifest = 'https://fixture/manifest.json';
+    let answer!: (response: Response) => void;
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_: URL, { signal }: { signal: AbortSignal }) => {
+        signals.push(signal);
+        return new Promise<Response>((resolve, reject) => {
+          answer = resolve;
+          signal.addEventListener('abort', () => reject(signal.reason as Error));
+        });
+      }),
+    );
+    const cancelled = { name: 'AbortError' };
+    const install = new AbortController();
+    const installing = fetchVerified(asset, manifest, undefined, install.signal);
+    const alone = expect(installing).rejects.toMatchObject(cancelled);
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
+    install.abort();
+    await alone;
+    expect(signals[0]!.aborted).toBe(true);
+
+    const second = new AbortController();
+    const joined = expect(
+      fetchVerified(asset, manifest, undefined, second.signal),
+    ).rejects.toMatchObject(cancelled);
+    const progress: number[] = [];
+    const page = fetchVerified(asset, manifest, ({ loaded }) => progress.push(loaded));
+    await vi.waitFor(() => expect(signals).toHaveLength(2));
+    second.abort();
+    await joined;
+    expect(signals[1]!.aborted).toBe(false);
+    answer(new Response(bytes));
+    await expect(page).resolves.toEqual(bytes);
+    expect(progress.at(-1)).toBe(3);
+  });
+
   it('retains integrity verification when native crypto is unavailable', async () => {
     vi.stubGlobal('crypto', undefined);
     const bytes = new Uint8Array([7, 8, 9]);
