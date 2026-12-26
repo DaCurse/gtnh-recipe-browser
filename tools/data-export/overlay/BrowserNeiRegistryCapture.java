@@ -1267,16 +1267,19 @@ public final class BrowserNeiRegistryCapture {
       if (System.nanoTime() > deadline) throw new IllegalStateException("lookup budget exceeded");
       Signature query = new Signature(result, index, null);
       Layout layout = byLayout.get(query.layout);
-      boolean exactNbt = result.getClass().getName().startsWith("net.bdew.gendustry.nei.");
+      boolean onlyExactNbt = result.getClass().getName().startsWith("net.bdew.gendustry.nei.");
       boolean found = false;
       // Some handlers show another fuel each time, so without a full match only
-      // the ingredients and the result count.
+      // the ingredients and the result count. Bees and aspects differ only in their
+      // NBT, so other NBT counts only when no page has the same.
       for (
-        int others = 1;
-        layout != null && others >= 0 && !found;
-        others--
-      ) for (Signature candidate : layout.candidates(query, others == 1)) {
-        if (!query.within(candidate, exactNbt, others == 1)) continue;
+        int attempt = 0;
+        layout != null && attempt < 4 && !found;
+        attempt++
+      ) for (Signature candidate : layout.candidates(query, attempt < 2)) {
+        boolean exactNbt = attempt % 2 == 0;
+        if (!exactNbt && onlyExactNbt) break;
+        if (!query.within(candidate, exactNbt, attempt < 2)) continue;
         found = true;
         assigned.add(candidate.page);
         (recipes ? candidate.page.recipesFor : candidate.page.usagesFor).putIfAbsent(
