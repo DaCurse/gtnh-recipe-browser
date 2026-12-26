@@ -3,13 +3,14 @@
  * out here follows from the rest and is put back by the matching `restore`.
  */
 import { createHash } from 'node:crypto';
+import { byPublishedOrder } from '../../src/lib/dataset/store/recordOrder';
 import type { Shard } from './packDataset';
 
 const digest = (text: string) => createHash('sha256').update(text).digest('hex');
 type Row = Record<string, unknown>;
 type List = { id: string; values: unknown[] };
 
-const byId = (left: { id: string }, right: { id: string }) => left.id.localeCompare(right.id);
+const byId = (left: { id: string }, right: { id: string }) => byPublishedOrder(left.id, right.id);
 const isGoodsList = (key: string) => key.toLowerCase().endsWith('goodsids');
 
 export const tooltipId = (text: string) => digest(text).slice(0, 16);

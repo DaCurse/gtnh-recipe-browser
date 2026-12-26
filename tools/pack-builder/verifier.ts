@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { byPublishedOrder } from '../../src/lib/dataset/store/recordOrder';
 import { expandRelations, type PackedRelationList } from '../../src/lib/dataset/packedRelations';
 import { specialShardRecords } from '../../src/lib/dataset/packedSpecial';
 import { readFile } from 'node:fs/promises';
@@ -409,7 +410,7 @@ export async function verifyPack(options: VerifyPackOptions): Promise<VerifyPack
       if (record.category !== descriptor.specialViewTypeId) {
         throw new Error(`${descriptor.id}: record ${record.id} has the wrong special category`);
       }
-      if (previousId !== undefined && record.id.localeCompare(previousId) < 0) {
+      if (previousId !== undefined && byPublishedOrder(record.id, previousId) < 0) {
         throw new Error(`${descriptor.id}: special record IDs are not sorted`);
       }
       previousId = record.id;

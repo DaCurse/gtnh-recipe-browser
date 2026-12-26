@@ -21,6 +21,7 @@ import {
   type PreparedCatalog,
 } from '../catalog/preparedCatalogCache';
 import { fetchJsonNetworkFirst, storeVerified, yieldToBrowser } from './datasetAssets';
+import { byPublishedOrder } from './store/recordOrder';
 import { openDatasetSource, type DatasetSource } from './datasetSource';
 import type {
   DatasetAsset,
@@ -860,7 +861,7 @@ export class DatasetRepository {
       ) {
         throw new Error(`${descriptor.id}: recipe has an invalid or mismatched identity`);
       }
-      if (previousId !== undefined && recipe.id.localeCompare(previousId) < 0) {
+      if (previousId !== undefined && byPublishedOrder(recipe.id, previousId) < 0) {
         throw new Error(`${descriptor.id}: recipes are not sorted`);
       }
       previousId = recipe.id;
@@ -922,7 +923,7 @@ export class DatasetRepository {
       if (record.category !== descriptor.specialViewTypeId) {
         throw new Error(`${descriptor.id}: record ${record.id} has the wrong special category`);
       }
-      if (previousId !== undefined && record.id.localeCompare(previousId) < 0) {
+      if (previousId !== undefined && byPublishedOrder(record.id, previousId) < 0) {
         throw new Error(`${descriptor.id}: special records are not sorted`);
       }
       previousId = record.id;

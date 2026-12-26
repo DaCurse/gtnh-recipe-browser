@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { byPublishedOrder } from '../../src/lib/dataset/store/recordOrder';
 import { compressRecords } from './compressionCache';
 import { encode } from '@msgpack/msgpack';
 import type { DecodedRecipe, DecodedRecipeType, DecodedRepository } from './model';
@@ -358,7 +359,7 @@ export function groupSharedRecords<T extends SharedRecord>(
     grouped.set(prefix, bucket);
   }
   for (const bucket of grouped.values())
-    bucket.sort((left, right) => left.id.localeCompare(right.id));
+    bucket.sort((left, right) => byPublishedOrder(left.id, right.id));
   return grouped;
 }
 

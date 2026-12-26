@@ -1,3 +1,4 @@
+import { byPublishedOrder } from '../../src/lib/dataset/store/recordOrder';
 import { buildCatalogOrder } from '../catalog-order';
 import { specialGroupMatchesItem } from '../../src/lib/special/specialMatching';
 import { createHash } from 'node:crypto';
@@ -620,7 +621,7 @@ async function buildSharedSpecialDataShards(
   for (const [viewTypeOrder, viewType] of buildSpecialViewTypes(data).entries()) {
     const records: SharedRecord[] = data.records
       .filter((record) => record.category === viewType.id)
-      .sort((left, right) => left.id.localeCompare(right.id))
+      .sort((left, right) => byPublishedOrder(left.id, right.id))
       .map((record) => ({ id: record.id, namespace: viewType.id, value: record }));
     const prefixes = layout.specialViews[viewType.id];
     if (prefixes === undefined)
@@ -805,7 +806,7 @@ async function buildSharedCatalogAssets(
         itemIds: [],
         ...(group.id.startsWith('g:') ? { kind: 'itemGroup' as const } : {}),
       }))
-      .sort((left, right) => left.id.localeCompare(right.id)),
+      .sort((left, right) => byPublishedOrder(left.id, right.id)),
   });
   const coreImmutable = await writeSharedAsset(assetsDirectory, baseUrl, coreLogicalId, coreBytes, {
     encoding: 'gzip',
@@ -836,7 +837,7 @@ async function buildSharedCatalogAssets(
       value: {
         recipeTypes: catalog.recipeTypes
           .slice()
-          .sort((left, right) => left.id.localeCompare(right.id)),
+          .sort((left, right) => byPublishedOrder(left.id, right.id)),
       },
     },
     {
@@ -933,7 +934,7 @@ async function buildSharedCatalogAssets(
           : {}),
       },
     }))
-    .sort((left, right) => left.id.localeCompare(right.id));
+    .sort((left, right) => byPublishedOrder(left.id, right.id));
   const groups = [...groupSharedRecords(records, layout.goods)].sort(([left], [right]) =>
     left.localeCompare(right),
   );

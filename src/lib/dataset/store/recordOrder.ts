@@ -9,7 +9,8 @@ const COMPARED_GOODS = 24;
 
 type Row = Record<string, unknown> & { id: string };
 
-const byPublishedOrder = new Intl.Collator('en').compare;
+/** Orders IDs the same way in every language that a browser or PC is set to. */
+export const byPublishedOrder = new Intl.Collator('en').compare;
 
 /** Numbers of the goods in a record, inputs first. */
 function goodsIn(record: unknown, numbers: ReadonlyMap<string, number>): number[] {
