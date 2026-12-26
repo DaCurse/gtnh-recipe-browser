@@ -39,7 +39,7 @@ export const KINDS: Record<TopicGroup, string> = {
 export interface TopicPage {
   topic: Topic;
   path: string;
-  /** For search results and the browser tab. */
+  /** For search results and the browser tab, which add the name of the app. */
   title: string;
   /** The address in the app that shows the same item. */
   address: string;

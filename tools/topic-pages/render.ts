@@ -4,6 +4,7 @@ import type { renderText } from './text';
 import { KINDS, PICTURE, type TopicPage } from './pages';
 
 const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
+const SITE_NAME = 'GTNH Recipe Browser';
 
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -44,7 +45,7 @@ export function renderPage(
   const image = SITE + (structure?.picture ?? 'assets/gtnh-logo.png');
   const meta = [
     ['property', 'og:type', 'article'],
-    ['property', 'og:site_name', 'GTNH Recipe Browser'],
+    ['property', 'og:site_name', SITE_NAME],
     ['property', 'og:title', title],
     ['property', 'og:description', content.summary],
     ['property', 'og:url', url],
@@ -63,7 +64,7 @@ export function renderPage(
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      ['GTNH Recipe Browser', SITE],
+      [SITE_NAME, SITE],
       [`${KINDS[topic.group]}s`, `${SITE}${group}/`],
       [topic.name, url],
     ].map(([name, item], at) => ({ '@type': 'ListItem', position: at + 1, name, item })),
@@ -94,7 +95,7 @@ export function renderPage(
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#17181b" />
 <base href="../../" />
-<title>${escape(title)}</title>
+<title>${escape(title)} - ${SITE_NAME}</title>
 <meta name="description" content="${escape(content.summary)}" />
 <link rel="canonical" href="${url}" />
 ${meta.join('\n')}
