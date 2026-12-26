@@ -25,6 +25,7 @@ import { minecraftHtmlPlainText } from '../../src/lib/ui/minecraftText';
 import { openStore, storedVersions } from '../shared-store/storeFiles';
 
 export interface TopicDataset {
+  datasetId: string;
   gtnhVersion: string;
   /** Names without formatting, in the order of the dataset. */
   names: ReadonlyMap<string, string>;
@@ -32,7 +33,13 @@ export interface TopicDataset {
   groups: ReadonlyMap<string, Pick<PackedGroup, 'id' | 'itemIds'>>;
   recipeTypes: readonly PackedRecipeType[];
   recipes: readonly PackedRecipe[];
-  multiblocks: ReadonlyArray<{ name: string; controller: string; structure: Structure }>;
+  multiblocks: ReadonlyArray<{
+    name: string;
+    controller: string;
+    /** The tab that shows it in the app. */
+    handler: string;
+    structure: Structure;
+  }>;
   /** The number of quests that ask for an item or fluid. */
   quests: ReadonlyMap<string, number>;
 }
@@ -80,6 +87,7 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
         .structures)
         structures.set(data.controller, new Structure(data, library));
     return {
+      datasetId: manifest.datasetId,
       gtnhVersion: manifest.gtnhVersion,
       names: new Map(
         goods.map(({ id, name }) => [id, minecraftHtmlPlainText(String(name)).trim()]),
@@ -90,9 +98,10 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
         ({ recipeTypes }) => (recipeTypes as PackedRecipeType[] | undefined) ?? [],
       ),
       recipes,
-      multiblocks: multiblocks.map(({ name, controller }) => ({
+      multiblocks: multiblocks.map(({ name, controller, handler }) => ({
         name,
         controller,
+        handler,
         structure: structures.get(controller)!,
       })),
       quests: await readQuests(directory, manifest.gtnhVersion),
@@ -103,7 +112,7 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
 }
 
 /** The version that visitors get, which is the one the pages describe. */
-export async function readPublishedDataset(folder: string): Promise<TopicDataset> {
+export async function publishedVersion(folder: string) {
   const { rollout } = JSON.parse(await readFile(join(folder, 'versions-v8.json'), 'utf8')) as {
     rollout: { targetDatasetId: string };
   };
@@ -113,5 +122,10 @@ export async function readPublishedDataset(folder: string): Promise<TopicDataset
     ({ version }) => version.manifest.datasetId === rollout.targetDatasetId,
   );
   if (!found) throw new Error(`${rollout.targetDatasetId} is not in ${directory}`);
-  return readTopicDataset(directory, found.version);
+  return { directory, version: found.version };
+}
+
+export async function readPublishedDataset(folder: string): Promise<TopicDataset> {
+  const { directory, version } = await publishedVersion(folder);
+  return readTopicDataset(directory, version);
 }

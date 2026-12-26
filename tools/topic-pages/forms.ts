@@ -83,6 +83,9 @@ const FORMS: ReadonlyArray<readonly [prefix: string, label: string]> = [
 
 const LONGEST_FIRST = FORMS.map(([prefix]) => prefix).sort((a, b) => b.length - a.length);
 
+const LABELS = new Map(FORMS);
+const ORDER = new Map(FORMS.map(([prefix], index) => [prefix, index]));
+
 /** Forms that also exist for gases, such as Hydrogen Ice. */
 const LOOSE = new Set([
   'cell',
@@ -96,6 +99,8 @@ const LOOSE = new Set([
 /** Forms that name the material best, first. */
 export const BASE_FORMS = ['ingot', 'gem', 'dust', 'plate', 'wireGt01', 'cell', 'cellMolten'];
 
+export const formLabel = (form: string) => LABELS.get(form) ?? form;
+export const compareForms = (left: string, right: string) => ORDER.get(left)! - ORDER.get(right)!;
 export const isLooseForm = (form: string) => LOOSE.has(form);
 
 export interface MaterialForm {

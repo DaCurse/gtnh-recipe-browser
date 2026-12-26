@@ -55,7 +55,24 @@ const NARROW_DICTIONARY = 10;
 /** Any item of a dictionary this large will do, so none of them is important by itself. */
 const INTERCHANGEABLE = 50;
 
-const TIERS = '(?:ULV|LV|MV|HV|EV|IV|LuV|ZPM|UV|UHV|UEV|UIV|UMV|UXV|MAX)';
+const TIER_NAMES = [
+  'ULV',
+  'LV',
+  'MV',
+  'HV',
+  'EV',
+  'IV',
+  'LuV',
+  'ZPM',
+  'UV',
+  'UHV',
+  'UEV',
+  'UIV',
+  'UMV',
+  'UXV',
+  'MAX',
+];
+const TIERS = `(?:${TIER_NAMES.join('|')})`;
 const VOLTAGE =
   '(?:(?:Ultra|Extended|Mega|Highly|Extremely|Insanely) )*(?:Low|Medium|High|Extreme|Insane|Ludicrous|ZPM|Ultimate|Maximum) Voltage';
 const NUMBER = '(?:[IVX]+|\\d+)';
@@ -79,13 +96,19 @@ export function commonName(name: string): string {
   return common.length > 2 ? common : name;
 }
 
+/** The voltage tier that a name ends with, or -1. */
+const tierOf = (name: string) => TIER_NAMES.indexOf(/\((\w+)\+?\)$/.exec(name)?.[1] ?? '');
+
 /** Tiers of a multiblock share a page. Its numbered models are built differently. */
 const withoutVoltage = (name: string) => name.replace(new RegExp(`^${VOLTAGE}\\s+`), '');
 
 /** Variants with NBT have a fifth part, a hash. */
 const isPlainItem = (id: string) => id.startsWith('i:') && !/:[0-9a-f]{40}$/.test(id);
 
-/** Leaves out taking things apart, recycling and filling containers with a fluid. */
+/** Marks a scan that teaches an assembly line how to build something. */
+const RESEARCH = -201;
+
+/** Leaves out taking things apart, recycling, research and filling containers with a fluid. */
 function isRealRecipe(
   recipe: Pick<PackedRecipe, 'recipeTypeId' | 'gt' | 'inputs' | 'outputs'>,
   type: Pick<PackedRecipeType, 'name'>,
@@ -95,6 +118,7 @@ function isRealRecipe(
   return (
     !HANDLING.has(type.name) &&
     !(type.name === 'Canner' && movesFluid()) &&
+    recipe.gt?.specialValue !== RESEARCH &&
     !recipe.gt?.metadata.some(({ key, value }) => key === 'recycle' && value === 1)
   );
 }
@@ -113,12 +137,12 @@ function multimap<K, V>() {
 }
 
 /** Real recipes by what they make and use, as positions in the dataset. */
-interface RecipeLinks {
+export interface RecipeLinks {
   makes: ReadonlyMap<string, ReadonlySet<number>>;
   uses: ReadonlyMap<string, ReadonlySet<number>>;
 }
 
-function linkRecipes({ recipes, recipeTypes, groups }: TopicDataset): RecipeLinks {
+export function linkRecipes({ recipes, recipeTypes, groups }: TopicDataset): RecipeLinks {
   const types = new Map(recipeTypes.map((type) => [type.id, type]));
   const makes = multimap<string, number>();
   const uses = multimap<string, number>();
@@ -330,10 +354,9 @@ function components(
     if (uses < COMPONENT_USES && asked < COMPONENT_QUESTS && built < COMPONENT_MULTIBLOCKS)
       continue;
     // `Clay` before `Light Blue Clay`, and the lowest tier of a motor.
-    const ordered = [
-      ...items.filter((id) => names.get(id) === common),
-      ...items.filter((id) => names.get(id) !== common),
-    ];
+    const place = (id: string) =>
+      names.get(id) === common ? -TIER_NAMES.length : tierOf(names.get(id)!);
+    const ordered = items.sort((left, right) => place(left) - place(right));
     topics.push({
       group: 'components',
       name: items.length > 1 ? common : names.get(items[0]!)!,

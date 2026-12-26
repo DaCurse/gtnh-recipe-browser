@@ -16,7 +16,8 @@ import {
   slugPath,
   updateSlugs,
 } from '../tools/topic-pages/slugs';
-import { commonName, findTopics, type Topic } from '../tools/topic-pages/topics';
+import { pageBuilder } from '../tools/topic-pages/pages';
+import { commonName, findTopics, linkRecipes, type Topic } from '../tools/topic-pages/topics';
 
 describe('names', () => {
   it('tells material and form from an ore dictionary name', () => {
@@ -73,7 +74,7 @@ function dataset(): TopicDataset {
     } as PackedGoodsDetail);
   };
   const kindOf = (id: string) =>
-    id.startsWith('f:') ? 'fluid' : id.startsWith('o:') ? 'oredict' : 'item';
+    id.startsWith('f:') ? 'fluid' : id.startsWith('o:') ? 'oreDict' : 'item';
   const make = (recipeTypeId: string, inputs: string[], outputs: string[], times = 1) => {
     for (let count = 0; count < times; count++)
       recipes.push({
@@ -123,6 +124,7 @@ function dataset(): TopicDataset {
   const multiblock = (name: string, controller: string, blocks: Array<Partial<Component>>) => ({
     name,
     controller,
+    handler: 'handler',
     structure: {
       defaults: () => [],
       cells: () => new Uint16Array(),
@@ -131,6 +133,7 @@ function dataset(): TopicDataset {
   });
   const casing = { goods: 'i:gt:casing:0', group: 'block' } as const;
   return {
+    datasetId: 'test',
     gtnhVersion: '1.0',
     names,
     details,
@@ -237,12 +240,14 @@ describe('addresses', () => {
 });
 
 describe('the published version', () => {
+  let data: TopicDataset;
   let topics: Topic[];
   const file = parseSlugs(
     readFileSync(new URL('../tools/topic-pages/slugs.tsv', import.meta.url), 'utf8'),
   );
   beforeAll(async () => {
-    topics = findTopics(await readPublishedDataset('public'));
+    data = await readPublishedDataset('public');
+    topics = findTopics(data);
   }, 60_000);
 
   it('has an address for every topic. If not, run "npm run topics"', () => {
@@ -256,4 +261,19 @@ describe('the published version', () => {
     const all = topics.flatMap(({ group, identity }) => identity.map((id) => `${group}/${id}`));
     expect(new Set(all).size).toBe(all.length);
   });
+
+  it('gives every topic a page of its own that links to others', () => {
+    const build = pageBuilder(data, linkRecipes(data), topics, matchSlugs(topics, file.entries));
+    const pages = topics.map(build);
+    const paths = new Set(pages.map(({ path }) => path));
+    expect(paths.size).toBe(topics.length);
+    expect(new Set(pages.map(({ title }) => title)).size).toBe(topics.length);
+    const linked = new Set<string>();
+    for (const { path, content } of pages) {
+      expect(content.sections.length, path).toBeGreaterThan(0);
+      for (const [, href] of JSON.stringify(content).matchAll(/"href":"([^"]*)"/g))
+        if (!href!.startsWith('./?item=')) linked.add(href!);
+    }
+    expect([...linked].filter((href) => !paths.has(href))).toEqual([]);
+  }, 60_000);
 });

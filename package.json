@@ -20,6 +20,7 @@
     "deadcode": "node --max-old-space-size=12288 node_modules/knip/bin/knip.js --no-gitignore --no-config-hints",
     "quality": "npm run format:check && npm run lint && npm run lint:tokens && npm run deadcode && npm run check && npm test && npm run test:python && npm run build",
     "topics": "tsx tools/topic-pages/update-slugs.ts",
+    "topics:sample": "tsx tools/topic-pages/sample.ts",
     "test": "vitest run",
     "pack": "tsx tools/pack-builder/cli.ts",
     "verify-pack": "tsx tools/pack-builder/verify-cli.ts",
