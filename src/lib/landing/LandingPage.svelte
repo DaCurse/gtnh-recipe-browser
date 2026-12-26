@@ -290,6 +290,15 @@
   .actions :global(a) {
     padding: 14px 22px;
   }
+  /* Too narrow for one row: a column of equally wide buttons. */
+  @media (max-width: 800px) {
+    .actions {
+      display: grid;
+      width: max-content;
+      max-width: 100%;
+      margin-inline: auto;
+    }
+  }
   .landing-load {
     width: min(440px, calc(100% - 48px));
     margin: 2px auto 0;
