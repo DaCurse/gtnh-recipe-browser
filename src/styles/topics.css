@@ -5,7 +5,7 @@ main.topic-list {
   overflow: auto;
   padding: var(--space-4) max(var(--space-4), (100% - 1180px) / 2) var(--space-6);
   color: var(--color-text-secondary);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   line-height: 1.6;
 }
 .topic-list nav {
@@ -44,7 +44,7 @@ main.topic-list {
   margin-top: var(--space-3);
 }
 .topic-list ul {
-  columns: 200px;
+  columns: 220px;
   column-gap: var(--space-4);
 }
 .topic-list :is(li, p) a {
