@@ -45,7 +45,7 @@ async function open(options, item) {
 
 try {
   {
-    const { context, page, errors, picture, amounts, slider, point } = await open(
+    const { context, page, errors, view, picture, amounts, slider, point } = await open(
       { viewport: { width: 1280, height: 960 } },
       'i:gregtech:gt.blockmachines:1000',
     );
@@ -61,6 +61,11 @@ try {
     await page.mouse.up();
     assert.notEqual(await picture(), first, 'Dragging turns the multiblock');
     assert.equal(await page.locator('.candidates').count(), 0, 'Dragging selects nothing');
+    const outline = () =>
+      view.evaluate((node) => node.ownerDocument.defaultView.getComputedStyle(node).outlineStyle);
+    assert.equal(await outline(), 'none', 'The mouse shows no outline');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await outline(), 'solid', 'The keys turn it after a click, with an outline');
 
     const coil = slider('Coil');
     assert.equal(await coil.getAttribute('aria-valuetext'), 'Not set');

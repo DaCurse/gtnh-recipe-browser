@@ -47,6 +47,8 @@
   let layer = $state(0);
   let showHatches = $state(false);
   let selected = $state<number>();
+  /** Focused by a click or tap, which needs no outline. The first key shows it. */
+  let pointed = $state(false);
   let hovered = $state.raw<{ index: number; x: number; y: number }>();
   let sceneHeight = $state(0);
   let renderer = $state.raw<StructureRenderer>();
@@ -285,6 +287,7 @@
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      pointed = false;
       chooseMiddle(event);
       return;
     }
@@ -300,6 +303,7 @@
     else if (event.key === '-') camera.zoom(1.25);
     else return;
     event.preventDefault();
+    pointed = false;
     hovered = undefined;
     invalidate();
     used('camera');
@@ -430,6 +434,9 @@
             tabindex="0"
             role="application"
             aria-label="3D view. Arrow keys turn it, plus and minus zoom, and Enter picks the block in the middle."
+            class:pointed
+            onpointerdown={() => (pointed = true)}
+            onblur={() => (pointed = false)}
             onkeydown={press}
             {@attach view(loaded)}
           ></canvas>
@@ -556,6 +563,9 @@
   }
   canvas:focus-visible {
     outline: 2px solid var(--color-focus);
+  }
+  canvas.pointed {
+    outline: none;
   }
   .candidates {
     position: absolute;
