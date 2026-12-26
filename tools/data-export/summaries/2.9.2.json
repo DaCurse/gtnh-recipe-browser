@@ -1,5 +1,5 @@
 {
-  "items": 144736,
+  "items": 144737,
   "fluids": 1474,
   "recipes": {
     "avaritia/Compressor": 1132,
@@ -318,5 +318,7 @@
     "vending-trade": 245,
     "worldgen-loot": 284
   },
-  "multiblocks": 348
+  "multiblocks": 348,
+  "questMobs": 88,
+  "infoMobs": 399
 }

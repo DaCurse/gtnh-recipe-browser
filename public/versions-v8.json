@@ -2,63 +2,63 @@
   "schemaVersion": 1,
   "rollout": {
     "epoch": 11,
-    "targetDatasetId": "2.9.3-v7-r2c9e25f51bf4"
+    "targetDatasetId": "2.9.3-v7-ref8e048809b6"
   },
-  "generatedAt": "2026-12-25T09:43:41.501Z",
+  "generatedAt": "2026-12-26T13:03:06.895Z",
   "versions": [
     {
-      "datasetId": "2.9.3-v7-r2c9e25f51bf4",
+      "datasetId": "2.9.3-v7-ref8e048809b6",
       "gtnhVersion": "2.9.3",
-      "revision": "2c9e25f51bf4",
-      "publishedAt": "2026-12-25T09:43:41.501Z",
-      "packManifestUrl": "./store/2.9.3-v7-r2c9e25f51bf4.53d527c4098d.json",
-      "catalogBytes": 3163318,
-      "offlineBytes": 80587681
+      "revision": "ef8e048809b6",
+      "publishedAt": "2026-12-26T13:03:06.895Z",
+      "packManifestUrl": "./store/2.9.3-v7-ref8e048809b6.143e14967eee.json",
+      "catalogBytes": 3162026,
+      "offlineBytes": 81223606
     },
     {
-      "datasetId": "2.9.2-v7-r9075c31cfada",
+      "datasetId": "2.9.2-v7-r0534053bb6a7",
       "gtnhVersion": "2.9.2",
-      "revision": "9075c31cfada",
-      "publishedAt": "2026-12-25T09:43:27.125Z",
-      "packManifestUrl": "./store/2.9.2-v7-r9075c31cfada.ea10467263d8.json",
-      "catalogBytes": 3296191,
-      "offlineBytes": 87763370
+      "revision": "0534053bb6a7",
+      "publishedAt": "2026-12-26T13:02:53.544Z",
+      "packManifestUrl": "./store/2.9.2-v7-r0534053bb6a7.af01d59569e1.json",
+      "catalogBytes": 3296795,
+      "offlineBytes": 88494134
     },
     {
-      "datasetId": "2.9.1-v7-r6207deab19eb",
+      "datasetId": "2.9.1-v7-r9986337928cb",
       "gtnhVersion": "2.9.1",
-      "revision": "6207deab19eb",
-      "publishedAt": "2026-12-25T09:43:11.216Z",
-      "packManifestUrl": "./store/2.9.1-v7-r6207deab19eb.e375bdabc65c.json",
-      "catalogBytes": 3318783,
-      "offlineBytes": 89915409
+      "revision": "9986337928cb",
+      "publishedAt": "2026-12-26T13:02:38.472Z",
+      "packManifestUrl": "./store/2.9.1-v7-r9986337928cb.ef02629d89c4.json",
+      "catalogBytes": 3317488,
+      "offlineBytes": 90605666
     },
     {
-      "datasetId": "2.9.0-v7-r461645b6db52",
+      "datasetId": "2.9.0-v7-r266a11a5cbd2",
       "gtnhVersion": "2.9.0",
-      "revision": "461645b6db52",
-      "publishedAt": "2026-12-25T09:42:55.123Z",
-      "packManifestUrl": "./store/2.9.0-v7-r461645b6db52.5f5e117f5e18.json",
-      "catalogBytes": 3370174,
-      "offlineBytes": 91777479
+      "revision": "266a11a5cbd2",
+      "publishedAt": "2026-12-26T13:02:21.789Z",
+      "packManifestUrl": "./store/2.9.0-v7-r266a11a5cbd2.4a84e559949d.json",
+      "catalogBytes": 3368756,
+      "offlineBytes": 92238855
     },
     {
-      "datasetId": "2.9.0-RC-2-v7-rde9e3700a0e7",
+      "datasetId": "2.9.0-RC-2-v7-r7cf8a8d70a3b",
       "gtnhVersion": "2.9.0-RC-2",
-      "revision": "de9e3700a0e7",
-      "publishedAt": "2026-12-25T09:42:38.435Z",
-      "packManifestUrl": "./store/2.9.0-RC-2-v7-rde9e3700a0e7.0d058c8b839e.json",
-      "catalogBytes": 3314016,
-      "offlineBytes": 95629949
+      "revision": "7cf8a8d70a3b",
+      "publishedAt": "2026-12-26T13:02:04.966Z",
+      "packManifestUrl": "./store/2.9.0-RC-2-v7-r7cf8a8d70a3b.fb3aa8396788.json",
+      "catalogBytes": 3312464,
+      "offlineBytes": 95700836
     },
     {
-      "datasetId": "2.8.0-v7-r6d351536",
+      "datasetId": "2.8.0-v7-reff9937a9672",
       "gtnhVersion": "2.8.0",
-      "revision": "6d351536",
-      "publishedAt": "2026-10-03T18:11:20.427Z",
-      "packManifestUrl": "./store/2.8.0-v7-r6d351536.4c5539e44aa0.json",
-      "catalogBytes": 734405,
-      "offlineBytes": 18605841
+      "revision": "eff9937a9672",
+      "publishedAt": "2026-12-26T13:01:50.049Z",
+      "packManifestUrl": "./store/2.8.0-v7-reff9937a9672.28730aae619c.json",
+      "catalogBytes": 3841820,
+      "offlineBytes": 101976771
     }
   ]
 }
