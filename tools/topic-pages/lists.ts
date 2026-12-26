@@ -85,7 +85,7 @@ export const glossary = (
   title: `Glossary of GTNH ${gtnhVersion}`,
   content: {
     heading: 'Glossary',
-    summary: `Highlighted materials, machines, multiblocks, chemicals and components from GT New Horizons ${gtnhVersion}.`,
+    summary: `Highlights from GT New Horizons ${gtnhVersion}: materials, machines, multiblocks, chemicals and components.`,
     links: TOPIC_GROUPS.map((group) => ({
       name: groupLabel(group),
       href: listPath(group),
