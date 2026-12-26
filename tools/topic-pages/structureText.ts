@@ -109,10 +109,10 @@ export function describeStructure(structure: Structure) {
   const height = max[1] - min[1] + 1;
   const layerNames = (levels: ReadonlySet<number>) => {
     const sorted = [...levels].sort((left, right) => left - right);
-    if (height === 1) return 'Anywhere';
-    if (sorted.length === height) return 'Any layer';
-    if (sorted.length === 1 && sorted[0] === 0) return 'Bottom layer';
-    if (sorted.length === 1 && sorted[0] === height - 1) return 'Top layer';
+    if (height === 1) return 'Any';
+    if (sorted.length === height) return 'Any';
+    if (sorted.length === 1 && sorted[0] === 0) return 'Bottom';
+    if (sorted.length === 1 && sorted[0] === height - 1) return 'Top';
     const ranges: string[] = [];
     for (let start = 0; start < sorted.length;) {
       let end = start;
@@ -122,7 +122,7 @@ export function describeStructure(structure: Structure) {
       );
       start = end + 1;
     }
-    return `${sorted.length > 1 ? 'Layers' : 'Layer'} ${ranges.join(', ')} from the bottom`;
+    return `${ranges.join(', ')} from the bottom`;
   };
   const hatches = structure.data.hints
     .filter(({ text }) => !text.startsWith('of id '))

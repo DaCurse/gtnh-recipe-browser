@@ -292,14 +292,14 @@ export function pageBuilder(
     topic: Topic,
     all: readonly number[],
     picked: readonly number[],
-    { note = '', limit = MOST_PANELS } = {},
+    limit = MOST_PANELS,
   ): TopicSection {
     const preferred = new Set(topic.items);
     const panels = choosePanels(picked, limit);
     return {
       title,
       ...(picked.length < all.length && {
-        note: `${picked.length} of ${count(all.length, 'recipe')}${note}.`,
+        note: `${picked.length} of ${all.length.toLocaleString('en-US')} shown`,
       }),
       panels: panels.map((index) => panelOf(index, preferred)),
       more: picked
@@ -308,7 +308,7 @@ export function pageBuilder(
     };
   }
 
-  function makingSections(topic: Topic, title = 'How to make it'): TopicSection[] {
+  function makingSections(topic: Topic, title = `How to make ${topic.name}`): TopicSection[] {
     const items = new Set(topic.items);
     const making = byId(topic.items, links.makes);
     const sources = topic.group === 'materials' ? sourcesOf(topic, making) : [];
@@ -386,7 +386,7 @@ export function pageBuilder(
     const forms = [...new Set(shaped.values())].slice(0, MOST_SHAPING);
     return [
       recipeSection(title, topic, sources, pick(byRank(sources), MOST_RECIPES - forms.length)),
-      ...(forms.length ? [recipeSection('How to shape it', topic, shaping, forms)] : []),
+      ...(forms.length ? [recipeSection('Making parts', topic, shaping, forms)] : []),
     ];
   }
 
@@ -420,7 +420,7 @@ export function pageBuilder(
     while (share < largest && shown(share + 1) <= MOST_PRODUCTS) share++;
     const listed = share ? machines : machines.slice(0, MOST_PRODUCTS);
     return {
-      title: 'What it’s used for',
+      title: 'Used in',
       lists: listed.map(({ type, ids }) => ({
         title: linkToType(type),
         links: ids.slice(0, Math.max(1, share)).map(linkTo),
@@ -447,14 +447,16 @@ export function pageBuilder(
       });
     const fluids = items.filter((id) => id.startsWith('f:'));
     rows.push(...fluids.map((id) => [{ text: 'Fluid' }, ...itemCell(id)]));
-    return rows.length > 1 ? { title: 'Forms', columns: ['Form', 'Name', 'ID'], rows } : undefined;
+    return rows.length > 1
+      ? { title: 'Items and IDs', columns: ['Form', 'Name', 'ID'], rows }
+      : undefined;
   }
 
   function itemsSection({ items }: Topic): TopicSection | undefined {
     if (items.length < 2) return undefined;
     return {
-      title: 'All variants',
-      ...(items.length > MOST_ROWS && { note: `${MOST_ROWS} of ${items.length}.` }),
+      title: 'Variants',
+      ...(items.length > MOST_ROWS && { note: `${MOST_ROWS} of ${items.length} shown` }),
       columns: ['Name', 'ID'],
       rows: items.slice(0, MOST_ROWS).map(itemCell),
     };
@@ -545,7 +547,7 @@ export function pageBuilder(
     if (crafters.length > 1 || multi.length)
       sections.push({
         title: 'Machines',
-        columns: ['', 'Up to', 'Name'],
+        columns: ['', 'Tier', 'Name'],
         rows: crafters.map(({ id, role }) => {
           const tier = tiers.get(id);
           return [
@@ -566,9 +568,7 @@ export function pageBuilder(
         }),
       });
     const { showcase, rest } = showFirst(
-      recipeSection('Recipes', topic, own, [...new Set([...examples, ...chosen])], {
-        note: ', starting with the products that most other recipes need',
-      }),
+      recipeSection('Recipes', topic, own, [...new Set([...examples, ...chosen])]),
       // Two fill the row, and one does next to a picture.
       {
         title: 'Example recipes',
@@ -581,7 +581,7 @@ export function pageBuilder(
       view: 'usages',
       title: `${topic.name} recipes in GTNH ${gtnhVersion}`,
       heading: `${topic.name} recipes`,
-      summary: `${version} has ${count(own.length, 'recipe')} for the ${topic.name}. ${runs} can run ${own.length === 1 ? 'it' : 'them'}.`,
+      summary: `${count(own.length, `${topic.name} recipe`)} in ${version}${runs && `, for ${runs}`}.`,
       showcase,
       sections,
     };
@@ -603,8 +603,8 @@ export function pageBuilder(
     const extras: TopicExtra[] = [];
     if (hatches.length)
       extras.push({
-        title: 'Where hatches go',
-        columns: ['Place', 'Positions', 'Hatches'],
+        title: 'Hatch positions',
+        columns: ['Layer', 'Spots', 'Hatches'],
         rows: hatches.map(({ where, positions, fits }) => [
           { text: positions ? where : 'See the 3D view' },
           { amount: positions ? positions.toLocaleString('en-US') : '' },
@@ -616,13 +616,13 @@ export function pageBuilder(
         steady
           ? {
               title: `${name} ${steady.first} to ${steady.last}`,
-              note: 'For each step.',
+              note: 'Added per step',
               columns: ['', 'Amount', 'Block'],
               rows: steady.added.map((block) => row(block)),
             }
           : {
-              title: name === 'Tier' ? 'Other tiers' : `${name} options`,
-              ...(left && { note: `${left} more are in the app.` }),
+              title: `Other ${name === 'Tier' ? 'tiers' : name.toLowerCase()}`,
+              ...(left && { note: `${left} more in the app` }),
               columns: [name, '', 'Amount', 'Block'],
               rows: values.flatMap(({ first, last, changed }) =>
                 changed.map((block, index) => [
@@ -657,15 +657,15 @@ export function pageBuilder(
       tab: `nei-${main.handler}`,
       heading: `${topic.name} multiblock`,
       title: `${topic.name} multiblock in GTNH ${gtnhVersion}: blocks, hatches and recipe`,
-      summary: `A multiblock in ${version}. ${variations.length ? 'Its smallest build' : 'It'} takes ${count(total, 'block')} and is ${size[2]}x${size[0]}x${size[1]} (LxWxH).`,
+      summary: `The ${variations.length ? 'smallest ' : ''}${topic.name} in ${version} is ${size[2]}x${size[0]}x${size[1]} (LxWxH) and takes ${count(total, 'block')}.`,
       runs: typesRunBy(new Set(topic.items)).map((type) => ({
         ...linkToType(type),
-        name: `${type.name} (${count(recipeCounts.get(type.id) ?? 0, 'recipe')})`,
+        name: count(recipeCounts.get(type.id) ?? 0, `${type.name} recipe`),
       })),
       sections: [
         {
           title: 'Blocks needed',
-          ...(variations.length && { note: 'For the smallest build.' }),
+          ...(variations.length && { note: 'Smallest build' }),
           columns: ['', 'Amount', 'Block'],
           rows: [
             ...blocks.map((block) => row(block)),
@@ -685,18 +685,17 @@ export function pageBuilder(
     const sources = topic.group === 'materials' ? sourcesOf(topic, making).length : 0;
     const usedBy = recipesWith(topic).length;
     const namesakes = topics.filter((other) => other !== topic && other.name === topic.name);
-    const kind = {
-      materials: `A material in ${version} with ${count(topic.forms?.size ?? 0, 'form')}.`,
-      chemicals: `A fluid in ${version}.`,
-      components: `${topic.items.length > 1 ? `An item in ${version} with ${topic.items.length} variants.` : `An item in ${version}.`}`,
-    }[topic.group as 'materials' | 'chemicals' | 'components'];
-    const made = sources
-      ? `${count(sources, 'recipe makes', 'recipes make')} it from something else`
-      : `${count(making.length, 'recipe makes', 'recipes make')} it`;
+    const made = sources || making.length;
+    const said = [
+      ...(made ? [`can be made with ${count(made, 'recipe')}`] : []),
+      ...(usedBy
+        ? [`is used in ${made ? count(usedBy, 'other', 'others') : count(usedBy, 'recipe')}`]
+        : []),
+    ].join(' and ');
     return {
       heading: `${topic.name} recipes and uses`,
       title: `${topic.name}${namesakes.length ? ` (${KINDS[topic.group].toLowerCase()})` : ''} in GTNH ${gtnhVersion}: recipes and uses`,
-      summary: `${kind} ${made}, and ${count(usedBy, 'recipe uses', 'recipes use')} it.`,
+      summary: `${topic.name} ${said} in ${version}.`,
       sections: [
         ...makingSections(topic),
         usesSection(topic),

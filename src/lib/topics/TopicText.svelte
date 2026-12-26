@@ -97,7 +97,7 @@
 <h1>{content.heading}</h1>
 <p>
   {content.summary}
-  {#if content.runs}It runs recipes of the {@render links(content.runs)}.{/if}
+  {#if content.runs}It runs {@render links(content.runs)}.{/if}
 </p>
 {#if content.picture || content.showcase}
   <div class="panels">
@@ -176,5 +176,5 @@
   </details>
 {/each}
 {#if content.related.length}
-  <p class="related">See also {@render links(content.related)}.</p>
+  <p class="related">Related: {@render links(content.related)}</p>
 {/if}
