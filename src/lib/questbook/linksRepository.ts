@@ -124,7 +124,7 @@ const loads = new Map<string, Promise<QuestLinksRepository | undefined>>();
 export function loadQuestLinks(datasetId: string): Promise<QuestLinksRepository | undefined> {
   let pending = loads.get(datasetId);
   if (!pending) {
-    const url = new URL(`${import.meta.env.BASE_URL}quests/links-versions.json`, location.href)
+    const url = new URL(`${import.meta.env.BASE_URL}quests/links-versions.json`, document.baseURI)
       .href;
     pending = fetchJsonNetworkFirst(url, 'quest-links-versions', 400).then(async (result) => {
       const versions = result.value as QuestLinksVersions;

@@ -1,5 +1,6 @@
 import { trackEvent } from '../analytics';
 import { clearIconSheetCache } from '../items/iconCache';
+import { appAddress } from '../topics/topicPage';
 import { DatasetRepository } from './dataset';
 import type { DatasetManifest } from './datasetSchema';
 import { UnpublishedVersionError } from './datasetVersions';
@@ -51,7 +52,7 @@ export class DatasetSession {
 
   /** Open the first dataset, then follow a rollout or new data unless the visitor chose a version. */
   async start(stopped: () => boolean): Promise<void> {
-    const requested = new URLSearchParams(location.search).get('version') ?? undefined;
+    const requested = appAddress().searchParams.get('version') ?? undefined;
     // Do not delay cached browsing while the current network policy arrives.
     const rollout = DatasetRepository.startupRollout(requested).catch(() => undefined);
     const first = this.load();
@@ -90,7 +91,7 @@ export class DatasetSession {
     this.stage = 'Starting';
     try {
       const loaded = await DatasetRepository.load(
-        datasetId ?? new URLSearchParams(location.search).get('version') ?? undefined,
+        datasetId ?? appAddress().searchParams.get('version') ?? undefined,
         ({ percent, stage, gtnhVersion: known, totals }) => {
           if (superseded()) return;
           if (known) this.version = known;

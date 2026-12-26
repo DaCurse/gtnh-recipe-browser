@@ -379,8 +379,8 @@
             style:top={`${placement.y}px`}
             style:width={`${placement.width}px`}
             style:height={`${placement.height}px`}
-            style:--quest-frame={`url('${new URL(`${import.meta.env.BASE_URL}quests/assets/quest-${quest.main ? 'main' : 'normal'}-${placement.width}x${placement.height}.png`, location.href).href}')`}
-            style:--quest-highlight-frame={`url('${new URL(`${import.meta.env.BASE_URL}quests/assets/quest-${quest.main ? 'main' : 'normal'}-highlight-${placement.width}x${placement.height}.png`, location.href).href}')`}
+            style:--quest-frame={`url('${new URL(`${import.meta.env.BASE_URL}quests/assets/quest-${quest.main ? 'main' : 'normal'}-${placement.width}x${placement.height}.png`, document.baseURI).href}')`}
+            style:--quest-highlight-frame={`url('${new URL(`${import.meta.env.BASE_URL}quests/assets/quest-${quest.main ? 'main' : 'normal'}-highlight-${placement.width}x${placement.height}.png`, document.baseURI).href}')`}
             onpointerenter={(event) => {
               if (!dragging) preview(quest.id, event);
             }}

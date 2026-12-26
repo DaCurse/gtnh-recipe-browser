@@ -10,6 +10,7 @@ Each feature owns its state. A small coordinator connects them.
 | Search and the item list        | [Search](search.md), [catalog policy](browser-catalog-policy.md)                                                         |
 | Quests, tooltips, recipe chains | [Quest links](quest-item-navigation.md), [tooltips](tooltip-loading.md), [chains](recipe-chain.md)                       |
 | 3D multiblocks                  | [Multiblock Structure](multiblocks.md)                                                                                   |
+| Pages for search engines        | [Topic pages](topic-pages.md)                                                                                            |
 | Mobs in quests and Mob Info     | [Mobs](mobs.md)                                                                                                          |
 | Files of a dataset              | [Dataset store](dataset-store.md)                                                                                        |
 | Speed                           | [Startup performance](cached-startup-performance.md)                                                                     |

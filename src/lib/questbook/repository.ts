@@ -127,7 +127,7 @@ const loads = new Map<
 export function questVersions(): Promise<{ url: string; value: QuestVersions }> {
   if (!versionsPromise) {
     const pending = fetchJsonNetworkFirst<QuestVersions>(
-      new URL('./quests/versions.json', location.href).href,
+      new URL('./quests/versions.json', document.baseURI).href,
       'questbook-versions',
       400,
     ).then((result) => {

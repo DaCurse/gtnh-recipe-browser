@@ -43,6 +43,8 @@
   import ItemsFailed from './lib/shell/ItemsFailed.svelte';
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import { specialContextEntry } from './lib/special/specialContext';
+  import { appAddress, isTopicOf, shownAddress, topicPage } from './lib/topics/topicPage';
+  import TopicPart from './lib/topics/TopicPart.svelte';
   import type { CatalogEntry, DatasetVersion, RecipeView, SpecialScope } from './lib/types';
   import BackIcon from './lib/ui/BackIcon.svelte';
   import EmptyState from './lib/ui/EmptyState.svelte';
@@ -69,7 +71,7 @@
   const repository = $derived(session.repository);
   const datasetVersion = $derived(session.version ?? '…');
 
-  const initial = routeFromUrl(location.href);
+  const initial = routeFromUrl(appAddress());
   let screen = $state<Screen>(initial.screen);
   let finderMode = $state(initial.finderMode);
   let finderConstraints = $state<RecipeConstraints>(initial.constraints);
@@ -94,10 +96,13 @@
   const detailsOpen = $derived(screen === 'item');
   const selection = useCatalogEntry(() => (detailsOpen ? selectedId : undefined));
   const navigationBase = $derived.by(() => {
-    const url = catalogSearchUrl(location.href, query);
+    const url = catalogSearchUrl(appAddress(), query);
     if (repository) url.searchParams.set('version', repository.datasetId);
     return url;
   });
+  const onTopic = $derived(
+    detailsOpen && repository !== null && isTopicOf(selectedId, repository.datasetId),
+  );
   const entryById = $derived(repository?.catalogEntriesById ?? new Map<string, CatalogEntry>());
   const selected = $derived(selection.entry ?? entryById.get(selectedId));
   const overviewEntry = $derived(
@@ -123,11 +128,15 @@
 
   /** Correct the address in place. History state holds where a quest returns to. */
   function replaceUrl(url: URL) {
-    if (url.search !== location.search) history.replaceState(history.state, '', url);
+    if (url.search !== appAddress().search)
+      history.replaceState(history.state, '', shownAddress(url));
   }
 
-  $effect(() => replaceUrl(catalogSearchUrl(location.href, query)));
-  $effect(() => replaceUrl(recipeFilterUrl(location.href, recipeQuery)));
+  const pushUrl = (url: URL, state: unknown = null) =>
+    history.pushState(state, '', shownAddress(url));
+
+  $effect(() => replaceUrl(catalogSearchUrl(appAddress(), query)));
+  $effect(() => replaceUrl(recipeFilterUrl(appAddress(), recipeQuery)));
 
   let analyticsPage = '';
   let analyticsItem = '';
@@ -163,11 +172,11 @@
     screen = 'landing';
     query = '';
     recipeQuery = '';
-    const url = new URL(location.href);
+    const url = appAddress();
     const version = url.searchParams.get('version');
     url.search = '';
     if (version) url.searchParams.set('version', version);
-    history.pushState(null, '', url);
+    pushUrl(url);
   }
 
   function showQuests(destination?: { id: string; version: string; chapter?: string }) {
@@ -180,9 +189,9 @@
       questbook.questId = destination.id;
       questbook.chapterId = destination.chapter ?? '';
     }
-    const url = questbook.url(location.href);
+    const url = questbook.url(appAddress());
     if (destination) url.searchParams.set('quest-version', destination.version);
-    history.pushState(destination ? { questReturnTo: returnTo } : null, '', url);
+    pushUrl(url, destination ? { questReturnTo: returnTo } : null);
   }
 
   function showFinder(next = finderConstraints) {
@@ -190,7 +199,7 @@
     screen = 'finder';
     recipeQuery = '';
     finderConstraints = next;
-    history.pushState(null, '', finderUrl(location.href, next, finderMode));
+    pushUrl(finderUrl(appAddress(), next, finderMode));
   }
 
   function catalogUrl(base: string | URL): URL {
@@ -204,9 +213,9 @@
     screen = 'catalog';
     if (clearSearch) query = '';
     recipeQuery = '';
-    const url = catalogSearchUrl(catalogUrl(location.href), query);
+    const url = catalogSearchUrl(catalogUrl(appAddress()), query);
     if (fromItems) replaceUrl(url);
-    else history.pushState(null, '', url);
+    else pushUrl(url);
   }
 
   function select(id: string, view: RecipeView = 'recipes') {
@@ -215,10 +224,10 @@
     mode = view;
     showSpecial('', 'item');
     recipeQuery = '';
-    const url = itemListUrl(location.href);
+    const url = itemListUrl(appAddress());
     url.searchParams.set('item', id);
     url.searchParams.set('view', view);
-    history.pushState(null, '', url);
+    pushUrl(url);
   }
 
   /** Open a version and keep the item, or whatever else the page shows. */
@@ -252,7 +261,7 @@
     mode = next;
     showSpecial('', 'item');
     recipeQuery = '';
-    const url = specialNavigationUrl(recipeFilterUrl(location.href, ''), '');
+    const url = specialNavigationUrl(recipeFilterUrl(appAddress(), ''), '');
     url.searchParams.set('view', mode);
     replaceUrl(url);
   }
@@ -260,7 +269,7 @@
   function setSpecialNavigation(type: string, scope: SpecialScope) {
     showSpecial(type, scope);
     recipeQuery = '';
-    replaceUrl(specialNavigationUrl(recipeFilterUrl(location.href, ''), specialType, specialScope));
+    replaceUrl(specialNavigationUrl(recipeFilterUrl(appAddress(), ''), specialType, specialScope));
   }
 
   /** Keep the item and the Finder's items of the address, or of the previous dataset. */
@@ -270,7 +279,7 @@
   ): Promise<() => void> {
     const goods = loaded.catalogEntriesById;
     const wantedId =
-      (preserveSelection && selectedId) || routeFromUrl(location.href).item || undefined;
+      (preserveSelection && selectedId) || routeFromUrl(appAddress()).item || undefined;
     const knownId = wantedId && (await resolveItemId(wantedId, goods));
     const previousConstraints = finderConstraints;
     const constraints = await resolveConstraints(previousConstraints, goods);
@@ -291,7 +300,7 @@
       }
       if (!detailsOpen) showSpecial('', 'item');
       if (!detailsOpen) recipeQuery = '';
-      let url = new URL(location.href);
+      let url = appAddress();
       url.searchParams.set('version', loaded.datasetId);
       if (detailsOpen) {
         url.searchParams.set('item', selectedId);
@@ -306,7 +315,7 @@
   function applyRoute(route: Route) {
     if (repository) {
       // An address from before a version switch still names the old dataset.
-      const url = new URL(location.href);
+      const url = appAddress();
       url.searchParams.set('version', repository.datasetId);
       replaceUrl(url);
     }
@@ -336,7 +345,7 @@
     resolvingId = id;
     const known = await resolveItemId(id, entryById);
     if (resolvingId === id) resolvingId = '';
-    const url = new URL(location.href);
+    const url = appAddress();
     if (known === id || url.searchParams.get('item') !== id) return;
     url.searchParams.set('item', known);
     replaceUrl(url);
@@ -379,7 +388,7 @@
 </script>
 
 <svelte:window
-  onpopstate={() => applyRoute(routeFromUrl(location.href))}
+  onpopstate={() => applyRoute(routeFromUrl(appAddress()))}
   onkeydown={(event) => {
     updateKeyboardModifiers(event);
     focusSearch(event);
@@ -395,9 +404,11 @@
       ? 'Questbook Browser - GTNH Recipe Browser'
       : screen === 'finder'
         ? 'Recipe finder - GTNH Recipe Browser'
-        : detailsOpen && overviewEntry
-          ? `${overviewEntry.name} - GTNH Recipe Browser`
-          : 'GTNH Recipe Browser'}</title
+        : onTopic || (!repository && topicPage && detailsOpen)
+          ? topicPage!.title
+          : detailsOpen && overviewEntry
+            ? `${overviewEntry.name} - GTNH Recipe Browser`
+            : 'GTNH Recipe Browser'}</title
   ></svelte:head
 >
 
@@ -552,6 +563,7 @@
                 {entryById}
                 navigate={select}
               />
+              {#if onTopic}<TopicPart part="intro" navigate={select} />{/if}
               <RecipeBrowser
                 {repository}
                 retryItem={() => selection.retry()}
@@ -570,6 +582,7 @@
                 openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
                 {multiblocks}
               />
+              {#if onTopic}<TopicPart part="details" navigate={select} />{/if}
             {:else if detailsOpen && resolvingId !== selectedId}
               <MissingItem id={selectedId} {repository} {openVersion} />
             {/if}

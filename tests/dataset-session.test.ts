@@ -34,7 +34,7 @@ const session = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   applied.length = 0;
-  vi.stubGlobal('location', { search: '' });
+  vi.stubGlobal('location', new URL('https://example.com/'));
   mocks.rollout.mockResolvedValue(undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });

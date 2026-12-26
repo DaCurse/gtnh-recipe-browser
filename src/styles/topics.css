@@ -1,0 +1,131 @@
+/* The text that search pages add to an item. It is not in a component, because it comes as HTML. */
+.topic-part {
+  max-width: 1020px;
+  margin: var(--space-4) auto 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+.topic-part :is(h1, h2, h3) {
+  margin: 0;
+  color: var(--color-text);
+  font: 400 24px/32px var(--font-pixel);
+}
+.topic-part h2 {
+  font-size: 18px;
+  line-height: 24px;
+  text-shadow: 2px 2px var(--mc-text-shadow);
+}
+.topic-part h3 {
+  margin-top: var(--space-3);
+  font: 600 var(--text-base) / 20px var(--font-sans);
+}
+.topic-part p {
+  margin: var(--space-1) 0 0;
+  text-wrap: pretty;
+}
+.topic-part a {
+  color: inherit;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
+}
+.topic-part a:hover {
+  color: var(--color-text-strong);
+  text-decoration-color: currentColor;
+}
+.topic-part nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--color-text-subtle);
+  font-size: var(--text-md);
+}
+.topic-part nav a {
+  padding: var(--space-2) 0;
+}
+.topic-part details {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.topic-part summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  cursor: pointer;
+}
+.topic-part summary::before {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 2px;
+  border: solid var(--color-text-muted);
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: rotate(-45deg);
+}
+.topic-part details[open] > summary::before {
+  transform: rotate(45deg);
+}
+.topic-part :is(.note, small) {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+/* A link to a section stops above its heading. */
+.topic-part details > div {
+  scroll-margin-top: 56px;
+}
+.topic-part ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topic-part li {
+  padding: var(--space-1) 0;
+}
+.topic-part b {
+  color: var(--color-text-subtle);
+  font-weight: 400;
+}
+.topic-part table {
+  border-collapse: collapse;
+}
+.topic-part :is(th, td) {
+  padding: 3px var(--space-5) 3px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.topic-part th {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.topic-part td {
+  overflow-wrap: break-word;
+}
+/* The app while a page that came filled in is still shown. */
+.app-behind {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+}
+.topic-progress {
+  position: relative;
+  z-index: 1;
+  height: 0;
+}
+/* A picture in place of the 3D view, as large as that opens with. */
+.topic-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.topic-scene img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: min(100%, 93.87cqw);
+  transform: translate(-50%, -50%);
+}
