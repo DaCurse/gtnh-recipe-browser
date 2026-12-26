@@ -19,7 +19,8 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
    other recipes are folded and have only the caption.
 2. `capture.ts` opens the item in the built app and copies what it shows, with the first recipes. They are in the HTML
    behind their tab. One running app shows all topics after each other.
-3. `render.ts` puts both together. Styles, scripts and icon sheets are the files of the app.
+3. `render.ts` puts both together, and `trim.ts` writes what repeats only once. Styles, scripts and icon sheets are the
+   files of the app.
 4. `pictures.ts` draws the multiblocks with the app's 3D renderer, from where the app looks at them first. Link previews
    use the same picture.
 

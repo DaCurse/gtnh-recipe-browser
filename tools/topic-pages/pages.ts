@@ -11,11 +11,12 @@ import type {
   TopicLink,
   TopicContent,
   TopicExtra,
+  TopicIngredient,
   TopicPanel,
   TopicSection,
 } from '../../src/lib/topics/topicContent';
 import type { TopicDataset } from './dataset';
-import { compareForms, formLabel } from './forms';
+import { compareForms, isShape, formLabel } from './forms';
 import { recipeWriter } from './recipeText';
 import { slugPath, type SlugEntry } from './slugs';
 import { describeStructure } from './structureText';
@@ -28,11 +29,22 @@ const RECIPES_OF_ONE_MACHINE = 6;
 const MOST_FROM_ONE = 24;
 /** Taking something apart that is made of this many things is not the way to get one of them. */
 const MOST_PARTS = 3;
+/** Recipes with more outputs, such as those of whole planets, are drawn only where there is no other. */
+const MOST_DRAWN_OUTPUTS = 16;
+/** The machines that are there to shape materials. The first ones are shown first. */
+export const SHAPERS = [
+  'Bending Machine',
+  'Extruder',
+  'Forming Press',
+  'Wiremill',
+  'Lathe',
+  'Cutting Machine',
+  'Fluid Solidifier',
+].map((name) => `recipeType:gregtech:${encodeURIComponent(name)}`);
 /** Recipes that turn a material into another of its forms. */
 const MOST_SHAPING = 16;
 /** Recipes of a section that are drawn as in the game. The others are written in a line each. */
 const MOST_PANELS = 4;
-const MOST_SHAPING_PANELS = 2;
 const MOST_PRODUCTS = 100;
 const MOST_RELATED = 12;
 const MOST_ROWS = 60;
@@ -202,7 +214,9 @@ export function pageBuilder(
     );
 
   /** The first recipe of every machine, then the others. */
-  function choosePanels(picked: readonly number[], limit: number): number[] {
+  function choosePanels(all: readonly number[], limit: number): number[] {
+    const small = all.filter((index) => recipes[index]!.outputs.length <= MOST_DRAWN_OUTPUTS);
+    const picked = small.length ? small : all.slice(0, 1);
     const machines = new Set<string>();
     const first = picked.filter((index) => {
       const { recipeTypeId } = recipes[index]!;
@@ -308,20 +322,37 @@ export function pageBuilder(
     if (!sources.length) return [recipeSection(title, topic, making, pick(byRank(making)))];
 
     const known = new Set(sources);
+    const machineOf = (index: number) => recipes[index]!.recipeTypeId;
     const shaping = byRank(making.filter((index) => !known.has(index)));
-    // One recipe for each form, in the order of the table of forms.
-    const shaped = [...topic.forms!]
-      .sort(([left], [right]) => compareForms(left, right))
-      .flatMap(([, ids]) => {
+    const byForm = [...topic.forms!]
+      .sort(
+        ([left], [right]) =>
+          Number(isShape(right)) - Number(isShape(left)) || compareForms(left, right),
+      )
+      .map(([form, ids]) => {
         const own = new Set(ids);
-        return shaping.find((index) => own.has(recipes[index]!.outputs[0]!.goodsId)) ?? [];
+        const ways = shaping.filter((index) => own.has(recipes[index]!.outputs[0]!.goodsId));
+        return { form, ways };
       });
-    const forms = [...new Set(shaped)].slice(0, MOST_SHAPING);
+    // Each shaping machine with a form of its own, then a recipe for each other form.
+    const shaped = new Map<string, number>();
+    for (const machine of SHAPERS)
+      for (const { form, ways } of byForm) {
+        const way = ways.find((index) => machineOf(index) === machine);
+        if (way === undefined || shaped.has(form) || !isShape(form)) continue;
+        shaped.set(form, way);
+        break;
+      }
+    for (const { form, ways } of byForm) {
+      if (shaped.has(form)) continue;
+      const machine = SHAPERS.find((id) => ways.some((index) => machineOf(index) === id));
+      const way = ways.find((index) => !machine || machineOf(index) === machine);
+      if (way !== undefined) shaped.set(form, way);
+    }
+    const forms = [...new Set(shaped.values())].slice(0, MOST_SHAPING);
     return [
       recipeSection(title, topic, sources, pick(byRank(sources), MOST_RECIPES - forms.length)),
-      ...(forms.length
-        ? [recipeSection('How to shape it', topic, shaping, forms, { limit: MOST_SHAPING_PANELS })]
-        : []),
+      ...(forms.length ? [recipeSection('How to shape it', topic, shaping, forms)] : []),
     ];
   }
 
@@ -611,6 +642,31 @@ export function pageBuilder(
     };
   }
 
+  /** Hidden captions link each other topic once. Items without a page stay names. */
+  function linkOnce(sections: readonly TopicSection[]) {
+    const linked = new Set<string>();
+    const once = ({ name, href }: TopicLink): TopicLink => {
+      if (!href || href.startsWith('./') || linked.has(href)) return { name };
+      linked.add(href);
+      return { name, href };
+    };
+    const all = (list: readonly TopicIngredient[]) =>
+      list.map((ingredient) => ({ ...ingredient, goods: once(ingredient.goods) }));
+    return sections.map((section) =>
+      'panels' in section
+        ? {
+            ...section,
+            more: section.more.map((panel) => ({
+              ...panel,
+              machine: once(panel.machine),
+              inputs: all(panel.inputs),
+              outputs: all(panel.outputs),
+            })),
+          }
+        : section,
+    );
+  }
+
   return (topic: Topic): TopicPage => {
     current = topic;
     const { title, heading, summary, runs, showcase, sections, tab, view } =
@@ -651,7 +707,7 @@ export function pageBuilder(
           },
         }),
         ...(showcase && { showcase }),
-        sections,
+        sections: linkOnce(sections),
         related: relatedTo(topic, [runs, showcase, sections]),
       },
     };

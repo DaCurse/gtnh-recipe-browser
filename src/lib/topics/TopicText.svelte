@@ -53,7 +53,7 @@
 {#snippet card({ recipe, machine, inputs, outputs }: TopicPanel, title?: string)}
   {@const { shardId, record, ...drawn } = recipes.get(recipe)!}
   <figure class="recipe">
-    <div data-recipe={JSON.stringify({ shardId, record })}>
+    <div data-recipe={`${shardId} ${record}`}>
       <RecipeCard {...drawn} navigate={() => {}} {resolve} />
     </div>
     <figcaption>
@@ -106,7 +106,7 @@
             {#each section.more as { recipe, machine, inputs, outputs } (recipe)}
               {@const { shardId, record } = recipes.get(recipe)!}
               <figure class="recipe">
-                <div class="nei-panel" data-recipe={JSON.stringify({ shardId, record })}></div>
+                <div class="nei-panel" data-recipe={`${shardId} ${record}`}></div>
                 <figcaption>
                   {@render link(machine)}: {@render ingredients(inputs)}
                   {#if inputs.length && outputs.length}→{/if}

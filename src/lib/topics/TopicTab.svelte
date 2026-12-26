@@ -1,7 +1,6 @@
 <script lang="ts">
   import { getAllContexts, mount, unmount } from 'svelte';
   import type { DatasetRepository } from '../dataset/dataset';
-  import type { ChainReference } from '../finder/recipeChain';
   import { loadIconSheet } from '../items/iconCache';
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import { recipeViewFromUrl } from '../shell/navigation';
@@ -26,8 +25,8 @@
 
   /** Puts the working panel in place of the one that came with the page, which looks the same. */
   async function drawRecipe(panel: HTMLElement) {
-    const reference = JSON.parse(panel.dataset.recipe!) as ChainReference;
-    const [recipe] = await repository.chainRecipes([reference]);
+    const [shardId, record] = panel.dataset.recipe!.split(' ');
+    const [recipe] = await repository.chainRecipes([{ shardId: shardId!, record: Number(record) }]);
     if (!recipe) return;
     const shown = [...recipe.inputs, ...recipe.outputs].map(
       ({ id, alternatives }) => alternatives?.[0] ?? id,

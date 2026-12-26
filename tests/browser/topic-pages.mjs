@@ -22,7 +22,7 @@ async function prefilledPage(context, version, recipe) {
     for (const card of [...app.querySelectorAll('.recipe-list > article')].slice(4)) card.remove();
     app.querySelector('.item-grid').replaceChildren();
     const paragraphs = '<p>Text of the topic.</p>'.repeat(60);
-    const recipe = JSON.stringify(reference);
+    const recipe = `${reference.shardId} ${reference.record}`;
     const text = document.createElement('div');
     text.className = 'topic-text';
     text.innerHTML =

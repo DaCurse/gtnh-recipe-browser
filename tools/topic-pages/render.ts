@@ -2,6 +2,7 @@
 import type { Capture } from './capture';
 import type { renderText } from './text';
 import { KINDS, PICTURE, type TopicPage } from './pages';
+import { roundStyle, shareSlotDrawings, shareStyles, SLOT_DRAWINGS } from './trim';
 
 const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
 const SITE_NAME = 'GTNH Recipe Browser';
@@ -42,7 +43,8 @@ function shareIconStyles(topic: string, sheets: string[], shared: string[]): str
   };
   return topic.replace(
     /class="((?:slot|atlas-sprite) [^"]*)"( aria-hidden="true")? style="([^"]*)"/g,
-    (_, names: string, hidden = '', style: string) => {
+    (_, names: string, hidden = '', written: string) => {
+      const style = roundStyle(written);
       const [picture, sheet] =
         /background-image: url\([^)]*?(\w+)\.webp[^)]*\); /.exec(style) ?? [];
       const classes = [
@@ -96,12 +98,11 @@ export function renderPage(
     .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`);
   const [sheets, shared] = [[...icons.sheets], [...icons.shared]];
   const topicHtml = shareIconStyles(text.topic, sheets, shared);
+  let body = shareStyles(shareSlotDrawings(openText(html, { ...text, topic: topicHtml })), shared);
   const iconStyles = sheets.map(
     (sheet, at) => `.i${at}{background-image:url(./store/icons/${sheet}.webp)}`,
   );
 
-  let body = html;
-  body = openText(body, { ...text, topic: topicHtml });
   body = insert(body, /<main/, '<div class="topic-progress"></div>');
   body = body.replace(/(<div class="item-grid[^>]*>)/, `$1${text.loadingItems}`);
   if (structure)
@@ -126,10 +127,10 @@ export function renderPage(
 ${meta.join('\n')}
 <script type="application/ld+json">${JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c')}</script>
 ${[...files, ...extra].join('\n').replace(/\s+/g, ' ')}
-<style>${[...iconStyles, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1')}}`)].join('')}</style>
+<style>${[...iconStyles, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1').replace(/;$/, '')}}`)].join('')}</style>
 <noscript><style>.topic-open>.recipe-list{display:grid!important}</style></noscript>
 </head>
-<body class="mc-theme"><div id="app">${body}</div></body>
+<body class="mc-theme">${SLOT_DRAWINGS}<div id="app">${body}</div></body>
 </html>
 `;
 }

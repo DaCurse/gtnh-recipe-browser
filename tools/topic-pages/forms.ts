@@ -101,6 +101,9 @@ export const BASE_FORMS = ['ingot', 'gem', 'dust', 'plate', 'wireGt01', 'cell', 
 
 export const formLabel = (form: string) => LABELS.get(form) ?? form;
 export const compareForms = (left: string, right: string) => ORDER.get(left)! - ORDER.get(right)!;
+/** Forms that are cut, bent or pressed, unlike ingots, dusts and ores. */
+export const isShape = (form: string) =>
+  ORDER.get(form)! >= ORDER.get('plate')! && ORDER.get(form)! < ORDER.get('ore')!;
 export const isLooseForm = (form: string) => LOOSE.has(form);
 
 export interface MaterialForm {

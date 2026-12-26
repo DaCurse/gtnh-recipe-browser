@@ -17,7 +17,8 @@ import {
   slugPath,
   updateSlugs,
 } from '../tools/topic-pages/slugs';
-import { pageBuilder } from '../tools/topic-pages/pages';
+import { pageBuilder, SHAPERS } from '../tools/topic-pages/pages';
+import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
 import { commonName, findTopics, linkRecipes, type Topic } from '../tools/topic-pages/topics';
 
 describe('names', () => {
@@ -259,6 +260,24 @@ describe('the published version', () => {
     const matches = matchSlugs(topics, current);
     expect(topics.filter((topic) => !matches.has(topic)).map(({ name }) => name)).toEqual([]);
     expect(current).toHaveLength(topics.length);
+  });
+
+  it('has the machines that shape materials', () => {
+    const types = new Set(data.recipeTypes.map(({ id }) => id));
+    expect(SHAPERS.filter((id) => !types.has(id))).toEqual([]);
+  });
+
+  it('writes the drawing of slots once', () => {
+    const slot = (id: string, width: number) =>
+      `<svg><defs><pattern id="${id}" width="18" height="18"><image href="./assets/machine-ui/slot-item.png" width="18"></image></pattern></defs><rect width="${width}" height="18" fill="url(#${id})"></rect></svg>`;
+    expect(shareSlotDrawings(slot('a', 18) + slot('b', 54))).toBe(
+      '<svg><rect width="18" height="18" fill="url(#page-slot-item)"></rect></svg>' +
+        '<svg><rect width="54" height="18" fill="url(#page-slot-item)"></rect></svg>',
+    );
+    expect(SLOT_DRAWINGS).toContain('id="page-slot-item"');
+    expect(roundStyle('background-position: 53.333333333333336% 100%')).toBe(
+      'background-position: 53.3333% 100%',
+    );
   });
 
   it('identifies each topic by IDs of its own', () => {
