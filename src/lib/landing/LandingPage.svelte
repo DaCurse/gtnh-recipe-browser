@@ -93,7 +93,8 @@
   <section class="hero" aria-labelledby="landing-title">
     <h1 id="landing-title"><span>GTNH</span> Recipe Browser</h1>
     <p class="intro">
-      Look things up in GregTech: New Horizons without launching the game. Browse
+      Look things up in <span class="game">GregTech: New Horizons</span> without launching the game.
+      Browse
       {@render count(totals?.searchableEntries, 6.5)}items and
       {@render count(totals?.recipes, 6.5)}recipes, and view
       {@render count(totals?.multiblocks, 3)}multiblock structures. Find recipes by their
@@ -244,6 +245,9 @@
     color: var(--neutral-74);
     font-size: clamp(15px, 2vw, 18px);
     line-height: 1.7;
+  }
+  .game {
+    color: var(--color-text-strong);
   }
   .count {
     color: var(--cyan-86);
