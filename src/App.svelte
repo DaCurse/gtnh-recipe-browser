@@ -103,6 +103,7 @@
   const onTopic = $derived(
     detailsOpen && repository !== null && isTopicOf(selectedId, repository.datasetId),
   );
+  let topicDetailsOpen = $state(false);
   const entryById = $derived(repository?.catalogEntriesById ?? new Map<string, CatalogEntry>());
   const selected = $derived(selection.entry ?? entryById.get(selectedId));
   const overviewEntry = $derived(
@@ -164,6 +165,7 @@
   });
 
   function showSpecial(type: string, scope: SpecialScope) {
+    topicDetailsOpen = false;
     specialType = type;
     specialScope = type ? scope : 'item';
   }
@@ -548,7 +550,11 @@
             navigate={select}
           />
 
-          <section class:mobile-visible={detailsOpen} class="detail">
+          <section
+            class:mobile-visible={detailsOpen}
+            class:topic-open={onTopic && topicDetailsOpen}
+            class="detail"
+          >
             <button class="mc-button back" onclick={() => showItemList()}>
               <BackIcon />
               Back to items
@@ -577,6 +583,9 @@
                 itemDataError={selection.error}
                 setRecipeQuery={(next) => (recipeQuery = next)}
                 {setMode}
+                details={onTopic
+                  ? { open: topicDetailsOpen, show: () => (topicDetailsOpen = true) }
+                  : undefined}
                 {setSpecialNavigation}
                 navigate={select}
                 openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}

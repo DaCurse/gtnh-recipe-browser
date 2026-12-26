@@ -35,8 +35,6 @@ export interface TopicCell {
 export type TopicSection = {
   title: string;
   note?: string;
-  /** Starts closed, because the app shows much of it above. */
-  folded?: boolean;
 } & (
   | { machines: TopicRecipeGroup[] }
   | { columns: string[]; rows: TopicCell[][] }

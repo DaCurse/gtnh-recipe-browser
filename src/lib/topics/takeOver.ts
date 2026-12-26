@@ -1,4 +1,4 @@
-import { mount } from 'svelte';
+import { flushSync, mount } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
 import ProgressBar from '../ui/ProgressBar.svelte';
 import { isSettled } from './settled';
@@ -18,6 +18,16 @@ function counterpart(control: Element, from: ParentNode, to: ParentNode): HTMLEl
       (other) => other.tagName === control.tagName && nameOf(other).startsWith(nameOf(control)),
     );
   return alike(to)[alike(from).indexOf(control as HTMLElement)];
+}
+
+/** The Details tab works before the app does, because its text is there already. */
+function showDetails(page: ParentNode, isOpen: boolean) {
+  page.querySelector('.detail')?.classList.toggle('topic-open', isOpen);
+  for (const button of page.querySelectorAll<HTMLElement>('.view-tabs [data-view]')) {
+    const { view } = button.dataset;
+    const isShown = view === topicPage?.address.searchParams.get('view');
+    button.classList.toggle('active', isOpen ? view === 'details' : isShown);
+  }
 }
 
 /** Opens the sections that the visitor opened. */
@@ -76,6 +86,8 @@ export function takeOver(prefilled: HTMLElement, start: (target: HTMLElement) =>
     const typed = prefilled.querySelector<HTMLInputElement>('input:focus');
     const target = used ?? typed;
     const same = target && counterpart(target, prefilled, app);
+    if (prefilled.querySelector('.topic-open'))
+      flushSync(() => app.querySelector<HTMLElement>('[data-view="details"]')?.click());
     matchSections(prefilled, app);
     align(prefilled, app);
     app.className = '';
@@ -111,6 +123,12 @@ export function takeOver(prefilled: HTMLElement, start: (target: HTMLElement) =>
     const control = (event.target as Element).closest<HTMLElement>(CONTROLS);
     // Links and folded text work on their own.
     if (!control || control.matches('input, summary')) return;
+    const { view } = control.dataset;
+    if (view === 'details' || view === topicPage?.address.searchParams.get('view')) {
+      used = undefined;
+      showDetails(prefilled, view === 'details');
+      return;
+    }
     if (!used)
       mount(ProgressBar, {
         target: prefilled.querySelector('.topic-progress') ?? prefilled,

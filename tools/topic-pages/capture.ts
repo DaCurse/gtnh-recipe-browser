@@ -31,6 +31,12 @@ async function copyApp(recipesHeight: number): Promise<Capture> {
   app.querySelectorAll('.recipe-list > article').forEach((card, index) => {
     if (starts[index]! - starts[0]! > recipesHeight) card.remove();
   });
+  const usages = app.querySelector<HTMLElement>('.view-tabs [data-view="usages"]')!;
+  const details = usages.cloneNode() as HTMLElement;
+  details.dataset.view = 'details';
+  details.textContent = 'Details';
+  details.classList.remove('active');
+  usages.after(details);
   // They depend on what the visitor has seen.
   for (const mark of app.querySelectorAll('.feature-blip')) mark.remove();
   for (const element of app.querySelectorAll<HTMLElement>('header [title]'))

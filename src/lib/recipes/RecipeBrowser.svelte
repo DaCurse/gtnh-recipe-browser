@@ -44,6 +44,7 @@
     recipeQuery,
     setRecipeQuery,
     setMode,
+    details,
     setSpecialNavigation,
     navigate,
     openQuest,
@@ -61,6 +62,8 @@
     recipeQuery: string;
     setRecipeQuery: (query: string) => void;
     setMode: (view: RecipeView) => void;
+    /** Text about the item that takes the place of its recipes. */
+    details?: { open: boolean; show: () => void };
     setSpecialNavigation: (specialType: string, specialScope: SpecialScope) => void;
     navigate: (id: string, view: RecipeView) => void;
     openQuest: (id: string, version: string, chapter?: string) => void;
@@ -409,17 +412,30 @@
 </script>
 
 <nav class="view-tabs" aria-label="Item views">
-  <button class="mc-button" class:active={mode === 'recipes'} onclick={() => setMode('recipes')}>
+  <button
+    class="mc-button"
+    data-view="recipes"
+    class:active={mode === 'recipes' && !details?.open}
+    onclick={() => setMode('recipes')}
+  >
     Recipes {#if recipeCount('recipes') !== undefined}<span>{recipeCount('recipes')}</span>{/if}
   </button>
   <button
     class="mc-button"
     data-view="usages"
-    class:active={mode === 'usages'}
+    class:active={mode === 'usages' && !details?.open}
     onclick={() => setMode('usages')}
   >
     Usages {#if recipeCount('usages') !== undefined}<span>{recipeCount('usages')}</span>{/if}
   </button>
+  {#if details}
+    <button
+      class="mc-button"
+      data-view="details"
+      class:active={details.open}
+      onclick={() => details.show()}>Details</button
+    >
+  {/if}
   {#if related.length > 0 || browserState.showingSpecial}
     <button
       class="mc-button icon-button category-export"

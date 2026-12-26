@@ -7,8 +7,8 @@ import LoadingProgress from '../../src/lib/ui/LoadingProgress.svelte';
 
 const html = (body: string) => body.replace(/<!--.*?-->/gs, '').replace(/>\s*\n\s*</g, '><');
 
-export const renderText = (content: TopicContent, path: string) => ({
-  intro: html(render(TopicIntro, { props: { content, path } }).body),
+export const renderText = (content: TopicContent) => ({
+  intro: html(render(TopicIntro, { props: { content } }).body),
   details: html(render(TopicDetails, { props: { content } }).body),
 });
 

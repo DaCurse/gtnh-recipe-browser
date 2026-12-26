@@ -195,7 +195,6 @@ export function pageBuilder(
       ...(picked.length < all.length && {
         note: `${picked.length} of ${count(all.length, 'recipe')}.`,
       }),
-      folded: topic.group !== 'multiblocks',
       machines: byMachine(picked, new Set(topic.items)),
     };
   }
@@ -404,7 +403,6 @@ export function pageBuilder(
       ...(chosen.length < own.length && {
         note: `${chosen.length} of ${count(own.length, 'recipe')}, starting with the products that most other recipes need.`,
       }),
-      folded: !structureOf.has(topic.mainItem),
       machines: byMachine(chosen),
     });
     return {
@@ -555,7 +553,11 @@ export function pageBuilder(
           picture: `${pathOf(structure)}${PICTURE.name}`,
         },
       }),
-      content: { heading, summary, sections: [...sections, ...relatedSection(topic, sections)] },
+      content: {
+        heading,
+        summary,
+        sections: [...sections, ...relatedSection(topic, sections)],
+      },
     };
   };
 }

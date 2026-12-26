@@ -93,7 +93,7 @@ const pages = [...sample.values()].map((page) => ({
 }));
 const started = performance.now();
 await captureApp(folder, pages, async (page, capture) => {
-  const text = { ...renderText(page.content, page.path), loadingItems: loadingItems() };
+  const text = { ...renderText(page.content), loadingItems: loadingItems() };
   const html = renderPage(page, capture, text, index);
   await mkdir(join(folder, page.path), { recursive: true });
   await writeFile(join(folder, page.path, 'index.html'), html);

@@ -39,6 +39,11 @@ async function prefilledPage(context, version) {
         `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p>${paragraphs}`,
       (element) => app.querySelector('.detail').append(element),
     );
+    const usages = app.querySelector('.view-tabs [data-view=usages]');
+    const details = usages.cloneNode();
+    details.dataset.view = 'details';
+    details.textContent = 'Details';
+    usages.after(details);
     const progress = Object.assign(document.createElement('div'), { className: 'topic-progress' });
     app.querySelector('main').before(progress);
     return app.outerHTML;
@@ -105,6 +110,7 @@ try {
     assert.equal(page.url(), topicUrl);
     assert.equal(await page.title(), 'Steel in GTNH');
     assert.equal(await page.locator('h1').count(), 1);
+    await page.locator('[data-view=details]').click();
     await page.locator('.topic-part a', { hasText: 'Apple' }).click();
     await page.locator('.tooltip-header', { hasText: 'Apple' }).first().waitFor();
     assert.equal(new URL(page.url()).pathname, new URL(base).pathname);
@@ -126,6 +132,15 @@ try {
 
   await visit(html, {}, async (page, live) => {
     await open(page);
+    await page.locator('#app [data-view=usages]').click();
+    await page.locator('#app [data-view=details]').click();
+    await live();
+    assert.equal(await page.locator('.view-tabs .active').innerText(), 'Details');
+    console.log('ok     the last button wins of those that were used too early');
+  });
+
+  await visit(html, {}, async (page, live) => {
+    await open(page);
     await page.locator('#app input[aria-label="Search catalog"]').first().click();
     await page.keyboard.type('motor');
     await live();
@@ -138,6 +153,7 @@ try {
   const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
   await visit(html, phone, async (page, live) => {
     await open(page);
+    await page.locator('#app [data-view=details]').click();
     await page.locator('#app summary').nth(1).click();
     const top = () =>
       page.evaluate(() =>
@@ -147,6 +163,14 @@ try {
     await live();
     assert.equal(await top(), before, 'What the visitor reads stays in place');
     console.log('ok     a reader keeps the place and the opened section');
+    const recipes = page.locator('.recipe-list article').first();
+    assert.equal(await recipes.isVisible(), false);
+    assert.equal(await page.locator('.view-tabs .active').innerText(), 'Details');
+    await page.locator('[data-view=recipes]').click();
+    await recipes.waitFor();
+    assert.equal(await page.locator('.topic-part #inside').isVisible(), false);
+    assert.equal(await page.locator('.topic-part #inside').count(), 1);
+    console.log('ok     the text stays in the page while the recipes are shown');
   });
 
   await visit(html, {}, async (page) => {

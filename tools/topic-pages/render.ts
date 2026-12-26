@@ -91,6 +91,7 @@ ${meta.join('\n')}
 <script type="application/ld+json">${JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c')}</script>
 ${[...files, ...extra].join('\n').replace(/\s+/g, ' ')}
 <style>${[...icons, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1')}}`)].join('')}</style>
+<noscript><style>.topic-part{display:block!important}</style></noscript>
 </head>
 <body class="mc-theme"><div id="app">${body}</div></body>
 </html>

@@ -9,12 +9,28 @@
 .topic-part :is(h1, h2, h3) {
   margin: 0;
   color: var(--color-text);
-  font: 400 24px/32px var(--font-pixel);
 }
 .topic-part h2 {
-  font-size: 18px;
-  line-height: 24px;
+  font: 400 18px/24px var(--font-pixel);
   text-shadow: 2px 2px var(--mc-text-shadow);
+}
+/* In line with the item's tooltip, next to its icon. */
+.topic-part[data-topic='intro'] {
+  margin-top: var(--space-2);
+  padding-left: 88px;
+}
+.topic-part h1 {
+  font: 600 var(--text-lg) / 24px var(--font-sans);
+  text-shadow: none;
+}
+.topic-part h1 + p {
+  margin: 0;
+}
+/* The Details tab. */
+.detail:not(.topic-open) > .topic-part[data-topic='details'],
+.topic-open > :is(.type-row, .pane-toolbar, .pane-note, .recipe-list),
+:root .mc-theme .topic-open .category-export {
+  display: none;
 }
 .topic-part h3 {
   margin-top: var(--space-3);
@@ -33,19 +49,9 @@
   color: var(--color-text-strong);
   text-decoration-color: currentColor;
 }
-.topic-part nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-  color: var(--color-text-subtle);
-  font-size: var(--text-md);
-}
-.topic-part nav a {
-  padding: var(--space-2) 0;
-}
 .topic-part details {
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .topic-part summary {
   display: flex;
@@ -69,10 +75,6 @@
 .topic-part :is(.note, small) {
   color: var(--color-text-subtle);
   font-size: var(--text-sm);
-}
-/* A link to a section stops above its heading. */
-.topic-part details > div {
-  scroll-margin-top: 56px;
 }
 .topic-part ul {
   margin: 0;
@@ -101,6 +103,11 @@
 }
 .topic-part td {
   overflow-wrap: break-word;
+}
+@media (max-width: 800px) {
+  .topic-part[data-topic='intro'] {
+    padding-left: 0;
+  }
 }
 /* The app while a page that came filled in is still shown. */
 .app-behind {
