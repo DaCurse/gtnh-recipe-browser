@@ -3,6 +3,7 @@ import {
   DIRECTION_STEPS,
   numbersOf,
   POSE_NUMBERS,
+  TEXEL_STEPS,
   TURN_STEPS,
   type MobModel,
   type MobMoves,
@@ -11,7 +12,8 @@ import {
 type Look = readonly [turn: number, tilt: number];
 
 /** Numbers per corner: its place in blocks, and the direction that the light goes by. */
-const NUMBERS = 6;
+export const FIGURE_NUMBERS = 6;
+const NUMBERS = FIGURE_NUMBERS;
 /** GuiInventory turns a head at most this far, and horses turn their necks at most by `NECK`. */
 const FARTHEST = Math.PI ** 2 / 18;
 const NECK = Math.PI / 9;
@@ -64,7 +66,12 @@ export function poseShares([turn, tilt]: Look, uneven = false): number[] {
   return found;
 }
 
+/** A model as both ways of drawing need it. */
 export interface MobFigure {
+  /** Two numbers per corner: its place in the texture, in texels. */
+  texels: Float32Array<ArrayBuffer>;
+  /** Four bytes per corner: red, green, blue and opacity before the light. */
+  colors: Uint8Array<ArrayBuffer>;
   /** Parts of it move when it looks around. */
   moves: boolean;
   /** All corners when the mob looks somewhere, or ahead. */
@@ -123,9 +130,16 @@ export function figureOf(model: MobModel): MobFigure {
   const numbers = numbersOf(model.corners);
   const count = numbers.length / CORNER_NUMBERS;
   const rest = new Float32Array(count * NUMBERS);
-  for (let corner = 0; corner < count; corner++)
+  const texels = new Float32Array(count * 2);
+  const colors = new Uint8Array(count * 4);
+  for (let corner = 0; corner < count; corner++) {
     for (let axis = 0; axis < 3; axis++)
       rest[corner * NUMBERS + axis] = numbers[axis * count + corner]! * step;
+    for (let axis = 0; axis < 2; axis++)
+      texels[corner * 2 + axis] = numbers[(3 + axis) * count + corner]! / TEXEL_STEPS;
+    for (let channel = 0; channel < 4; channel++)
+      colors[corner * 4 + channel] = model.colors[channel * count + corner]!;
+  }
   const face = (corners: Float32Array, first: number) => {
     const normal = facing(corners, first * NUMBERS);
     for (let corner = first; corner < first + 4; corner++)
@@ -136,7 +150,7 @@ export function figureOf(model: MobModel): MobFigure {
       for (let axis = 0; axis < 3; axis++)
         rest[corner * NUMBERS + 3 + axis] = normals[axis * count + corner]! / DIRECTION_STEPS - 2;
     else if (corner % 4 === 0) face(rest, corner);
-  if (!moves) return { moves: false, pose: () => rest };
+  if (!moves) return { texels, colors, moves: false, pose: () => rest };
 
   const movesAt = partMoves(moves, step);
   const pose = (look: Look = [0, 0]) => {
@@ -158,5 +172,5 @@ export function figureOf(model: MobModel): MobFigure {
     }
     return posed;
   };
-  return { moves: true, pose };
+  return { texels, colors, moves: true, pose };
 }

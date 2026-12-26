@@ -19,6 +19,7 @@ import {
   type MobSource,
   type QuestMobIndex,
 } from '../src/lib/questbook/mobs';
+import { withConstants } from '../src/lib/webgl/context';
 import { packModel } from '../tools/mobs/mobModel';
 import {
   assertEnoughMobs,
@@ -555,5 +556,46 @@ describe('a mob without a graphics card', () => {
     expect(pixel(painting, 1, 6)).toEqual([51, 0, 204, 255]);
     expect(pixel(painting, 6, 1)).toEqual([255, 0, 255, 255]);
     expect(pixel(painting, 1, 1)).toEqual(BLUE);
+  });
+
+  it('draws every pixel of a see-through quad once', () => {
+    const quads = [
+      { from: 0, to: 8, z: 0, color: BLUE },
+      { from: 0, to: 8, z: 1, color: [255, 0, 0, 51] },
+    ];
+    const draws = [{ quads: 1 }, { quads: 1, blend: [0x302, 0x303] as [number, number] }];
+    const { pixels } = paint(model(quads, draws), view, 8, 8)!;
+    for (let at = 0; at < pixels.length; at += 4)
+      expect([...pixels.subarray(at, at + 4)]).toEqual([51, 0, 204, 255]);
+  });
+
+  it('leaves the page alone where the strength of a color is 0', () => {
+    const quads = [{ from: 0, to: 8, z: 0, color: RED }];
+    const draws = [{ quads: 1, blend: [0x8003, 0x8004] as [number, number], strength: 0 }];
+    expect(new Set(paint(model(quads, draws), view, 8, 8)!.pixels)).toEqual(new Set([0]));
+  });
+
+  it('blends the texels of a smooth texture', () => {
+    const quads = [{ from: 0, to: 8, z: 0, color: [255, 255, 255, 255] }];
+    const drawn = (smooth?: true) => {
+      const plain = model(quads, [{ quads: 1, texture: 0, smooth }]);
+      const [u, count] = [3 * 4, plain.corners.length / 2];
+      // From the left to the right edge of two texels, in sixteenths.
+      [0, 32, 32, 0].forEach((place, corner) => (plain.corners[u + corner] = place));
+      expect(count).toBe(20);
+      const pixels = [0, 0, 0, 255, 255, 255, 255, 255];
+      const painting = paint({ ...plain, textures: [{ width: 2, height: 1, pixels }] }, view, 8, 8);
+      return [0, 1, 2, 3, 4, 5, 6, 7].map((x) => pixel(painting, x, 4)[0]);
+    };
+    expect(drawn()).toEqual([0, 0, 0, 0, 255, 255, 255, 255]);
+    expect(drawn(true)).toEqual([0, 0, 32, 96, 159, 223, 255, 255]);
+  });
+});
+
+describe('a shader', () => {
+  it('gets the constants of the app after its first line', () => {
+    expect(withConstants('#version 300 es\nvoid main() {}', { LAYERS: 256, FADED: '1u' })).toBe(
+      '#version 300 es\n#define LAYERS 256\n#define FADED 1u\nvoid main() {}',
+    );
   });
 });

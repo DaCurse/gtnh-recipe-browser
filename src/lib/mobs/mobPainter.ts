@@ -1,21 +1,29 @@
-import { CORNER_NUMBERS, numbersOf, TEXEL_STEPS, type MobDraw, type MobModel } from './mobFormat';
-import { figureOf, type MobFigure } from './mobFigure';
-import type { MobView } from './mobView';
+import {
+  ALWAYS,
+  CONSTANT_ALPHA,
+  COUNTERCLOCKWISE,
+  DST_COLOR,
+  FRONT,
+  FRONT_AND_BACK,
+  NEVER,
+  ONE,
+  ONE_MINUS_CONSTANT_ALPHA,
+  ONE_MINUS_DST_COLOR,
+  ONE_MINUS_SRC_ALPHA,
+  ONE_MINUS_SRC_COLOR,
+  QUAD_TRIANGLES,
+  SRC_ALPHA,
+  SRC_COLOR,
+  ZERO,
+} from '../webgl/openGl';
+import { FIGURE_NUMBERS, figureOf, type MobFigure } from './mobFigure';
+import type { MobDraw, MobModel, MobTexture } from './mobFormat';
+import { AMBIENT, DIFFUSE, type MobView } from './mobView';
 
-// Draws mobs without a graphics card, by the same rules as the shaders of `mobRenderer.ts`.
-// Edges and textures stay hard.
+// Draws mobs without a graphics card, by the same rules as `mobRenderer.ts` and its shaders.
+// docs/mobs.md lists what looks different.
 
-/** OpenGL's numbers. */
-const NEVER = 0x200;
-const ALWAYS = 0x207;
-const FRONT = 0x404;
-const FRONT_AND_BACK = 0x408;
-const COUNTERCLOCKWISE = 0x901;
-/** The two triangles that the game makes of a quad. */
-const TRIANGLES = [
-  [0, 1, 3],
-  [1, 2, 3],
-] as const;
+const TRIANGLES = [QUAD_TRIANGLES.slice(0, 3), QUAD_TRIANGLES.slice(3)];
 /** Per corner on the screen: place, depth, texture place, color and opacity. */
 const NUMBERS = 9;
 /** Sharper screens get larger pixels, because every one takes time. */
@@ -39,23 +47,23 @@ const passes = (test: number, value: number, limit: number) =>
 /** How much of a color counts, by the factors of glBlendFunc. */
 function share(factor: number, own: number, behind: number, alpha: number, strength: number) {
   switch (factor) {
-    case 0:
+    case ZERO:
       return 0;
-    case 0x300:
+    case SRC_COLOR:
       return own;
-    case 0x301:
+    case ONE_MINUS_SRC_COLOR:
       return 1 - own;
-    case 0x302:
+    case SRC_ALPHA:
       return alpha;
-    case 0x303:
+    case ONE_MINUS_SRC_ALPHA:
       return 1 - alpha;
-    case 0x306:
+    case DST_COLOR:
       return behind;
-    case 0x307:
+    case ONE_MINUS_DST_COLOR:
       return 1 - behind;
-    case 0x8003:
+    case CONSTANT_ALPHA:
       return strength;
-    case 0x8004:
+    case ONE_MINUS_CONSTANT_ALPHA:
       return 1 - strength;
     default:
       return 1;
@@ -70,42 +78,65 @@ function cornersOnScreen(
   width: number,
   height: number,
 ): Float32Array {
+  const { texels, colors } = figure;
   const posed = figure.pose(look);
-  const numbers = numbersOf(model.corners);
-  const count = numbers.length / CORNER_NUMBERS;
-  const corners = new Float32Array(count * NUMBERS);
+  const corners = new Float32Array((texels.length / 2) * NUMBERS);
   let corner = 0;
   for (const { quads, lit } of model.draws)
     for (const end = corner + quads * 4; corner < end; corner++) {
-      const [x, y, z, ...normal] = posed.subarray(corner * 6, corner * 6 + 6) as unknown as [
-        number,
-        number,
-        number,
-        ...number[],
-      ];
+      const from = corner * FIGURE_NUMBERS;
       const row = (at: number) =>
-        matrix[at]! * x + matrix[at + 4]! * y + matrix[at + 8]! * z + matrix[at + 12]!;
-      const shine = (light: readonly number[]) =>
-        Math.max(
-          0,
-          normal.reduce((sum, value, axis) => sum + value * light[axis]!, 0),
-        );
-      const light = lit ? 0.4 + 0.6 * (shine(lights[0]) + shine(lights[1])) : 1;
-      const color = (channel: number) => model.colors[channel * count + corner]! / 255;
-      corners.set(
-        [
-          ((row(0) + 1) / 2) * width,
-          ((1 - row(1)) / 2) * height,
-          (row(2) + 1) / 2,
-          numbers[3 * count + corner]! / TEXEL_STEPS,
-          numbers[4 * count + corner]! / TEXEL_STEPS,
-          ...[0, 1, 2].map((channel) => Math.min(1, color(channel) * light)),
-          color(3),
-        ],
-        corner * NUMBERS,
-      );
+        matrix[at]! * posed[from]! +
+        matrix[at + 4]! * posed[from + 1]! +
+        matrix[at + 8]! * posed[from + 2]! +
+        matrix[at + 12]!;
+      const shine = ([x, y, z]: MobView['lights'][0]) =>
+        Math.max(0, posed[from + 3]! * x + posed[from + 4]! * y + posed[from + 5]! * z);
+      const light = lit ? AMBIENT + DIFFUSE * (shine(lights[0]) + shine(lights[1])) : 1;
+      const to = corner * NUMBERS;
+      corners[to] = ((row(0) + 1) / 2) * width;
+      corners[to + 1] = ((1 - row(1)) / 2) * height;
+      corners[to + 2] = (row(2) + 1) / 2;
+      corners[to + 3] = texels[corner * 2]!;
+      corners[to + 4] = texels[corner * 2 + 1]!;
+      for (let channel = 0; channel < 3; channel++)
+        corners[to + 5 + channel] = Math.min(1, (colors[corner * 4 + channel]! / 255) * light);
+      corners[to + 8] = colors[corner * 4 + 3]! / 255;
     }
   return corners;
+}
+
+type Color = [red: number, green: number, blue: number, opacity: number];
+
+/** Where a texel's color starts. */
+function texelAt({ width, height }: MobTexture, repeats: boolean, x: number, y: number): number {
+  const column = repeats ? ((x % width) + width) % width : Math.max(0, Math.min(width - 1, x));
+  const row = repeats ? ((y % height) + height) % height : Math.max(0, Math.min(height - 1, y));
+  return 4 * (row * width + column);
+}
+
+/** Multiplies a color by the texture's at a place in texels, between the middles of four. */
+function tintSmoothly(
+  color: Color,
+  texture: MobTexture,
+  repeats: boolean,
+  u: number,
+  v: number,
+): void {
+  const { pixels } = texture;
+  const x = Math.floor(u - 0.5);
+  const y = Math.floor(v - 0.5);
+  const right = u - 0.5 - x;
+  const down = v - 0.5 - y;
+  const a = texelAt(texture, repeats, x, y);
+  const b = texelAt(texture, repeats, x + 1, y);
+  const c = texelAt(texture, repeats, x, y + 1);
+  const d = texelAt(texture, repeats, x + 1, y + 1);
+  for (let channel = 0; channel < 4; channel++) {
+    const upper = pixels[a + channel]! * (1 - right) + pixels[b + channel]! * right;
+    const lower = pixels[c + channel]! * (1 - right) + pixels[d + channel]! * right;
+    color[channel]! *= (upper * (1 - down) + lower * down) / 255;
+  }
 }
 
 /** Puts one color onto the picture, whose colors are multiplied by their opacity. */
@@ -113,16 +144,17 @@ function mix(
   { blend, strength = 1 }: MobDraw,
   picture: Float32Array,
   at: number,
-  color: readonly [number, number, number],
-  alpha: number,
+  color: Color,
 ): void {
   if (!blend) {
-    picture.set([...color, 1], at);
+    for (let channel = 0; channel < 3; channel++) picture[at + channel] = color[channel]!;
+    picture[at + 3] = 1;
     return;
   }
+  const alpha = color[3];
   const behind = picture[at + 3]!;
   // Light that is added counts as opaque as it is bright.
-  const adds = blend[1] === 1;
+  const adds = blend[1] === ONE;
   let brightest = 0;
   for (let channel = 0; channel < 3; channel++) {
     const own = color[channel]!;
@@ -134,7 +166,10 @@ function mix(
       added + under * share(blend[1], own, under, alpha, strength),
     );
   }
-  picture[at + 3] = Math.min(1, adds ? behind + brightest : alpha + behind * (1 - alpha));
+  if (adds) picture[at + 3] = Math.min(1, behind + brightest);
+  else if (blend[0] === CONSTANT_ALPHA)
+    picture[at + 3] = alpha * strength + behind * share(blend[1], 0, 0, alpha, strength);
+  else picture[at + 3] = alpha + behind * (1 - alpha);
 }
 
 /** Draws a mob in an area of this size, or nothing if none of it is in there. */
@@ -161,16 +196,13 @@ export function paint(
 
   const picture = new Float32Array(width * height * 4);
   const depths = new Float32Array(width * height).fill(1);
+  const color: Color = [0, 0, 0, 0];
   let first = 0;
   for (const draw of model.draws) {
-    const { depth, cull, repeats } = draw;
+    const { depth, cull, repeats = false, smooth } = draw;
     const texture = draw.texture === undefined ? undefined : model.textures[draw.texture]!;
     const [alphaTest, alphaLimit] = draw.alpha ?? [ALWAYS, 0];
     const limit = Math.round(alphaLimit * 255);
-    const texel = (place: number, size: number) => {
-      const at = Math.floor(place);
-      return repeats ? ((at % size) + size) % size : Math.max(0, Math.min(size - 1, at));
-    };
     for (const end = first + draw.quads * 4; first < end; first += 4)
       for (const triangle of TRIANGLES) {
         const [a, b, c] = triangle.map((corner) => (first + corner) * NUMBERS) as [
@@ -188,6 +220,16 @@ export function paint(
           const front = area < 0 === (cull[1] === COUNTERCLOCKWISE);
           if (cull[0] === FRONT_AND_BACK || (cull[0] === FRONT) === front) continue;
         }
+        // A pixel right on an edge belongs to the triangle that has it on its upper or left side.
+        // Otherwise the two halves of a see-through quad would both draw it.
+        const side = Math.sign(area);
+        const size = Math.abs(area);
+        const [bAlong, bDown] = [(cy - ay) * side, (cx - ax) * side];
+        const [cAlong, cDown] = [(by - ay) * side, (bx - ax) * side];
+        const owns = (x: number, y: number) => y * side < 0 || (y === 0 && x * side > 0);
+        const ownsA = owns(cx - bx, cy - by);
+        const ownsB = owns(ax - cx, ay - cy);
+        const ownsC = owns(bx - ax, by - ay);
         const firstRow = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5));
         const lastRow = Math.min(height - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
         const firstColumn = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5));
@@ -196,30 +238,30 @@ export function paint(
           for (let column = firstColumn; column <= lastColumn; column++) {
             const x = column + 0.5 - ax;
             const y = row + 0.5 - ay;
-            const inB = (x * (cy - ay) - y * (cx - ax)) / area;
-            const inC = ((bx - ax) * y - (by - ay) * x) / area;
+            const nearB = x * bAlong - y * bDown;
+            if (ownsB ? nearB < 0 : nearB <= 0) continue;
+            const nearC = y * cDown - x * cAlong;
+            if (ownsC ? nearC < 0 : nearC <= 0) continue;
+            const nearA = size - nearB - nearC;
+            if (ownsA ? nearA < 0 : nearA <= 0) continue;
+            const inB = nearB / size;
+            const inC = nearC / size;
             const inA = 1 - inB - inC;
-            if (inA < 0 || inB < 0 || inC < 0) continue;
             const between = (number: number) =>
               inA * corners[a + number]! + inB * corners[b + number]! + inC * corners[c + number]!;
             const pixel = row * width + column;
             const far = Math.fround(between(2));
             if (depth && !passes(depth[0] - NEVER, far, depths[pixel]!)) continue;
-            const color: [number, number, number] = [between(5), between(6), between(7)];
-            let alpha = between(8);
-            if (texture) {
-              const { pixels } = texture;
-              const at =
-                4 *
-                (texel(between(4), texture.height) * texture.width +
-                  texel(between(3), texture.width));
-              for (let channel = 0; channel < 3; channel++)
-                color[channel]! *= pixels[at + channel]! / 255;
-              alpha *= pixels[at + 3]! / 255;
+            for (let channel = 0; channel < 4; channel++) color[channel] = between(5 + channel);
+            if (texture && smooth) tintSmoothly(color, texture, repeats, between(3), between(4));
+            else if (texture) {
+              const at = texelAt(texture, repeats, Math.floor(between(3)), Math.floor(between(4)));
+              for (let channel = 0; channel < 4; channel++)
+                color[channel]! *= texture.pixels[at + channel]! / 255;
             }
-            if (!passes(alphaTest - NEVER, Math.round(alpha * 255), limit)) continue;
+            if (!passes(alphaTest - NEVER, Math.round(color[3] * 255), limit)) continue;
             if (depth?.[1]) depths[pixel] = far;
-            mix(draw, picture, pixel * 4, color, alpha);
+            mix(draw, picture, pixel * 4, color);
           }
       }
   }

@@ -8,6 +8,8 @@ const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
 if (screenshots) await mkdir(screenshots, { recursive: true });
 const { version, manifest } = await publishedDataset(base, '2.9.3');
 const recorded = manifest.parts.some(({ key }) => key.startsWith('mob:'));
+/** How far colors may be apart on average, of 255. Only WebGL has soft edges. */
+const ALIKE = 10;
 const errors = [];
 let saved = 0;
 
@@ -36,6 +38,16 @@ async function open(options, { withoutWebGl = false } = {}) {
   };
   return { context, page, save };
 }
+/** Colors of the picture in GUI pixels, each multiplied by its opacity. */
+const colors = (box) =>
+  box.locator('canvas').evaluate((canvas) => {
+    const small = Object.assign(document.createElement('canvas'), { width: 46, height: 52 });
+    const context = small.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(canvas, 0, 0, small.width, small.height);
+    const { data } = context.getImageData(0, 0, small.width, small.height);
+    return [...data].map((value, at) => (at % 4 === 3 ? value : (value * data[at | 3]) / 255));
+  });
 const boxes = (page) => page.getByRole('application', { name: 'Arrow keys turn it' });
 const picture = (box) => box.locator('canvas').evaluate((canvas) => canvas.toDataURL());
 /** Waits until the picture is another one, or the given one again. */
@@ -200,11 +212,32 @@ try {
       await box.evaluate((node) => node.scrollIntoView({ block: 'center' }));
       await settle(page);
       await save('mobile-without-3d');
-      const drawn = await box.locator('canvas').evaluate((canvas) => {
-        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-        return data.some((value, at) => at % 4 === 3 && value > 0);
-      });
-      assert(drawn, 'A browser without WebGL 2 shows the mob');
+      const other = await open({ viewport: { width: 390, height: 844 } });
+      const count = await boxes(page).count();
+      const differences = [];
+      for (let index = 0; index < count; index++) {
+        const pictures = [];
+        for (const from of [page, other.page]) {
+          const mob = boxes(from).nth(index);
+          await mob.waitFor({ timeout: 45000 });
+          await mob.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+          await mob.locator('canvas').waitFor();
+          await settle(from);
+          pictures.push(await colors(mob));
+        }
+        const [painted, wanted] = pictures;
+        const filled = wanted.filter((value, at) => at % 4 === 3 && value > 0).length;
+        assert(filled, `Mob ${index + 1} is there`);
+        const sum = wanted.reduce((total, value, at) => total + Math.abs(value - painted[at]), 0);
+        differences.push(sum / filled / 4);
+      }
+      await other.context.close();
+      assert(
+        differences.every((difference) => difference < ALIKE),
+        `Mobs look the same without WebGL 2: ${differences.map((value) => value.toFixed(1))}`,
+      );
+      await box.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+      await settle(page);
       const ahead = await picture(box);
       await box.focus();
       await page.keyboard.press('ArrowLeft');

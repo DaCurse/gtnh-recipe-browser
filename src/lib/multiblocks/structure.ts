@@ -50,6 +50,11 @@ interface Entry {
   faces: Face[];
 }
 
+/** Bits for each axis of a position. */
+export const PLACE_BITS = 10;
+const PLACE_MASK = (1 << PLACE_BITS) - 1;
+export const packPlace = (x: number, y: number, z: number): number =>
+  x | (y << PLACE_BITS) | (z << (2 * PLACE_BITS));
 /** Low bits of a face that hold its shape. The sprite follows. */
 export const SHAPE_BITS = 14;
 /** Marks a face of a block the filter does not match. */
@@ -69,9 +74,9 @@ export function farthestFirst(faces: Uint32Array, eye: readonly number[]): Uint3
   for (let index = 0; index < count; index++) {
     const place = faces[index * 2]!;
     const distance =
-      Math.abs((place & 1023) - eyeX) +
-      Math.abs(((place >> 10) & 1023) - eyeY) +
-      Math.abs((place >>> 20) - eyeZ);
+      Math.abs((place & PLACE_MASK) - eyeX) +
+      Math.abs(((place >> PLACE_BITS) & PLACE_MASK) - eyeY) +
+      Math.abs((place >>> (2 * PLACE_BITS)) - eyeZ);
     steps[index] = distance;
     if (distance < nearest) nearest = distance;
     if (distance > farthest) farthest = distance;
@@ -385,7 +390,7 @@ export class Structure {
           if (other.opaque || (kind.joins && other === kind)) hidden |= 1 << side;
         }
       if (hidden === 63 && kind.opaque) continue;
-      const place = x | (y << 10) | (z << 20);
+      const place = packPlace(x, y, z);
       for (const { side, sprite, translucent, moves, code } of faces) {
         if (hidden & (1 << side)) continue;
         if (moves) moving.add(sprite);
@@ -417,7 +422,7 @@ export class Structure {
         if (inside && (level === undefined || ny === level)) {
           if (dots[accepts[this.at(nx, ny, nz)]!] === dot) continue;
         }
-        faces.push(x | (y << 10) | (z << 20), side | (dot << 3));
+        faces.push(packPlace(x, y, z), side | (dot << 3));
       }
     }
     return faces.finish();

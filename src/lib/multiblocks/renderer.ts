@@ -1,6 +1,11 @@
+import { buildProgram, closeWebGl, openWebGl, type Program } from '../webgl/context';
+import { QUAD_TRIANGLES } from '../webgl/openGl';
+import fragment from './block.fragment.glsl?raw';
 import type { OrbitCamera } from './camera';
+import faceVertex from './face.vertex.glsl?raw';
 import type { MultiblockShape } from './format';
-import { FADED, farthestFirst, SHAPE_BITS, type Faces } from './structure';
+import sideVertex from './side.vertex.glsl?raw';
+import { FADED, farthestFirst, packPlace, PLACE_BITS, SHAPE_BITS, type Faces } from './structure';
 
 /** Pixels of the textures in use: square layers of one size, in the order of the sprites. */
 export interface TextureLayers {
@@ -41,111 +46,20 @@ const TABLE_WIDTH = 1024;
 const LAYERS = 256;
 const MOST_TEXTURES = 4;
 const textureUnits = Array.from({ length: MOST_TEXTURES }, (_, index) => index);
+const TABLE_UNIT = MOST_TEXTURES;
 
-const QUAD_VERTEX = `#version 300 es
-precision highp float;
-precision highp int;
-precision highp usampler2D;
-layout(location = 0) in uvec2 a_instance;
-uniform mat4 u_matrix;
-uniform usampler2D u_shapes;
-out vec2 v_uv;
-out vec4 v_color;
-flat out float v_layer;
-const int CORNERS[6] = int[6](0, 1, 2, 0, 2, 3);
-float number(uint value) {
-  return float(int(value << 16) >> 16) / 256.0;
-}
-void main() {
-  uint shape = a_instance.y & ${(1 << SHAPE_BITS) - 1}u;
-  int texel = int(shape) * 4 + CORNERS[gl_VertexID];
-  uvec4 corner = texelFetch(u_shapes, ivec2(texel % ${TABLE_WIDTH}, texel / ${TABLE_WIDTH}), 0);
-  vec3 block = vec3(a_instance.x & 1023u, (a_instance.x >> 10) & 1023u, a_instance.x >> 20);
-  vec3 position = vec3(number(corner.x), number(corner.x >> 16), number(corner.y));
-  gl_Position = u_matrix * vec4(block + position, 1.0);
-  v_uv = vec2(number(corner.y >> 16), number(corner.z));
-  v_color = vec4(
-    corner.w & 255u, (corner.w >> 8) & 255u, (corner.w >> 16) & 255u, corner.w >> 24) / 255.0;
-  if ((a_instance.y & ${FADED}u) != 0u) v_color.a *= ${FADED_ALPHA};
-  v_layer = float((a_instance.y & ${FADED - 1}u) >> ${SHAPE_BITS});
-}`;
-
-const SIDE_VERTEX = `#version 300 es
-precision highp float;
-precision highp int;
-layout(location = 0) in uvec2 a_instance;
-uniform mat4 u_matrix;
-uniform vec3 u_colors[12];
-uniform float u_layer;
-out vec2 v_uv;
-out vec4 v_color;
-flat out float v_layer;
-const vec2 CORNERS[6] = vec2[6](
-  vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
-void main() {
-  uint side = a_instance.y & 7u;
-  vec2 corner = CORNERS[gl_VertexID];
-  vec3 position =
-    side == 0u ? vec3(corner.x, 0.0, corner.y) :
-    side == 1u ? vec3(corner.x, 1.0, 1.0 - corner.y) :
-    side == 2u ? vec3(1.0 - corner.x, corner.y, 0.0) :
-    side == 3u ? vec3(corner.x, corner.y, 1.0) :
-    side == 4u ? vec3(0.0, corner.y, corner.x) :
-    vec3(1.0, corner.y, 1.0 - corner.x);
-  vec3 block = vec3(a_instance.x & 1023u, (a_instance.x >> 10) & 1023u, a_instance.x >> 20);
-  gl_Position = u_matrix * vec4(block + position, 1.0);
-  v_uv = vec2(corner.x, 1.0 - corner.y);
-  v_layer = u_layer;
-  v_color = u_layer < 0.0
-    ? vec4(u_colors[(a_instance.y >> 3) % 12u], ${HATCH_ALPHA})
-    : vec4(1.0);
-}`;
-
-const FRAGMENT = `#version 300 es
-precision highp float;
-precision highp sampler2DArray;
-${textureUnits.map((index) => `uniform sampler2DArray u_textures${index};`).join('\n')}
-in vec2 v_uv;
-in vec4 v_color;
-flat in float v_layer;
-out vec4 color;
-void main() {
-  vec2 across = dFdx(v_uv);
-  vec2 down = dFdy(v_uv);
-  int group = int(v_layer) / ${LAYERS};
-  vec3 place = vec3(v_uv, v_layer - float(group * ${LAYERS}));
-  vec4 texel = vec4(1.0);
-  if (v_layer >= 0.0) {
-${textureUnits
-  .map(
-    (index) =>
-      `    ${index ? 'else ' : ''}if (group == ${index}) texel = textureGrad(u_textures${index}, place, across, down);`,
-  )
-  .join('\n')}
-  }
-  texel *= v_color;
-  if (texel.a < 0.1) discard;
-  color = vec4(texel.rgb * texel.a, texel.a);
-}`;
-
-function program(gl: WebGL2RenderingContext, vertex: string): WebGLProgram {
-  const result = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(result, shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost())
-      throw new Error(`The 3D view did not start: ${gl.getShaderInfoLog(shader)}`);
-  }
-  gl.linkProgram(result);
-  if (!gl.getProgramParameter(result, gl.LINK_STATUS) && !gl.isContextLost())
-    throw new Error(`The 3D view did not start: ${gl.getProgramInfoLog(result)}`);
-  return result;
-}
+const CONSTANTS = {
+  DOT_COLORS: DOT_COLORS.length,
+  FADED: `${FADED}u`,
+  FADED_ALPHA,
+  HATCH_ALPHA,
+  LAYERS,
+  MOST_TEXTURES,
+  PLACE_BITS,
+  QUAD_TRIANGLES: QUAD_TRIANGLES.join(),
+  SHAPE_BITS,
+  TABLE_WIDTH,
+};
 
 /** A list of 8-byte instances on the graphics card, each drawn as one quad. */
 class InstanceList {
@@ -173,7 +87,7 @@ class InstanceList {
   draw(): void {
     if (!this.count) return;
     this.gl.bindVertexArray(this.vertices);
-    this.gl.drawArraysInstanced(this.gl.TRIANGLES, 0, 6, this.count);
+    this.gl.drawArraysInstanced(this.gl.TRIANGLES, 0, QUAD_TRIANGLES.length, this.count);
   }
 }
 
@@ -194,8 +108,8 @@ function frameAt(steps: SpriteFrames['animation'], tick: number): [frame: number
  */
 export class StructureRenderer {
   private readonly gl: WebGL2RenderingContext;
-  private quadProgram!: WebGLProgram;
-  private sideProgram!: WebGLProgram;
+  private faceProgram!: Program<'u_matrix' | 'u_shapes' | 'u_textures'>;
+  private sideProgram!: Program<'u_matrix' | 'u_textures' | 'u_colors' | 'u_layer'>;
   private opaque!: InstanceList;
   private translucent!: InstanceList;
   private hatches!: InstanceList;
@@ -218,16 +132,7 @@ export class StructureRenderer {
     shapes: readonly MultiblockShape[],
     private readonly pictures: TextureLayers,
   ) {
-    // Browsers tell why there is no context only in this event.
-    let cause = '';
-    canvas.addEventListener(
-      'webglcontextcreationerror',
-      (event) => (cause = (event as WebGLContextEvent).statusMessage),
-      { once: true },
-    );
-    const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'low-power' });
-    if (!gl) throw new Error(`This browser has no WebGL 2${cause && `: ${cause}`}`);
-    this.gl = gl;
+    this.gl = openWebGl(canvas);
     try {
       this.prepare(shapes);
     } catch (reason) {
@@ -238,27 +143,33 @@ export class StructureRenderer {
 
   private prepare(shapes: readonly MultiblockShape[]): void {
     const { gl } = this;
-    this.quadProgram = program(gl, QUAD_VERTEX);
-    this.sideProgram = program(gl, SIDE_VERTEX);
+    this.faceProgram = buildProgram(gl, { vertex: faceVertex, fragment }, CONSTANTS, [
+      'u_matrix',
+      'u_shapes',
+      'u_textures',
+    ]);
+    this.sideProgram = buildProgram(gl, { vertex: sideVertex, fragment }, CONSTANTS, [
+      'u_matrix',
+      'u_textures',
+      'u_colors',
+      'u_layer',
+    ]);
     this.opaque = new InstanceList(gl);
     this.translucent = new InstanceList(gl);
     this.hatches = new InstanceList(gl);
     this.marks = new InstanceList(gl);
     this.table = this.shapeTexture(shapes);
     this.textures = this.pictureTextures();
-    for (const [name, unit] of [
-      ['u_shapes', 0] as const,
-      ...textureUnits.map((index) => [`u_textures${index}`, index + 1] as const),
-    ])
-      for (const target of [this.quadProgram, this.sideProgram]) {
-        gl.useProgram(target);
-        gl.uniform1i(gl.getUniformLocation(target, name), unit);
-      }
-    gl.useProgram(this.sideProgram);
+    for (const { program, uniforms } of [this.faceProgram, this.sideProgram]) {
+      gl.useProgram(program);
+      gl.uniform1iv(uniforms.u_textures, textureUnits);
+    }
     gl.uniform3fv(
-      gl.getUniformLocation(this.sideProgram, 'u_colors'),
+      this.sideProgram.uniforms.u_colors,
       DOT_COLORS.flat().map((value) => value / 255),
     );
+    gl.useProgram(this.faceProgram.program);
+    gl.uniform1i(this.faceProgram.uniforms.u_shapes, TABLE_UNIT);
   }
 
   private shapeTexture(shapes: readonly MultiblockShape[]): WebGLTexture {
@@ -333,9 +244,9 @@ export class StructureRenderer {
   private mark(position: readonly number[], layer: number): void {
     const { gl } = this;
     const [x, y, z] = position as [number, number, number];
-    const place = x | (y << 10) | (z << 20);
+    const place = packPlace(x, y, z);
     this.marks.set(Uint32Array.from({ length: 12 }, (_, at) => (at % 2 ? at >> 1 : place)));
-    gl.uniform1f(gl.getUniformLocation(this.sideProgram, 'u_layer'), layer);
+    gl.uniform1f(this.sideProgram.uniforms.u_layer, layer);
     this.marks.draw();
   }
 
@@ -411,24 +322,20 @@ export class StructureRenderer {
     gl.enable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    for (const [unit, target, texture] of [
-      [0, gl.TEXTURE_2D, this.table] as const,
-      // Every unit needs a texture, even one that no face uses.
-      ...textureUnits.map(
-        (index) =>
-          [index + 1, gl.TEXTURE_2D_ARRAY, this.textures[index] ?? this.textures[0]!] as const,
-      ),
-    ]) {
+    // Every unit needs a texture, even one that no face uses.
+    for (const unit of textureUnits) {
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(target, texture);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.textures[unit] ?? this.textures[0]!);
     }
-    gl.useProgram(this.quadProgram);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.quadProgram, 'u_matrix'), false, matrix);
+    gl.activeTexture(gl.TEXTURE0 + TABLE_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, this.table);
+    gl.useProgram(this.faceProgram.program);
+    gl.uniformMatrix4fv(this.faceProgram.uniforms.u_matrix, false, matrix);
     this.opaque.draw();
     gl.depthMask(false);
     this.translucent.draw();
-    gl.useProgram(this.sideProgram);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.sideProgram, 'u_matrix'), false, matrix);
+    gl.useProgram(this.sideProgram.program);
+    gl.uniformMatrix4fv(this.sideProgram.uniforms.u_matrix, false, matrix);
     // Marks lie exactly on their block. Without a nudge, rounding hides some of their sides.
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-1, -4);
@@ -436,14 +343,14 @@ export class StructureRenderer {
     gl.disable(gl.POLYGON_OFFSET_FILL);
     if (options.hatches) {
       gl.disable(gl.DEPTH_TEST);
-      gl.uniform1f(gl.getUniformLocation(this.sideProgram, 'u_layer'), -1);
+      gl.uniform1f(this.sideProgram.uniforms.u_layer, -1);
       this.hatches.draw();
     }
     return next;
   }
 
   destroy(): void {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    closeWebGl(this.gl);
   }
 }
 

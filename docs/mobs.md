@@ -60,13 +60,27 @@ The app loads a model when its mob is on the screen. The offline download has th
 
 ## Showing
 
-- `mobView.ts` places and lights a mob with the game's formulas, `mobFigure.ts` poses it, and `mobRenderer.ts` repeats the
-  game's draws with WebGL. All mobs of a page share one graphics context, and rest while they are out of view.
+- `mobView.ts` places and lights a mob with the game's formulas, `mobFigure.ts` prepares and poses it, and
+  `mobRenderer.ts` repeats the game's draws with WebGL. All mobs of a page share one graphics context, and rest while they are out of view.
 - In Mob Info a mob looks ahead until the mouse moves. A finger turns it to the side and scrolls the page up and down, and
   two fingers zoom.
   With the keyboard, arrow keys turn it, plus and minus zoom, and Enter makes it look ahead.
 - With reduced motion, mobs in quests stand still, turned 30° to the side, and the Snow Guardian keeps its armor. Mobs in
   Mob Info still look at the mouse.
 - Without WebGL 2, `mobPainter.ts` draws the same models with the processor. It draws at most 200 rows, and rests four
-  times as long as it draws.
+  times as long as it draws. [Below](#webgl-and-the-processor) is what both have in common.
 - Versions without models show the picture if there is one.
+
+## WebGL and the processor
+
+| Rule                                          | WebGL                               | Processor              | From                                    |
+| --------------------------------------------- | ----------------------------------- | ---------------------- | --------------------------------------- |
+| Places, directions, texture places and colors | Same                                | Same                   | `mobFigure.ts`                          |
+| Light                                         | Per corner                          | Per corner             | `AMBIENT` and `DIFFUSE` in `mobView.ts` |
+| The two triangles of a quad                   | Same                                | Same                   | `QUAD_TRIANGLES` in `webgl/openGl.ts`   |
+| Tests, blending and hidden sides              | OpenGL's numbers from the recording | The same numbers       | `webgl/openGl.ts`                       |
+| Textures                                      | Hard or smooth, as in the game      | Same                   | `smooth` of each draw                   |
+| Edges                                         | Smooth                              | Hard, to save time     |                                         |
+| Colors between two draws                      | Rounded to 8 bits, as in the game   | Exact, at most 1 apart |                                         |
+
+`tests/mobs.test.ts` checks the rules, and the `mob-info` browser check compares the pictures of both.

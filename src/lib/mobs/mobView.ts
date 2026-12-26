@@ -29,7 +29,9 @@ const turned = ([x, y, z]: Vector, angle: number): Vector => [
   z * Math.cos(angle) - x * Math.sin(angle),
 ];
 
-/** RenderHelper.enableStandardItemLighting. */
+/** RenderHelper.enableStandardItemLighting: light from everywhere, and from each of two lights. */
+export const AMBIENT = 0.4;
+export const DIFFUSE = 0.6;
 const LIGHTS: [Vector, Vector] = [unit([0.2, 1, -0.7]), unit([-0.2, 1, 0.7])];
 
 interface Stand {

@@ -1,60 +1,12 @@
-import { CORNER_NUMBERS, numbersOf, TEXEL_STEPS, type MobDraw, type MobModel } from './mobFormat';
-import { figureOf, type MobFigure } from './mobFigure';
+import { buildProgram, closeWebGl, openWebGl, type Program } from '../webgl/context';
+import { ALWAYS, NEVER, QUAD_TRIANGLES, SRC_ALPHA, SRC_COLOR } from '../webgl/openGl';
+import fragment from './mob.fragment.glsl?raw';
+import vertex from './mob.vertex.glsl?raw';
+import { FIGURE_NUMBERS, figureOf, type MobFigure } from './mobFigure';
+import type { MobDraw, MobModel } from './mobFormat';
 import { MobPainter } from './mobPainter';
-import type { MobView } from './mobView';
+import { AMBIENT, DIFFUSE, type MobView } from './mobView';
 
-const VERTEX = `#version 300 es
-layout(location = 0) in vec3 a_place;
-layout(location = 1) in vec2 a_texel;
-layout(location = 2) in vec4 a_color;
-layout(location = 3) in vec3 a_normal;
-uniform mat4 u_matrix;
-uniform vec2 u_size;
-uniform bool u_lit;
-uniform vec3 u_first;
-uniform vec3 u_second;
-// Smooth edges must not read beyond the edge of the texture.
-centroid out vec2 v_place;
-out vec4 v_color;
-void main() {
-  gl_Position = u_matrix * vec4(a_place, 1.0);
-  v_place = a_texel / u_size;
-  // RenderHelper.enableStandardItemLighting
-  float light = 0.4 + 0.6 * (max(dot(a_normal, u_first), 0.0) + max(dot(a_normal, u_second), 0.0));
-  v_color = u_lit ? vec4(min(a_color.rgb * light, 1.0), a_color.a) : a_color;
-}`;
-
-/** The tests have the order of OpenGL's numbers: never, less, equal, up to always. */
-const FRAGMENT = `#version 300 es
-precision highp float;
-const int SRC_COLOR = 0x300;
-const int SRC_ALPHA = 0x302;
-uniform sampler2D u_texture;
-uniform bool u_textured;
-uniform bool u_blended;
-uniform int u_test;
-uniform float u_limit;
-uniform int u_adds;
-centroid in vec2 v_place;
-in vec4 v_color;
-out vec4 color;
-void main() {
-  color = v_color;
-  if (u_textured) color *= texture(u_texture, v_place);
-  float alpha = floor(color.a * 255.0 + 0.5);
-  float limit = floor(u_limit * 255.0 + 0.5);
-  bool passes =
-    (u_test & 1) != 0 && alpha < limit ||
-    (u_test & 2) != 0 && alpha == limit ||
-    (u_test & 4) != 0 && alpha > limit;
-  if (!passes) discard;
-  if (!u_blended) color.a = 1.0;
-  if (u_adds != 0) {
-    if (u_adds == SRC_ALPHA) color.rgb *= color.a;
-    if (u_adds == SRC_COLOR) color.rgb *= color.rgb;
-    color.a = max(color.r, max(color.g, color.b));
-  }
-}`;
 const UNIFORMS = [
   'u_matrix',
   'u_size',
@@ -68,40 +20,18 @@ const UNIFORMS = [
   'u_adds',
 ] as const;
 
-const GL_NEVER = 0x200;
-const ALWAYS = 7;
-/** Texture place and color, which stay, and place and direction, which move. */
-const FIXED_STRIDE = 2 * 4 + 4;
-const MOVING_STRIDE = 6 * 4;
-/** The two triangles that the game makes of a quad. */
-const TRIANGLES = [0, 1, 3, 1, 2, 3];
+const FIGURE_STRIDE = FIGURE_NUMBERS * Float32Array.BYTES_PER_ELEMENT;
 
 interface Loaded {
   shape: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
+  /** The one of them with the corners of `figure`. */
+  corners: WebGLBuffer;
   figure: MobFigure;
   /** The poses that the graphics card has. */
   posed: string;
   textures: WebGLTexture[];
   sizes: Array<[number, number]>;
-}
-
-function buildProgram(gl: WebGL2RenderingContext): WebGLProgram {
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(`The mob shader failed: ${gl.getProgramInfoLog(program) ?? 'context lost'}`);
-  return program;
 }
 
 /**
@@ -133,18 +63,22 @@ function mix(
 class MobRenderer {
   private readonly canvas = document.createElement('canvas');
   private readonly gl: WebGL2RenderingContext;
-  private readonly uniforms: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
+  private readonly uniforms: Program<(typeof UNIFORMS)[number]>['uniforms'];
   private readonly models = new Map<MobModel, Loaded>();
 
   constructor() {
-    const gl = this.canvas.getContext('webgl2', { alpha: true, antialias: true });
-    if (!gl) throw new Error('This browser has no WebGL 2');
+    const gl = openWebGl(this.canvas);
     this.gl = gl;
-    const program = buildProgram(gl);
-    gl.useProgram(program);
-    this.uniforms = Object.fromEntries(
-      UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
-    ) as typeof this.uniforms;
+    try {
+      const constants = { AMBIENT, DIFFUSE, SRC_ALPHA, SRC_COLOR };
+      const { program, uniforms } = buildProgram(gl, { vertex, fragment }, constants, UNIFORMS);
+      if (this.lost) throw new Error('The browser ended the graphics context');
+      gl.useProgram(program);
+      this.uniforms = uniforms;
+    } catch (reason) {
+      this.destroy();
+      throw reason;
+    }
   }
 
   get lost(): boolean {
@@ -156,35 +90,33 @@ class MobRenderer {
     if (known) return known;
     const { gl } = this;
     const figure = figureOf(model);
-    const numbers = numbersOf(model.corners);
-    const count = numbers.length / CORNER_NUMBERS;
-    const data = new ArrayBuffer(count * FIXED_STRIDE);
-    const floats = new Float32Array(data);
-    const bytes = new Uint8Array(data);
-    for (let corner = 0; corner < count; corner++) {
-      const at = corner * FIXED_STRIDE;
-      for (let axis = 0; axis < 2; axis++)
-        floats[at / 4 + axis] = numbers[(3 + axis) * count + corner]! / TEXEL_STEPS;
-      for (let channel = 0; channel < 4; channel++)
-        bytes[at + 8 + channel] = model.colors[channel * count + corner]!;
+    const { texels, colors } = figure;
+    const indices = new Uint32Array((texels.length / 8) * QUAD_TRIANGLES.length);
+    for (let at = 0; at < indices.length; at++) {
+      const corner = at % QUAD_TRIANGLES.length;
+      indices[at] = ((at - corner) / QUAD_TRIANGLES.length) * 4 + QUAD_TRIANGLES[corner]!;
     }
-    const indices = new Uint32Array((count / 4) * TRIANGLES.length);
-    for (let at = 0; at < indices.length; at++)
-      indices[at] = Math.floor(at / TRIANGLES.length) * 4 + TRIANGLES[at % TRIANGLES.length]!;
 
     const shape = gl.createVertexArray();
     gl.bindVertexArray(shape);
-    const buffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
-    const [fixed, moving, order] = buffers as [WebGLBuffer, WebGLBuffer, WebGLBuffer];
+    const buffers = Array.from({ length: 4 }, () => gl.createBuffer());
+    const [corners, places, tints, order] = buffers as [
+      WebGLBuffer,
+      WebGLBuffer,
+      WebGLBuffer,
+      WebGLBuffer,
+    ];
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, fixed);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, places);
+    gl.bufferData(gl.ARRAY_BUFFER, texels, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, tints);
+    gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STATIC_DRAW);
     for (const [location, size, type, stride, offset, buffer] of [
-      [1, 2, gl.FLOAT, FIXED_STRIDE, 0, fixed],
-      [2, 4, gl.UNSIGNED_BYTE, FIXED_STRIDE, 8, fixed],
-      [0, 3, gl.FLOAT, MOVING_STRIDE, 0, moving],
-      [3, 3, gl.FLOAT, MOVING_STRIDE, 12, moving],
+      [0, 3, gl.FLOAT, FIGURE_STRIDE, 0, corners],
+      [1, 2, gl.FLOAT, 0, 0, places],
+      [2, 4, gl.UNSIGNED_BYTE, 0, 0, tints],
+      [3, 3, gl.FLOAT, FIGURE_STRIDE, FIGURE_STRIDE / 2, corners],
     ] as const) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.enableVertexAttribArray(location);
@@ -211,6 +143,7 @@ class MobRenderer {
       posed: '',
       shape,
       buffers,
+      corners,
       textures,
       sizes: model.textures.map(({ width, height }): [number, number] => [width, height]),
     };
@@ -228,7 +161,7 @@ class MobRenderer {
   }
 
   destroy(): void {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    closeWebGl(this.gl);
   }
 
   /** Draws into a canvas of its own and copies the picture to the page's. */
@@ -249,7 +182,7 @@ class MobRenderer {
     gl.bindVertexArray(shape);
     const posed = loaded.figure.moves ? String(view.look) : 'still';
     if (loaded.posed !== posed) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, loaded.buffers[1]!);
+      gl.bindBuffer(gl.ARRAY_BUFFER, loaded.corners);
       gl.bufferData(gl.ARRAY_BUFFER, loaded.figure.pose(view.look), gl.DYNAMIC_DRAW);
       loaded.posed = posed;
     }
@@ -260,11 +193,11 @@ class MobRenderer {
     for (const draw of model.draws) {
       const { quads, texture, depth, cull } = draw;
       const { blend } = draw;
-      const [test, limit] = draw.alpha ?? [GL_NEVER + ALWAYS, 0];
+      const [test, limit] = draw.alpha ?? [ALWAYS, 0];
       gl.uniform1i(uniforms.u_textured, texture === undefined ? 0 : 1);
       gl.uniform1i(uniforms.u_lit, draw.lit ? 1 : 0);
       gl.uniform1i(uniforms.u_blended, blend ? 1 : 0);
-      gl.uniform1i(uniforms.u_test, test - GL_NEVER);
+      gl.uniform1i(uniforms.u_test, test - NEVER);
       gl.uniform1f(uniforms.u_limit, limit);
       if (texture !== undefined) {
         gl.bindTexture(gl.TEXTURE_2D, textures[texture]!);
@@ -287,7 +220,7 @@ class MobRenderer {
         gl.cullFace(cull[0]);
         gl.frontFace(cull[1]);
       } else gl.disable(gl.CULL_FACE);
-      const count = quads * TRIANGLES.length;
+      const count = quads * QUAD_TRIANGLES.length;
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
       first += count;
     }

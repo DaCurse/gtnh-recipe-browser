@@ -58,6 +58,9 @@ A set channel decides about its blocks. A channel that is not set follows the ti
 - `Structure` works out the blocks for the slider values, and lists the faces that can be seen. Faces against solid
   blocks are left out, and so are faces between two glass blocks of one kind.
 - `StructureRenderer` draws all faces of a kind with one WebGL2 call. A face is 8 bytes: its position, its shape and its texture.
+- Shaders are `.glsl` files. `buildProgram` in `src/lib/webgl/` puts the app's constants into them, such as the bits of a
+  face. Mobs use the same code to start WebGL, to report errors and to clean up.
+- Quads are split into triangles as for [mobs](mobs.md#webgl-and-the-processor). Their light comes with the recorded colors.
 - Textures are split into groups of 256, the most that every device can hold in one.
 - A moving texture stays still until its pictures are there, or if the visitor's system asks for less motion.
 - Moving the camera changes one matrix. Frames are drawn only when something changes or a texture moves.
