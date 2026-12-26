@@ -15,16 +15,12 @@ export interface TopicIngredient {
   notes: string[];
 }
 
-export interface TopicRecipe {
-  inputs: TopicIngredient[];
-  outputs: TopicIngredient[];
-  /** Power, time and what else the game prints below a recipe. */
-  stats: string[];
-}
-
 /** A recipe that is drawn as in the game. What it takes and makes is its caption, which only screen
  * readers and search engines get. */
-export interface TopicPanel extends Omit<TopicRecipe, 'stats'> {
+export interface TopicPanel {
+  machine: TopicLink;
+  inputs: TopicIngredient[];
+  outputs: TopicIngredient[];
   /** Its place in the dataset. */
   recipe: number;
   /** Where its slots lead. */
@@ -35,11 +31,6 @@ export interface TopicPanel extends Omit<TopicRecipe, 'stats'> {
 export interface DrawnRecipe extends ChainReference {
   recipe: Recipe;
   title?: string;
-}
-
-export interface TopicRecipeGroup {
-  machine: TopicLink;
-  recipes: TopicRecipe[];
 }
 
 export interface TopicCell {
@@ -64,7 +55,11 @@ export type TopicSection = {
   note?: string;
   extras?: TopicExtra[];
 } & (
-  | { panels: TopicPanel[]; machines: TopicRecipeGroup[] }
+  | {
+      panels: TopicPanel[];
+      /** Folded, and drawn by the app once they are opened. */
+      more: TopicPanel[];
+    }
   | { columns: string[]; rows: TopicCell[][] }
   | { lists: Array<{ title?: TopicLink; links: TopicLink[]; left?: number }> }
 );

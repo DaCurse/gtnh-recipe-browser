@@ -12,7 +12,6 @@ import type {
   TopicContent,
   TopicExtra,
   TopicPanel,
-  TopicRecipeGroup,
   TopicSection,
 } from '../../src/lib/topics/topicContent';
 import type { TopicDataset } from './dataset';
@@ -213,18 +212,6 @@ export function pageBuilder(
     return picked.filter((index) => chosen.has(index));
   }
 
-  /** Machines in the order of their first recipe. */
-  function byMachine(chosen: readonly number[], preferred?: ReadonlySet<string>) {
-    const machines = new Map<string, TopicRecipeGroup>();
-    for (const index of chosen) {
-      const type = types.get(recipes[index]!.recipeTypeId)!;
-      const group = machines.get(type.id) ?? { machine: linkToType(type), recipes: [] };
-      machines.set(type.id, group);
-      group.recipes.push(write(recipes[index]!, preferred));
-    }
-    return [...machines.values()];
-  }
-
   const panelOf = (recipe: number, preferred?: ReadonlySet<string>): TopicPanel => {
     const packed = recipes[recipe]!;
     const { inputs, outputs } = write(packed, preferred);
@@ -236,6 +223,7 @@ export function pageBuilder(
     );
     return {
       recipe,
+      machine: linkToType(types.get(packed.recipeTypeId)!),
       inputs,
       outputs,
       slots: [...slots].flatMap((id) => {
@@ -252,7 +240,7 @@ export function pageBuilder(
   ) {
     if (!section || !('panels' in section)) return { rest: [] };
     const panels = section.panels.slice(amount);
-    const isMore = panels.length > 0 || section.machines.length > 0;
+    const isMore = panels.length > 0 || section.more.length > 0;
     return {
       showcase: { title, panels: section.panels.slice(0, amount) },
       rest: isMore || section.extras ? [{ ...section, title: others, panels }] : [],
@@ -274,10 +262,9 @@ export function pageBuilder(
         note: `${picked.length} of ${count(all.length, 'recipe')}${note}.`,
       }),
       panels: panels.map((index) => panelOf(index, preferred)),
-      machines: byMachine(
-        picked.filter((index) => !panels.includes(index)),
-        preferred,
-      ),
+      more: picked
+        .filter((index) => !panels.includes(index))
+        .map((index) => ({ ...panelOf(index, preferred), slots: [] })),
     };
   }
 

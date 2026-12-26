@@ -41,6 +41,11 @@
     if (!panel.isConnected) return;
     panel.dataset.ready = 'true';
     panel.replaceChildren();
+    panel.classList.remove('nei-panel');
+    // Its links would be reached without being seen.
+    const caption = panel.nextElementSibling;
+    if (caption?.matches('figcaption'))
+      for (const link of caption.querySelectorAll('a')) link.replaceWith(...link.childNodes);
     cards.push(
       mount(RecipeCard, {
         target: panel,
@@ -57,6 +62,7 @@
       drawn.set(panel, pending);
       pending.catch((error: unknown) => {
         drawn.delete(panel);
+        panel.dataset.failed = 'true';
         console.warn('Unable to load a recipe of this page', error);
       });
     }
@@ -114,4 +120,4 @@
   }
 </script>
 
-<div class="topic-text" {@attach fill}></div>
+<div class="topic-text live" {@attach fill}></div>

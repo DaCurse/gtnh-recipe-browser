@@ -8,7 +8,6 @@ import type {
   TopicContent,
   TopicIngredient,
   TopicLink,
-  TopicRecipe,
 } from '../../src/lib/topics/topicContent';
 import { parseMinecraftCodes } from '../../src/lib/ui/minecraftText';
 import type { Ingredient } from '../../src/lib/types';
@@ -38,7 +37,9 @@ export async function drawnRecipes(
 ): Promise<Map<number, DrawnRecipe>> {
   const types = new Map(recipeTypes.map((type) => [type.id, type]));
   const drawn = new Map<number, DrawnRecipe>();
-  const panels = sections.flatMap((section) => ('panels' in section ? section.panels : []));
+  const panels = sections.flatMap((section) =>
+    'panels' in section ? [...section.panels, ...section.more] : [],
+  );
   for (const { recipe: index } of [...(showcase?.panels ?? []), ...panels])
     if (!drawn.has(index)) {
       const recipe = await applyFrontendPresentation(
@@ -103,18 +104,11 @@ export function recipeWriter(data: TopicDataset, linkTo: (id: string) => TopicLi
   }
 
   /** `preferred` items are named where others would do as well. */
-  return (packed: PackedRecipe, preferred: ReadonlySet<string> = new Set()): TopicRecipe => {
+  return (packed: PackedRecipe, preferred: ReadonlySet<string> = new Set()) => {
     const recipe = materializeRecipe(packed, 0, types, groups, data.gtnhVersion);
-    const usage = recipe.euPerTickExact ?? recipe.euPerTick;
     return {
       inputs: ingredients(recipe.inputs, false, preferred),
       outputs: ingredients(recipe.outputs, true, preferred),
-      stats: [
-        ...(usage ? [recipe.voltage ? `${usage} (${recipe.voltage})` : usage] : []),
-        ...(recipe.amperage ? [recipe.amperage] : []),
-        ...(recipe.duration ? [recipe.duration] : []),
-        ...(recipe.metadata ?? []),
-      ],
     };
   };
 }

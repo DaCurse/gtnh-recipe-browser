@@ -28,7 +28,9 @@ async function prefilledPage(context, version, recipe) {
     text.innerHTML =
       `<h1>Steel</h1><p>A material.</p><details open><summary><h2>First</h2></summary>${paragraphs}</details>` +
       `<details><summary><h2>Second</h2></summary><p id="inside">More.</p></details>` +
-      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p><div data-recipe='${recipe}'><button>Before</button></div>${paragraphs}`;
+      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p><div data-recipe='${recipe}'><button>Before</button></div>` +
+      `<details class="more"><summary>1 more recipe</summary><figure class="recipe"><div data-recipe='${recipe}'></div>` +
+      `<figcaption><a href="./">In words</a></figcaption></figure></details>${paragraphs}`;
     const tabs = app.querySelector('.view-tabs');
     tabs.after(text);
     app.querySelector('.detail').classList.add('topic-open');
@@ -195,9 +197,15 @@ try {
   await visit(html, {}, async (page, live) => {
     await open(page);
     await live();
-    const panel = page.locator('.topic-text [data-recipe]');
+    const panel = page.locator('.topic-text > [data-recipe]');
     assert.equal(await panel.locator('article').count(), 0, 'Recipes out of sight are not loaded');
     await panel.scrollIntoViewIfNeeded();
+    const more = page.locator('.topic-text .more');
+    assert.equal(await more.locator('article').count(), 0);
+    await more.locator('summary').click();
+    await more.locator('article').waitFor();
+    assert.equal(await more.locator('figcaption').innerText(), 'In words');
+    assert.equal(await more.locator('figcaption a').count(), 0, 'No hidden links');
     const item = panel.locator('article .ingredient').last();
     await item.click();
     await page.waitForFunction(() => !document.querySelector('.topic-text'));

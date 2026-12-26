@@ -48,8 +48,8 @@ function matchTab(from: ParentNode, to: ParentNode) {
 
 /** Opens the sections that the visitor opened. */
 function matchSections(from: ParentNode, to: ParentNode) {
-  const sections = to.querySelectorAll<HTMLDetailsElement>('.topic-text > details');
-  from.querySelectorAll<HTMLDetailsElement>('.topic-text > details').forEach(({ open }, index) => {
+  const sections = to.querySelectorAll<HTMLDetailsElement>('.topic-text details');
+  from.querySelectorAll<HTMLDetailsElement>('.topic-text details').forEach(({ open }, index) => {
     if (sections[index]) sections[index].open = open;
   });
 }

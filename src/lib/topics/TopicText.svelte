@@ -50,7 +50,7 @@
     )
     .join(' + ')}{/snippet}
 
-{#snippet card({ recipe, inputs, outputs }: TopicPanel, title?: string)}
+{#snippet card({ recipe, machine, inputs, outputs }: TopicPanel, title?: string)}
   {@const { shardId, record, ...drawn } = recipes.get(recipe)!}
   <figure class="recipe">
     <div data-recipe={JSON.stringify({ shardId, record })}>
@@ -58,7 +58,7 @@
     </div>
     <figcaption>
       {#if title}<h2>{title}</h2>{/if}
-      {drawn.title ?? drawn.recipe.type}: {@render caption(inputs)}
+      {machine.name}: {@render caption(inputs)}
       {#if inputs.length && outputs.length}→{/if}
       {@render caption(outputs)}
     </figcaption>
@@ -91,29 +91,32 @@
       ><h2>{section.title}</h2>
       {#if section.note}<small>{section.note}</small>{/if}</summary
     >
-    {#if 'machines' in section}
+    {#if 'panels' in section}
       {#if section.panels.length}
         <div class="panels">
           {#each section.panels as panel (panel.recipe)}{@render card(panel)}{/each}
         </div>
       {/if}
-      {#each section.machines as { machine, recipes }, at (at)}
-        <div class="group">
-          <h3>{@render link(machine)}</h3>
-          <ul>
-            {#each recipes as { inputs, outputs, stats }, row (row)}
-              <li>
-                <span
-                  >{@render ingredients(inputs)}
-                  {#if inputs.length && outputs.length}<b>→</b>{/if}
-                  {@render ingredients(outputs)}</span
-                >
-                {#if stats.length}<small>{stats.join(' · ')}</small>{/if}
-              </li>
+      {#if section.more.length}
+        <details class="more">
+          <summary
+            >{section.more.length} more {section.more.length > 1 ? 'recipes' : 'recipe'}</summary
+          >
+          <div class="panels">
+            {#each section.more as { recipe, machine, inputs, outputs } (recipe)}
+              {@const { shardId, record } = recipes.get(recipe)!}
+              <figure class="recipe">
+                <div class="nei-panel" data-recipe={JSON.stringify({ shardId, record })}></div>
+                <figcaption>
+                  {@render link(machine)}: {@render ingredients(inputs)}
+                  {#if inputs.length && outputs.length}→{/if}
+                  {@render ingredients(outputs)}
+                </figcaption>
+              </figure>
             {/each}
-          </ul>
-        </div>
-      {/each}
+          </div>
+        </details>
+      {/if}
     {:else if 'rows' in section}
       <table>
         <thead>

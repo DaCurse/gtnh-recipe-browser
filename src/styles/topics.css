@@ -73,6 +73,31 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* The app draws folded recipes once they are opened. Without it they are text. */
+.topic-text.live [data-recipe]:empty {
+  min-height: 260px;
+}
+.topic-text:not(.live) [data-recipe]:empty,
+.topic-text [data-failed]:empty {
+  display: none;
+}
+.topic-text:not(.live) :empty + figcaption,
+.topic-text [data-failed]:empty + figcaption {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.topic-text:not(.live) .recipe:has(> :empty) {
+  grid-column: 1 / -1;
+}
+.topic-text .more {
+  margin-top: var(--space-3);
+}
+.topic-text .more summary {
+  border: 0;
+  color: var(--color-text);
+}
 .topic-text .picture {
   min-height: 260px;
   container-type: inline-size;
@@ -142,21 +167,8 @@
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
-.topic-text .group li:has(> span + small) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
-  gap: 0 var(--space-4);
-}
 .topic-text .group li + li {
   margin-top: var(--space-2);
-}
-.topic-text .group li > small {
-  line-height: 22px;
-  text-align: right;
-}
-.topic-text b {
-  color: var(--color-text-subtle);
-  font-weight: 400;
 }
 .topic-text .columns {
   display: grid;
@@ -190,12 +202,8 @@
   overflow-wrap: break-word;
 }
 @media (max-width: 800px) {
-  .topic-text .group,
-  .topic-text .group li:has(> span + small) {
+  .topic-text .group {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .topic-text .group li > small {
-    text-align: left;
   }
   .topic-text :is(th, td):not(:last-child) {
     white-space: normal;
