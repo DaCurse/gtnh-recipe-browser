@@ -39,13 +39,31 @@ export function replacementDatasetActive(
   );
 }
 
-// Retired dataset IDs are metadata only; their manifests must never enter the v7 loader.
-const legacyVersions: Readonly<Record<string, string>> = {
-  '2.9.0-beta-3-v6-rd5d4ec826817': '2.9.0-beta-3',
-  '2.9.0-beta-2-v6-rfd81b2eed8b0': '2.9.0-beta-2',
-  '2.8.0-v6-r6d351536': '2.8.0',
-  '2.8.0-v7-r6d351536': '2.8.0',
-};
+/** The GTNH version in an address, which names a dataset or just the version. */
+const linkedGtnhVersion = (requested: string) =>
+  /^(.+)-v\d+-r[0-9a-f]+$/.exec(requested)?.[1] ?? requested;
+
+/** The address names a version that isn't published. */
+export class UnpublishedVersionError extends Error {
+  /** Unknown when the address holds something else. */
+  readonly gtnhVersion?: string;
+
+  constructor(
+    requested: string,
+    readonly latest: DatasetVersion,
+  ) {
+    super('No published GTNH datasets match the link');
+    this.name = 'UnpublishedVersionError';
+    const version = linkedGtnhVersion(requested);
+    if (/^\d+(?:\.\d+)+(?:-[\w-]+)?$/.test(version)) this.gtnhVersion = version;
+  }
+}
+
+export function latestVersion(available: readonly DatasetVersion[]): DatasetVersion | undefined {
+  return [...available]
+    .sort((left, right) => compareGtnhVersions(left.gtnhVersion, right.gtnhVersion))
+    .at(-1);
+}
 
 /** Resolve legacy links and cache rows before choosing a manifest. */
 export function preferredDatasetId(
@@ -55,11 +73,11 @@ export function preferredDatasetId(
 ): string | undefined {
   if (requested && available.some((version) => version.datasetId === requested)) return requested;
   const active = stored.find((state) => state.active);
-  const source = requested ? stored.find((state) => state.datasetId === requested) : active;
-  const semanticVersion =
-    (requested ? legacyVersions[requested] : undefined) ??
-    source?.gtnhVersion ??
-    requested?.match(/^(.+)-v7-r[0-9a-f]{12}$/)?.[1];
+  const source = requested
+    ? (stored.find((state) => state.datasetId === requested) ??
+      stored.find((state) => state.gtnhVersion === requested && !isLegacyDatasetState(state)))
+    : active;
+  const semanticVersion = source?.gtnhVersion ?? (requested && linkedGtnhVersion(requested));
   const replacement = available.find((version) => version.gtnhVersion === semanticVersion);
   if (replacement) return replacement.datasetId;
   if (source && !isLegacyDatasetState(source) && !source.datasetId.includes('-v6-'))
@@ -144,10 +162,7 @@ export function unseenGtnhVersion(
   available: readonly DatasetVersion[],
   seen: string | undefined,
 ): string | undefined {
-  const latest = available
-    .map((version) => version.gtnhVersion)
-    .sort(compareGtnhVersions)
-    .at(-1);
+  const latest = latestVersion(available)?.gtnhVersion;
   return latest && (!seen || compareGtnhVersions(latest, seen) > 0) ? latest : undefined;
 }
 

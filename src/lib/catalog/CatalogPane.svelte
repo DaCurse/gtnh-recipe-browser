@@ -53,7 +53,7 @@
     controllers,
     reveal,
   }: {
-    selected: CatalogEntry;
+    selected?: CatalogEntry;
     detailsOpen: boolean;
     query: string;
     searchInput?: HTMLInputElement;
@@ -763,11 +763,11 @@
           data-guide={entry.id === reveal || undefined}
           class:with-actions={layout === 'list' && searchContext === 'catalog' && !!navigate}
           class:active={(detailsOpen || searchContext !== 'catalog') &&
-            entry.variantIds.includes(selected.id)}
+            entry.variantIds.includes(selected?.id ?? '')}
         >
           <button
             class:active={(detailsOpen || searchContext !== 'catalog') &&
-              entry.variantIds.includes(selected.id)}
+              entry.variantIds.includes(selected?.id ?? '')}
             class="item-tile"
             aria-label={entry.name}
             use:touch.action={{

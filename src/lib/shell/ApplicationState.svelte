@@ -1,20 +1,19 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import LoadingProgress from '../ui/LoadingProgress.svelte';
-  import ItemsFailed from './ItemsFailed.svelte';
   let {
     status,
     stage,
     progress,
     loadingVersion,
-    error,
-    retry,
+    failed,
   }: {
     status: 'loading' | 'error';
     stage: string;
     progress: number;
     loadingVersion?: string;
-    error: string;
-    retry: () => void;
+    /** Shown when the items didn't load. */
+    failed: Snippet;
   } = $props();
 </script>
 
@@ -27,7 +26,7 @@
       label="Item catalogue loading"
     />
   {:else}
-    <ItemsFailed {error} {retry} />
+    {@render failed()}
   {/if}
 </main>
 

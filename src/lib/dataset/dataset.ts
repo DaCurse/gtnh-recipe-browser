@@ -81,10 +81,12 @@ import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
   isLegacyDatasetState,
   isOutdatedDatasetState,
+  latestVersion,
   preferredDatasetId,
   startupDatasetSelection,
   replacementDatasetActive,
   replacementFor,
+  UnpublishedVersionError,
 } from './datasetVersions';
 
 function specialRecordGoodsIds(
@@ -419,7 +421,7 @@ export class DatasetRepository {
     try {
       return await DatasetRepository.loadSelected(datasetId, onProgress, startup);
     } catch (error) {
-      if (!startup) throw error;
+      if (!startup || error instanceof UnpublishedVersionError) throw error;
       const installed = await listDatasets();
       const active = installed.find((state) => state.active && !isLegacyDatasetState(state));
       const index = await savedVersionsIndex();
@@ -519,11 +521,13 @@ export class DatasetRepository {
     report(3, 'Checking for updates');
     let versionsResult = await loadVersionsIndex(150);
     const installed = await listDatasets();
-    // A preview/deep link can name a revision published after the cached index.
+    // A link can name a version or revision published after the cached index.
     if (
-      datasetId?.includes('-v7-') &&
+      datasetId &&
       !installed.some((state) => state.datasetId === datasetId) &&
-      !versionsResult.value.versions.some((version) => version.datasetId === datasetId)
+      !versionsResult.value.versions.some((version) =>
+        [version.datasetId, version.gtnhVersion].includes(datasetId),
+      )
     )
       versionsResult = await loadVersionsIndex();
     const versions = versionsResult.value;
@@ -556,7 +560,11 @@ export class DatasetRepository {
         revision: installedSelection.revision,
         packManifestUrl: installedSelection.manifestUrl,
       });
-    if (!selected) throw new Error('No published GTNH datasets are available');
+    if (!selected) {
+      const latest = latestVersion(versions.versions);
+      if (datasetId && latest) throw new UnpublishedVersionError(datasetId, latest);
+      throw new Error('No published GTNH datasets are available');
+    }
     progressContext.gtnhVersion = selected.gtnhVersion;
     report(5, 'Opening this version');
     const manifestUrl = new URL(selected.packManifestUrl, versionsResult.url).href;

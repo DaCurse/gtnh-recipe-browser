@@ -10,6 +10,7 @@ import {
   startupDatasetSelection,
   replacementDatasetActive,
   reconcileDatasetVersions,
+  UnpublishedVersionError,
 } from '../src/lib/dataset/datasetVersions';
 import type { DatasetState, DatasetVersion } from '../src/lib/types';
 
@@ -70,6 +71,36 @@ describe('dataset revision availability', () => {
     expect(preferredDatasetId([current], [], '2.8.0-v7-r123456789abc')).toBeUndefined();
     const other = version('2.8.0-v7-r123456789abc', '2.8.0');
     expect(preferredDatasetId([current, other], [], '2.8.0-v7-r6d351536')).toBe(other.datasetId);
+  });
+
+  it('opens a link that names just the GTNH version', () => {
+    const latest = version('2.9.3-v7-r111111111111', '2.9.3');
+    const old = version('2.8.0-v7-r222222222222', '2.8.0');
+    const published = [latest, old];
+    expect(preferredDatasetId(published, [], '2.8.0')).toBe(old.datasetId);
+    expect(preferredDatasetId(published, [], '2.8')).toBeUndefined();
+    // A version that was withdrawn still opens from this device.
+    const withdrawn = { ...stored('2.7.0-v7-r333333333333'), gtnhVersion: '2.7.0' };
+    expect(preferredDatasetId(published, [withdrawn], '2.7.0')).toBe(withdrawn.datasetId);
+    expect(
+      preferredDatasetId(published, [{ ...withdrawn, cacheVersion: undefined }], '2.7.0'),
+    ).toBeUndefined();
+    // The app never writes a plain version, so it is a choice that a rollout respects.
+    const active = { ...stored(old.datasetId, true), gtnhVersion: '2.8.0' };
+    const index = {
+      schemaVersion: 1,
+      versions: published,
+      rollout: { epoch: 2, targetDatasetId: latest.datasetId },
+    };
+    expect(startupDatasetSelection(index, [active], '2.8.0', 1).datasetId).toBe(old.datasetId);
+  });
+
+  it('names the version of a link that is not published', () => {
+    const latest = version('2.9.3-v7-r111111111111', '2.9.3');
+    const named = (requested: string) => new UnpublishedVersionError(requested, latest).gtnhVersion;
+    expect(named('2.7.4')).toBe('2.7.4');
+    expect(named('2.9.0-beta-2-v6-rfd81b2eed8b0')).toBe('2.9.0-beta-2');
+    expect(named('<b>free money</b>')).toBeUndefined();
   });
 
   it('transfers active state when a semantic version gets a new dataset ID', () => {

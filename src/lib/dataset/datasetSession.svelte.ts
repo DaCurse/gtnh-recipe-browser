@@ -2,6 +2,7 @@ import { trackEvent } from '../analytics';
 import { clearIconSheetCache } from '../items/iconCache';
 import { DatasetRepository } from './dataset';
 import type { DatasetManifest } from './datasetSchema';
+import { UnpublishedVersionError } from './datasetVersions';
 import { datasetLoadStage, errorDetails, loadFailure } from './loadDiagnostics';
 
 interface DatasetSessionCallbacks {
@@ -27,6 +28,8 @@ export class DatasetSession {
   /** How much the dataset holds, also known before the dataset itself. */
   totals = $state.raw<DatasetManifest['totals']>();
   error = $state('');
+  /** Set when loading failed because the address names a version that isn't published. */
+  unpublished = $state.raw<UnpublishedVersionError>();
   progress = $state(0);
   stage = $state('Starting');
   private latest: Promise<boolean> = Promise.resolve(false);
@@ -82,6 +85,7 @@ export class DatasetSession {
     this.version = gtnhVersion;
     this.totals = undefined;
     this.error = '';
+    this.unpublished = undefined;
     this.progress = 0;
     this.stage = 'Starting';
     try {
@@ -124,6 +128,7 @@ export class DatasetSession {
       });
       console.error('Unable to load the GTNH dataset', error);
       this.error = errorDetails(error);
+      this.unpublished = error instanceof UnpublishedVersionError ? error : undefined;
       this.status = 'error';
       return false;
     }

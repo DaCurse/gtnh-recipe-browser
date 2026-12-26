@@ -162,6 +162,9 @@ opens the new data in the same visit.
 - The rollout counts as done only when a verified catalog is active, or the user's own choice was kept.
 - If the target or the new data fails to load, the app stays on the stored dataset and tries again next visit.
 - Old datasets and retired links lead to a published dataset of a compatible version before anything loads.
+- A link can name just the GTNH version, such as `?version=2.8.0`. For an unpublished version the app says so and offers
+  the latest one.
+- The page of an item that the open version lacks keeps the address and offers the latest version if that has the item.
 
 `startup-rollout`, `deferred-rollout` and `cached-startup` in `tests/browser/` check this. The last one uses the real
 service worker.

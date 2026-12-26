@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { discovered } from '../shell/featureDiscovery.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
@@ -6,7 +7,6 @@
   import ProgressBar from '../ui/ProgressBar.svelte';
   import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
-  import ItemsFailed from '../shell/ItemsFailed.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
   import { landingShowcase } from './landingShowcase';
@@ -21,8 +21,7 @@
     loading = false,
     progress = 0,
     totals,
-    error,
-    retry,
+    failed,
     itemsUrl,
     finderHref,
     questHref,
@@ -40,9 +39,8 @@
     progress?: number;
     /** How much this version holds, known early while it loads. */
     totals?: DatasetManifest['totals'];
-    /** Set when the items didn't load. */
-    error?: string;
-    retry?: () => void;
+    /** Takes the place of the showcase when the items didn't load. */
+    failed?: Snippet;
     questHref: string;
     openQuests: () => void;
     openItems: () => void;
@@ -137,8 +135,8 @@
       value={loadingPercent > 0 ? loadingPercent : undefined}
     />
   </div>
-  {#if error !== undefined}
-    <ItemsFailed {error} {retry} />
+  {#if failed}
+    {@render failed()}
   {:else}
     <section class="showcase" aria-label="Explore GTNH items" aria-busy={loadingShowcase}>
       {#if loadingShowcase}

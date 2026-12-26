@@ -16,6 +16,7 @@
   import { resolveConstraints, resolveItemId } from './lib/items/itemSpellings';
   import { clearItemTouch, itemTouchState } from './lib/items/itemTouch.svelte';
   import ItemTouchOverlay from './lib/items/ItemTouchOverlay.svelte';
+  import MissingItem from './lib/items/MissingItem.svelte';
   import LandingPage from './lib/landing/LandingPage.svelte';
   import MultiblockGuide from './lib/multiblocks/MultiblockGuide.svelte';
   import { useMultiblockGuide } from './lib/multiblocks/guide.svelte';
@@ -39,9 +40,10 @@
     type Screen,
   } from './lib/shell/navigation';
   import PrimaryNavigation from './lib/shell/PrimaryNavigation.svelte';
+  import ItemsFailed from './lib/shell/ItemsFailed.svelte';
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import { specialContextEntry } from './lib/special/specialContext';
-  import type { CatalogEntry, RecipeView, SpecialScope } from './lib/types';
+  import type { CatalogEntry, DatasetVersion, RecipeView, SpecialScope } from './lib/types';
   import BackIcon from './lib/ui/BackIcon.svelte';
   import EmptyState from './lib/ui/EmptyState.svelte';
   import {
@@ -74,6 +76,8 @@
   let query = $state(initial.search);
   let recipeQuery = $state(initial.recipeFilter);
   let selectedId = $state(initial.item);
+  /** An unknown item whose other ID is being looked up. */
+  let resolvingId = $state('');
   let mode = $state<RecipeView>(initial.view);
   let specialType = $state(initial.specialType);
   let specialScope = $state<SpecialScope>(initial.specialScope);
@@ -217,6 +221,10 @@
     history.pushState(null, '', url);
   }
 
+  /** Open a version and keep the item, or whatever else the page shows. */
+  const openVersion = ({ datasetId, gtnhVersion }: DatasetVersion) =>
+    void session.load(datasetId, true, gtnhVersion);
+
   /** During the guide, a multiblock opens on its structure. */
   function selectFromList(id: string) {
     select(id);
@@ -270,13 +278,13 @@
       // The visitor may have moved on while the names were looked up.
       if (finderConstraints === previousConstraints) finderConstraints = constraints;
       const nextId = !selectedId || selectedId === wantedId ? knownId : selectedId;
-      if (nextId && goods.has(nextId)) {
+      // The page of an item that this version lacks says so and keeps the address.
+      if (nextId && (goods.has(nextId) || screen === 'item')) {
         // The same item under another ID is not another page view.
         if (screen === 'item')
           analyticsPage = analyticsPage.replace(`|${selectedId}|`, `|${nextId}|`);
         selectedId = nextId;
       } else {
-        if (screen === 'item') screen = 'catalog';
         selectedId = (
           loaded.entries.find((entry) => entry.searchable !== false) ?? loaded.entries[0]!
         ).id;
@@ -318,20 +326,16 @@
     query = route.search;
     showSpecial(route.specialType, route.specialScope);
     if (route.screen !== 'item') return;
-    if (repository && !entryById.has(route.item)) {
-      screen = 'catalog';
-      recipeQuery = '';
-      showSpecial('', 'item');
-      void reopenRenamedItem(route.item);
-      return;
-    }
     selectedId = route.item;
     mode = route.view;
+    if (repository && !entryById.has(route.item)) void reopenRenamedItem(route.item);
   }
 
   /** A visit before a dataset change can name the item by its other ID. */
   async function reopenRenamedItem(id: string) {
+    resolvingId = id;
     const known = await resolveItemId(id, entryById);
+    if (resolvingId === id) resolvingId = '';
     const url = new URL(location.href);
     if (known === id || url.searchParams.get('item') !== id) return;
     url.searchParams.set('item', known);
@@ -429,6 +433,14 @@
       />
     </main>
   {/snippet}
+  {#snippet itemsFailed()}
+    <ItemsFailed
+      error={session.error}
+      unpublished={session.unpublished}
+      retry={() => session.retry()}
+      {openVersion}
+    />
+  {/snippet}
   <Feedback>
     {#snippet children(openFeedback)}
       <AppHeader
@@ -450,8 +462,7 @@
           loading={session.status === 'loading'}
           progress={session.progress}
           totals={session.totals}
-          error={session.status === 'error' ? session.error : undefined}
-          retry={() => session.retry()}
+          failed={session.status === 'error' ? itemsFailed : undefined}
           itemsUrl={catalogUrl(navigationBase).href}
           finderHref={finderUrl(navigationBase, { inputs: [], outputs: [] }, finderMode).href}
           questHref={questbook.url(navigationBase).href}
@@ -482,8 +493,7 @@
           stage={session.stage}
           progress={session.progress}
           loadingVersion={session.version}
-          error={session.error}
-          retry={() => session.retry()}
+          failed={itemsFailed}
         />
       {:else if screen === 'finder' && repository}
         {#await loadFinder()}
@@ -503,7 +513,7 @@
         {:catch}
           {@render pageFailed('Recipe Finder didn’t load')}
         {/await}
-      {:else if selected && repository}
+      {:else if repository}
         <main
           class:home-view={!detailsOpen}
           class:resizing={sidebarResizing}
@@ -532,33 +542,37 @@
               <BackIcon />
               Back to items
             </button>
-            <ItemOverview
-              {repository}
-              selected={overviewEntry!}
-              loading={selection.loading}
-              error={selection.error}
-              retry={() => selection.retry()}
-              {entryById}
-              navigate={select}
-            />
-            <RecipeBrowser
-              {repository}
-              retryItem={() => selection.retry()}
-              {selected}
-              {mode}
-              {recipeQuery}
-              {specialType}
-              {specialScope}
-              active={detailsOpen}
-              itemDataLoading={selection.loading}
-              itemDataError={selection.error}
-              setRecipeQuery={(next) => (recipeQuery = next)}
-              {setMode}
-              {setSpecialNavigation}
-              navigate={select}
-              openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
-              {multiblocks}
-            />
+            {#if selected}
+              <ItemOverview
+                {repository}
+                selected={overviewEntry!}
+                loading={selection.loading}
+                error={selection.error}
+                retry={() => selection.retry()}
+                {entryById}
+                navigate={select}
+              />
+              <RecipeBrowser
+                {repository}
+                retryItem={() => selection.retry()}
+                {selected}
+                {mode}
+                {recipeQuery}
+                {specialType}
+                {specialScope}
+                active={detailsOpen}
+                itemDataLoading={selection.loading}
+                itemDataError={selection.error}
+                setRecipeQuery={(next) => (recipeQuery = next)}
+                {setMode}
+                {setSpecialNavigation}
+                navigate={select}
+                openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
+                {multiblocks}
+              />
+            {:else if detailsOpen && resolvingId !== selectedId}
+              <MissingItem id={selectedId} {repository} {openVersion} />
+            {/if}
           </section>
         </main>
       {/if}
