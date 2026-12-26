@@ -13,10 +13,10 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 
 ## A page
 
-1. `pages.ts` writes the text from the dataset: a summary under the item, and sections behind the Details button.
-   The sections are in the HTML from the start, and visible without JavaScript.
-2. `capture.ts` opens the item in the built app and copies what it shows, with the first recipes. One running app shows
-   all topics after each other.
+1. `pages.ts` writes the text from the dataset: a summary, the picture of a structure, and sections. It is in the
+   Details tab, which is open at first.
+2. `capture.ts` opens the item in the built app and copies what it shows, with the first recipes. They are in the HTML
+   behind their tab. One running app shows all topics after each other.
 3. `render.ts` puts both together. Styles, scripts and icon sheets are the files of the app.
 4. `pictures.ts` draws the multiblocks with the app's 3D renderer, from where the app looks at them first. Link previews
    use the same picture.
@@ -29,6 +29,7 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
   the visitor reads stays in place, and so do opened sections.
 - A button that is used before that works right after the switch, and a search goes on. A bar under the header shows
   that the app is loading.
-- The Details button works before the app does.
+- Recipes and Usages have a dot until the visitor opens them. Details and the tab that the page comes with work before
+  the app does.
 - If the app can't load, the page stays.
 - The topic's text moves into the app, which shows it while the address is that of the topic.

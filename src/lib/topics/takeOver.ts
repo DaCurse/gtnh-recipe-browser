@@ -1,11 +1,13 @@
 import { flushSync, mount } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
+import { discover, discovered } from '../shell/featureDiscovery.svelte';
 import ProgressBar from '../ui/ProgressBar.svelte';
+import { recipeViewFromUrl } from '../shell/navigation';
 import { isSettled } from './settled';
 import { topicPage } from './topicPage';
 
 /** What keeps its place when the app takes over. */
-const LANDMARKS = '.detail > *, .recipe-list > *, .topic-part > *';
+const LANDMARKS = '.detail > *, .recipe-list > *, .topic-text > *';
 const CONTROLS = 'button, input, summary';
 
 const nameOf = (control: Element) =>
@@ -20,8 +22,8 @@ function counterpart(control: Element, from: ParentNode, to: ParentNode): HTMLEl
   return alike(to)[alike(from).indexOf(control as HTMLElement)];
 }
 
-/** The Details tab works before the app does, because its text is there already. */
-function showDetails(page: ParentNode, isOpen: boolean) {
+/** The two tabs that a page comes with work before the app does. */
+function showText(page: ParentNode, isOpen: boolean) {
   page.querySelector('.detail')?.classList.toggle('topic-open', isOpen);
   for (const button of page.querySelectorAll<HTMLElement>('.view-tabs [data-view]')) {
     const { view } = button.dataset;
@@ -30,10 +32,24 @@ function showDetails(page: ParentNode, isOpen: boolean) {
   }
 }
 
+/** The page has a dot on both tabs. */
+function markNew(page: ParentNode) {
+  for (const view of ['recipes', 'usages'] as const)
+    if (discovered[`topic-${view}`])
+      page.querySelector(`.view-tabs [data-view="${view}"] .feature-blip`)?.remove();
+}
+
+/** Opens the tab that the visitor opened. */
+function matchTab(from: ParentNode, to: ParentNode) {
+  const view = from.querySelector<HTMLElement>('.view-tabs .active')?.dataset.view;
+  const tab = to.querySelector<HTMLElement>(`.view-tabs [data-view="${view}"]`);
+  if (tab && !tab.matches('.active')) flushSync(() => tab.click());
+}
+
 /** Opens the sections that the visitor opened. */
 function matchSections(from: ParentNode, to: ParentNode) {
-  const sections = to.querySelectorAll<HTMLDetailsElement>('.topic-part > details');
-  from.querySelectorAll<HTMLDetailsElement>('.topic-part > details').forEach(({ open }, index) => {
+  const sections = to.querySelectorAll<HTMLDetailsElement>('.topic-text > details');
+  from.querySelectorAll<HTMLDetailsElement>('.topic-text > details').forEach(({ open }, index) => {
     if (sections[index]) sections[index].open = open;
   });
 }
@@ -55,11 +71,7 @@ function align(from: ParentNode, to: ParentNode) {
   const parent = seen?.parentElement;
   if (!seen || !parent) return;
   const place = [...parent.children].indexOf(seen);
-  const group = parent.dataset.topic
-    ? `[data-topic="${parent.dataset.topic}"]`
-    : parent.matches('.detail')
-      ? '.detail'
-      : '.recipe-list';
+  const group = ['.topic-text', '.recipe-list'].find((name) => parent.matches(name)) ?? '.detail';
   const same = to.querySelector(group)?.children[place];
   if (same) next.scrollTop += same.getBoundingClientRect().top - seen.getBoundingClientRect().top;
 }
@@ -86,8 +98,6 @@ export function takeOver(prefilled: HTMLElement, start: (target: HTMLElement) =>
     const typed = prefilled.querySelector<HTMLInputElement>('input:focus');
     const target = used ?? typed;
     const same = target && counterpart(target, prefilled, app);
-    if (prefilled.querySelector('.topic-open'))
-      flushSync(() => app.querySelector<HTMLElement>('[data-view="details"]')?.click());
     matchSections(prefilled, app);
     align(prefilled, app);
     app.className = '';
@@ -105,6 +115,7 @@ export function takeOver(prefilled: HTMLElement, start: (target: HTMLElement) =>
   function check() {
     timer = undefined;
     if (done) return;
+    matchTab(prefilled, app);
     align(prefilled, app);
     // The visitor went elsewhere, or the app has something to say or to ask.
     const isElsewhere = location.pathname !== topicPage?.path;
@@ -124,9 +135,12 @@ export function takeOver(prefilled: HTMLElement, start: (target: HTMLElement) =>
     // Links and folded text work on their own.
     if (!control || control.matches('input, summary')) return;
     const { view } = control.dataset;
-    if (view === 'details' || view === topicPage?.address.searchParams.get('view')) {
+    if (view && (view === 'details' || view === topicPage?.address.searchParams.get('view'))) {
       used = undefined;
-      showDetails(prefilled, view === 'details');
+      showText(prefilled, view === 'details');
+      if (view !== 'details') discover(`topic-${recipeViewFromUrl(view)}`);
+      markNew(prefilled);
+      schedule();
       return;
     }
     if (!used)
@@ -139,5 +153,6 @@ export function takeOver(prefilled: HTMLElement, start: (target: HTMLElement) =>
   });
   window.addEventListener('popstate', schedule);
   observer.observe(app, { subtree: true, childList: true, attributes: true });
+  markNew(prefilled);
   start(app);
 }

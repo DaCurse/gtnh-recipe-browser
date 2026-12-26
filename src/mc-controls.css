@@ -89,7 +89,7 @@
   font-size: var(--text-lg);
   gap: 5px;
 }
-:root .mc-theme .view-tabs .mc-button > span {
+:root .mc-theme .view-tabs .mc-button > span:not(.feature-blip) {
   background: none;
   padding: 0;
   color: inherit;

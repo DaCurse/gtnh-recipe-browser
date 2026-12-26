@@ -85,7 +85,7 @@ for (const group of ['materials', 'chemicals', 'components'] as const) {
 }
 
 for (const group of TOPIC_GROUPS) await rm(join(folder, group), { recursive: true, force: true });
-const { loadingItems, renderText } = await buildText();
+const { renderText } = await buildText();
 const index = await readFile(join(folder, 'index.html'), 'utf8');
 const pages = [...sample.values()].map((page) => ({
   ...page,
@@ -93,8 +93,7 @@ const pages = [...sample.values()].map((page) => ({
 }));
 const started = performance.now();
 await captureApp(folder, pages, async (page, capture) => {
-  const text = { ...renderText(page.content), loadingItems: loadingItems() };
-  const html = renderPage(page, capture, text, index);
+  const html = renderPage(page, capture, renderText(page.content), index);
   await mkdir(join(folder, page.path), { recursive: true });
   await writeFile(join(folder, page.path, 'index.html'), html);
   const [size, packed] = [html.length, gzipSync(html).length].map((bytes) => (bytes / 1024) | 0);

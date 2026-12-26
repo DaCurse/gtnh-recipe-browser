@@ -21,29 +21,26 @@ async function prefilledPage(context, version) {
     const app = document.querySelector('.app-shell').cloneNode(true);
     for (const card of [...app.querySelectorAll('.recipe-list > article')].slice(4)) card.remove();
     app.querySelector('.item-grid').replaceChildren();
-    const add = (name, html, place) => {
-      const element = document.createElement('div');
-      element.className = 'topic-part';
-      element.dataset.topic = name;
-      element.innerHTML = html;
-      place(element);
-    };
     const paragraphs = '<p>Text of the topic.</p>'.repeat(60);
-    add('intro', '<h1>Steel</h1><p>A material.</p>', (element) =>
-      app.querySelector('.view-tabs').before(element),
-    );
-    add(
-      'details',
-      `<details open><summary><h2>First</h2></summary>${paragraphs}</details>` +
-        `<details><summary><h2>Second</h2></summary><p id="inside">More.</p></details>` +
-        `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p>${paragraphs}`,
-      (element) => app.querySelector('.detail').append(element),
-    );
-    const usages = app.querySelector('.view-tabs [data-view=usages]');
+    const text = document.createElement('div');
+    text.className = 'topic-text';
+    text.innerHTML =
+      `<h1>Steel</h1><p>A material.</p><details open><summary><h2>First</h2></summary>${paragraphs}</details>` +
+      `<details><summary><h2>Second</h2></summary><p id="inside">More.</p></details>` +
+      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p>${paragraphs}`;
+    const tabs = app.querySelector('.view-tabs');
+    tabs.after(text);
+    app.querySelector('.detail').classList.add('topic-open');
+    const usages = tabs.querySelector('[data-view=usages]');
     const details = usages.cloneNode();
     details.dataset.view = 'details';
     details.textContent = 'Details';
     usages.after(details);
+    for (const tab of tabs.querySelectorAll('[data-view]')) {
+      tab.classList.toggle('active', tab === details);
+      if (tab !== details)
+        tab.append(Object.assign(document.createElement('span'), { className: 'feature-blip' }));
+    }
     const progress = Object.assign(document.createElement('div'), { className: 'topic-progress' });
     app.querySelector('main').before(progress);
     return app.outerHTML;
@@ -88,7 +85,7 @@ const open = async (page) => {
   await page.locator('.app-behind').waitFor({ state: 'attached' });
 };
 const places = () =>
-  ['.item-head', '[data-topic=intro]', '.view-tabs', '.type-row', '.recipe-list'].map((name) => {
+  ['.item-head', '.view-tabs', '.topic-text h1', '.topic-text h2'].map((name) => {
     const { x, y, width } = document.querySelector(`#app ${name}`).getBoundingClientRect();
     return [name, x, y, width];
   });
@@ -110,13 +107,12 @@ try {
     assert.equal(page.url(), topicUrl);
     assert.equal(await page.title(), 'Steel in GTNH');
     assert.equal(await page.locator('h1').count(), 1);
-    await page.locator('[data-view=details]').click();
-    await page.locator('.topic-part a', { hasText: 'Apple' }).click();
+    await page.locator('.topic-text a', { hasText: 'Apple' }).click();
     await page.locator('.tooltip-header', { hasText: 'Apple' }).first().waitFor();
     assert.equal(new URL(page.url()).pathname, new URL(base).pathname);
-    assert.equal(await page.locator('.topic-part').count(), 0);
+    assert.equal(await page.locator('.topic-text').count(), 0);
     await page.goBack();
-    await page.locator('.topic-part h1').waitFor();
+    await page.locator('.topic-text h1').waitFor();
     assert.equal(page.url(), topicUrl);
     console.log('ok     the app takes over in place, and Back returns to the page');
   });
@@ -133,6 +129,7 @@ try {
   await visit(html, {}, async (page, live) => {
     await open(page);
     await page.locator('#app [data-view=usages]').click();
+    await page.locator('#app [data-view=recipes]').click();
     await page.locator('#app [data-view=details]').click();
     await live();
     assert.equal(await page.locator('.view-tabs .active').innerText(), 'Details');
@@ -153,7 +150,6 @@ try {
   const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
   await visit(html, phone, async (page, live) => {
     await open(page);
-    await page.locator('#app [data-view=details]').click();
     await page.locator('#app summary').nth(1).click();
     const top = () =>
       page.evaluate(() =>
@@ -163,14 +159,35 @@ try {
     await live();
     assert.equal(await top(), before, 'What the visitor reads stays in place');
     console.log('ok     a reader keeps the place and the opened section');
+  });
+
+  await visit(html, {}, async (page, live) => {
+    const active = () => page.locator('.view-tabs .active').innerText();
+    const dots = () => page.locator('.view-tabs .feature-blip').count();
     const recipes = page.locator('.recipe-list article').first();
+    await open(page);
+    assert.equal(await dots(), 2);
+    await page.locator('#app [data-view=recipes]').click();
+    assert.equal(await recipes.isVisible(), true);
+    await live();
+    assert.match(await active(), /^Recipes/);
+    assert.equal(await dots(), 1);
+    assert.equal(await recipes.isVisible(), true);
+    assert.equal(await page.locator('.topic-text #inside').count(), 1);
+    assert.equal(page.url(), topicUrl);
+    await page.locator('[data-view=usages]').click();
+    await page.locator('.view-tabs .active[data-view=usages]').waitFor();
+    assert.notEqual(page.url(), topicUrl);
+    assert.equal(await dots(), 0);
+    await page.locator('[data-view=details]').click();
+    assert.equal(await active(), 'Details');
     assert.equal(await recipes.isVisible(), false);
-    assert.equal(await page.locator('.view-tabs .active').innerText(), 'Details');
-    await page.locator('[data-view=recipes]').click();
-    await recipes.waitFor();
-    assert.equal(await page.locator('.topic-part #inside').isVisible(), false);
-    assert.equal(await page.locator('.topic-part #inside').count(), 1);
-    console.log('ok     the text stays in the page while the recipes are shown');
+    assert.equal(page.url(), topicUrl);
+    await page.reload({ waitUntil: 'commit' });
+    await live();
+    assert.equal(await active(), 'Details');
+    assert.equal(await dots(), 0);
+    console.log('ok     tabs work before and after the switch, and lose their dots for good');
   });
 
   await visit(html, {}, async (page) => {

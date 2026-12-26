@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { createSearchReporter, trackEvent } from '../analytics';
   import {
     browserExportFilename,
@@ -29,6 +29,8 @@
   import { RecipeBrowserState, recipeTabKey, type BrowserTab } from './recipeBrowserState.svelte';
   import { loadQuestLinks, type QuestLinksRepository } from '../questbook/linksRepository';
   import { isMultiblockView } from '../multiblocks/repository';
+  import { discovered } from '../shell/featureDiscovery.svelte';
+  import NewBlip from '../ui/NewBlip.svelte';
   import type { Multiblocks } from '../multiblocks/state.svelte';
   import type { CatalogEntry, RecipeView, SpecialScope } from '../types';
 
@@ -63,7 +65,7 @@
     setRecipeQuery: (query: string) => void;
     setMode: (view: RecipeView) => void;
     /** Text about the item that takes the place of its recipes. */
-    details?: { open: boolean; show: () => void };
+    details?: { open: boolean; show: () => void; text: Snippet };
     setSpecialNavigation: (specialType: string, specialScope: SpecialScope) => void;
     navigate: (id: string, view: RecipeView) => void;
     openQuest: (id: string, version: string, chapter?: string) => void;
@@ -419,6 +421,7 @@
     onclick={() => setMode('recipes')}
   >
     Recipes {#if recipeCount('recipes') !== undefined}<span>{recipeCount('recipes')}</span>{/if}
+    {#if details && !discovered['topic-recipes']}<NewBlip />{/if}
   </button>
   <button
     class="mc-button"
@@ -427,6 +430,7 @@
     onclick={() => setMode('usages')}
   >
     Usages {#if recipeCount('usages') !== undefined}<span>{recipeCount('usages')}</span>{/if}
+    {#if details && !discovered['topic-usages']}<NewBlip />{/if}
   </button>
   {#if details}
     <button
@@ -451,7 +455,8 @@
     </button>
   {/if}
 </nav>
-{#if active && !itemDataLoading && hadMachineUsages}
+{@render details?.text()}
+{#if active && !details?.open && !itemDataLoading && hadMachineUsages}
   {#key selected.id}
     <MachineUsagesGuide
       {browserState}
@@ -745,6 +750,7 @@
     align-items: center;
   }
   .view-tabs button {
+    position: relative;
     flex: 0 0 auto;
   }
   .view-tabs .category-export {

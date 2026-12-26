@@ -13,28 +13,44 @@
 {#snippet ingredients(
   list: TopicIngredient[],
 )}{#each list as { goods, amount, notes }, index (index)}{index ? ' + ' : ''}{amount
-      ? `${amount} `
+      ? `${amount}\u00a0`
       : ''}{@render link(goods)}{notes.length ? ' ' : ''}{#if notes.length}<small
         >({notes.join(', ')})</small
       >{/if}{/each}{/snippet}
 
+<h1>{content.heading}</h1>
+<p>{content.summary}</p>
+{#if content.picture}
+  {@const { src, width, height, alt, view } = content.picture}
+  <figure class="nei-panel">
+    <img src={`./${src}`} {width} {height} {alt} />
+    <button class="mc-button" type="button" data-view={view}>View in 3D</button>
+  </figure>
+{/if}
+
 {#each content.sections as section (section.title)}
   <details open>
-    <summary><h2>{section.title}</h2></summary>
-    {#if section.note}<p class="note">{section.note}</p>{/if}
+    <summary
+      ><h2>{section.title}</h2>
+      {#if section.note}<small>{section.note}</small>{/if}</summary
+    >
     {#if 'machines' in section}
       {#each section.machines as { machine, recipes }, at (at)}
-        <h3>{@render link(machine)}</h3>
-        <ul>
-          {#each recipes as { inputs, outputs, stats }, row (row)}
-            <li>
-              {@render ingredients(inputs)}
-              {#if inputs.length && outputs.length}<b>→</b>{/if}
-              {@render ingredients(outputs)}
-              {#if stats.length}<small>{stats.join(' · ')}</small>{/if}
-            </li>
-          {/each}
-        </ul>
+        <div class="group">
+          <h3>{@render link(machine)}</h3>
+          <ul>
+            {#each recipes as { inputs, outputs, stats }, row (row)}
+              <li>
+                <span
+                  >{@render ingredients(inputs)}
+                  {#if inputs.length && outputs.length}<b>→</b>{/if}
+                  {@render ingredients(outputs)}</span
+                >
+                {#if stats.length}<small>{stats.join(' · ')}</small>{/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
       {/each}
     {:else if 'rows' in section}
       <table>
@@ -48,7 +64,9 @@
             <tr
               >{#each row as cell, column (column)}<td
                   >{#if cell.links}{@render links(cell.links)}{/if}{#if cell.symbol}<span
-                      class="symbol">{cell.symbol}</span
+                      class="symbol"
+                      >{#each cell.symbol.split(/(?<=^[^:]*:)/) as word, index (index)}{#if index}<wbr
+                          />{/if}{word}{/each}</span
                     >{/if}{cell.amount ?? ''}{cell.text ?? ''}</td
                 >{/each}</tr
             >
@@ -57,10 +75,18 @@
       </table>
     {:else}
       {#each section.lists as { title, links: list, left }, at (at)}
-        {#if title}<h3>{@render link(title)}</h3>{/if}
-        <p>
-          {@render links(list)}{left ? ` and ${left.toLocaleString('en-US')} more` : ''}
-        </p>
+        {#if title}
+          <div class="group">
+            <h3>{@render link(title)}</h3>
+            <p>
+              {@render links(list)}{left ? ` and ${left.toLocaleString('en-US')} more` : ''}
+            </p>
+          </div>
+        {:else}
+          <ul class="columns">
+            {#each list as item, index (index)}<li>{@render link(item)}</li>{/each}
+          </ul>
+        {/if}
       {/each}
     {/if}
   </details>

@@ -44,7 +44,7 @@ export interface TopicPage {
   /** The address in the app that shows the same item. */
   address: string;
   /** The structure that the app opens the item with. It lies in the folder of its own page. */
-  structure?: { name: string; controller: string; picture: string };
+  structure?: { controller: string; picture: string };
   content: TopicContent;
 }
 
@@ -548,7 +548,6 @@ export function pageBuilder(
       address: `./?${address}`,
       ...(structure && {
         structure: {
-          name: structure.name,
           controller: structure.mainItem,
           picture: `${pathOf(structure)}${PICTURE.name}`,
         },
@@ -556,6 +555,15 @@ export function pageBuilder(
       content: {
         heading,
         summary,
+        ...(structure && {
+          picture: {
+            src: `${pathOf(structure)}${PICTURE.name}`,
+            width: PICTURE.width,
+            height: PICTURE.height,
+            alt: `The finished ${structure.name} multiblock`,
+            view: view ?? 'recipes',
+          },
+        }),
         sections: [...sections, ...relatedSection(topic, sections)],
       },
     };

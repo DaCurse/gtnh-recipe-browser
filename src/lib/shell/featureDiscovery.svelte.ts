@@ -1,4 +1,4 @@
-export type Feature = 'finder' | 'quests' | 'multiblocks';
+export type Feature = 'finder' | 'quests' | 'multiblocks' | 'topic-recipes' | 'topic-usages';
 
 const storageKey = (feature: Feature) => `gtnh-${feature}-discovered`;
 
@@ -15,6 +15,8 @@ export const discovered = $state<Record<Feature, boolean>>({
   finder: isStored('finder'),
   quests: isStored('quests'),
   multiblocks: isStored('multiblocks'),
+  'topic-recipes': isStored('topic-recipes'),
+  'topic-usages': isStored('topic-usages'),
 });
 
 export function discover(feature: Feature): void {

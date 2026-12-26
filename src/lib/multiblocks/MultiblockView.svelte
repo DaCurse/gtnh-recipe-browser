@@ -201,6 +201,8 @@
 
   /** Gives the picture as many pixels as it takes on the screen, and draws it at once. */
   function fit(canvas: HTMLCanvasElement) {
+    // In a tab that is not shown.
+    if (!canvas.clientWidth) return;
     const scale = Math.min(devicePixelRatio.current ?? 1, 2);
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));

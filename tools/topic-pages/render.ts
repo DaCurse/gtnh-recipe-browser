@@ -1,5 +1,6 @@
 /** Puts a page together from the built app, a copy of what it shows, and the text of the topic. */
 import type { Capture } from './capture';
+import type { renderText } from './text';
 import { KINDS, PICTURE, type TopicPage } from './pages';
 
 const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
@@ -19,16 +20,28 @@ function insert(html: string, marker: RegExp, added: string): string {
   return html.slice(0, found.index) + added + html.slice(found.index);
 }
 
+/** Adds the Details tab and opens it. */
+const openText = (html: string, { topic, blip }: ReturnType<typeof renderText>) =>
+  html
+    .replace(/<section class="([^"]*\bdetail\b)/, '<section class="$1 topic-open')
+    .replace(/<nav class="view-tabs.*?<\/nav>/s, (nav) => {
+      const tabs = nav
+        .replace(/ active(?=[ "])/, '')
+        .replace(/data-view=.*?(?=<\/button>)/gs, `$&${blip}`);
+      const last = tabs.lastIndexOf(blip) + blip.length + '</button>'.length;
+      const details = '<button class="mc-button active" data-view="details">Details</button>';
+      return `${tabs.slice(0, last)}${details}${tabs.slice(last)}<div class="topic-text">${topic}</div>`;
+    });
+
 export function renderPage(
   { path, title, topic, structure, content }: TopicPage,
   { html, address, styles, sheets, shared }: Capture,
-  text: { intro: string; details: string; loadingItems: string },
+  text: ReturnType<typeof renderText>,
   index: string,
 ): string {
   const url = SITE + path;
   const [group] = path.split('/');
   const image = SITE + (structure?.picture ?? 'assets/gtnh-logo.png');
-  const picture = `The finished ${structure?.name} multiblock`;
   const meta = [
     ['property', 'og:type', 'article'],
     ['property', 'og:site_name', 'GTNH Recipe Browser'],
@@ -40,7 +53,7 @@ export function renderPage(
       ? [
           ['property', 'og:image:width', String(PICTURE.width)],
           ['property', 'og:image:height', String(PICTURE.height)],
-          ['property', 'og:image:alt', picture],
+          ['property', 'og:image:alt', content.picture!.alt],
         ]
       : []),
     ['name', 'twitter:card', structure ? 'summary_large_image' : 'summary'],
@@ -64,16 +77,13 @@ export function renderPage(
   );
 
   let body = html;
-  const part = (name: string, inner: string) =>
-    `<div class="topic-part" data-topic="${name}">${inner}</div>`;
-  body = insert(body, /<nav class="view-tabs/, part('intro', text.intro));
-  body = insert(body, /<\/section><\/main>/, part('details', text.details));
+  body = openText(body, text);
   body = insert(body, /<main/, '<div class="topic-progress"></div>');
   body = body.replace(/(<div class="item-grid[^>]*>)/, `$1${text.loadingItems}`);
   if (structure)
     body = body.replace(
       /<canvas.*?<\/canvas>/s,
-      `<div class="topic-scene"><img src="./${structure.picture}" width="${PICTURE.width}" height="${PICTURE.height}" alt="${escape(picture)}" /></div>`,
+      `<div class="topic-scene"><img src="./${structure.picture}" width="${PICTURE.width}" height="${PICTURE.height}" alt="${escape(content.picture!.alt)}" /></div>`,
     );
   if (body.includes('<canvas') || (topic.group === 'multiblocks' && !body.includes('topic-scene')))
     throw new Error(`${path} has a 3D view without a picture, or the other way around`);
@@ -91,7 +101,7 @@ ${meta.join('\n')}
 <script type="application/ld+json">${JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c')}</script>
 ${[...files, ...extra].join('\n').replace(/\s+/g, ' ')}
 <style>${[...icons, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1')}}`)].join('')}</style>
-<noscript><style>.topic-part{display:block!important}</style></noscript>
+<noscript><style>.topic-open>.recipe-list{display:grid!important}</style></noscript>
 </head>
 <body class="mc-theme"><div id="app">${body}</div></body>
 </html>

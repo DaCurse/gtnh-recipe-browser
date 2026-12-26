@@ -44,7 +44,7 @@
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import { specialContextEntry } from './lib/special/specialContext';
   import { appAddress, isTopicOf, shownAddress, topicPage } from './lib/topics/topicPage';
-  import TopicPart from './lib/topics/TopicPart.svelte';
+  import TopicTab from './lib/topics/TopicTab.svelte';
   import type { CatalogEntry, DatasetVersion, RecipeView, SpecialScope } from './lib/types';
   import BackIcon from './lib/ui/BackIcon.svelte';
   import EmptyState from './lib/ui/EmptyState.svelte';
@@ -72,6 +72,7 @@
   const datasetVersion = $derived(session.version ?? '…');
 
   const initial = routeFromUrl(appAddress());
+  const topicItem = topicPage?.address.searchParams.get('item');
   let screen = $state<Screen>(initial.screen);
   let finderMode = $state(initial.finderMode);
   let finderConstraints = $state<RecipeConstraints>(initial.constraints);
@@ -103,7 +104,8 @@
   const onTopic = $derived(
     detailsOpen && repository !== null && isTopicOf(selectedId, repository.datasetId),
   );
-  let topicDetailsOpen = $state(false);
+  /** Topic pages open with their text. This stays as it is while the visitor is elsewhere. */
+  let topicTextOpen = $state(topicPage !== undefined);
   const entryById = $derived(repository?.catalogEntriesById ?? new Map<string, CatalogEntry>());
   const selected = $derived(selection.entry ?? entryById.get(selectedId));
   const overviewEntry = $derived(
@@ -165,7 +167,6 @@
   });
 
   function showSpecial(type: string, scope: SpecialScope) {
-    topicDetailsOpen = false;
     specialType = type;
     specialScope = type ? scope : 'item';
   }
@@ -221,6 +222,7 @@
   }
 
   function select(id: string, view: RecipeView = 'recipes') {
+    if (id === topicItem) topicTextOpen = false;
     screen = 'item';
     selectedId = id;
     mode = view;
@@ -260,12 +262,27 @@
   });
 
   function setMode(next: RecipeView) {
+    if (onTopic) {
+      discover(`topic-${next}`);
+      const isBehindText = topicTextOpen && next === mode;
+      topicTextOpen = false;
+      if (isBehindText) return;
+    }
     mode = next;
     showSpecial('', 'item');
     recipeQuery = '';
     const url = specialNavigationUrl(recipeFilterUrl(appAddress(), ''), '');
     url.searchParams.set('view', mode);
     replaceUrl(url);
+  }
+
+  function showTopicText() {
+    const { view, specialType, specialScope } = routeFromUrl(topicPage!.address);
+    topicTextOpen = true;
+    mode = view;
+    showSpecial(specialType, specialScope);
+    recipeQuery = '';
+    replaceUrl(catalogSearchUrl(topicPage!.address, query));
   }
 
   function setSpecialNavigation(type: string, scope: SpecialScope) {
@@ -337,6 +354,7 @@
     query = route.search;
     showSpecial(route.specialType, route.specialScope);
     if (route.screen !== 'item') return;
+    if (route.item === topicItem && location.pathname !== topicPage?.path) topicTextOpen = false;
     selectedId = route.item;
     mode = route.view;
     if (repository && !entryById.has(route.item)) void reopenRenamedItem(route.item);
@@ -552,7 +570,7 @@
 
           <section
             class:mobile-visible={detailsOpen}
-            class:topic-open={onTopic && topicDetailsOpen}
+            class:topic-open={onTopic && topicTextOpen}
             class="detail"
           >
             <button class="mc-button back" onclick={() => showItemList()}>
@@ -569,7 +587,7 @@
                 {entryById}
                 navigate={select}
               />
-              {#if onTopic}<TopicPart part="intro" navigate={select} />{/if}
+              {#snippet topicText()}<TopicTab navigate={select} {setMode} />{/snippet}
               <RecipeBrowser
                 {repository}
                 retryItem={() => selection.retry()}
@@ -584,14 +602,13 @@
                 setRecipeQuery={(next) => (recipeQuery = next)}
                 {setMode}
                 details={onTopic
-                  ? { open: topicDetailsOpen, show: () => (topicDetailsOpen = true) }
+                  ? { open: topicTextOpen, show: showTopicText, text: topicText }
                   : undefined}
                 {setSpecialNavigation}
                 navigate={select}
                 openQuest={(id, version, chapter) => showQuests({ id, version, chapter })}
                 {multiblocks}
               />
-              {#if onTopic}<TopicPart part="details" navigate={select} />{/if}
             {:else if detailsOpen && resolvingId !== selectedId}
               <MissingItem id={selectedId} {repository} {openVersion} />
             {/if}

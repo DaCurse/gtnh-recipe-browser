@@ -6,7 +6,7 @@ const page: TopicPage = {
   path: '/browser/materials/steel/',
   address: new URL(`${site}?version=v1&item=i:gt:steel&view=recipes`),
   title: 'Steel',
-  parts: { intro: null, details: null },
+  text: null,
 };
 const at = (path: string) => new URL(path, site).href;
 

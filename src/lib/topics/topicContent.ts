@@ -1,3 +1,5 @@
+import type { RecipeView } from '../types';
+
 /** The text of a topic page. `tools/topic-pages/` fills it in from the dataset. */
 export interface TopicLink {
   name: string;
@@ -44,5 +46,7 @@ export type TopicSection = {
 export interface TopicContent {
   heading: string;
   summary: string;
+  /** The finished structure, and the tab of the item that shows it in 3D. */
+  picture?: { src: string; width: number; height: number; alt: string; view: RecipeView };
   sections: TopicSection[];
 }

@@ -2,14 +2,13 @@
  * Topic pages have addresses of their own, such as `materials/steel/`, and show an item of the
  * app. They come filled in, and the app takes over once it has loaded. See `docs/topic-pages.md`.
  */
-export type TopicPart = 'intro' | 'details';
-
 export interface TopicPage {
   path: string;
   /** The address in the app that shows the same. */
   address: URL;
   title: string;
-  parts: Record<TopicPart, Element | null>;
+  /** What the Details tab shows. */
+  text: Element | null;
 }
 
 function readTopicPage(): TopicPage | undefined {
@@ -19,10 +18,7 @@ function readTopicPage(): TopicPage | undefined {
     path: location.pathname,
     address: new URL(address, document.baseURI),
     title: document.title,
-    parts: {
-      intro: document.querySelector('[data-topic="intro"]'),
-      details: document.querySelector('[data-topic="details"]'),
-    },
+    text: document.querySelector('.topic-text'),
   };
 }
 

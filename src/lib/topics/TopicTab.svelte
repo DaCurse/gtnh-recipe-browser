@@ -1,17 +1,22 @@
 <script lang="ts">
   import { recipeViewFromUrl } from '../shell/navigation';
   import type { RecipeView } from '../types';
-  import { topicPage, type TopicPart } from './topicPage';
+  import { topicPage } from './topicPage';
 
-  let { part, navigate }: { part: TopicPart; navigate: (id: string, view: RecipeView) => void } =
+  let {
+    navigate,
+    setMode,
+  }: { navigate: (id: string, view: RecipeView) => void; setMode: (view: RecipeView) => void } =
     $props();
 
   /** The page came with this text. */
   function fill(node: HTMLElement) {
-    for (const child of topicPage?.parts[part]?.childNodes ?? [])
-      node.append(child.cloneNode(true));
+    for (const child of topicPage?.text?.childNodes ?? []) node.append(child.cloneNode(true));
     const open = (event: MouseEvent) => {
-      const link = (event.target as Element).closest('a');
+      const target = event.target as Element;
+      const view = target.closest<HTMLElement>('[data-view]')?.dataset.view;
+      if (view) return setMode(recipeViewFromUrl(view));
+      const link = target.closest('a');
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const { searchParams } = new URL(link.href);
       const item = searchParams.get('item');
@@ -24,4 +29,4 @@
   }
 </script>
 
-<div class="topic-part" data-topic={part} {@attach fill}></div>
+<div class="topic-text" {@attach fill}></div>

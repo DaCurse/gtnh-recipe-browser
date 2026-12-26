@@ -58,7 +58,10 @@ export function recipeWriter(data: TopicDataset, linkTo: (id: string) => TopicLi
     const written = [...lines.values()].map(({ ingredient, amount, line }) => {
       if (!amount) return line;
       const number = NUMBERS.format(amount);
-      return { ...line, amount: ingredient.kind === 'fluid' ? `${number} L` : `${number} ×` };
+      return {
+        ...line,
+        amount: ingredient.kind === 'fluid' ? `${number}\u00a0L` : `${number}\u00a0×`,
+      };
     });
     const left = written.length - MOST_INGREDIENTS;
     return left > 1
