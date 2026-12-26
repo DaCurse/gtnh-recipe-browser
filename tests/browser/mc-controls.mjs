@@ -90,6 +90,8 @@ try {
   }
   await page.locator('header .version').click();
   await page.getByRole('dialog', { name: 'Versions' }).waitFor();
+  // The storage bar comes a moment later and moves the rows down.
+  await page.locator('.storage-use').waitFor();
   const download = page.locator('.dataset-actions .mc-button:enabled').first();
   assert.match(
     (await state(download)).source,
