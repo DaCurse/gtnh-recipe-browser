@@ -248,7 +248,7 @@ export function pageBuilder(
       const { recipeTypeId } = recipes[index]!;
       return !machines.has(recipeTypeId) && machines.add(recipeTypeId);
     });
-    const chosen = new Set([...first, ...picked].slice(0, limit));
+    const chosen = new Set([...new Set([...first, ...picked])].slice(0, limit));
     return picked.filter((index) => chosen.has(index));
   }
 
