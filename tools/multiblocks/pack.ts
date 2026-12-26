@@ -112,6 +112,12 @@ interface State {
   elements: Uint16Array;
 }
 
+/**
+ * GregTech places some anvils with a damage that no anvil item has. Items have
+ * 0 to 2, so anything above is the anvil as crafted.
+ */
+const existingItem = (id: string | undefined) => id?.replace(/(anvil):(?:[3-9]|\d\d+)$/i, '$1:0');
+
 interface Recorded {
   raw: Pick<RawMultiblock, 'name' | 'handler' | 'controller' | 'controls' | 'hints'>;
   components: RawMultiblock['components'];
@@ -179,12 +185,13 @@ export class MultiblockPacker {
     });
     const kinds = raw.blocks.map((block) => {
       // A placed machine drops with its settings, which make no other item of it.
-      const item = block.item?.startsWith(`${block.picked}:`) ? block.picked : block.item;
+      const picked = existingItem(block.picked);
+      const item = block.item?.startsWith(`${block.picked}:`) ? picked : existingItem(block.item);
       const entry: Kind['block'] = {
         item: item ?? null,
         amount: block.amount ?? 1,
         group: block.group,
-        picked: block.picked ?? block.item ?? null,
+        picked: picked ?? item ?? null,
         opaque: block.opaque,
         name: block.name ?? block.pickedName ?? '',
       };

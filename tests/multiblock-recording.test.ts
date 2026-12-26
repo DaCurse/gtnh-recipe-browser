@@ -226,6 +226,27 @@ describe('a recording', () => {
     ]);
   });
 
+  it('shows the crafted anvil for a damage that no anvil item has', async () => {
+    const block = (item: string) => ({
+      item,
+      picked: item,
+      group: 'block' as const,
+      opaque: false,
+      block: item,
+      meta: 15,
+    });
+    await record([await texture('test:a', plain(RED))], [0, 0, 0], RECORDING_FORMAT, {
+      blocks: ['i:test:steelAnvil:3', 'i:test:anvil:2', 'i:test:casing:3'].map(block),
+    });
+    const { report } = await packRecording(folder);
+    expect(report.goodsIds).toEqual([
+      'i:test:3',
+      'i:test:anvil:2',
+      'i:test:casing:3',
+      'i:test:steelAnvil:0',
+    ]);
+  });
+
   it('may show another hatch that fits in the same place', async () => {
     const differences = async (candidates: string[][]) => {
       await record([await texture('test:a', plain(RED))], [0, 0, 0], RECORDING_FORMAT, {
