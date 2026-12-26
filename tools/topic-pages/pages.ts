@@ -20,7 +20,8 @@ import { compareForms, isShape, formLabel } from './forms';
 import { recipeWriter } from './recipeText';
 import { slugPath, type SlugEntry } from './slugs';
 import { describeStructure } from './structureText';
-import { commonName, type RecipeLinks, type Topic, type TopicGroup } from './topics';
+import type { TopicGroup } from '../../src/lib/topics/topicGroups';
+import { commonName, type RecipeLinks, type Topic } from './topics';
 
 const MOST_RECIPES = 40;
 /** So that one machine with many recipes doesn't hide the others. */
@@ -49,7 +50,7 @@ const MOST_PRODUCTS = 100;
 const MOST_RELATED = 12;
 const MOST_ROWS = 60;
 
-export const KINDS: Record<TopicGroup, string> = {
+const KINDS: Record<TopicGroup, string> = {
   materials: 'Material',
   machines: 'Machine',
   multiblocks: 'Multiblock',

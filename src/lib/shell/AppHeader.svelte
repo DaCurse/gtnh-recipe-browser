@@ -26,7 +26,8 @@
     shellUpdating: boolean;
     landing?: boolean;
     showHome: () => void;
-    openDatasetManager: () => void;
+    /** Pages without the app have no versions to choose from. */
+    openDatasetManager?: () => void;
     openFeedback?: () => void;
   } = $props();
 
@@ -64,20 +65,20 @@
       <ProjectLinks variant="header-links" />
     {/if}
     <FeedbackButton {openFeedback} />
-    <button
-      class="mc-button version"
-      aria-label={[`GTNH ${datasetVersion}. Change version`, news].filter(Boolean).join('. ')}
-      title={[`GTNH ${datasetVersion}`, status, news].filter(Boolean).join(' · ')}
-      onclick={openDatasetManager}
-    >
-      <span class="version-title">
-        <span class="version-number">{datasetVersion}</span>
-      </span>
-      {#if datasetUpdateAvailable || newVersion}<NewBlip />{/if}
-      <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m7 9 5 5 5-5"></path>
-      </svg>
-    </button>
+    {#if openDatasetManager}<button
+        class="mc-button version"
+        aria-label={[`GTNH ${datasetVersion}. Change version`, news].filter(Boolean).join('. ')}
+        title={[`GTNH ${datasetVersion}`, status, news].filter(Boolean).join(' · ')}
+        onclick={openDatasetManager}
+      >
+        <span class="version-title">
+          <span class="version-number">{datasetVersion}</span>
+        </span>
+        {#if datasetUpdateAvailable || newVersion}<NewBlip />{/if}
+        <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m7 9 5 5 5-5"></path>
+        </svg>
+      </button>{/if}
   </div>
 </header>
 

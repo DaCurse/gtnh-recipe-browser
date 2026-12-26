@@ -3,7 +3,8 @@
  * name, the last version that had it if it is gone, and the IDs that identify it.
  */
 import { byPublishedOrder } from '../../src/lib/dataset/store/recordOrder';
-import { TOPIC_GROUPS, type Topic, type TopicGroup } from './topics';
+import { TOPIC_GROUPS, type TopicGroup } from '../../src/lib/topics/topicGroups';
+import type { Topic } from './topics';
 
 /** More topics than this mean that a rule lets too much through. */
 const MOST_TOPICS = 4000;

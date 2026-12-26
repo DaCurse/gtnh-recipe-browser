@@ -82,6 +82,31 @@ if (!html.includes('GTNH Recipe Browser')) {
   throw new Error('application shell: expected title was not found');
 }
 
+/** The sitemap, a list of topics and some topics from all over it. */
+async function verifyTopicPages() {
+  const sitemap = await fetchOk(new URL('sitemap.xml', appUrl), 'sitemap').then((response) =>
+    response.text(),
+  );
+  const [site, ...urls] = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, url]) => url);
+  const topics = urls
+    .map((url) => url.slice(site.length))
+    .filter((path) => /^[^/]+\/[^/]+\/$/.test(path));
+  if (!topics.length) throw new Error('sitemap: no topic pages');
+  const chosen = Array.from({ length: 5 }, (_, at) =>
+    topics.at(Math.round((at * (topics.length - 1)) / 4)),
+  );
+  for (const path of chosen) {
+    const page = await fetchOk(new URL(path, appUrl), path).then((response) => response.text());
+    if (!page.includes('class="topic-text"') || !page.includes(`${path}" />`))
+      throw new Error(`${path}: not the page of a topic`);
+    const script = /<script type="module"[^>]*src="([^"]*)"/.exec(page)?.[1];
+    if (!script) throw new Error(`${path}: does not start the app`);
+    await (await fetchOk(new URL(script, appUrl), 'script of the app')).body?.cancel();
+  }
+  console.log(`Verified ${chosen.length} of ${topics.length} topic pages`);
+}
+if (!directDataset) await verifyTopicPages();
+
 let expectedDatasetId;
 let datasetUrl;
 if (directDataset) {

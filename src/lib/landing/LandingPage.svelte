@@ -5,6 +5,7 @@
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
+  import { groupLabel, TOPIC_GROUPS } from '../topics/topicGroups';
   import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
@@ -197,6 +198,10 @@
       {/if}
     </section>
   {/if}
+  <nav class="groups" aria-label="Lists">
+    {#each TOPIC_GROUPS as group (group)}<a href={`${assetBase}${group}/`}>{groupLabel(group)}</a
+      >{/each}
+  </nav>
   <AppFooter landing />
 </main>
 {#if tooltipEntry}<FloatingCatalogTooltip entry={tooltipEntry} x={tooltip.x} y={tooltip.y} />{/if}
@@ -316,6 +321,25 @@
     flex-shrink: 0;
     padding: 2px 0 20px;
     mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+  }
+  .groups {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: var(--space-4);
+    padding: 0 var(--space-4);
+    font-size: var(--text-sm);
+  }
+  .groups a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--color-text-muted);
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 3px;
+  }
+  .groups a:hover {
+    color: var(--color-text-strong);
   }
   .row {
     width: 100%;

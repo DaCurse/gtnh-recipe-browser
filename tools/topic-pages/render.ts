@@ -1,10 +1,12 @@
 /** Puts a page together from the built app, a copy of what it shows, and the text of the topic. */
+import { groupLabel } from '../../src/lib/topics/topicGroups';
 import type { Capture } from './capture';
+import type { ListPage } from './lists';
 import type { renderText } from './text';
-import { KINDS, PICTURE, type TopicPage } from './pages';
+import { PICTURE, type TopicPage } from './pages';
 import { roundStyle, shareSlotDrawings, shareStyles, SLOT_DRAWINGS } from './trim';
 
-const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
+export const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
 const SITE_NAME = 'GTNH Recipe Browser';
 
 const escape = (text: string) =>
@@ -57,6 +59,83 @@ function shareIconStyles(topic: string, sheets: string[], shared: string[]): str
   );
 }
 
+/**
+ * Sheets of the icons that are seen first: that of the item, and those at the start of the text.
+ * Browsers ask for backgrounds late, after the scripts of the app. More than a few would hold
+ * those up.
+ */
+const FIRST_SHEETS = 4;
+function firstSheets(html: string, topic: string, sheets: readonly string[]): string[] {
+  const head = html.slice(0, html.indexOf('class="view-tabs'));
+  const seen = [...(head + topic).matchAll(/class="atlas-sprite[^"]* i(\d+)\b/g)];
+  return [...new Set(seen.map(([, number]) => sheets[Number(number)]!))].slice(0, FIRST_SHEETS);
+}
+
+type Meta = ReadonlyArray<readonly ['property' | 'name', string, string]>;
+
+const metaTags = (meta: Meta) =>
+  meta.map(([key, name, value]) => `<meta ${key}="${name}" content="${escape(value)}" />`);
+
+/** What link previews show. */
+const preview = (title: string, description: string, url: string, image: string): Meta => [
+  ['property', 'og:type', 'article'],
+  ['property', 'og:site_name', SITE_NAME],
+  ['property', 'og:title', title],
+  ['property', 'og:description', description],
+  ['property', 'og:url', url],
+  ['property', 'og:image', image],
+];
+
+/** The way from the start of the site, for search results. */
+const breadcrumbs = (steps: ReadonlyArray<readonly [name: string, url: string]>) =>
+  `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [[SITE_NAME, SITE] as const, ...steps].map(([name, item], at) => ({
+      '@type': 'ListItem',
+      position: at + 1,
+      name,
+      item,
+    })),
+  }).replaceAll('<', '\\u003c')}</script>`;
+
+/** The start of every page. The base is the way back to the root of the site. */
+const headStart = (base: string, title: string, description: string, url: string) =>
+  `<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#17181b" />
+<base href="${base}" />
+<title>${escape(title)} - ${SITE_NAME}</title>
+<meta name="description" content="${escape(description)}" />
+<link rel="canonical" href="${url}" />`;
+
+/** A page without the app. It has the styles of the app but none of its scripts. */
+export function renderListPage(
+  { path, title, isGone, content: { group, heading, summary } }: ListPage,
+  body: string,
+  index: string,
+): string {
+  const url = SITE + path;
+  const files = appFiles(index).filter((file) => !/<script|modulepreload/.test(file));
+  const steps: Array<[string, string]> = [[groupLabel(group), `${SITE}${group}/`]];
+  if (isGone) steps.push([heading, url]);
+  return `<!doctype html>
+<html lang="en">
+<head>
+${headStart(isGone ? '../../' : '../', title, summary, url)}
+${metaTags([
+  ...preview(title, summary, url, `${SITE}assets/gtnh-logo.png`),
+  ['name', 'twitter:card', 'summary'],
+  ...(isGone ? [['name', 'robots', 'noindex'] as const] : []),
+]).join('\n')}
+${breadcrumbs(steps)}
+${files.join('\n').replace(/\s+/g, ' ')}
+</head>
+<body class="mc-theme"><div id="app">${body}</div></body>
+</html>
+`;
+}
+
 export function renderPage(
   { path, title, topic, structure, content }: TopicPage,
   { html, address, styles, ...icons }: Capture,
@@ -64,34 +143,18 @@ export function renderPage(
   index: string,
 ): string {
   const url = SITE + path;
-  const [group] = path.split('/');
-  const image = SITE + (structure?.picture ?? 'assets/gtnh-logo.png');
-  const meta = [
-    ['property', 'og:type', 'article'],
-    ['property', 'og:site_name', SITE_NAME],
-    ['property', 'og:title', title],
-    ['property', 'og:description', content.summary],
-    ['property', 'og:url', url],
-    ['property', 'og:image', image],
+  const meta = metaTags([
+    ...preview(title, content.summary, url, SITE + (structure?.picture ?? 'assets/gtnh-logo.png')),
     ...(structure
-      ? [
+      ? ([
           ['property', 'og:image:width', String(PICTURE.width)],
           ['property', 'og:image:height', String(PICTURE.height)],
           ['property', 'og:image:alt', content.picture!.alt],
-        ]
+        ] as const)
       : []),
     ['name', 'twitter:card', structure ? 'summary_large_image' : 'summary'],
     ['name', 'app-address', address],
-  ].map(([key, name, value]) => `<meta ${key}="${name}" content="${escape(value!)}" />`);
-  const breadcrumbs = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      [SITE_NAME, SITE],
-      [`${KINDS[topic.group]}s`, `${SITE}${group}/`],
-      [topic.name, url],
-    ].map(([name, item], at) => ({ '@type': 'ListItem', position: at + 1, name, item })),
-  };
+  ]);
   const files = appFiles(index);
   const extra = styles
     .filter((href) => !files.some((file) => file.includes(`"${href}"`)))
@@ -99,6 +162,10 @@ export function renderPage(
   const [sheets, shared] = [[...icons.sheets], [...icons.shared]];
   const topicHtml = shareIconStyles(text.topic, sheets, shared);
   let body = shareStyles(shareSlotDrawings(openText(html, { ...text, topic: topicHtml })), shared);
+  const preloads = firstSheets(html, topicHtml, sheets).map(
+    (sheet) =>
+      `<link rel="preload" as="image" href="./store/icons/${sheet}.webp" fetchpriority="high">`,
+  );
   const iconStyles = sheets.map(
     (sheet, at) => `.i${at}{background-image:url(./store/icons/${sheet}.webp)}`,
   );
@@ -117,16 +184,13 @@ export function renderPage(
   return `<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#17181b" />
-<base href="../../" />
-<title>${escape(title)} - ${SITE_NAME}</title>
-<meta name="description" content="${escape(content.summary)}" />
-<link rel="canonical" href="${url}" />
+${headStart('../../', title, content.summary, url)}
 ${meta.join('\n')}
-<script type="application/ld+json">${JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c')}</script>
-${[...files, ...extra].join('\n').replace(/\s+/g, ' ')}
+${breadcrumbs([
+  [groupLabel(topic.group), `${SITE}${topic.group}/`],
+  [topic.name, url],
+])}
+${[...files, ...extra, ...preloads].join('\n').replace(/\s+/g, ' ')}
 <style>${[...iconStyles, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1').replace(/;$/, '')}}`)].join('')}</style>
 <noscript><style>.topic-open>.recipe-list{display:grid!important}</style></noscript>
 </head>

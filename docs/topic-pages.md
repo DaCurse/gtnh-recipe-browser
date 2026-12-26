@@ -8,8 +8,33 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 | `tools/topic-pages/`            | Chooses the topics (`topics.ts`), keeps their addresses and writes the pages |
 | `slugs.tsv`                     | Every address that was ever given out. `npm run topics` updates it           |
 | `src/lib/topics/`               | The text of a topic, and the switch from the page to the app                 |
-| `npm run topics:sample`         | Writes 25 pages into a folder that has the built app                         |
+| `exceptions.ts`                 | Topics to leave out or add by hand                                           |
+| `npm run topics:build`          | Writes all pages, a list of each group and the sitemap into `dist/`          |
 | `tests/browser/topic-pages.mjs` | Checks the switch                                                            |
+
+## Changing what gets a page
+
+1. Change a rule in `topics.ts`, or name a single topic or item in `exceptions.ts`.
+2. Run `npm run topics` and look at the changes of `slugs.tsv`. It is in Git, so that addresses never change.
+3. Look at some pages: `npm run build`, then `npm run topics:build -- dist materials/steel machines/assembler` and
+   `npx vite preview`.
+
+What a page says is in `pages.ts`. A topic that is gone keeps a short page that names its last version.
+
+## Building
+
+The deploy runs `npm run topics:build` after `npm run build`. The pages are not in Git. It needs Chrome, takes a few
+minutes, and `verify.ts` stops the deploy if
+
+- a link, icon or address in the sitemap has no file,
+- two pages have the same title, or a page has no text,
+- the pages take more than 200 MB, or the service worker lists them. More than 4,000 topics stop it as well.
+
+## Loading
+
+- A page is about 10 KB to download. Styles, scripts, fonts and icon sheets are the files of the app.
+- The sheets of the first icons are preloaded. Browsers would ask for them only after the scripts.
+- A list of a group has no scripts.
 
 ## A page
 

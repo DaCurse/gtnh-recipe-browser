@@ -2282,7 +2282,7 @@ components/conductive-plate	Conductive Plate		i:ProjRed|Core:projectred.core.par
 components/conflict-inducement-casing	Conflict Inducement Casing		i:gregtech:gt.blockcasings.bec:3
 components/congealed-slime	Congealed Slime		i:TConstruct:slime.gel:0	i:TConstruct:slime.gel:1	i:TConstruct:slime.gel:2
 components/control-unit-cu	Control Unit (CU)		i:OpenComputers:item:28
-components/conveyor-module	Conveyor Module		i:gregtech:gt.metaitem.01:32029	i:gregtech:gt.metaitem.01:32030	i:gregtech:gt.metaitem.01:32031	i:gregtech:gt.metaitem.01:32032	i:gregtech:gt.metaitem.01:32630	i:gregtech:gt.metaitem.01:32631	i:gregtech:gt.metaitem.01:32632	i:gregtech:gt.metaitem.01:32633
+components/conveyor-module	Conveyor Module		i:gregtech:gt.metaitem.01:32630	i:gregtech:gt.metaitem.01:32631	i:gregtech:gt.metaitem.01:32632	i:gregtech:gt.metaitem.01:32633	i:gregtech:gt.metaitem.01:32634	i:gregtech:gt.metaitem.01:32635	i:gregtech:gt.metaitem.01:32636	i:gregtech:gt.metaitem.01:32637
 components/cooked-porkchop	Cooked Porkchop		i:minecraft:cooked_porkchop:0
 components/cooking-oil	Cooking Oil		i:harvestcraft:oliveoilItem:0
 components/coolant-delivery-casing	Coolant Delivery Casing		i:gtnhlanth:casing.coolant_delivery:0
@@ -2327,16 +2327,16 @@ components/earth-crystal-cluster	Earth Crystal Cluster		i:Thaumcraft:blockCrysta
 components/ectoplasm	Ectoplasm		i:HardcoreEnderExpansion:endoplasm:0	i:RandomThings:ingredient:3
 components/edible-salt	Edible Salt		i:dreamcraft:EdibleSalt:0
 components/electric-compressor-casing	Electric Compressor Casing		i:gregtech:gt.blockcasings10:4
-components/electric-motor	Electric Motor		i:IC2:itemRecipePart:1	i:gregtech:gt.metaitem.01:32017	i:gregtech:gt.metaitem.01:32018	i:gregtech:gt.metaitem.01:32019	i:gregtech:gt.metaitem.01:32595	i:gregtech:gt.metaitem.01:32596	i:gregtech:gt.metaitem.01:32600	i:gregtech:gt.metaitem.01:32601
-components/electric-piston	Electric Piston		i:gregtech:gt.metaitem.01:32021	i:gregtech:gt.metaitem.01:32022	i:gregtech:gt.metaitem.01:32023	i:gregtech:gt.metaitem.01:32640	i:gregtech:gt.metaitem.01:32641	i:gregtech:gt.metaitem.01:32642	i:gregtech:gt.metaitem.01:32643	i:gregtech:gt.metaitem.01:32644
-components/electric-pump	Electric Pump		i:gregtech:gt.metaitem.01:32025	i:gregtech:gt.metaitem.01:32026	i:gregtech:gt.metaitem.01:32027	i:gregtech:gt.metaitem.01:32610	i:gregtech:gt.metaitem.01:32611	i:gregtech:gt.metaitem.01:32612	i:gregtech:gt.metaitem.01:32613	i:gregtech:gt.metaitem.01:32614
+components/electric-motor	Electric Motor		i:IC2:itemRecipePart:1	i:gregtech:gt.metaitem.01:32600	i:gregtech:gt.metaitem.01:32601	i:gregtech:gt.metaitem.01:32602	i:gregtech:gt.metaitem.01:32603	i:gregtech:gt.metaitem.01:32604	i:gregtech:gt.metaitem.01:32606	i:gregtech:gt.metaitem.01:32607
+components/electric-piston	Electric Piston		i:gregtech:gt.metaitem.01:32640	i:gregtech:gt.metaitem.01:32641	i:gregtech:gt.metaitem.01:32642	i:gregtech:gt.metaitem.01:32643	i:gregtech:gt.metaitem.01:32644	i:gregtech:gt.metaitem.01:32645	i:gregtech:gt.metaitem.01:32646	i:gregtech:gt.metaitem.01:32647
+components/electric-pump	Electric Pump		i:gregtech:gt.metaitem.01:32610	i:gregtech:gt.metaitem.01:32611	i:gregtech:gt.metaitem.01:32612	i:gregtech:gt.metaitem.01:32613	i:gregtech:gt.metaitem.01:32614	i:gregtech:gt.metaitem.01:32615	i:gregtech:gt.metaitem.01:32616	i:gregtech:gt.metaitem.01:32617
 components/electrode-casing	Electrode Casing		i:gtnhlanth:casing.electrode:0
 components/electrolyzer-casing	Electrolyzer Casing		i:miscutils:miscutils.blockcasings:5
 components/electromagnetic-waveguide	Electromagnetic Waveguide		i:gregtech:gt.blockglass1:9
 components/electromagnetically-isolated-casing	Electromagnetically-Isolated Casing		i:gregtech:gt.blockcasings.bec:1
 components/electronic-circuit	Electronic Circuit		i:IC2:itemPartCircuit:0
 components/elite-circuit-board	Elite Circuit Board		i:gregtech:gt.metaitem.03:32104
-components/emitter	Emitter		i:gregtech:gt.metaitem.01:32037	i:gregtech:gt.metaitem.01:32038	i:gregtech:gt.metaitem.01:32039	i:gregtech:gt.metaitem.01:32680	i:gregtech:gt.metaitem.01:32681	i:gregtech:gt.metaitem.01:32682	i:gregtech:gt.metaitem.01:32683	i:gregtech:gt.metaitem.01:32684
+components/emitter	Emitter		i:gregtech:gt.metaitem.01:32680	i:gregtech:gt.metaitem.01:32681	i:gregtech:gt.metaitem.01:32682	i:gregtech:gt.metaitem.01:32683	i:gregtech:gt.metaitem.01:32684	i:gregtech:gt.metaitem.01:32685	i:gregtech:gt.metaitem.01:32686	i:gregtech:gt.metaitem.01:32687
 components/empty-canister	Empty Canister		i:GalacticraftCore:item.oilCanisterPartial:1001	i:GalaxySpace:item.ItemBioFuelCanister:1001	i:TConstruct:heartCanister:0
 components/empty-cell	Empty Cell		i:IC2:itemCellEmpty:0
 components/empty-shape-plate	Empty Shape Plate		i:gregtech:gt.metaitem.01:32300
@@ -2385,7 +2385,7 @@ components/fence	Fence		i:Forestry:fences:3	i:openmodularturrets:fenceTierFive:0
 components/fermented-spider-eye	Fermented Spider Eye		i:minecraft:fermented_spider_eye:0
 components/fertilization-unit	Fertilization Unit		i:cropsnh:cropsnh.fertilizerUnit:2	i:cropsnh:cropsnh.fertilizerUnit:3	i:cropsnh:cropsnh.fertilizerUnit:4	i:cropsnh:cropsnh.fertilizerUnit:5	i:cropsnh:cropsnh.fertilizerUnit:6	i:cropsnh:cropsnh.fertilizerUnit:7	i:cropsnh:cropsnh.fertilizerUnit:8	i:cropsnh:cropsnh.fertilizerUnit:9
 components/fertilized-dirt	Fertilized Dirt		i:RandomThings:fertilizedDirt:0	i:RandomThings:fertilizedDirt_tilled:0	i:RandomThings:fertilizedDirt_tilled:32767
-components/field-generator	Field Generator		i:gregtech:gt.metaitem.01:32045	i:gregtech:gt.metaitem.01:32046	i:gregtech:gt.metaitem.01:32047	i:gregtech:gt.metaitem.01:32670	i:gregtech:gt.metaitem.01:32671	i:gregtech:gt.metaitem.01:32672	i:gregtech:gt.metaitem.01:32673	i:gregtech:gt.metaitem.01:32674
+components/field-generator	Field Generator		i:gregtech:gt.metaitem.01:32670	i:gregtech:gt.metaitem.01:32671	i:gregtech:gt.metaitem.01:32672	i:gregtech:gt.metaitem.01:32673	i:gregtech:gt.metaitem.01:32674	i:gregtech:gt.metaitem.01:32675	i:gregtech:gt.metaitem.01:32676	i:gregtech:gt.metaitem.01:32677
 components/field-restriction-casing	Field Restriction Casing		i:GoodGenerator:MAR_Casing:0
 components/field-restriction-coil	Field Restriction Coil		i:GoodGenerator:FRF_Coil_1:0
 components/field-restriction-glass	Field Restriction Glass		i:GoodGenerator:fieldRestrictingGlass:0
@@ -2402,7 +2402,7 @@ components/floppy-disk	Floppy Disk		i:OpenComputers:item:4	i:OpenComputers:item:
 components/flotation-cell-casings	Flotation Cell Casings		i:miscutils:gtplusplus.blockspecialcasings.1:9
 components/flowerbed	Flowerbed		i:Botany:flowerbed:0	i:Botany:flowerbed:1	i:Botany:flowerbed:2	i:Botany:flowerbed:3	i:Botany:flowerbed:4	i:Botany:flowerbed:5	i:Botany:flowerbed:6	i:Botany:flowerbed:7
 components/fluid-processor	Fluid Processor		i:dreamcraft:EngineeringProcessorFluidDiamondCore:0	i:dreamcraft:EngineeringProcessorFluidEmeraldCore:0
-components/fluid-regulator	Fluid Regulator		i:gregtech:gt.metaitem.01:32049	i:gregtech:gt.metaitem.01:32050	i:gregtech:gt.metaitem.01:32051	i:gregtech:gt.metaitem.01:32052	i:gregtech:gt.metaitem.01:32053	i:gregtech:gt.metaitem.01:32660	i:gregtech:gt.metaitem.01:32661	i:gregtech:gt.metaitem.01:32662
+components/fluid-regulator	Fluid Regulator		i:gregtech:gt.metaitem.01:32660	i:gregtech:gt.metaitem.01:32661	i:gregtech:gt.metaitem.01:32662	i:gregtech:gt.metaitem.01:32663	i:gregtech:gt.metaitem.01:32664	i:gregtech:gt.metaitem.01:32665	i:gregtech:gt.metaitem.01:32666	i:gregtech:gt.metaitem.01:32667
 components/fluid-tank	Fluid Tank		i:EnderIO:blockTank:0	i:gregtech:gt.blockmachines:817	i:gregtech:gt.blockmachines:818	i:gregtech:gt.blockmachines:819	i:gregtech:gt.blockmachines:820
 components/forge-casing	Forge Casing		i:miscutils:gtplusplus.blockcasings.5:6
 components/forming-core	Forming Core		i:gregtech:gt.blockcasings12:14
@@ -2769,7 +2769,7 @@ components/reservoir-hatch	Reservoir Hatch		i:gregtech:gt.blockmachines:31071
 components/resistor	Resistor		i:gregtech:gt.metaitem.01:32716
 components/rf-stargate-power-unit	RF Stargate Power Unit		i:SGCraft:rfPowerUnit:0
 components/ritual-stone	Ritual Stone		i:AWWayofTime:ritualStone:0
-components/robot-arm	Robot Arm		i:gregtech:gt.metaitem.01:32033	i:gregtech:gt.metaitem.01:32034	i:gregtech:gt.metaitem.01:32035	i:gregtech:gt.metaitem.01:32650	i:gregtech:gt.metaitem.01:32651	i:gregtech:gt.metaitem.01:32652	i:gregtech:gt.metaitem.01:32653	i:gregtech:gt.metaitem.01:32654
+components/robot-arm	Robot Arm		i:gregtech:gt.metaitem.01:32650	i:gregtech:gt.metaitem.01:32651	i:gregtech:gt.metaitem.01:32652	i:gregtech:gt.metaitem.01:32653	i:gregtech:gt.metaitem.01:32654	i:gregtech:gt.metaitem.01:32655	i:gregtech:gt.metaitem.01:32656	i:gregtech:gt.metaitem.01:32657
 components/robust-tungstensteel-machine-casing	Robust Tungstensteel Machine Casing		i:gregtech:gt.blockcasings4:0
 components/rocket	Rocket		i:GalacticraftCore:item.spaceship:0	i:GalacticraftCore:item.spaceship:1	i:GalacticraftCore:item.spaceship:2	i:GalacticraftCore:item.spaceship:3	i:GalacticraftMars:item.itemTier3Rocket:0	i:GalacticraftMars:item.itemTier3Rocket:1	i:GalacticraftMars:item.itemTier3Rocket:2	i:GalacticraftMars:item.itemTier3Rocket:3
 components/rocket-control-computer	Rocket Control Computer		i:GalaxySpace:item.RocketControlComputer:1	i:GalaxySpace:item.RocketControlComputer:2	i:GalaxySpace:item.RocketControlComputer:3	i:GalaxySpace:item.RocketControlComputer:4	i:GalaxySpace:item.RocketControlComputer:5	i:GalaxySpace:item.RocketControlComputer:6	i:GalaxySpace:item.RocketControlComputer:7	i:GalaxySpace:item.RocketControlComputer:8
@@ -2790,7 +2790,7 @@ components/screwdriver	Screwdriver		i:ProjRed|Core:projectred.core.screwdriver:0
 components/scuba-helmet	Scuba Helmet		i:IC2:itemArmorHazmatHelmet:0
 components/seared-stone	Seared Stone		i:TConstruct:Smeltery:4	i:TConstruct:SmelteryNether:4
 components/seared-tank	Seared Tank		i:TConstruct:LavaTank:0	i:TConstruct:LavaTankNether:0
-components/sensor	Sensor		i:gregtech:gt.metaitem.01:32041	i:gregtech:gt.metaitem.01:32042	i:gregtech:gt.metaitem.01:32043	i:gregtech:gt.metaitem.01:32690	i:gregtech:gt.metaitem.01:32691	i:gregtech:gt.metaitem.01:32692	i:gregtech:gt.metaitem.01:32693	i:gregtech:gt.metaitem.01:32694
+components/sensor	Sensor		i:gregtech:gt.metaitem.01:32690	i:gregtech:gt.metaitem.01:32691	i:gregtech:gt.metaitem.01:32692	i:gregtech:gt.metaitem.01:32693	i:gregtech:gt.metaitem.01:32694	i:gregtech:gt.metaitem.01:32695	i:gregtech:gt.metaitem.01:32696	i:gregtech:gt.metaitem.01:32697
 components/shaft-refined-iron	Shaft (Refined Iron)		i:IC2:itemRecipePart:12
 components/shard-cast	Shard Cast		i:TGregworks:tgregworks.shardcast:0
 components/shard-of-laputa	Shard of Laputa		i:Botania:laputaShard:0	i:Botania:laputaShard:1	i:Botania:laputaShard:2	i:Botania:laputaShard:3	i:Botania:laputaShard:4	i:Botania:laputaShard:5	i:Botania:laputaShard:6	i:Botania:laputaShard:7

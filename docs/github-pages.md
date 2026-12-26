@@ -25,7 +25,8 @@ Before and after a release:
 ## Search engines
 
 - The first HTML already has the landing page's text, links, title, description, social preview and WebApplication data.
-- The root is the canonical address. The sitemap lists it.
+- The root is the canonical address of the app. [Topic pages](topic-pages.md) have addresses of their own.
+- `npm run topics:build` writes the sitemap with the root and all topic pages.
 - Submit https://dacurse.github.io/gtnh-recipe-browser/sitemap.xml in Google Search Console, with a URL-prefix property
   for the site's address. This needs the owner's account. Crawlers look for `robots.txt` at the root of the domain, so
   the sitemap needs this step to be found.

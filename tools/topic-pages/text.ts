@@ -1,5 +1,7 @@
 /** Turns the text of topics into HTML. Vite builds this file, so that it matches the app. */
 import { render } from 'svelte/server';
+import type { ComponentProps } from 'svelte';
+import TopicList from '../../src/lib/topics/TopicList.svelte';
 import TopicText from '../../src/lib/topics/TopicText.svelte';
 import type { DrawnRecipe, TopicContent } from '../../src/lib/topics/topicContent';
 import type { CatalogEntry } from '../../src/lib/types';
@@ -25,6 +27,12 @@ function linkSlots(topic: string, { showcase, sections }: TopicContent): string 
   );
 }
 
+const blip = html(render(NewBlip).body);
+
+/** Dots depend on what the visitor has seen, which only the app knows. */
+export const renderList = (props: ComponentProps<typeof TopicList>) =>
+  html(render(TopicList, { props }).body).replaceAll(blip, '').replaceAll(' · New feature', '');
+
 export const renderText = (
   content: TopicContent,
   recipes: ReadonlyMap<number, DrawnRecipe>,
@@ -34,5 +42,5 @@ export const renderText = (
   /** What the item list shows until it has its items. */
   loadingItems: html(render(LoadingProgress, { props: { title: 'Loading items…' } }).body),
   /** On the tabs that the visitor has not opened yet. */
-  blip: html(render(NewBlip).body),
+  blip,
 });

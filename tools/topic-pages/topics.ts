@@ -1,18 +1,11 @@
-/** Decides which topics get a page. To add or drop one, change a rule. */
+/** Decides which topics get a page. `exceptions.ts` adds and drops single ones. */
 import type { PackedRecipe, PackedRecipeType } from '../../src/lib/dataset/datasetSchema';
 import { byPublishedOrder } from '../../src/lib/dataset/store/recordOrder';
+import type { TopicGroup } from '../../src/lib/topics/topicGroups';
 import { recipeTypeCrafters } from '../../src/lib/recipes/recipePresentation';
 import type { TopicDataset } from './dataset';
+import { EXCEPTIONS } from './exceptions';
 import { BASE_FORMS, isLooseForm, materialForm } from './forms';
-
-export const TOPIC_GROUPS = [
-  'materials',
-  'machines',
-  'multiblocks',
-  'chemicals',
-  'components',
-] as const;
-export type TopicGroup = (typeof TOPIC_GROUPS)[number];
 
 export interface Topic {
   group: TopicGroup;
@@ -330,6 +323,7 @@ function components(
   { names, details, groups, quests, multiblocks: structures }: TopicDataset,
   links: RecipeLinks,
   covered: ReadonlySet<string>,
+  added: ReadonlySet<string>,
 ): Topic[] {
   const structuresWith = new Map<string, number>();
   for (const { structure } of structures)
@@ -351,11 +345,19 @@ function components(
     const uses = new Set(special.flatMap((id) => [...(links.uses.get(id) ?? [])])).size;
     const asked = items.reduce((count, id) => count + (quests.get(id) ?? 0), 0);
     const built = Math.max(0, ...special.map((id) => structuresWith.get(id) ?? 0));
-    if (uses < COMPONENT_USES && asked < COMPONENT_QUESTS && built < COMPONENT_MULTIBLOCKS)
+    const isAdded = items.some((id) => added.has(id));
+    if (
+      !isAdded &&
+      uses < COMPONENT_USES &&
+      asked < COMPONENT_QUESTS &&
+      built < COMPONENT_MULTIBLOCKS
+    )
       continue;
-    // `Clay` before `Light Blue Clay`, and the lowest tier of a motor.
-    const place = (id: string) =>
-      names.get(id) === common ? -TIER_NAMES.length : tierOf(names.get(id)!);
+    // `Clay` before `Light Blue Clay`, and the lowest tier of a motor before those of other mods.
+    const place = (id: string) => {
+      const tier = tierOf(names.get(id)!);
+      return names.get(id) === common ? -1 : tier < 0 ? TIER_NAMES.length : tier;
+    };
     const ordered = items.sort((left, right) => place(left) - place(right));
     topics.push({
       group: 'components',
@@ -368,8 +370,20 @@ function components(
   return topics;
 }
 
-export function findTopics(data: TopicDataset, links = linkRecipes(data)): Topic[] {
-  const topics = [...substances(data, links), ...machines(data), ...multiblocks(data)];
-  const covered = new Set(topics.flatMap(({ items }) => items));
-  return [...topics, ...components(data, links, covered)];
+export function findTopics(
+  data: TopicDataset,
+  links = linkRecipes(data),
+  { skip, add } = EXCEPTIONS,
+): Topic[] {
+  const ruled = [...substances(data, links), ...machines(data), ...multiblocks(data)];
+  const covered = new Set(ruled.flatMap(({ items }) => items));
+  const topics = [...ruled, ...components(data, links, covered, new Set(add))];
+  const nameOf = ({ group, name }: Topic) => `${group}/${name}`;
+  const names = new Set(topics.map(nameOf));
+  const known = new Set(
+    topics.filter(({ group }) => group === 'components').flatMap(({ items }) => items),
+  );
+  const wrong = [...skip.filter((name) => !names.has(name)), ...add.filter((id) => !known.has(id))];
+  if (wrong.length) throw new Error(`Exceptions for no topic: ${wrong.join(', ')}`);
+  return topics.filter((topic) => !skip.includes(nameOf(topic)));
 }

@@ -1,3 +1,54 @@
+/* The list of a group's topics, which needs no app. */
+main.topic-list {
+  display: block;
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4) max(var(--space-4), (100% - 1180px) / 2) var(--space-6);
+  color: var(--color-text-secondary);
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+.topic-list nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.topic-list :is(h1, h2, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topic-list :is(h1, h2) {
+  color: var(--color-text);
+  text-shadow: 2px 2px var(--mc-text-shadow);
+}
+.topic-list h1 {
+  font: 400 24px/32px var(--font-pixel);
+}
+.topic-list h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  font: 400 18px/32px var(--font-pixel);
+}
+.topic-list ul {
+  columns: 200px;
+  column-gap: var(--space-4);
+}
+.topic-list :is(li, p) a {
+  color: inherit;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
+}
+.topic-list li a {
+  display: block;
+  padding: var(--space-1) 0;
+}
+.topic-list a:hover {
+  color: var(--color-text-strong);
+  text-decoration-color: currentColor;
+}
+
 /* The Info tab of search pages. It is not in a component, because its text comes as HTML. */
 .topic-text {
   max-width: 1020px;

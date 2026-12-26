@@ -3,7 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readPublishedDataset } from './dataset';
 import { formatSlugs, parseSlugs, slugPath, updateSlugs } from './slugs';
-import { findTopics, TOPIC_GROUPS } from './topics';
+import { TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
+import { findTopics } from './topics';
 
 const file = fileURLToPath(new URL('slugs.tsv', import.meta.url));
 const before = existsSync(file) ? parseSlugs(readFileSync(file, 'utf8')) : undefined;

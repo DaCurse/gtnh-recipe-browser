@@ -1,0 +1,102 @@
+/** Checks the finished pages in the folder of the site. */
+import { existsSync } from 'node:fs';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
+
+/** GitHub Pages allows 1 GB for the whole site. */
+const MOST_BYTES = 200 * 1024 * 1024;
+const READ_AT_ONCE = 32;
+
+const decode = (text: string) =>
+  text.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/&amp;/g, '&');
+
+export interface CheckedPage {
+  path: string;
+  html: string;
+}
+
+/** What is wrong with a page by itself or next to the others. `exists` looks for a file of the site. */
+export function pageProblems(
+  pages: Iterable<CheckedPage>,
+  site: string,
+  exists: (file: string) => boolean,
+): string[] {
+  const problems: string[] = [];
+  const titles = new Map<string, string>();
+  const known = new Map<string, boolean>();
+  const isThere = (address: string) => {
+    const file = address === '' || address.endsWith('/') ? `${address}index.html` : address;
+    let found = known.get(file);
+    if (found === undefined) known.set(file, (found = exists(file)));
+    return found;
+  };
+  for (const { path, html } of pages) {
+    const title = /<title>(.*?)<\/title>/.exec(html)?.[1] ?? '';
+    if (!title || titles.has(title))
+      problems.push(`${path} has the title of ${titles.get(title) ?? 'nothing'}`);
+    titles.set(title, path);
+    if (!html.includes(`<link rel="canonical" href="${site}${path}"`))
+      problems.push(`${path} names another address as its own`);
+    if (path.split('/').length > 2 && !/noindex/.test(html) && !/class="topic-text"/.test(html))
+      problems.push(`${path} has no text`);
+    for (const [, written] of html.matchAll(/(?:href|src)="([^"]*)"|url\((?!#)[^)]*\)/g)) {
+      if (written === undefined || /^(?:https?:|data:|#)/.test(written)) continue;
+      const address = decode(written)
+        .replace(/^(?:\.\/|(?:\.\.\/)+)/, '')
+        .replace(/[?#].*$/s, '');
+      if (!isThere(address)) problems.push(`${path} links to ${written}, which is not there`);
+    }
+    for (const [, sheet] of html.matchAll(/url\(\.\/([^)]*)\)/g))
+      if (!isThere(sheet!)) problems.push(`${path} shows ${sheet}, which is not there`);
+  }
+  return problems;
+}
+
+/** Reads every page of the groups. Fails with everything that is wrong. */
+export async function verifyPages(folder: string, site: string) {
+  const files: string[] = [];
+  let bytes = 0;
+  for (const group of TOPIC_GROUPS)
+    for (const file of await readdir(join(folder, group), { recursive: true })) {
+      const { size, ...entry } = await stat(join(folder, group, file));
+      if ((entry.mode & 0o170000) === 0o040000) continue;
+      bytes += size;
+      files.push(`${group}/${file.replaceAll('\\', '/')}`);
+    }
+  const pages: CheckedPage[] = [];
+  const documents = files.filter((file) => file.endsWith('/index.html'));
+  for (let first = 0; first < documents.length; first += READ_AT_ONCE)
+    pages.push(
+      ...(await Promise.all(
+        documents.slice(first, first + READ_AT_ONCE).map(async (file) => ({
+          path: file.slice(0, -'index.html'.length),
+          html: await readFile(join(folder, file), 'utf8'),
+        })),
+      )),
+    );
+  const exists = (file: string) => existsSync(join(folder, file));
+  const problems = pageProblems(pages, site, exists);
+  const sitemap = await readFile(join(folder, 'sitemap.xml'), 'utf8');
+  const listed = new Set(
+    [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url!.slice(site.length)),
+  );
+  for (const path of listed)
+    if (!exists(`${path}index.html`))
+      problems.push(`The sitemap lists ${path}, which is not there`);
+  for (const { path, html } of pages)
+    if (listed.has(path) === /noindex/.test(html))
+      problems.push(`The sitemap is wrong about ${path}`);
+  // Every visitor of the app would download what the service worker lists.
+  const worker = await readFile(join(folder, 'sw.js'), 'utf8');
+  if (TOPIC_GROUPS.some((group) => worker.includes(`"${group}/`)))
+    problems.push('The service worker downloads topic pages');
+  const megabytes = Math.round(bytes / 1024 / 1024);
+  if (bytes > MOST_BYTES)
+    problems.push(`The pages take ${megabytes} MB, more than ${MOST_BYTES / 1024 / 1024}`);
+  if (problems.length)
+    throw new Error(
+      `${problems.length} problems with the topic pages:\n${problems.slice(0, 40).join('\n')}`,
+    );
+  return { pages: pages.length, megabytes };
+}

@@ -17,6 +17,8 @@ import {
   slugPath,
   updateSlugs,
 } from '../tools/topic-pages/slugs';
+import { goneTopic, groupList, sitemap } from '../tools/topic-pages/lists';
+import { pageProblems } from '../tools/topic-pages/verify';
 import { pageBuilder, SHAPERS } from '../tools/topic-pages/pages';
 import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
 import { commonName, findTopics, linkRecipes, type Topic } from '../tools/topic-pages/topics';
@@ -199,6 +201,16 @@ describe('topic rules', () => {
   it('takes components that recipes, quests or multiblocks need, but no interchangeable ones', () => {
     expect(named('components')).toEqual(['Electric Motor', 'Quest Thing', 'Heat Proof Casing']);
   });
+
+  it('follow the exceptions, and fail for those that do nothing', () => {
+    const data = dataset();
+    const find = (skip: string[], add: string[] = []) =>
+      findTopics(data, linkRecipes(data), { skip, add }).map(({ name }) => name);
+    expect(find(['components/Quest Thing'])).not.toContain('Quest Thing');
+    expect(find(['components/Quest Thing'])).toHaveLength(topics.length - 1);
+    expect(() => find(['machines/Quest Thing'])).toThrow('machines/Quest Thing');
+    expect(() => find([], ['i:gt:nothing:0'])).toThrow('i:gt:nothing:0');
+  });
 });
 
 describe('addresses', () => {
@@ -244,6 +256,81 @@ describe('addresses', () => {
   });
 });
 
+describe('lists', () => {
+  const page = (name: string) => ({
+    path: `components/${slugify(name)}/`,
+    topic: { group: 'components', name } as Topic,
+  });
+
+  it('have every topic of a group by letter', () => {
+    const list = groupList('components', [page('Pump 10'), page('pump 2'), page('4 Ohm')], '1.0');
+    expect(list.path).toBe('components/');
+    expect(list.content.letters).toEqual([
+      { letter: '0-9', topics: [{ name: '4 Ohm', href: 'components/4-ohm/' }] },
+      {
+        letter: 'P',
+        topics: [
+          { name: 'pump 2', href: 'components/pump-2/' },
+          { name: 'Pump 10', href: 'components/pump-10/' },
+        ],
+      },
+    ]);
+    expect(groupList('machines', [page('Pump')], '1.0').content.letters).toEqual([]);
+  });
+
+  it('say which version last had a topic', () => {
+    const gone = goneTopic({
+      group: 'components',
+      slug: 'motor',
+      name: 'Motor & Co',
+      lastVersion: '1.0',
+      identity: [],
+    });
+    expect(gone).toMatchObject({ path: 'components/motor/', isGone: true });
+    expect(gone.content.summary).toContain('1.0');
+    expect(gone.content.links![0]!.href).toBe('./?page=items&search=Motor%20%26%20Co');
+  });
+
+  it('make the sitemap', () => {
+    expect(sitemap('https://a.b/', ['', page('Pump')])).toContain(
+      '<url><loc>https://a.b/</loc></url>\n<url><loc>https://a.b/components/pump/</loc></url>',
+    );
+  });
+});
+
+describe('the check of finished pages', () => {
+  const html = (path: string, title: string, body = '<div class="topic-text"></div>') =>
+    `<title>${title}</title><link rel="canonical" href="https://a.b/${path}" />${body}`;
+  const problems = (...pages: Array<[path: string, html: string]>) =>
+    pageProblems(
+      pages.map(([path, text]) => ({ path, html: text })),
+      'https://a.b/',
+      (file) => ['index.html', 'machines/index.html', 'store/a.webp'].includes(file),
+    );
+
+  it('accepts links into the app and to other pages', () => {
+    const body =
+      '<div class="topic-text"><a href="./?item=i:a&amp;view=usages"></a><a href="machines/"></a>' +
+      '<style>.i0{background-image:url(./store/a.webp)}</style><rect fill="url(#page-slot)"/></div>';
+    expect(problems(['machines/a/', html('machines/a/', 'A', body)])).toEqual([]);
+  });
+
+  it('finds what is wrong', () => {
+    const path = 'machines/a/';
+    expect(problems([path, html(path, 'A', '')])).toEqual(['machines/a/ has no text']);
+    expect(problems([path, html('machines/b/', 'A')])[0]).toContain('names another address');
+    expect(problems([path, html(path, 'A')], ['machines/b/', html('machines/b/', 'A')])).toEqual([
+      'machines/b/ has the title of machines/a/',
+    ]);
+    const broken =
+      '<div class="topic-text"><a href="machines/c/"></a><i style="background:url(./store/b.webp)"></i></div>';
+    expect(problems([path, html(path, 'A', broken)])).toEqual([
+      'machines/a/ links to machines/c/, which is not there',
+      'machines/a/ shows store/b.webp, which is not there',
+    ]);
+  });
+});
+
 describe('the published version', () => {
   let data: TopicDataset;
   let topics: Topic[];
@@ -260,6 +347,19 @@ describe('the published version', () => {
     const matches = matchSlugs(topics, current);
     expect(topics.filter((topic) => !matches.has(topic)).map(({ name }) => name)).toEqual([]);
     expect(current).toHaveLength(topics.length);
+  });
+
+  it('leads with the lowest tier of a component', () => {
+    const lead = (name: string) =>
+      data.names.get(
+        topics.find((topic) => topic.group === 'components' && topic.name === name)!.mainItem,
+      );
+    expect(lead('Sensor')).toBe('Sensor (LV)');
+    expect(lead('Conveyor Module')).toBe('Conveyor Module (LV)');
+  });
+
+  it('lists the IDs of topics as the rules give them. If not, run "npm run topics"', () => {
+    expect(formatSlugs(updateSlugs(topics, data.gtnhVersion, file))).toBe(formatSlugs(file));
   });
 
   it('has the machines that shape materials', () => {
