@@ -195,6 +195,25 @@ try {
   });
 
   await visit(html, {}, async (page, live) => {
+    const tabs = async () => (await page.locator('.view-tabs [data-view]').allInnerTexts()).length;
+    await open(page);
+    await live();
+    await page.locator('[data-view=usages]').click();
+    assert.equal(await tabs(), 3);
+    await page.locator('input[aria-label="Search catalog"]').first().fill('steel ingot');
+    const ingot = page.locator('.item-grid button[aria-label^="Steel Ingot"]').first();
+    await ingot.click();
+    await page.waitForFunction(() => !document.querySelector('[data-view=details]'));
+    assert.equal(await tabs(), 2);
+    assert.equal(await page.locator('.topic-text').count(), 0);
+    assert.equal(new URL(page.url()).pathname, new URL(base).pathname);
+    await page.goBack();
+    await page.locator('[data-view=details]').click();
+    await page.locator('.topic-text h1').waitFor();
+    console.log('ok     an item that is opened in the app has no Info tab, also that of the page');
+  });
+
+  await visit(html, {}, async (page, live) => {
     await open(page);
     await live();
     const panel = page.locator('.topic-text > [data-recipe]');

@@ -37,4 +37,5 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 - If the app can't load, the page stays.
 - `TopicTab.svelte` puts a working recipe in place of each drawn one when it comes into view, and draws folded recipes
   once they are opened. Before that, they are text.
-- The topic's text moves into the app, which shows it while the address is that of the topic.
+- The topic's text moves into the app. The Info tab is there until the visitor opens something else, and again when they
+  go back. Items that are opened in the app don't have it.

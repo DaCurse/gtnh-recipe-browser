@@ -72,7 +72,6 @@
   const datasetVersion = $derived(session.version ?? '…');
 
   const initial = routeFromUrl(appAddress());
-  const topicItem = topicPage?.address.searchParams.get('item');
   let screen = $state<Screen>(initial.screen);
   let finderMode = $state(initial.finderMode);
   let finderConstraints = $state<RecipeConstraints>(initial.constraints);
@@ -101,8 +100,14 @@
     if (repository) url.searchParams.set('version', repository.datasetId);
     return url;
   });
+  /** Whether the visitor is still on the page they came to, or came back to it. History marks it. */
+  let onTopicPage = $state(topicPage !== undefined);
+  if (topicPage) history.replaceState({ ...history.state, topicPage: true }, '');
   const onTopic = $derived(
-    detailsOpen && repository !== null && isTopicOf(selectedId, repository.datasetId),
+    onTopicPage &&
+      detailsOpen &&
+      repository !== null &&
+      isTopicOf(selectedId, repository.datasetId),
   );
   /** Topic pages open with their text. This stays as it is while the visitor is elsewhere. */
   let topicTextOpen = $state(topicPage !== undefined);
@@ -132,11 +137,13 @@
   /** Correct the address in place. History state holds where a quest returns to. */
   function replaceUrl(url: URL) {
     if (url.search !== appAddress().search)
-      history.replaceState(history.state, '', shownAddress(url));
+      history.replaceState(history.state, '', onTopicPage ? shownAddress(url) : url.href);
   }
 
-  const pushUrl = (url: URL, state: unknown = null) =>
-    history.pushState(state, '', shownAddress(url));
+  function pushUrl(url: URL, state: unknown = null) {
+    onTopicPage = false;
+    history.pushState(state, '', url.href);
+  }
 
   $effect(() => replaceUrl(catalogSearchUrl(appAddress(), query)));
   $effect(() => replaceUrl(recipeFilterUrl(appAddress(), recipeQuery)));
@@ -222,7 +229,6 @@
   }
 
   function select(id: string, view: RecipeView = 'recipes') {
-    if (id === topicItem) topicTextOpen = false;
     screen = 'item';
     selectedId = id;
     mode = view;
@@ -354,7 +360,6 @@
     query = route.search;
     showSpecial(route.specialType, route.specialScope);
     if (route.screen !== 'item') return;
-    if (route.item === topicItem && location.pathname !== topicPage?.path) topicTextOpen = false;
     selectedId = route.item;
     mode = route.view;
     if (repository && !entryById.has(route.item)) void reopenRenamedItem(route.item);
@@ -408,7 +413,10 @@
 </script>
 
 <svelte:window
-  onpopstate={() => applyRoute(routeFromUrl(appAddress()))}
+  onpopstate={() => {
+    onTopicPage = history.state?.topicPage === true || location.pathname === topicPage?.path;
+    applyRoute(routeFromUrl(appAddress()));
+  }}
   onkeydown={(event) => {
     updateKeyboardModifiers(event);
     focusSearch(event);
@@ -424,7 +432,7 @@
       ? 'Questbook Browser - GTNH Recipe Browser'
       : screen === 'finder'
         ? 'Recipe finder - GTNH Recipe Browser'
-        : onTopic || (!repository && topicPage && detailsOpen)
+        : onTopic || (!repository && onTopicPage && detailsOpen)
           ? topicPage!.title
           : detailsOpen && overviewEntry
             ? `${overviewEntry.name} - GTNH Recipe Browser`
