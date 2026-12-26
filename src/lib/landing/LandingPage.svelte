@@ -92,15 +92,20 @@
 <main class="landing">
   <section class="hero" aria-labelledby="landing-title">
     <h1 id="landing-title"><span>GTNH</span> Recipe Browser</h1>
-    <p class="intro">
-      Look things up in <span class="game">GregTech: New Horizons</span> without launching the game.
-      Browse
-      {@render count(totals?.searchableEntries, 6.5)}items and
-      {@render count(totals?.recipes, 6.5)}recipes, and view
-      {@render count(totals?.multiblocks, 3)}multiblock structures. Find recipes by their
-      ingredients, follow a production chain, or explore the questbook. Switch between multiple
-      supported GTNH versions, or download one to use offline.
-    </p>
+    <div class="intro">
+      <p>
+        Look things up in <span class="game">GregTech:&nbsp;New&nbsp;Horizons</span> without launching
+        the game.
+      </p>
+      <p>
+        Browse
+        {@render count(totals?.searchableEntries, 6.5)}items and
+        {@render count(totals?.recipes, 6.5)}recipes, and view
+        {@render count(totals?.multiblocks, 3)}multiblock structures. Find recipes by their
+        ingredients, follow a production chain, or explore the questbook.
+      </p>
+      <p>Switch between multiple supported GTNH versions, or download one to use offline.</p>
+    </div>
     <div class="actions">
       <FeatureLink
         label="Open item catalogue"
@@ -244,7 +249,12 @@
     margin: auto;
     color: var(--neutral-74);
     font-size: clamp(15px, 2vw, 18px);
-    line-height: 1.7;
+    line-height: 1.55;
+  }
+  .intro p {
+    margin: 0 0 var(--space-3);
+    /* No single word on the last line. */
+    text-wrap: pretty;
   }
   .game {
     color: var(--color-text-strong);
