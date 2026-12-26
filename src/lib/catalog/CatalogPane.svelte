@@ -172,6 +172,10 @@
   const filteredCatalog = $derived(
     filterCatalog(searchableCatalog, shownFilter.value, controllers),
   );
+  /** Items that differ only in their data share one entry of the list. */
+  const withVariants = $derived(
+    filteredCatalog.reduce((total, { variantCount }) => total + variantCount, 0),
+  );
   const sortedCatalog = $derived(sortCatalog(filteredCatalog, sort, shuffleSeed));
   const orderedCatalog = $derived.by(() => {
     const first = reveal && sortedCatalog.find(({ id }) => id === reveal);
@@ -687,6 +691,9 @@
       {:else}
         {searchTotal.toLocaleString()}
         {shownFilter.counted[searchTotal === 1 ? 0 : 1]}
+        {#if !searchRequested && withVariants > searchTotal}
+          <span class="with-variants">({withVariants.toLocaleString()} with variants)</span>
+        {/if}
       {/if}
     </span>
     <Select
@@ -936,6 +943,9 @@
   }
   .result-bar :global(.select) {
     margin-left: auto;
+  }
+  .with-variants {
+    white-space: nowrap;
   }
   /* The count says the same where there is little room. */
   @container (max-width: 480px) {

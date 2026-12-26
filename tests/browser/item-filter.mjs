@@ -37,7 +37,11 @@ async function checkFilter(name) {
     await button.click();
     await options.filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
   };
-  const total = async () => Number((await count.innerText()).replace(/\D/g, ''));
+  const numbers = async () =>
+    [...(await count.innerText()).matchAll(/[\d,]+/g)].map(([text]) =>
+      Number(text.replaceAll(',', '')),
+    );
+  const total = async () => (await numbers())[0];
 
   // The multiblocks come with the version, a moment after the items.
   await button.click();
@@ -63,11 +67,13 @@ async function checkFilter(name) {
   assert.equal(await page.locator('.guide, .bubble').count(), 0, 'No guide for who has seen it');
 
   const all = await total();
+  assert.match(await count.innerText(), /with variants\)$/);
+  assert((await numbers())[1] > all, 'Variants share an entry');
   await choose('Items & blocks');
   const items = await total();
   assert.match(await count.innerText(), /items and blocks/);
   await choose('Fluids');
-  assert.match(await count.innerText(), /fluids/);
+  assert.match(await count.innerText(), /fluids$/, 'Fluids have no variants');
   assert.equal(items + (await total()), all, 'Everything is an item, a block or a fluid');
   await shoot(`${name}-fluids`);
 
