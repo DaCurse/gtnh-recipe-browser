@@ -2154,7 +2154,6 @@ components/assembler-machine-casing	Assembler Machine Casing		i:gregtech:gt.bloc
 components/assembly-line-casing	Assembly Line Casing		i:gregtech:gt.blockcasings2:5
 components/attuned-stone	Attuned Stone		i:witchery:ingredient:10
 components/auricion	Auricion		i:HardcoreEnderExpansion:auricion:0
-components/aurora	Aurora		i:Ztones:auroraBlock:0
 components/awakened-core	Awakened Core		i:DraconicEvolution:awakenedCore:0
 components/awakened-draconium-coil-block	Awakened Draconium Coil Block		i:gregtech:gt.blockcasings5:8
 components/bakeware	Bakeware		i:harvestcraft:bakewareItem:0
@@ -2956,17 +2955,3 @@ components/wrap-of-random-access-memory-chip	Wrap of Random Access Memory Chip		
 components/wrench	Wrench		i:BuildCraft|Core:wrenchItem:0	i:gregtech:gt.metatool.01:16	i:gregtech:gt.metatool.01:120	i:gregtech:gt.metatool.01:122	i:gregtech:gt.metatool.01:124
 components/wyvern-core	Wyvern Core		i:DraconicEvolution:wyvernCore:0
 components/zombie-brain	Zombie Brain		i:Thaumcraft:ItemZombieBrain:0
-components/ztone-tile	Ztone Tile		i:Ztones:stoneTile:0
-components/ztyl-10	Ztyl ⑩		i:Ztones:tile.ztylBlock:10
-components/ztyl-11	Ztyl ⑪		i:Ztones:tile.ztylBlock:11
-components/ztyl-12	Ztyl ⑫		i:Ztones:tile.ztylBlock:12
-components/ztyl-13	Ztyl ⑬		i:Ztones:tile.ztylBlock:13
-components/ztyl-14	Ztyl ⑭		i:Ztones:tile.ztylBlock:14
-components/ztyl-15	Ztyl ⑮		i:Ztones:tile.ztylBlock:15
-components/ztyl-3	Ztyl ③		i:Ztones:tile.ztylBlock:3
-components/ztyl-4	Ztyl ④		i:Ztones:tile.ztylBlock:4
-components/ztyl-5	Ztyl ⑤		i:Ztones:tile.ztylBlock:5
-components/ztyl-6	Ztyl ⑥		i:Ztones:tile.ztylBlock:6
-components/ztyl-7	Ztyl ⑦		i:Ztones:tile.ztylBlock:7
-components/ztyl-8	Ztyl ⑧		i:Ztones:tile.ztylBlock:8
-components/ztyl-9	Ztyl ⑨		i:Ztones:tile.ztylBlock:9

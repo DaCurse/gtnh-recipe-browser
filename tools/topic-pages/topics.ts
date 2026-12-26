@@ -37,6 +37,8 @@ const MATERIAL_FORMS = 3;
 const MACHINE_RECIPES = 10;
 /** Enough to recognize a component by, also when some of its many colors go. */
 const IDENTITY_ITEMS = 8;
+/** A mod of blocks for building, which are made from each other. Such a recipe isn't a use. */
+const DECORATION_MOD = 'Ztones';
 const COMPONENT_USES = 20;
 const COMPONENT_QUESTS = 3;
 const COMPONENT_MULTIBLOCKS = 2;
@@ -320,7 +322,7 @@ function multiblocks({ multiblocks: all }: TopicDataset): Topic[] {
 
 /** Everything else that many recipes, several quests or multiblocks need. */
 function components(
-  { names, details, groups, quests, multiblocks: structures }: TopicDataset,
+  { names, details, groups, quests, recipes, multiblocks: structures }: TopicDataset,
   links: RecipeLinks,
   covered: ReadonlySet<string>,
   added: ReadonlySet<string>,
@@ -333,6 +335,8 @@ function components(
     details
       .get(id)
       ?.oreDictionaryIds.some((group) => groups.get(group)!.itemIds.length > INTERCHANGEABLE);
+  const isDecorating = (recipe: number) =>
+    recipes[recipe]!.outputs.every(({ goodsId }) => goodsId.split(':')[1] === DECORATION_MOD);
   const families = multimap<string, string>();
   for (const [id, name] of names)
     if (isPlainItem(id) && !covered.has(id) && !details.get(id)?.container)
@@ -342,7 +346,8 @@ function components(
     const items = [...ids];
     if (!items.some((id) => links.makes.has(id))) continue;
     const special = items.filter((id) => !isInterchangeable(id));
-    const uses = new Set(special.flatMap((id) => [...(links.uses.get(id) ?? [])])).size;
+    const used = new Set(special.flatMap((id) => [...(links.uses.get(id) ?? [])]));
+    const uses = [...used].filter((recipe) => !isDecorating(recipe)).length;
     const asked = items.reduce((count, id) => count + (quests.get(id) ?? 0), 0);
     const built = Math.max(0, ...special.map((id) => structuresWith.get(id) ?? 0));
     const isAdded = items.some((id) => added.has(id));
