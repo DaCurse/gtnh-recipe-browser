@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
@@ -14,6 +17,35 @@ function skipGuide(browser) {
 }
 
 /**
+ * Chrome with an empty profile tries to sign in to Windows without a password, to learn whether
+ * the user has one. A few starts lock the user's account. It doesn't try if its profile says that
+ * it has looked since the password last changed.
+ */
+const LOOKED_FOR_PASSWORD = {
+  password_manager: { os_password_blank: false, os_password_last_changed: String(2n ** 62n) },
+};
+
+async function launch(options) {
+  const profile = await mkdtemp(join(tmpdir(), 'gtnh-browser-check-'));
+  const remove = () =>
+    rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {});
+  try {
+    await writeFile(join(profile, 'Local State'), JSON.stringify(LOOKED_FOR_PASSWORD));
+    const context = await chromium.launchPersistentContext(profile, options);
+    const browser = context.browser();
+    const close = browser.close.bind(browser);
+    browser.close = async () => {
+      await close();
+      await remove();
+    };
+    return browser;
+  } catch (error) {
+    await remove();
+    throw error;
+  }
+}
+
+/**
  * Playwright's own Chromium when it is installed, otherwise Chrome or Edge.
  * With `guided`, visitors get the multiblock guide.
  */
@@ -21,7 +53,7 @@ export async function launchBrowser({ guided = false, ...options } = {}) {
   const failures = [];
   for (const channel of [undefined, 'chrome', 'msedge'])
     try {
-      const browser = await chromium.launch({ headless: true, channel, ...options });
+      const browser = await launch({ headless: true, channel, ...options });
       return guided ? browser : skipGuide(browser);
     } catch (error) {
       failures.push(error);
