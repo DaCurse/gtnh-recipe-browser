@@ -1,4 +1,5 @@
 import { trackEvent } from '../analytics';
+import { topicPage } from '../topics/topicPage';
 
 const AUTO_RELOAD_KEY = 'gtnh-shell-auto-reload';
 
@@ -14,6 +15,19 @@ function claimAutoReload(): boolean {
     return true;
   } catch {
     // Without storage the guard cannot work; the next visit picks up the update instead.
+    return false;
+  }
+}
+
+/**
+ * Topic pages come from the network, so they can be newer than the worker that a visitor has.
+ * The page then already is what its new worker brings.
+ */
+async function isCurrent(worker: ServiceWorker): Promise<boolean> {
+  try {
+    const response = await fetch(worker.scriptURL, { cache: 'no-cache' });
+    return (await response.text()).includes(__SHELL_REVISION__);
+  } catch {
     return false;
   }
 }
@@ -56,7 +70,10 @@ export async function initializeShellUpdate(
   workers.addEventListener('controllerchange', () => {
     const controller = workers.controller;
     if (!controller) return;
-    if (previousController && controller !== previousController) reload();
+    if (previousController && controller !== previousController) {
+      if (topicPage) void isCurrent(controller).then((current) => current || reload());
+      else reload();
+    }
     previousController = controller;
   });
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initializeShellUpdate } from '../src/lib/shell/shellUpdate';
 
+const visit = vi.hoisted(() => ({ topicPage: undefined as object | undefined }));
+vi.mock('../src/lib/topics/topicPage', () => ({
+  get topicPage() {
+    return visit.topicPage;
+  },
+}));
+
 function memoryStorage() {
   const values = new Map<string, string>();
   return {
@@ -12,6 +19,7 @@ function memoryStorage() {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  visit.topicPage = undefined;
   vi.useRealTimers();
 });
 
@@ -70,6 +78,28 @@ describe('shell update before startup', () => {
     expect(location.reload).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1200);
     expect(location.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      'stays when it is as new as the worker',
+      "importScripts('sw-takeover.js?revision=test-shell')",
+      0,
+    ],
+    ['reloads when the worker is newer', "importScripts('sw-takeover.js?revision=next')", 1],
+  ])('a topic page %s', async (_, script, reloads) => {
+    vi.useFakeTimers();
+    visit.topicPage = {};
+    const workers = setup(async () => ({ update: async () => {}, addEventListener: vi.fn() }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(script)),
+    );
+    await initializeShellUpdate(vi.fn());
+    workers.controller = { postMessage: vi.fn(), state: 'activated' };
+    workers.dispatchEvent(new Event('controllerchange'));
+    await vi.runAllTimersAsync();
+    expect(location.reload).toHaveBeenCalledTimes(reloads);
   });
 
   it('keeps the first visit uninterrupted when the worker takes control', async () => {
