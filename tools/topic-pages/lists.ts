@@ -1,6 +1,13 @@
-/** The pages that need no app: a list of each group, topics that are gone, and the sitemap. */
+/** The pages that need no app: the glossary with a list of each group, topics that are gone, and the sitemap. */
 import type { TopicLink } from '../../src/lib/topics/topicContent';
-import { groupLabel, type TopicGroup } from '../../src/lib/topics/topicGroups';
+import {
+  GLOSSARY,
+  groupLabel,
+  listPath,
+  TOPIC_GROUPS,
+  type TopicGroup,
+} from '../../src/lib/topics/topicGroups';
+import type { TopicDataset } from './dataset';
 import type { TopicPage } from './pages';
 import { slugPath, type SlugEntry } from './slugs';
 
@@ -10,23 +17,42 @@ export interface ListPage {
   /** Search engines leave out the pages of topics that are gone. */
   isGone?: boolean;
   content: {
-    group: TopicGroup;
+    /** Missing on the start of the glossary. */
+    group?: TopicGroup;
     heading: string;
     summary: string;
-    links?: TopicLink[];
+    links?: Array<TopicLink & { note?: string }>;
     letters?: Array<{ letter: string; topics: TopicLink[] }>;
+    /** Items in the app, on pages that send visitors there for the rest. */
+    searchable?: number;
   };
 }
 
+type Listed = Pick<TopicPage, 'path' | 'topic'>;
+type Version = Pick<TopicDataset, 'gtnhVersion' | 'searchable'>;
+
+/** What the rules in `topics.ts` put into a group. */
+const CONTENTS: Record<TopicGroup, string> = {
+  materials: 'with parts such as ingots, dusts and plates',
+  machines: 'and crafting methods, with what they make',
+  multiblocks: 'with their blocks and size',
+  chemicals: 'and other fluids that can be made',
+  components: 'that many recipes, several quests or multiblocks need',
+};
+
 const collator = new Intl.Collator('en', { numeric: true });
+const count = (value: number) => value.toLocaleString('en-US');
+const inGroup = (pages: readonly Listed[], group: TopicGroup) =>
+  pages.filter(({ topic }) => topic.group === group);
+const describe = (pages: readonly Listed[], group: TopicGroup) =>
+  `${count(inGroup(pages, group).length)} ${group} ${CONTENTS[group]}`;
 
 export function groupList(
   group: TopicGroup,
-  pages: ReadonlyArray<Pick<TopicPage, 'path' | 'topic'>>,
-  gtnhVersion: string,
+  pages: readonly Listed[],
+  { gtnhVersion, searchable }: Version,
 ): ListPage {
-  const topics = pages
-    .filter(({ topic }) => topic.group === group)
+  const topics = inGroup(pages, group)
     .map(({ path, topic }) => ({ name: topic.name, href: path }))
     .sort((left, right) => collator.compare(left.name, right.name));
   const letters = new Map<string, TopicLink[]>();
@@ -37,16 +63,48 @@ export function groupList(
   }
   const label = groupLabel(group);
   return {
-    path: `${group}/`,
+    path: listPath(group),
     title: `${label} in GTNH ${gtnhVersion}`,
     content: {
       group,
       heading: label,
-      summary: `${topics.length.toLocaleString('en-US')} ${group} in GT New Horizons ${gtnhVersion}, with their recipes and uses.`,
+      summary: `${describe(pages, group)} in GT New Horizons ${gtnhVersion}.`,
       letters: [...letters].map(([letter, list]) => ({ letter, topics: list })),
+      searchable,
     },
   };
 }
+
+/** The start of the glossary, with a line for each group. */
+export const glossary = (
+  pages: readonly Listed[],
+  { gtnhVersion, searchable }: Version,
+): ListPage => ({
+  path: GLOSSARY,
+  title: `Glossary of GTNH ${gtnhVersion}`,
+  content: {
+    heading: 'Glossary',
+    summary: `The main materials, machines, multiblocks, chemicals and components of GT New Horizons ${gtnhVersion}.`,
+    links: TOPIC_GROUPS.map((group) => ({
+      name: groupLabel(group),
+      href: listPath(group),
+      note: describe(pages, group),
+    })),
+    searchable,
+  },
+});
+
+/** Sends visitors who shorten the address of a topic to the list of its group. */
+export const forwardToList = (group: TopicGroup, site: string) =>
+  `<!doctype html>
+<html lang="en">
+<meta charset="UTF-8" />
+<title>${groupLabel(group)}</title>
+<link rel="canonical" href="${site}${listPath(group)}" />
+<meta http-equiv="refresh" content="0; url=../${listPath(group)}" />
+<a href="../${listPath(group)}">${groupLabel(group)}</a>
+</html>
+`;
 
 export function goneTopic(entry: SlugEntry): ListPage {
   const { group, name, lastVersion } = entry;

@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
+import { GLOSSARY, TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
 
 /** GitHub Pages allows 1 GB for the whole site. */
 const MOST_BYTES = 200 * 1024 * 1024;
@@ -32,13 +32,15 @@ export function pageProblems(
     return found;
   };
   for (const { path, html } of pages) {
+    const forwards = html.includes('http-equiv="refresh"');
     const title = /<title>(.*?)<\/title>/.exec(html)?.[1] ?? '';
-    if (!title || titles.has(title))
+    if (!forwards && (!title || titles.has(title)))
       problems.push(`${path} has the title of ${titles.get(title) ?? 'nothing'}`);
-    titles.set(title, path);
-    if (!html.includes(`<link rel="canonical" href="${site}${path}"`))
+    if (!forwards) titles.set(title, path);
+    if (!forwards && !html.includes(`<link rel="canonical" href="${site}${path}"`))
       problems.push(`${path} names another address as its own`);
-    if (path.split('/').length > 2 && !/noindex/.test(html) && !/class="topic-text"/.test(html))
+    const isTopic = path.split('/').length > 2 && !path.startsWith(GLOSSARY);
+    if (isTopic && !/noindex/.test(html) && !/class="topic-text"/.test(html))
       problems.push(`${path} has no text`);
     for (const [, written] of html.matchAll(/(?:href|src)="([^"]*)"|url\((?!#)[^)]*\)/g)) {
       if (written === undefined || /^(?:https?:|data:|#)/.test(written)) continue;
@@ -57,7 +59,7 @@ export function pageProblems(
 export async function verifyPages(folder: string, site: string) {
   const files: string[] = [];
   let bytes = 0;
-  for (const group of TOPIC_GROUPS)
+  for (const group of [GLOSSARY.slice(0, -1), ...TOPIC_GROUPS])
     for (const file of await readdir(join(folder, group), { recursive: true })) {
       const { size, ...entry } = await stat(join(folder, group, file));
       if ((entry.mode & 0o170000) === 0o040000) continue;
@@ -85,11 +87,15 @@ export async function verifyPages(folder: string, site: string) {
     if (!exists(`${path}index.html`))
       problems.push(`The sitemap lists ${path}, which is not there`);
   for (const { path, html } of pages)
-    if (listed.has(path) === /noindex/.test(html))
+    if (listed.has(path) === /noindex|http-equiv="refresh"/.test(html))
       problems.push(`The sitemap is wrong about ${path}`);
   // Every visitor of the app would download what the service worker lists.
   const worker = await readFile(join(folder, 'sw.js'), 'utf8');
-  if (TOPIC_GROUPS.some((group) => worker.includes(`"${group}/`)))
+  if (
+    [GLOSSARY, ...TOPIC_GROUPS.map((group) => `${group}/`)].some((path) =>
+      worker.includes(`"${path}`),
+    )
+  )
     problems.push('The service worker downloads topic pages');
   const megabytes = Math.round(bytes / 1024 / 1024);
   if (bytes > MOST_BYTES)

@@ -1,5 +1,5 @@
 /** Puts a page together from the built app, a copy of what it shows, and the text of the topic. */
-import { groupLabel } from '../../src/lib/topics/topicGroups';
+import { GLOSSARY, groupLabel, listPath, type TopicGroup } from '../../src/lib/topics/topicGroups';
 import type { Capture } from './capture';
 import type { ListPage } from './lists';
 import type { renderText } from './text';
@@ -86,8 +86,15 @@ const preview = (title: string, description: string, url: string, image: string)
   ['property', 'og:image', image],
 ];
 
+type Step = [name: string, url: string];
+const GLOSSARY_STEP: Step = ['Glossary', SITE + GLOSSARY];
+const listSteps = (group: TopicGroup): Step[] => [
+  GLOSSARY_STEP,
+  [groupLabel(group), SITE + listPath(group)],
+];
+
 /** The way from the start of the site, for search results. */
-const breadcrumbs = (steps: ReadonlyArray<readonly [name: string, url: string]>) =>
+const breadcrumbs = (steps: readonly Step[]) =>
   `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -117,12 +124,12 @@ export function renderListPage(
 ): string {
   const url = SITE + path;
   const files = appFiles(index).filter((file) => !/<script|modulepreload/.test(file));
-  const steps: Array<[string, string]> = [[groupLabel(group), `${SITE}${group}/`]];
+  const steps = group ? listSteps(group) : [GLOSSARY_STEP];
   if (isGone) steps.push([heading, url]);
   return `<!doctype html>
 <html lang="en">
 <head>
-${headStart(isGone ? '../../' : '../', title, summary, url)}
+${headStart('../'.repeat(path.split('/').length - 1), title, summary, url)}
 ${metaTags([
   ...preview(title, summary, url, `${SITE}assets/gtnh-logo.png`),
   ['name', 'twitter:card', 'summary'],
@@ -186,10 +193,7 @@ export function renderPage(
 <head>
 ${headStart('../../', title, content.summary, url)}
 ${meta.join('\n')}
-${breadcrumbs([
-  [groupLabel(topic.group), `${SITE}${topic.group}/`],
-  [topic.name, url],
-])}
+${breadcrumbs([...listSteps(topic.group), [topic.name, url]])}
 ${[...files, ...extra, ...preloads].join('\n').replace(/\s+/g, ' ')}
 <style>${[...iconStyles, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1').replace(/;$/, '')}}`)].join('')}</style>
 <noscript><style>.topic-open>.recipe-list{display:grid!important}</style></noscript>

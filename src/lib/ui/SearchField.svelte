@@ -5,6 +5,7 @@
     value = $bindable(),
     input = $bindable(),
     label,
+    name,
     placeholder,
     clearLabel = 'Clear search',
     syntax = false,
@@ -17,6 +18,8 @@
     value: string;
     input?: HTMLInputElement;
     label: string;
+    /** Sends the text with the form around the field. */
+    name?: string;
     placeholder: string;
     clearLabel?: string;
     /** Color search operators such as @mod while typing. */
@@ -54,6 +57,7 @@
     <input
       bind:this={input}
       bind:value
+      {name}
       {placeholder}
       aria-label={label}
       autocomplete="off"

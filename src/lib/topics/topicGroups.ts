@@ -10,6 +10,10 @@ export type TopicGroup = (typeof TOPIC_GROUPS)[number];
 
 export const groupLabel = (group: TopicGroup) => group[0]!.toUpperCase() + group.slice(1);
 
+/** The lists of all topics, by group. */
+export const GLOSSARY = 'glossary/';
+export const listPath = (group: TopicGroup) => `${GLOSSARY}${group}/`;
+
 const IN_PATH = new RegExp(`/(${TOPIC_GROUPS.join('|')})/.*$`);
 
 /** The group of a page of its own, from its path. */

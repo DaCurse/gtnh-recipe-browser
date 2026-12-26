@@ -90,7 +90,7 @@ async function verifyTopicPages() {
   const [site, ...urls] = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, url]) => url);
   const topics = urls
     .map((url) => url.slice(site.length))
-    .filter((path) => /^[^/]+\/[^/]+\/$/.test(path));
+    .filter((path) => /^(?!glossary\/)[^/]+\/[^/]+\/$/.test(path));
   if (!topics.length) throw new Error('sitemap: no topic pages');
   const chosen = Array.from({ length: 5 }, (_, at) =>
     topics.at(Math.round((at * (topics.length - 1)) / 4)),

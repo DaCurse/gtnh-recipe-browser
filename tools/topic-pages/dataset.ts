@@ -34,6 +34,8 @@ import { openStore, storedVersions } from '../shared-store/storeFiles';
 export interface TopicDataset {
   datasetId: string;
   gtnhVersion: string;
+  /** The number of items that the item list of the app has. */
+  searchable: number;
   /** Names without formatting, in the order of the dataset. */
   names: ReadonlyMap<string, string>;
   details: ReadonlyMap<string, PackedGoodsDetail>;
@@ -111,6 +113,7 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
     return {
       datasetId: manifest.datasetId,
       gtnhVersion: manifest.gtnhVersion,
+      searchable: manifest.totals.searchableEntries,
       names: new Map(
         goods.map(({ id, name }) => [id, minecraftHtmlPlainText(String(name)).trim()]),
       ),

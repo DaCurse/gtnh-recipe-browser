@@ -17,7 +17,7 @@ import {
   slugPath,
   updateSlugs,
 } from '../tools/topic-pages/slugs';
-import { goneTopic, groupList, sitemap } from '../tools/topic-pages/lists';
+import { forwardToList, glossary, goneTopic, groupList, sitemap } from '../tools/topic-pages/lists';
 import { pageProblems } from '../tools/topic-pages/verify';
 import { pageBuilder, SHAPERS } from '../tools/topic-pages/pages';
 import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
@@ -139,6 +139,7 @@ function dataset(): TopicDataset {
   return {
     datasetId: 'test',
     gtnhVersion: '1.0',
+    searchable: 0,
     names,
     details,
     groups,
@@ -262,9 +263,12 @@ describe('lists', () => {
     topic: { group: 'components', name } as Topic,
   });
 
+  const version = { gtnhVersion: '1.0', searchable: 500 };
+
   it('have every topic of a group by letter', () => {
-    const list = groupList('components', [page('Pump 10'), page('pump 2'), page('4 Ohm')], '1.0');
-    expect(list.path).toBe('components/');
+    const list = groupList('components', [page('Pump 10'), page('pump 2'), page('4 Ohm')], version);
+    expect(list.path).toBe('glossary/components/');
+    expect(list.content.searchable).toBe(500);
     expect(list.content.letters).toEqual([
       { letter: '0-9', topics: [{ name: '4 Ohm', href: 'components/4-ohm/' }] },
       {
@@ -275,7 +279,16 @@ describe('lists', () => {
         ],
       },
     ]);
-    expect(groupList('machines', [page('Pump')], '1.0').content.letters).toEqual([]);
+    expect(groupList('machines', [page('Pump')], version).content.letters).toEqual([]);
+  });
+
+  it('start with a glossary that counts each group', () => {
+    const { path, content } = glossary([page('Pump'), page('Motor')], version);
+    expect(path).toBe('glossary/');
+    expect(content.links).toHaveLength(5);
+    expect(content.links!.at(-1)).toMatchObject({ href: 'glossary/components/' });
+    expect(content.links!.at(-1)!.note).toMatch(/^2 components/);
+    expect(forwardToList('components', 'https://a.b/')).toContain('url=../glossary/components/');
   });
 
   it('say which version last had a topic', () => {
@@ -347,6 +360,14 @@ describe('the published version', () => {
     const matches = matchSlugs(topics, current);
     expect(topics.filter((topic) => !matches.has(topic)).map(({ name }) => name)).toEqual([]);
     expect(current).toHaveLength(topics.length);
+  });
+
+  it('leaves out blocks that are only for building', () => {
+    const mods = topics
+      .filter(({ group }) => group === 'components')
+      .map(({ mainItem }) => mainItem.split(':')[1]);
+    // Boosters make machines faster.
+    expect(mods.filter((mod) => mod === 'Ztones')).toHaveLength(1);
   });
 
   it('leads with the lowest tier of a component', () => {

@@ -1,5 +1,5 @@
 /**
- * Writes the pages of all topics, a list of each group and the sitemap into the folder of the
+ * Writes the pages of all topics, the glossary and the sitemap into the folder of the
  * built app: `npm run topics:build`. With `-- <folder> materials/steel …` it writes only those
  * topics, to look at.
  */
@@ -8,10 +8,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { build } from 'vite';
-import { TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
+import { GLOSSARY, TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
 import { captureApp } from './capture';
 import { readPublishedDataset } from './dataset';
-import { goneTopic, groupList, sitemap } from './lists';
+import { forwardToList, glossary, goneTopic, groupList, sitemap } from './lists';
 import { pageBuilder, PICTURE } from './pages';
 import { takePictures } from './pictures';
 import { drawnRecipes } from './recipeText';
@@ -86,12 +86,14 @@ const pages = all
   .map((page) => ({ ...page, name: data.names.get(page.topic.mainItem)! }));
 log(`${pages.length} topics of GTNH ${data.gtnhVersion}`);
 
-for (const group of TOPIC_GROUPS) await rm(join(folder, group), { recursive: true, force: true });
+for (const written of [GLOSSARY, ...TOPIC_GROUPS])
+  await rm(join(folder, written), { recursive: true, force: true });
 const { renderText, renderList } = await buildText();
-const lists = TOPIC_GROUPS.map((group) => groupList(group, all, data.gtnhVersion));
+const lists = [glossary(all, data), ...TOPIC_GROUPS.map((group) => groupList(group, all, data))];
 const gone = entries.filter(({ lastVersion }) => lastVersion).map(goneTopic);
 for (const page of [...lists, ...gone])
   await save(`${page.path}index.html`, renderListPage(page, renderList(page.content), index));
+for (const group of TOPIC_GROUPS) await save(`${group}/index.html`, forwardToList(group, SITE));
 await save('sitemap.xml', sitemap(SITE, ['', ...lists, ...all]));
 
 let written = 0;

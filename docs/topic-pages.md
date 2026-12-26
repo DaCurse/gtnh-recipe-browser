@@ -9,7 +9,7 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 | `slugs.tsv`                     | Every address that was ever given out. `npm run topics` updates it           |
 | `src/lib/topics/`               | The text of a topic, and the switch from the page to the app                 |
 | `exceptions.ts`                 | Topics to leave out or add by hand                                           |
-| `npm run topics:build`          | Writes all pages, a list of each group and the sitemap into `dist/`          |
+| `npm run topics:build`          | Writes all pages, the glossary and the sitemap into `dist/`                  |
 | `tests/browser/topic-pages.mjs` | Checks the switch                                                            |
 
 ## Changing what gets a page
@@ -20,6 +20,11 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
    `npx vite preview`.
 
 What a page says is in `pages.ts`. A topic that is gone keeps a short page that names its last version.
+
+## Glossary
+
+`glossary/` links to a list of each group, such as `glossary/materials/`, and `materials/` forwards there. The lists have
+the topics with a page of their own. A search field on each opens the item list of the app, which has every item.
 
 ## Building
 
@@ -34,7 +39,7 @@ minutes, and `verify.ts` stops the deploy if
 
 - A page is about 10 KB to download. Styles, scripts, fonts and icon sheets are the files of the app.
 - The sheets of the first icons are preloaded. Browsers would ask for them only after the scripts.
-- A list of a group has no scripts.
+- The glossary has no scripts.
 
 ## A page
 

@@ -5,7 +5,7 @@
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
-  import { groupLabel, TOPIC_GROUPS } from '../topics/topicGroups';
+  import { GLOSSARY, groupLabel, listPath, TOPIC_GROUPS } from '../topics/topicGroups';
   import AppFooter from '../shell/AppFooter.svelte';
   import FeatureLink from '../shell/FeatureLink.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
@@ -198,8 +198,10 @@
       {/if}
     </section>
   {/if}
-  <nav class="groups" aria-label="Lists">
-    {#each TOPIC_GROUPS as group (group)}<a href={`${assetBase}${group}/`}>{groupLabel(group)}</a
+  <nav class="groups" aria-label="Glossary">
+    <a href={assetBase + GLOSSARY}>Glossary</a>
+    {#each TOPIC_GROUPS as group (group)}<a href={assetBase + listPath(group)}
+        >{groupLabel(group)}</a
       >{/each}
   </nav>
   <AppFooter landing />
