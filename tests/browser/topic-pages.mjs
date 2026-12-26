@@ -37,7 +37,7 @@ async function prefilledPage(context, version, recipe) {
     const usages = tabs.querySelector('[data-view=usages]');
     const details = usages.cloneNode();
     details.dataset.view = 'details';
-    details.textContent = 'Details';
+    details.textContent = 'Info';
     usages.after(details);
     for (const tab of tabs.querySelectorAll('[data-view]')) {
       tab.classList.toggle('active', tab === details);
@@ -136,7 +136,7 @@ try {
     await page.locator('#app [data-view=recipes]').click();
     await page.locator('#app [data-view=details]').click();
     await live();
-    assert.equal(await page.locator('.view-tabs .active').innerText(), 'Details');
+    assert.equal(await page.locator('.view-tabs .active').innerText(), 'Info');
     console.log('ok     the last button wins of those that were used too early');
   });
 
@@ -184,12 +184,12 @@ try {
     assert.notEqual(page.url(), topicUrl);
     assert.equal(await dots(), 0);
     await page.locator('[data-view=details]').click();
-    assert.equal(await active(), 'Details');
+    assert.equal(await active(), 'Info');
     assert.equal(await recipes.isVisible(), false);
     assert.equal(page.url(), topicUrl);
     await page.reload({ waitUntil: 'commit' });
     await live();
-    assert.equal(await active(), 'Details');
+    assert.equal(await active(), 'Info');
     assert.equal(await dots(), 0);
     console.log('ok     tabs work before and after the switch, and lose their dots for good');
   });

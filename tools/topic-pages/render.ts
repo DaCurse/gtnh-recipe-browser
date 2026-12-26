@@ -22,7 +22,7 @@ function insert(html: string, marker: RegExp, added: string): string {
   return html.slice(0, found.index) + added + html.slice(found.index);
 }
 
-/** Adds the Details tab and opens it. */
+/** Adds the Info tab and opens it. */
 const openText = (html: string, { topic, blip }: ReturnType<typeof renderText>) =>
   html
     .replace(/<section class="([^"]*\bdetail\b)/, '<section class="$1 topic-open')
@@ -31,7 +31,7 @@ const openText = (html: string, { topic, blip }: ReturnType<typeof renderText>) 
         .replace(/ active(?=[ "])/, '')
         .replace(/data-view=.*?(?=<\/button>)/gs, `$&${blip}`);
       const last = tabs.lastIndexOf(blip) + blip.length + '</button>'.length;
-      const details = '<button class="mc-button active" data-view="details">Details</button>';
+      const details = '<button class="mc-button active" data-view="details">Info</button>';
       return `${tabs.slice(0, last)}${details}${tabs.slice(last)}<div class="topic-text">${topic}</div>`;
     });
 

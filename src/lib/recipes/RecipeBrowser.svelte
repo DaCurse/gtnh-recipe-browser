@@ -437,7 +437,7 @@
       class="mc-button"
       data-view="details"
       class:active={details.open}
-      onclick={() => details.show()}>Details</button
+      onclick={() => details.show()}>Info</button
     >
   {/if}
   {#if related.length > 0 || browserState.showingSpecial}

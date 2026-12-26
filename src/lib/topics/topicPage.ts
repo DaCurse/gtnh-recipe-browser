@@ -7,7 +7,7 @@ export interface TopicPage {
   /** The address in the app that shows the same. */
   address: URL;
   title: string;
-  /** What the Details tab shows. */
+  /** What the Info tab shows. */
   text: Element | null;
 }
 
