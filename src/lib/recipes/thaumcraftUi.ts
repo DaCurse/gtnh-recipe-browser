@@ -31,7 +31,7 @@ export function thaumcraftUiFor(
   const crafting =
     recipe.type === 'Magical Crafting (Shaped)' || recipe.type === 'Magical Crafting (Shapeless)';
   if (
-    (recipe.gtnhVersion !== '2.9.0' && recipe.gtnhVersion !== '2.9.1') ||
+    !recipe.gtnhVersion?.startsWith('2.9.') ||
     !recipe.typeId?.includes(':thaumcraft:') ||
     (!infusion && !crucible && !crafting)
   )
