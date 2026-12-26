@@ -34,9 +34,30 @@ const openText = (html: string, { topic, blip }: ReturnType<typeof renderText>) 
       return `${tabs.slice(0, last)}${details}${tabs.slice(last)}<div class="topic-text">${topic}</div>`;
     });
 
+/** Gives the icons of the text the classes that the copy of the app has. */
+function shareIconStyles(topic: string, sheets: string[], shared: string[]): string {
+  const numberOf = (list: string[], value: string) => {
+    if (!list.includes(value)) list.push(value);
+    return list.indexOf(value);
+  };
+  return topic.replace(
+    /class="((?:slot|atlas-sprite) [^"]*)"( aria-hidden="true")? style="([^"]*)"/g,
+    (_, names: string, hidden = '', style: string) => {
+      const [picture, sheet] =
+        /background-image: url\([^)]*?(\w+)\.webp[^)]*\); /.exec(style) ?? [];
+      const classes = [
+        names,
+        ...(sheet ? [`i${numberOf(sheets, sheet)}`] : []),
+        `s${numberOf(shared, style.replace(picture ?? '', ''))}`,
+      ];
+      return `class="${classes.join(' ')}"${hidden}`;
+    },
+  );
+}
+
 export function renderPage(
   { path, title, topic, structure, content }: TopicPage,
-  { html, address, styles, sheets, shared }: Capture,
+  { html, address, styles, ...icons }: Capture,
   text: ReturnType<typeof renderText>,
   index: string,
 ): string {
@@ -73,21 +94,25 @@ export function renderPage(
   const extra = styles
     .filter((href) => !files.some((file) => file.includes(`"${href}"`)))
     .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`);
-  const icons = sheets.map(
+  const [sheets, shared] = [[...icons.sheets], [...icons.shared]];
+  const topicHtml = shareIconStyles(text.topic, sheets, shared);
+  const iconStyles = sheets.map(
     (sheet, at) => `.i${at}{background-image:url(./store/icons/${sheet}.webp)}`,
   );
 
   let body = html;
-  body = openText(body, text);
+  body = openText(body, { ...text, topic: topicHtml });
   body = insert(body, /<main/, '<div class="topic-progress"></div>');
   body = body.replace(/(<div class="item-grid[^>]*>)/, `$1${text.loadingItems}`);
   if (structure)
     body = body.replace(
-      /<canvas.*?<\/canvas>/s,
+      /(?<=class="scene\b[^>]*>\s*)<canvas.*?<\/canvas>/s,
       `<div class="topic-scene"><img src="./${structure.picture}" width="${PICTURE.width}" height="${PICTURE.height}" alt="${escape(content.picture!.alt)}" /></div>`,
     );
-  if (body.includes('<canvas') || (topic.group === 'multiblocks' && !body.includes('topic-scene')))
-    throw new Error(`${path} has a 3D view without a picture, or the other way around`);
+  // Mobs, and structures of other topics, are drawn once the app takes over.
+  if (topic.group === 'multiblocks' && !body.includes('topic-scene'))
+    throw new Error(`${path} has no 3D view to put the picture in`);
+  if (/(?:href|src)="\//.test(body)) throw new Error(`${path} has an address of another site`);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -101,7 +126,7 @@ export function renderPage(
 ${meta.join('\n')}
 <script type="application/ld+json">${JSON.stringify(breadcrumbs).replaceAll('<', '\\u003c')}</script>
 ${[...files, ...extra].join('\n').replace(/\s+/g, ' ')}
-<style>${[...icons, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1')}}`)].join('')}</style>
+<style>${[...iconStyles, ...shared.map((style, at) => `.s${at}{${style.replace(/([:;]) /g, '$1')}}`)].join('')}</style>
 <noscript><style>.topic-open>.recipe-list{display:grid!important}</style></noscript>
 </head>
 <body class="mc-theme"><div id="app">${body}</div></body>

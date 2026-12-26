@@ -13,8 +13,9 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 
 ## A page
 
-1. `pages.ts` writes the text from the dataset: a summary, the picture of a structure, and sections. It is in the
-   Details tab, which is open at first.
+1. `pages.ts` writes the text from the dataset: a summary, the picture of a structure next to a recipe, and sections. It
+   is in the Details tab, which is open at first. Each section draws its first recipes with `RecipeCard.svelte` and has
+   the names of their ingredients as text. The other recipes take a line each.
 2. `capture.ts` opens the item in the built app and copies what it shows, with the first recipes. They are in the HTML
    behind their tab. One running app shows all topics after each other.
 3. `render.ts` puts both together. Styles, scripts and icon sheets are the files of the app.
@@ -32,4 +33,5 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 - Recipes and Usages have a dot until the visitor opens them. Details and the tab that the page comes with work before
   the app does.
 - If the app can't load, the page stays.
+- `TopicTab.svelte` puts a working recipe in place of each drawn one when it comes into view.
 - The topic's text moves into the app, which shows it while the address is that of the topic.

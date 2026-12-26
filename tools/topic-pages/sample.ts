@@ -12,6 +12,7 @@ import { readPublishedDataset } from './dataset';
 import { captureApp } from './capture';
 import { pageBuilder, PICTURE, type TopicPage } from './pages';
 import { takePictures } from './pictures';
+import { drawnRecipes } from './recipeText';
 import { renderPage } from './render';
 import { matchSlugs, parseSlugs } from './slugs';
 import { describeStructure } from './structureText';
@@ -34,8 +35,26 @@ async function buildText(): Promise<typeof Text> {
     root,
     configFile: false,
     logLevel: 'warn',
-    plugins: [svelte()],
-    define: { __SHELL_REVISION__: '""', __BUILD_DATE__: '""' },
+    plugins: [
+      {
+        name: 'icon-sheets',
+        enforce: 'pre',
+        // Pages show icons from the sheets themselves.
+        load: (id) =>
+          id.endsWith('/lib/items/iconCache.ts')
+            ? `export const iconSheetKey = ({ sha256 }) => sha256;
+              export const readyIconSheet = ({ sha256 }) => './store/icons/' + sha256 + '.webp';
+              export const loadIconSheet = readyIconSheet;`
+            : undefined,
+      },
+      svelte(),
+    ],
+    define: {
+      __SHELL_REVISION__: '""',
+      __BUILD_DATE__: '""',
+      // Pages find the files of the app from the root of the site, which can be a folder.
+      'import.meta.env.BASE_URL': '"./"',
+    },
     build: {
       ssr: 'tools/topic-pages/text.ts',
       outDir: work,
@@ -93,7 +112,9 @@ const pages = [...sample.values()].map((page) => ({
 }));
 const started = performance.now();
 await captureApp(folder, pages, async (page, capture) => {
-  const html = renderPage(page, capture, renderText(page.content), index);
+  const recipes = await drawnRecipes(data, page.content);
+  const text = renderText(page.content, recipes, (id) => data.entries.get(id));
+  const html = renderPage(page, capture, text, index);
   await mkdir(join(folder, page.path), { recursive: true });
   await writeFile(join(folder, page.path, 'index.html'), html);
   const [size, packed] = [html.length, gzipSync(html).length].map((bytes) => (bytes / 1024) | 0);

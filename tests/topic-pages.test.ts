@@ -1,3 +1,4 @@
+import { NeiHandlerRegistry } from '../src/lib/recipes/neiHandlerRegistry';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type {
@@ -139,6 +140,9 @@ function dataset(): TopicDataset {
     details,
     groups,
     recipes,
+    recipeShards: [{ id: 'recipes', first: 0 }],
+    entries: new Map(),
+    handlers: new NeiHandlerRegistry([]),
     recipeTypes: [
       type(CRAFTING, 'Crafting'),
       type(ASSEMBLER, 'Assembler', 'i:gt:machine:1'),
@@ -271,6 +275,8 @@ describe('the published version', () => {
     const linked = new Set<string>();
     for (const { path, content } of pages) {
       expect(content.sections.length, path).toBeGreaterThan(0);
+      if (path.startsWith('multiblocks/'))
+        expect(content.summary, path).toMatch(/ is \d+x\d+x\d+ \(LxWxH\)\./);
       for (const [, href] of JSON.stringify(content).matchAll(/"href":"([^"]*)"/g))
         if (!href!.startsWith('./?item=')) linked.add(href!);
     }

@@ -5,10 +5,13 @@ import {
   recipeTypeMachineCapabilities,
 } from '../../src/lib/recipes/recipePresentation';
 import { voltageTierName } from '../../src/lib/recipes/recipeMetadata';
+import type { Component } from '../../src/lib/multiblocks/structure';
 import type {
   TopicCell,
   TopicLink,
   TopicContent,
+  TopicExtra,
+  TopicPanel,
   TopicRecipeGroup,
   TopicSection,
 } from '../../src/lib/topics/topicContent';
@@ -22,8 +25,15 @@ import { commonName, type RecipeLinks, type Topic, type TopicGroup } from './top
 const MOST_RECIPES = 40;
 /** So that one machine with many recipes doesn't hide the others. */
 const RECIPES_OF_ONE_MACHINE = 6;
+/** UU-Matter alone makes this many things and more, which says little about any of them. */
+const MOST_FROM_ONE = 24;
+/** Taking something apart that is made of this many things is not the way to get one of them. */
+const MOST_PARTS = 3;
 /** Recipes that turn a material into another of its forms. */
 const MOST_SHAPING = 16;
+/** Recipes of a section that are drawn as in the game. The others are written in a line each. */
+const MOST_PANELS = 4;
+const MOST_SHAPING_PANELS = 2;
 const MOST_PRODUCTS = 100;
 const MOST_RELATED = 12;
 const MOST_ROWS = 60;
@@ -148,6 +158,26 @@ export function pageBuilder(
     return [...first, ...later].filter((index) => chosen.has(index));
   }
 
+  /** What each thing makes without anything else. */
+  const madeAlone = new Map<string, Set<string>>();
+  const onlyInput = (index: number) => {
+    const consumed = new Set(
+      recipes[index]!.inputs.flatMap(({ goodsId, amount }) => (amount ? [goodsId] : [])),
+    );
+    return consumed.size === 1 ? [...consumed][0]! : undefined;
+  };
+  for (const [index, { outputs }] of recipes.entries()) {
+    const input = onlyInput(index);
+    if (!input) continue;
+    const made = madeAlone.get(input) ?? new Set<string>();
+    madeAlone.set(input, made);
+    for (const { goodsId } of outputs.slice(0, 1)) made.add(goodsId);
+  }
+  /** Recipes that work, but that nobody would tell first. */
+  const isRoundabout = (index: number) =>
+    recipes[index]!.outputs.length > MOST_PARTS ||
+    (madeAlone.get(onlyInput(index) ?? '')?.size ?? 0) >= MOST_FROM_ONE;
+
   /** Recipes that start from other things, which are not made of this one themselves. */
   function sourcesOf(topic: Topic, making: readonly number[]): number[] {
     const asked = askedAs(topic.items);
@@ -172,7 +202,18 @@ export function pageBuilder(
       }),
     );
 
-  /** Panels in the order of their first recipe. */
+  /** The first recipe of every machine, then the others. */
+  function choosePanels(picked: readonly number[], limit: number): number[] {
+    const machines = new Set<string>();
+    const first = picked.filter((index) => {
+      const { recipeTypeId } = recipes[index]!;
+      return !machines.has(recipeTypeId) && machines.add(recipeTypeId);
+    });
+    const chosen = new Set([...first, ...picked].slice(0, limit));
+    return picked.filter((index) => chosen.has(index));
+  }
+
+  /** Machines in the order of their first recipe. */
   function byMachine(chosen: readonly number[], preferred?: ReadonlySet<string>) {
     const machines = new Map<string, TopicRecipeGroup>();
     for (const index of chosen) {
@@ -184,18 +225,41 @@ export function pageBuilder(
     return [...machines.values()];
   }
 
+  const panelOf = (recipe: number, preferred?: ReadonlySet<string>): TopicPanel => {
+    const { inputs, outputs } = write(recipes[recipe]!, preferred);
+    return { recipe, inputs, outputs };
+  };
+
+  /** Shows the first recipe of a section at the top of the page, and the rest where they were. */
+  function showFirst(section: TopicSection | undefined, title: string, others: string) {
+    if (!section || !('panels' in section)) return { rest: [] };
+    const [panel, ...panels] = section.panels;
+    const isMore = panels.length > 0 || section.machines.length > 0;
+    return {
+      showcase: { title, panel: panel! },
+      rest: isMore || section.extras ? [{ ...section, title: others, panels }] : [],
+    };
+  }
+
   function recipeSection(
     title: string,
     topic: Topic,
     all: readonly number[],
     picked: readonly number[],
+    { note = '', limit = MOST_PANELS } = {},
   ): TopicSection {
+    const preferred = new Set(topic.items);
+    const panels = choosePanels(picked, limit);
     return {
       title,
       ...(picked.length < all.length && {
-        note: `${picked.length} of ${count(all.length, 'recipe')}.`,
+        note: `${picked.length} of ${count(all.length, 'recipe')}${note}.`,
       }),
-      machines: byMachine(picked, new Set(topic.items)),
+      panels: panels.map((index) => panelOf(index, preferred)),
+      machines: byMachine(
+        picked.filter((index) => !panels.includes(index)),
+        preferred,
+      ),
     };
   }
 
@@ -203,15 +267,26 @@ export function pageBuilder(
     const items = new Set(topic.items);
     const making = byId(topic.items, links.makes);
     const sources = topic.group === 'materials' ? sourcesOf(topic, making) : [];
+    // The machine that makes a material from the most things is the one meant for it.
+    const usual = new Map<string, number>();
+    for (const index of sources) {
+      const { recipeTypeId, outputs } = recipes[index]!;
+      if (topic.identity.includes(outputs[0]!.goodsId) && !isRoundabout(index))
+        usual.set(recipeTypeId, (usual.get(recipeTypeId) ?? 0) + 1);
+    }
     const rank = new Map(
       making.map((index) => {
-        const { outputs, gt } = recipes[index]!;
+        const { outputs, gt, recipeTypeId } = recipes[index]!;
         const product = outputs[0]!.goodsId;
+        const swaps = topic.group !== 'materials' && items.has(onlyInput(index) ?? '');
         return [
           index,
           [
             Number(!items.has(product)),
+            Number(swaps || isRoundabout(index)),
             Number(!topic.identity.includes(product)),
+            Number(topic.group !== 'materials' && product !== topic.mainItem),
+            -(usual.get(recipeTypeId) ?? 0),
             -commonness(index),
             gt?.voltageTier ?? -1,
           ],
@@ -239,7 +314,9 @@ export function pageBuilder(
     const forms = [...new Set(shaped)].slice(0, MOST_SHAPING);
     return [
       recipeSection(title, topic, sources, pick(byRank(sources), MOST_RECIPES - forms.length)),
-      ...(forms.length ? [recipeSection('How to shape it', topic, shaping, forms)] : []),
+      ...(forms.length
+        ? [recipeSection('How to shape it', topic, shaping, forms, { limit: MOST_SHAPING_PANELS })]
+        : []),
     ];
   }
 
@@ -313,8 +390,9 @@ export function pageBuilder(
     };
   }
 
-  function relatedSection(topic: Topic, sections: readonly TopicSection[]): TopicSection[] {
-    const shown = JSON.stringify(sections);
+  /** Topics that the page doesn't link to yet. */
+  function relatedTo(topic: Topic, content: unknown): TopicLink[] {
+    const shown = JSON.stringify(content);
     const seen = new Map<Topic, number>();
     const related = [...byId(topic.items, links.makes), ...recipesWith(topic)];
     for (const index of related) {
@@ -328,7 +406,7 @@ export function pageBuilder(
     }
     const namesakes = topics.filter((other) => other !== topic && other.name === topic.name);
     const often = [...seen].sort(([, left], [, right]) => right - left).map(([other]) => other);
-    const listed = [...new Set([...namesakes, ...often])]
+    return [...new Set([...namesakes, ...often])]
       .filter((other) => !shown.includes(`"${pathOf(other)}"`))
       .slice(0, MOST_RELATED)
       .map((other) => ({
@@ -337,7 +415,6 @@ export function pageBuilder(
           name: `${other.name} (${KINDS[other.group].toLowerCase()})`,
         }),
       }));
-    return listed.length ? [{ title: 'Related', lists: [{ links: listed }] }] : [];
   }
 
   /** The recipe types that any of the items run. */
@@ -347,7 +424,7 @@ export function pageBuilder(
   for (const { recipeTypeId } of recipes)
     recipeCounts.set(recipeTypeId, (recipeCounts.get(recipeTypeId) ?? 0) + 1);
 
-  type Content = TopicContent & { title: string; view?: 'usages'; tab?: string };
+  type Content = Omit<TopicContent, 'related'> & { title: string; view?: 'usages'; tab?: string };
 
   function machinePage(topic: Topic): Content {
     const [typeId] = topic.recipeTypes!;
@@ -379,13 +456,11 @@ export function pageBuilder(
     if (crafters.length > 1 || multi.length)
       sections.push({
         title: 'What runs it',
-        columns: ['Name', 'Up to', 'ID'],
+        columns: ['', 'Up to', 'Name'],
         rows: crafters.map(({ id, role }) => {
           const tier = tiers.get(id);
           return [
-            {
-              links: [role === 'multiblock' ? linkTo(id) : { ...linkTo(id), href: appHref(id) }],
-            },
+            { icon: id },
             {
               text:
                 role === 'multiblock'
@@ -394,22 +469,27 @@ export function pageBuilder(
                     ? ''
                     : voltageTierName(tier),
             },
-            { symbol: id.slice(2) },
+            {
+              links: [role === 'multiblock' ? linkTo(id) : { ...linkTo(id), href: appHref(id) }],
+              symbol: id.slice(2),
+            },
           ];
         }),
       });
-    sections.push({
-      title: 'Recipes',
-      ...(chosen.length < own.length && {
-        note: `${chosen.length} of ${count(own.length, 'recipe')}, starting with the products that most other recipes need.`,
+    const { showcase, rest } = showFirst(
+      recipeSection('Recipes', topic, own, chosen, {
+        note: ', starting with the products that most other recipes need',
       }),
-      machines: byMachine(chosen),
-    });
+      'Example recipe',
+      'More recipes',
+    );
+    sections.push(...rest);
     return {
       view: 'usages',
       title: `${topic.name} recipes in GTNH ${gtnhVersion}`,
       heading: `${topic.name} recipes`,
       summary: `${version} has ${count(own.length, 'recipe')} for the ${topic.name}. ${runs} can run ${own.length === 1 ? 'it' : 'them'}.`,
+      showcase,
       sections,
     };
   }
@@ -424,80 +504,76 @@ export function pageBuilder(
         ...(names.has(goods) ? linkTo(goods) : { name }),
         name: `${amount.toLocaleString('en-US')} × ${names.get(goods) ?? name}`,
       }));
-    const sections: TopicSection[] = [
-      {
-        title: 'Blocks needed',
-        ...(variations.length && { note: 'For the smallest build.' }),
-        columns: ['Amount', 'Block'],
-        rows: [
-          ...blocks.map(({ goods, name, amount }) => ({
-            amount,
-            link: names.has(goods) ? linkTo(goods) : { name },
-          })),
-          // The game shows the lowest tier. Others fit as well.
-          ...placedHatches.map(({ goods, name, amount }) => ({
-            amount,
-            link: { ...(names.has(goods) && linkTo(goods)), name: commonName(name) },
-          })),
-        ].map(({ amount, link }) => [
-          { amount: amount.toLocaleString('en-US') },
-          { links: [link] },
-        ]),
-      },
-    ];
-    for (const { name, steady, values, left } of variations)
-      if (steady)
-        sections.push({
-          title: `${name} ${steady.first} to ${steady.last}`,
-          note: 'Every step adds:',
-          lists: [{ links: amounts(steady.added) }],
-        });
-      else
-        sections.push({
-          title: name === 'Tier' ? 'Tiers and sizes' : `Choices: ${name.toLowerCase()}`,
-          note: `What differs from the smallest build.${left ? ` ${left} more are in the app.` : ''}`,
-          columns: [name, 'Blocks'],
-          rows: values.map(({ value, changed }) => [
-            { amount: String(value) },
-            { links: amounts(changed) },
-          ]),
-        });
+    const row = ({ goods, name, amount }: Component, called?: string): TopicCell[] => {
+      const link = names.has(goods) ? linkTo(goods) : { name };
+      return [
+        names.has(goods) ? { icon: goods } : {},
+        { amount: amount.toLocaleString('en-US') },
+        { links: [{ ...link, ...(called && { name: called }) }] },
+      ];
+    };
+    const extras: TopicExtra[] = [];
     if (hatches.length)
-      sections.push({
-        title: 'Hatches and buses',
-        columns: ['Where', 'What fits'],
-        rows: hatches.map(({ where, positions, fits }) => [
-          { text: positions ? `${where}, ${count(positions, 'position')}` : 'See the 3D view' },
-          { text: fits },
-        ]),
+      extras.push({
+        title: 'Where hatches go',
+        lines: hatches.map(({ where, positions, fits }) => ({
+          label: fits,
+          text: positions ? `${where}, ${count(positions, 'position')}` : 'See the 3D view',
+        })),
       });
-    const ran = typesRunBy(new Set(topic.items));
-    if (ran.length)
-      sections.push({
-        title: 'What it runs',
-        lists: [
-          {
-            links: ran.map((type) => ({
-              ...linkToType(type),
-              name: `${type.name} (${count(recipeCounts.get(type.id) ?? 0, 'recipe')})`,
-            })),
-          },
-        ],
-      });
-    sections.push(
-      ...makingSections(
-        topic,
-        own.length > 1 ? 'How to craft the controllers' : 'How to craft the controller',
-      ),
+    for (const { name, steady, values, left } of variations)
+      extras.push(
+        steady
+          ? {
+              title: `${name} ${steady.first} to ${steady.last}`,
+              lines: [{ label: 'Every step adds', links: amounts(steady.added) }],
+            }
+          : {
+              title: name === 'Tier' ? 'Other tiers' : `${name} options`,
+              ...(left && { note: `${left} more are in the app.` }),
+              lines: values.map(({ value, changed }) => ({
+                label: String(value),
+                links: amounts(changed),
+              })),
+            },
+      );
+    const [making] = makingSections(topic);
+    if (own.length > 1 && making)
+      making.extras = [
+        {
+          title: 'IDs',
+          lines: topic.items.map((id) => ({ label: names.get(id)!, symbol: id.slice(2) })),
+        },
+      ];
+    const { showcase, rest } = showFirst(
+      making,
+      'How to craft the controller',
+      own.length > 1 ? 'All controllers' : 'Other controller recipes',
     );
-    const versions = own.length > 1 ? itemsSection(topic) : undefined;
-    if (versions) sections.push({ ...versions, title: 'Controllers' });
     return {
       tab: `nei-${main.handler}`,
       heading: `${topic.name} multiblock`,
       title: `${topic.name} multiblock in GTNH ${gtnhVersion}: blocks, hatches and recipe`,
-      summary: `A multiblock in ${version}. ${variations.length ? 'Its smallest build takes' : 'It takes'} ${count(total, 'block')} in a space of ${size[0]} × ${size[2]}, ${size[1]} high.`,
-      sections,
+      summary: `A multiblock in ${version}. ${variations.length ? 'Its smallest build' : 'It'} takes ${count(total, 'block')} and is ${size[2]}x${size[0]}x${size[1]} (LxWxH).`,
+      runs: typesRunBy(new Set(topic.items)).map((type) => ({
+        ...linkToType(type),
+        name: `${type.name} (${count(recipeCounts.get(type.id) ?? 0, 'recipe')})`,
+      })),
+      sections: [
+        {
+          title: 'Blocks needed',
+          ...(variations.length && { note: 'For the smallest build.' }),
+          columns: ['', 'Amount', 'Block'],
+          rows: [
+            ...blocks.map((block) => row(block)),
+            // The game shows the lowest tier. Others fit as well.
+            ...placedHatches.map((hatch) => row(hatch, commonName(hatch.name))),
+          ],
+          extras,
+        },
+        ...rest,
+      ],
+      showcase,
     };
   }
 
@@ -528,7 +604,7 @@ export function pageBuilder(
 
   return (topic: Topic): TopicPage => {
     current = topic;
-    const { title, heading, summary, sections, tab, view } =
+    const { title, heading, summary, runs, showcase, sections, tab, view } =
       topic.group === 'machines'
         ? machinePage(topic)
         : topic.group === 'multiblocks'
@@ -555,6 +631,7 @@ export function pageBuilder(
       content: {
         heading,
         summary,
+        ...(runs?.length && { runs }),
         ...(structure && {
           picture: {
             src: `${pathOf(structure)}${PICTURE.name}`,
@@ -564,7 +641,9 @@ export function pageBuilder(
             view: view ?? 'recipes',
           },
         }),
-        sections: [...sections, ...relatedSection(topic, sections)],
+        ...(showcase && { showcase }),
+        sections,
+        related: relatedTo(topic, [runs, showcase, sections]),
       },
     };
   };

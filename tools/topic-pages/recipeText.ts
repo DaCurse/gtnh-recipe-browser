@@ -2,7 +2,15 @@
 import type { PackedRecipe } from '../../src/lib/dataset/datasetSchema';
 import { materializeRecipe } from '../../src/lib/recipes/recipeMaterialization';
 import { ingredientTooltipNotes } from '../../src/lib/recipes/recipePresentation';
-import type { TopicIngredient, TopicLink, TopicRecipe } from '../../src/lib/topics/topicContent';
+import { applyFrontendPresentation } from '../../src/lib/recipes/recipeFrontendPresentation';
+import type {
+  DrawnRecipe,
+  TopicContent,
+  TopicIngredient,
+  TopicLink,
+  TopicRecipe,
+} from '../../src/lib/topics/topicContent';
+import { parseMinecraftCodes } from '../../src/lib/ui/minecraftText';
 import type { Ingredient } from '../../src/lib/types';
 import type { TopicDataset } from './dataset';
 
@@ -21,6 +29,31 @@ function shownItem(
   const shown = known.find((item) => preferred?.has(item)) ?? known[0];
   if (shown === undefined) return undefined;
   return { id: shown, others: new Set(known.map((item) => names.get(item))).size - 1 };
+}
+
+/** The recipes that a page draws, as the app shows them. */
+export async function drawnRecipes(
+  { recipes, recipeShards, recipeTypes, groups, handlers, gtnhVersion }: TopicDataset,
+  { showcase, sections }: Pick<TopicContent, 'showcase' | 'sections'>,
+): Promise<Map<number, DrawnRecipe>> {
+  const types = new Map(recipeTypes.map((type) => [type.id, type]));
+  const drawn = new Map<number, DrawnRecipe>();
+  const panels = sections.flatMap((section) => ('panels' in section ? section.panels : []));
+  for (const { recipe: index } of [...(showcase ? [showcase.panel] : []), ...panels])
+    if (!drawn.has(index)) {
+      const recipe = await applyFrontendPresentation(
+        materializeRecipe(recipes[index]!, 0, types, groups as never, gtnhVersion),
+      );
+      const { id, first } = recipeShards.findLast((shard) => shard.first <= index)!;
+      const handler = handlers.handlerForRecipe(recipe);
+      drawn.set(index, {
+        shardId: id,
+        record: index - first,
+        recipe,
+        ...(handler && { title: parseMinecraftCodes(handler.name).plainText }),
+      });
+    }
+  return drawn;
 }
 
 /** Writes recipes with links from `linkTo`. */
@@ -45,7 +78,7 @@ export function recipeWriter(data: TopicDataset, linkTo: (id: string) => TopicLi
       if (!shown) continue;
       const notes = [
         ...(shown.others ? [`or ${shown.others} ${shown.others > 1 ? 'others' : 'other'}`] : []),
-        ...ingredientTooltipNotes(amount ? unmeasured : ingredient, false, output).map(
+        ...ingredientTooltipNotes(amount || output ? unmeasured : ingredient, false, output).map(
           (note) => note[0]!.toLowerCase() + note.slice(1),
         ),
       ];

@@ -587,7 +587,12 @@
                 {entryById}
                 navigate={select}
               />
-              {#snippet topicText()}<TopicTab navigate={select} {setMode} />{/snippet}
+              {#snippet topicText()}<TopicTab
+                  {repository}
+                  {entryById}
+                  navigate={select}
+                  {setMode}
+                />{/snippet}
               <RecipeBrowser
                 {repository}
                 retryItem={() => selection.retry()}

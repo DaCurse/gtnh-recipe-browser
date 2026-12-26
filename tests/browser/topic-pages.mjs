@@ -7,7 +7,7 @@ const topicUrl = new URL('materials/steel/', base).href;
 const browser = await launchBrowser();
 
 /** A copy of what the app shows, like those that `tools/topic-pages/` makes. */
-async function prefilledPage(context, version) {
+async function prefilledPage(context, version, recipe) {
   const page = await context.newPage();
   const params = new URLSearchParams({
     version: version.datasetId,
@@ -17,17 +17,18 @@ async function prefilledPage(context, version) {
   await page.goto(new URL(`?${params}`, base).href);
   await page.locator('.recipe-list article').nth(3).waitFor({ timeout: 45000 });
   await page.waitForFunction(() => !document.querySelector('.type-row[aria-busy="true"]'));
-  const shell = await page.evaluate(() => {
+  const shell = await page.evaluate((reference) => {
     const app = document.querySelector('.app-shell').cloneNode(true);
     for (const card of [...app.querySelectorAll('.recipe-list > article')].slice(4)) card.remove();
     app.querySelector('.item-grid').replaceChildren();
     const paragraphs = '<p>Text of the topic.</p>'.repeat(60);
+    const recipe = JSON.stringify(reference);
     const text = document.createElement('div');
     text.className = 'topic-text';
     text.innerHTML =
       `<h1>Steel</h1><p>A material.</p><details open><summary><h2>First</h2></summary>${paragraphs}</details>` +
       `<details><summary><h2>Second</h2></summary><p id="inside">More.</p></details>` +
-      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p>${paragraphs}`;
+      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p><div data-recipe='${recipe}'><button>Before</button></div>${paragraphs}`;
     const tabs = app.querySelector('.view-tabs');
     tabs.after(text);
     app.querySelector('.detail').classList.add('topic-open');
@@ -44,7 +45,7 @@ async function prefilledPage(context, version) {
     const progress = Object.assign(document.createElement('div'), { className: 'topic-progress' });
     app.querySelector('main').before(progress);
     return app.outerHTML;
-  });
+  }, recipe);
   await page.close();
   const index = await (await fetch(base)).text();
   return index
@@ -91,12 +92,13 @@ const places = () =>
   });
 
 try {
-  const { version } = await publishedDataset(base);
+  const { version, manifest } = await publishedDataset(base);
+  const [{ id: shardId }] = manifest.manifest.recipeShards;
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     serviceWorkers: 'block',
   });
-  const html = await prefilledPage(context, version);
+  const html = await prefilledPage(context, version, { shardId, record: 0 });
   await context.close();
 
   await visit(html, {}, async (page, live) => {
@@ -188,6 +190,18 @@ try {
     assert.equal(await active(), 'Details');
     assert.equal(await dots(), 0);
     console.log('ok     tabs work before and after the switch, and lose their dots for good');
+  });
+
+  await visit(html, {}, async (page, live) => {
+    await open(page);
+    await live();
+    const panel = page.locator('.topic-text [data-recipe]');
+    assert.equal(await panel.locator('article').count(), 0, 'Recipes out of sight are not loaded');
+    await panel.scrollIntoViewIfNeeded();
+    const item = panel.locator('article .ingredient').last();
+    await item.click();
+    await page.waitForFunction(() => !document.querySelector('.topic-text'));
+    console.log('ok     recipes in the text work like those of the app');
   });
 
   await visit(html, {}, async (page) => {

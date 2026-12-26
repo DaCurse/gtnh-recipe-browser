@@ -3,7 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { decode } from '@msgpack/msgpack';
-import { storedDetails, storedGroups } from '../../src/lib/dataset/store/storeCatalog';
+import { ingredientGroupPreview } from '../../src/lib/catalog/catalogMaterialization';
+import {
+  prepareStoreCatalog,
+  storedDetails,
+  storedGroups,
+} from '../../src/lib/dataset/store/storeCatalog';
 import type { DetailsPart, StartPart, StoreVersion } from '../../src/lib/dataset/store/storeFormat';
 import type {
   PackedGoodsDetail,
@@ -20,6 +25,8 @@ import {
   type MultiblockStructures,
 } from '../../src/lib/multiblocks/format';
 import { Structure } from '../../src/lib/multiblocks/structure';
+import { NeiHandlerRegistry } from '../../src/lib/recipes/neiHandlerRegistry';
+import type { CatalogEntry } from '../../src/lib/types';
 import type { QuestPack, QuestVersions } from '../../src/lib/questbook/types';
 import { minecraftHtmlPlainText } from '../../src/lib/ui/minecraftText';
 import { openStore, storedVersions } from '../shared-store/storeFiles';
@@ -33,6 +40,11 @@ export interface TopicDataset {
   groups: ReadonlyMap<string, Pick<PackedGroup, 'id' | 'itemIds'>>;
   recipeTypes: readonly PackedRecipeType[];
   recipes: readonly PackedRecipe[];
+  /** The number of the first recipe of each shard. */
+  recipeShards: ReadonlyArray<{ id: string; first: number }>;
+  /** Items and groups as in the app, with their icons. */
+  entries: ReadonlyMap<string, CatalogEntry>;
+  handlers: NeiHandlerRegistry;
   multiblocks: ReadonlyArray<{
     name: string;
     controller: string;
@@ -64,15 +76,25 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
   const { reader, close } = openStore(directory, version);
   try {
     const { manifest, parts } = version;
-    const { goods, metadata } = (await reader.part('start')) as StartPart;
+    const start = (await reader.part('start')) as StartPart;
+    const { goods, metadata } = start;
     const recipes: PackedRecipe[] = [];
-    for (const { logicalId } of manifest.recipeShards)
+    const recipeShards: Array<{ id: string; first: number }> = [];
+    for (const { id, logicalId } of manifest.recipeShards) {
+      recipeShards.push({ id, first: recipes.length });
       for (const recipe of ((await reader.part(logicalId)) as { recipes: PackedRecipe[] }).recipes)
         recipes.push(recipe);
+    }
     const groups = new Map<string, PackedGroup>();
     for (const { logicalId } of manifest.ingredientGroupShards) {
       const part = (await reader.part(logicalId)) as { ingredientGroups: unknown[] };
       for (const group of storedGroups(part.ingredientGroups)) groups.set(group.id, group);
+    }
+    const catalog = prepareStoreCatalog(version, 'https://store.invalid/', start);
+    const entries = new Map(catalog.resolved.entries.map((entry) => [entry.id, entry]));
+    for (const { id, itemIds } of groups.values()) {
+      const group = entries.get(id);
+      if (group) entries.set(id, { ...group, ...ingredientGroupPreview(itemIds, entries) });
     }
     const details = new Map<string, PackedGoodsDetail>();
     for (const { key } of parts)
@@ -98,6 +120,9 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
         ({ recipeTypes }) => (recipeTypes as PackedRecipeType[] | undefined) ?? [],
       ),
       recipes,
+      recipeShards,
+      entries,
+      handlers: new NeiHandlerRegistry(catalog.neiHandlers, catalog.neiSettings),
       multiblocks: multiblocks.map(({ name, controller, handler }) => ({
         name,
         controller,

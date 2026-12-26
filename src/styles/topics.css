@@ -46,14 +46,43 @@
   color: var(--color-text-subtle);
   font-size: var(--text-sm);
 }
+/* The picture and the first recipe, next to each other where both fit. */
+.topic-text .showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.topic-text .showcase:has(.wide) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.topic-text figure + [data-recipe] {
+  display: grid;
+}
+.topic-text figure ~ .caption {
+  grid-column: 1 / -1;
+}
+.topic-text .caption {
+  align-self: center;
+}
+.topic-text .caption h2 {
+  font: 600 var(--text-base) / 22px var(--font-sans);
+  text-shadow: none;
+}
 .topic-text figure {
   position: relative;
-  margin: var(--space-4) 0 0;
+  min-height: 260px;
+  margin: 0;
+  container-type: inline-size;
 }
+/* The structure is in the middle square of the picture. */
 .topic-text figure img {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: min(100%, 100cqw);
+  margin: auto;
+  object-fit: cover;
 }
 .topic-text figure button {
   position: absolute;
@@ -87,6 +116,34 @@
 .topic-text summary small {
   margin-left: auto;
 }
+/* A recipe as in the game, with its ingredients next to it. */
+.topic-text .recipe {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.topic-text .recipe:has(.wide) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.topic-text a + .symbol {
+  display: block;
+  width: fit-content;
+}
+.topic-text .icon {
+  padding: 3px var(--space-3) 3px 0;
+  vertical-align: middle;
+}
+.topic-text tr:has(.icon) td {
+  vertical-align: middle;
+}
+.topic-text .related {
+  margin-top: var(--space-5);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
 /* A machine, with its recipes or products next to it. */
 .topic-text .group {
   display: grid;
@@ -95,7 +152,7 @@
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
-.topic-text .group li {
+.topic-text .group li:has(> span + small) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px;
   gap: 0 var(--space-4);
@@ -143,8 +200,9 @@
   overflow-wrap: break-word;
 }
 @media (max-width: 800px) {
+  .topic-text .recipe,
   .topic-text .group,
-  .topic-text .group li {
+  .topic-text .group li:has(> span + small) {
     grid-template-columns: minmax(0, 1fr);
   }
   .topic-text .group li > small {
@@ -171,6 +229,10 @@
     display: grid;
     justify-items: center;
     padding-bottom: var(--space-3);
+  }
+  .topic-text figure img {
+    position: static;
+    height: auto;
   }
   .topic-text figure button {
     position: static;
