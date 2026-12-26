@@ -126,6 +126,28 @@ try {
     await context.close();
   }
   {
+    // The blocks that fit a hatch at the bottom reach down to the finger that tapped it.
+    const { context, page, errors, point } = await open(
+      { viewport: { width: 412, height: 780 }, hasTouch: true, isMobile: true },
+      'i:gregtech:gt.blockmachines:1000',
+    );
+    const [x, y] = await point(0.68, 0.62);
+    const address = page.url();
+    await page.touchscreen.tap(x, y);
+    const list = page.locator('.multiblock .candidates');
+    await list.waitFor();
+    const box = await list.boundingBox();
+    assert.ok(x > box.x && y < box.y + box.height, 'The list is under the finger');
+    await page.waitForTimeout(500);
+    assert.equal(page.url(), address, 'A tap on a block opens no item');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    // Another tap is for the list.
+    await list.locator('.special-good').first().tap();
+    await page.getByText('Tap item again to open').waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  {
     const { context, page, errors, slider, point } = await open(
       { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
       'i:gregtech:gt.blockmachines:13106',

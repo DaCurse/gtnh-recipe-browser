@@ -92,6 +92,10 @@ export function viewGestures(node: HTMLElement, handlers: GestureHandlers): () =
   const leave = (event: PointerEvent) => {
     if (event.pointerType !== 'touch') handlers.leave();
   };
+  // A press can show items under the finger, and the click that follows a touch would open one.
+  const touchEnd = (event: Event) => {
+    if (event.cancelable) event.preventDefault();
+  };
   const menu = (event: Event) => event.preventDefault();
   const listeners = [
     ['pointerdown', down],
@@ -99,6 +103,7 @@ export function viewGestures(node: HTMLElement, handlers: GestureHandlers): () =
     ['pointerup', up],
     ['pointercancel', up],
     ['pointerleave', leave],
+    ['touchend', touchEnd],
     ['wheel', wheel],
     ['contextmenu', menu],
   ] as Array<[string, EventListener]>;
