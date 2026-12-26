@@ -14,10 +14,13 @@ try {
   const page = await context.newPage();
   const errors = [];
   const assets = [];
+  const colorLoads = [];
   page.on('pageerror', (error) => errors.push(error.message));
   context.on('request', (request) => {
     const path = new URL(request.url()).pathname;
     if (/\/store\/.*\.(data|webp)$/.test(path)) assets.push(request.url());
+    // The service worker stores the colors for later.
+    if (/block-color/.test(path) && !request.serviceWorker()) colorLoads.push(path);
   });
   const session = await context.newCDPSession(page);
   const keys = () =>
@@ -151,6 +154,13 @@ try {
   await search.fill('enderios');
   await page.getByRole('button', { name: '"Enderios"', exact: true }).waitFor({ timeout: 60_000 });
   await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
+  assert.deepEqual(colorLoads, [], 'Only a search by color loads the block colors');
+  await context.setOffline(true);
+  await search.fill('~red wool');
+  await page.locator('.item-tile[aria-label="Red Wool"]').first().waitFor({ timeout: 60_000 });
+  await page.locator('.search-progress').waitFor({ state: 'hidden', timeout: 60_000 });
+  assert.equal(colorLoads.length, 1, 'The first search by color loads the block colors once');
+  await context.setOffline(false);
   await search.fill('');
   await page.locator('.search-progress').waitFor({ state: 'hidden' });
   // A tile with variants opens the picker instead of an item page.

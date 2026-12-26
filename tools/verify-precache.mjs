@@ -27,6 +27,11 @@ for (const font of ['minecraft-pixel.woff2', 'minecraft-pixel-bold.woff2']) {
     throw new Error(`Missing font preload: ${font}`);
 }
 
+// Only a search by color and a pinned tooltip need this large file, also offline.
+if (/block-colors/.test(document) || !urls.some((url) => /block-colors-[^/]+\.js$/.test(url))) {
+  throw new Error('Block colors must be a precached file that the first load does not wait for');
+}
+
 if (document.includes('\u00e2\u20ac') || document.includes('\u00c2\u00b7')) {
   throw new Error('Incorrect UTF-8 encoding in the startup document');
 }

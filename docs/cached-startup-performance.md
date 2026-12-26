@@ -9,6 +9,8 @@ keeping it fast.
 - The version index and app update get [150 ms](architecture.md#startup-with-stored-data).
 - An item's page stays on screen while its details load. A tab the user picked lists what has arrived.
 - Fast browsing matters more than a smaller download.
+- Large files that only some features need, such as the block colors, load with the first use. The build fails when the
+  first load asks for the colors.
 - Item icons keep their full size. The small header image is optimized on its own.
 - When retiring old datasets, keep the worker takeover and the version migration.
 

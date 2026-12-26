@@ -16,7 +16,6 @@
   import VariantPicker from './VariantPicker.svelte';
   import { resolveCatalogVariant } from './catalogVariants';
   import {
-    blockColorScores,
     buildCatalogSearchDocuments,
     catalogDocumentMatches,
     parseCatalogSearchQuery,
@@ -31,6 +30,7 @@
     type TypoCorrection,
     type TypoIndex,
   } from '../search/typoTolerance';
+  import { addColorScores, blockColorScores } from '../search/blockColorScores';
   import SearchGuide from '../search/SearchGuide.svelte';
   import { oreCycle } from '../items/oreCycle';
   import type { CatalogBrowseEntry, CatalogEntry } from '../types';
@@ -127,6 +127,7 @@
   let searchGeneration = 0;
   let tooltipEntry = $state<CatalogBrowseEntry>();
   let pinnedTooltipItem = $state<CatalogEntry>();
+  let pinnedColorScores = $state<string>();
   let pointerInsideTooltip = $state(false);
   let leftPinnedTile = false;
   type VariantIntent = RecipeView | 'select' | 'actions';
@@ -196,7 +197,10 @@
   const searchRequested = $derived(query.trim().length > 0);
   let initializedCatalog: CatalogBrowseEntry[] | undefined;
   let initializedOreDictionary = false;
-  const needsOreDictionary = $derived(parseCatalogSearchQuery(query).needsOreDictionary);
+  let initializedColors = false;
+  const parsedQuery = $derived(parseCatalogSearchQuery(query));
+  const needsOreDictionary = $derived(parsedQuery.needsOreDictionary);
+  const needsColors = $derived(parsedQuery.needsColors);
   let guideOpen = $state(false);
   let guideOpener = $state<HTMLButtonElement>();
   let editedQuery = $state<string>();
@@ -244,14 +248,18 @@
     const getDocuments = loadSearchDocuments;
     const includeOreDictionary =
       needsOreDictionary || (initializedCatalog === nextCatalog && initializedOreDictionary);
+    const includeColors = needsColors || (initializedCatalog === nextCatalog && initializedColors);
     if (
       !worker ||
       !searchRequested ||
-      (initializedCatalog === nextCatalog && initializedOreDictionary === includeOreDictionary)
+      (initializedCatalog === nextCatalog &&
+        initializedOreDictionary === includeOreDictionary &&
+        initializedColors === includeColors)
     )
       return;
     initializedCatalog = nextCatalog;
     initializedOreDictionary = includeOreDictionary;
+    initializedColors = includeColors;
     const generation = ++searchGeneration;
     searchRequest += 1;
     // The list stays while its first search loads. A page that opens with a search has none.
@@ -273,6 +281,8 @@
     }
     const initialize = async () => {
       const nextDocuments = await getDocuments?.(includeOreDictionary);
+      if (nextDocuments && includeColors)
+        await addColorScores(nextDocuments, entryById, exactEntryById);
       for (let start = 0; start < nextCatalog.length; start += 1_000) {
         if (generation !== searchGeneration || worker !== searchWorker) return;
         const end = Math.min(start + 1_000, nextCatalog.length);
@@ -385,6 +395,7 @@
           [...exactEntryById.values()],
           exactEntryById,
         );
+    if (expression.needsColors) await addColorScores(all, entryById, exactEntryById);
     if (request !== searchRequest) return;
     const documents = all.filter(({ id }) => ranks.has(id));
     const matches: CatalogSearchDocument[] = [];
@@ -492,6 +503,18 @@
         else pinnedTooltipItem = undefined;
       }
     });
+  });
+
+  $effect(() => {
+    const item = pinnedTooltipItem;
+    pinnedColorScores = undefined;
+    if (!item) return;
+    void blockColorScores(item).then(
+      (scores) => {
+        if (item === pinnedTooltipItem) pinnedColorScores = scores;
+      },
+      (error: unknown) => console.warn('Unable to load block colors', error),
+    );
   });
 
   function hasDescription(entry: CatalogBrowseEntry): boolean {
@@ -872,7 +895,7 @@
     action={variantAction(tooltipEntry)}
     interactive={!!pinnedTooltipItem}
     onPointerPresence={(inside) => (pointerInsideTooltip = inside)}
-    colorScores={pinnedTooltipItem ? blockColorScores(entry) : undefined}
+    colorScores={pinnedColorScores}
   />
 {/if}
 

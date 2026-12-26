@@ -1,5 +1,3 @@
-import { blockColors, colorScoreDigits } from './blockColors';
-import blockColorSheets from '../generated/block-colors.json';
 import { minecraftHtmlPlainText } from '../ui/minecraftText';
 import { normalize } from './searchNormalization';
 import {
@@ -37,6 +35,7 @@ interface CatalogSearchMemberDocument {
   normalizedTooltip: string;
   normalizedTooltipBody: string;
   normalizedOreNames: string[];
+  /** Set by `addColorScores` for the first query that needs them. */
   colorScores?: string;
 }
 
@@ -51,24 +50,6 @@ export interface CatalogSearchDocument {
 }
 
 export type CatalogSearchQuery = SearchExpression;
-
-const sheetColors: Record<string, string> = blockColorSheets.sheets;
-
-export function blockColorScores(entry: CatalogEntry): string | undefined {
-  // Minecraft 1.7.10 reserves registry IDs below 4096 for blocks and their item forms.
-  if (entry.kind !== 'item' || entry.numericId === undefined || entry.numericId >= 4096) return;
-  const icon = entry.icon;
-  if (!icon?.sha256) return;
-  const scores = sheetColors[icon.sha256];
-  if (!scores) return;
-  const offset = icon.index * 3;
-  const code = [...scores.slice(offset, offset + 3)].reduce(
-    (value, digit) => value * 64 + colorScoreDigits.indexOf(digit),
-    0,
-  );
-  const profileOffset = code * blockColors.length;
-  return blockColorSheets.profiles.slice(profileOffset, profileOffset + blockColors.length);
-}
 
 function buildCatalogSearchEntries(
   catalog: readonly CatalogBrowseEntry[],
@@ -96,7 +77,6 @@ function buildCatalogSearchEntries(
           mod: member.mod,
           variantLabel: entry.variantLabels?.[member.id],
           rawTooltip: member.rawTooltip,
-          colorScores: blockColorScores(member),
           oreDictionaryIds: oreDictionaryIds?.get(member.id) ?? member.oreDictionaryIds,
         })),
     }));

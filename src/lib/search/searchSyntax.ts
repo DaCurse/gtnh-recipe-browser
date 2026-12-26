@@ -17,6 +17,7 @@ export interface SearchExpression {
   clauses: SearchTerm[][];
   spans: SearchSpan[];
   needsOreDictionary: boolean;
+  needsColors: boolean;
 }
 
 // GTNH NEI ItemInfo.addSearchProviders / SearchTextFormatter. See docs/search.md.
@@ -34,6 +35,7 @@ export function parseSearchExpression(source: string): SearchExpression {
   const spans: SearchSpan[] = [];
   let index = 0;
   let needsOreDictionary = false;
+  let needsColors = false;
   const append = (text: string, format = '') => {
     if (!text) return;
     const last = spans.at(-1);
@@ -87,11 +89,19 @@ export function parseSearchExpression(source: string): SearchExpression {
     }
     // An unfinished positive prefix matches nothing; an empty exclusion is ignored.
     if (value || (provider && !negated)) {
-      clauses.at(-1)!.push({ field, negated, value, pattern: normalizePattern(value) });
+      const pattern = normalizePattern(value);
+      clauses.at(-1)!.push({ field, negated, value, pattern });
       if (field === 'ore') needsOreDictionary = true;
+      // Any other word after ~ is no color, whatever the blocks look like.
+      if (field === 'color' && colorIndexes.has(pattern)) needsColors = true;
     }
   }
-  return { clauses: clauses.filter((clause) => clause.length > 0), spans, needsOreDictionary };
+  return {
+    clauses: clauses.filter((clause) => clause.length > 0),
+    spans,
+    needsOreDictionary,
+    needsColors,
+  };
 }
 
 function normalizePattern(value: string): string {

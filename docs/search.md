@@ -13,6 +13,7 @@ It follows NEI's **extended mode with spaces as AND**, at
 | `$`        | Ore dictionary                          | Aqua `§b`         |
 | `#`        | Tooltip, without its repeated name line | Yellow `§e`       |
 | `&`        | Identifier                              | Gold `§6`         |
+| `~`        | Color of a block, such as `~red`        | Green `§a`        |
 | `!` or `-` | Leaves out                              | Blue `§9`         |
 | `\|`       | Either side. AND binds tighter          | Gray `§7`         |
 | `"..."`    | A phrase. `\"` for a quote              | Gold `§6`         |
@@ -94,6 +95,12 @@ A filter is offered when the version has its data. Its pictures are cropped from
   search index. Groups without a name are left out.
 - Requests share one load. A failed one can be tried again. The index stays in use until the user leaves the catalog.
 - Both indexes have their own versioned keys.
+
+## Color search
+
+- `block-colors.json` scores every block icon against the 16 colors. The [export](exporting.md) makes it.
+- `blockColorScores.ts` loads it for the first query that names a color and for the first tooltip pinned with Shift. It
+  then adds the scores to the search documents. The service worker stores the file, so this also works offline.
 
 ## The search box
 
