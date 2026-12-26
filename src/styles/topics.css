@@ -1,4 +1,4 @@
-/* The Details tab of search pages. It is not in a component, because its text comes as HTML. */
+/* The Info tab of search pages. It is not in a component, because its text comes as HTML. */
 .topic-text {
   max-width: 1020px;
   margin: var(--space-4) auto 0;
@@ -233,6 +233,11 @@
   }
   .topic-text .picture button {
     position: static;
+  }
+}
+@media (max-width: 350px) {
+  .topic-text td:has(.symbol) {
+    min-width: 90px;
   }
 }
 /* The app while a page that came filled in is still shown. */

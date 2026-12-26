@@ -296,6 +296,13 @@ describe('the published version', () => {
       expect(content.sections.length, path).toBeGreaterThan(0);
       if (path.startsWith('multiblocks/'))
         expect(content.summary, path).toMatch(/ is \d+x\d+x\d+ \(LxWxH\)\./);
+      const drawn = content.sections.flatMap((section) =>
+        'panels' in section && section.title === 'How to make it' ? section.panels : [],
+      );
+      const recycles = drawn.map(
+        ({ recipe }) => !!data.recipes[recipe]!.neiHandlerId?.endsWith('_recycling'),
+      );
+      expect(recycles[0] && recycles.includes(false), path).toBeFalsy();
       for (const section of content.sections)
         for (const table of [section, ...(section.extras ?? [])]) {
           if (!('rows' in table)) continue;

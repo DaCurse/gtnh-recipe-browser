@@ -189,13 +189,39 @@ export function pageBuilder(
     recipes[index]!.outputs.length > MOST_PARTS ||
     (madeAlone.get(onlyInput(index) ?? '')?.size ?? 0) >= MOST_FROM_ONE;
 
+  const isRecycling = (index: number) =>
+    !!recipes[index]!.neiHandlerId?.endsWith('_recycling') || has(index, 'recycle');
+  const has = (index: number, key: string) =>
+    !!recipes[index]!.gt?.metadata.some((entry) => entry.key === key);
+  /** Taking things apart and burning them is not how anyone gets the rest. */
+  const isLeftover = (index: number) => isRecycling(index) || has(index, 'fuel_value');
+
+  /** Turns something back into what it was made of. */
+  function isReturn(index: number): boolean {
+    const from = onlyInput(index);
+    const product = recipes[index]!.outputs[0]?.goodsId;
+    if (!from || !product) return false;
+    const asked = askedAs([product]);
+    return [...(links.makes.get(from) ?? [])].some((way) => !isRecycling(way) && needs(way, asked));
+  }
+
+  /** What is mostly made of the topic. A few ways to make it don't count. */
+  function madeOf(topic: Topic): Set<string> {
+    const ways = new Map<string, number>();
+    for (const index of recipesWith(topic))
+      for (const id of new Set(recipes[index]!.outputs.map(({ goodsId }) => goodsId)))
+        ways.set(id, (ways.get(id) ?? 0) + 1);
+    return new Set(
+      [...ways].flatMap(([id, amount]) =>
+        amount * 2 > (links.makes.get(id)?.size ?? 0) ? [id] : [],
+      ),
+    );
+  }
+
   /** Recipes that start from other things, which are not made of this one themselves. */
   function sourcesOf(topic: Topic, making: readonly number[]): number[] {
     const asked = askedAs(topic.items);
-    const madeOfIt = new Set<string>();
-    for (const index of recipesWith(topic))
-      for (const { goodsId } of recipes[index]!.outputs) madeOfIt.add(goodsId);
-    const askedForThose = askedAs(madeOfIt);
+    const askedForThose = askedAs(madeOf(topic));
     return making.filter((index) => !needs(index, asked) && !needs(index, askedForThose));
   }
 
@@ -286,24 +312,32 @@ export function pageBuilder(
     const items = new Set(topic.items);
     const making = byId(topic.items, links.makes);
     const sources = topic.group === 'materials' ? sourcesOf(topic, making) : [];
+    const madeOfIt = topic.group === 'materials' ? new Set<string>() : askedAs(madeOf(topic));
+    const hot = new Set(topic.forms?.get('ingotHot'));
+    const isProduct = (id: string) => topic.identity.includes(id) || hot.has(id);
+    const isSolid = topic.group === 'materials' && topic.mainItem.startsWith('i:');
     // The machine that makes a material from the most things is the one meant for it.
     const usual = new Map<string, number>();
     for (const index of sources) {
       const { recipeTypeId, outputs } = recipes[index]!;
-      if (topic.identity.includes(outputs[0]!.goodsId) && !isRoundabout(index))
+      if (isProduct(outputs[0]!.goodsId) && !isRoundabout(index) && !isLeftover(index))
         usual.set(recipeTypeId, (usual.get(recipeTypeId) ?? 0) + 1);
     }
     const rank = new Map(
       making.map((index) => {
         const { outputs, gt, recipeTypeId } = recipes[index]!;
         const product = outputs[0]!.goodsId;
-        const swaps = topic.group !== 'materials' && items.has(onlyInput(index) ?? '');
+        const from = onlyInput(index) ?? '';
+        const swaps = topic.group !== 'materials' && (items.has(from) || madeOfIt.has(from));
         return [
           index,
           [
+            Number(isLeftover(index)),
             Number(!items.has(product)),
             Number(swaps || isRoundabout(index)),
-            Number(!topic.identity.includes(product)),
+            Number(!isProduct(product)),
+            Number(has(index, 'fusion_threshold')),
+            Number(isSolid && product.startsWith('f:')),
             Number(topic.group !== 'materials' && product !== topic.mainItem),
             -(usual.get(recipeTypeId) ?? 0),
             -commonness(index),
@@ -462,6 +496,21 @@ export function pageBuilder(
 
   type Content = Omit<TopicContent, 'related'> & { title: string; view?: 'usages'; tab?: string };
 
+  /** The first recipes whose products have no word in common, such as two kinds of rubber. */
+  function differing(sorted: readonly number[], amount: number): number[] {
+    const words = new Set<string>();
+    const found: number[] = [];
+    for (const index of sorted) {
+      const product = names.get(recipes[index]!.outputs[0]?.goodsId ?? '') ?? '';
+      const own = product.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+      if (found.length === amount) break;
+      if (own.some((word) => words.has(word))) continue;
+      for (const word of own) words.add(word);
+      found.push(index);
+    }
+    return found;
+  }
+
   function machinePage(topic: Topic): Content {
     const [typeId] = topic.recipeTypes!;
     const type = types.get(typeId!)!;
@@ -471,7 +520,10 @@ export function pageBuilder(
     const multi = crafters.filter(({ role }) => role === 'multiblock');
     const own = recipes.flatMap((recipe, index) => (recipe.recipeTypeId === typeId ? [index] : []));
     const products = new Map<string, number>();
-    for (const index of own) {
+    const rare = new Map(own.map((index) => [index, isRecycling(index) || isReturn(index)]));
+    const byUse = (left: number, right: number) => Number(rare.get(left)) - Number(rare.get(right));
+    const usualFirst = own.toSorted(byUse);
+    for (const index of usualFirst) {
       const product = recipes[index]!.outputs[0]?.goodsId;
       if (product && names.has(product) && !products.has(names.get(product)!))
         products.set(names.get(product)!, index);
@@ -481,9 +533,10 @@ export function pageBuilder(
     const chosen = (distinct.length ? distinct : own)
       .sort((left, right) => {
         const weight = (index: number) => uses(recipes[index]!.outputs[0]?.goodsId ?? '');
-        return weight(right) - weight(left);
+        return byUse(left, right) || weight(right) - weight(left);
       })
       .slice(0, MOST_RECIPES);
+    const examples = differing(chosen, MOST_PANELS);
     const runs = [
       ...(single.length ? [count(single.length, 'machine')] : []),
       ...(multi.length ? [count(multi.length, 'multiblock')] : []),
@@ -513,7 +566,7 @@ export function pageBuilder(
         }),
       });
     const { showcase, rest } = showFirst(
-      recipeSection('Recipes', topic, own, chosen, {
+      recipeSection('Recipes', topic, own, [...new Set([...examples, ...chosen])], {
         note: ', starting with the products that most other recipes need',
       }),
       // Two fill the row, and one does next to a picture.
