@@ -6,6 +6,7 @@ export const KNOWN_DIFFERENCES = 'tools/multiblocks/known-differences.json';
 const KINDS = {
   empty: 'the game shows it without blocks',
   blocks: 'blocks are wrong for some settings',
+  hatches: 'another of the hatches that fit is shown for some settings',
   candidates: 'the list of what fits is wrong for some settings',
   invisible: 'blocks are not drawn',
   unmeasured: 'nothing was recorded about the faces between see-through blocks',
@@ -20,24 +21,23 @@ export interface Difference {
   amounts: Record<string, number>;
 }
 
-/** Up to these amounts, in every version. */
+/** Up to these amounts. */
 export interface KnownDifference extends Difference {
+  /** How the versions that have it start, such as `2.8.`. Without it, every version may. */
+  versions?: string;
   reason: string;
 }
 
 export function differencesOf(report: PackReport): Difference[] {
-  const { name, controller, mismatches, candidateDifferences: candidates } = report;
+  const { name, controller, mismatches, otherHatches, candidateDifferences: candidates } = report;
   const each = (names: readonly string[]) => Object.fromEntries(names.map((name) => [name, 1]));
+  const most = (wrong: PackReport['mismatches']): Difference['amounts'] =>
+    wrong.length
+      ? { blocks: Math.max(...wrong.map(({ blocks }) => blocks)), settings: wrong.length }
+      : {};
   const amounts: Array<[Difference['kind'], Difference['amounts']]> = [
-    [
-      'blocks',
-      mismatches.length
-        ? {
-            blocks: Math.max(...mismatches.map(({ blocks }) => blocks)),
-            settings: mismatches.length,
-          }
-        : {},
-    ],
+    ['blocks', most(mismatches)],
+    ['hatches', most(otherHatches)],
     ['candidates', candidates ? { settings: candidates } : {}],
     ['invisible', each(report.invisible)],
     ['unmeasured', each(report.unmeasured)],
@@ -59,17 +59,23 @@ export function describeDifference({ name, controller, kind, amounts }: Differen
   };
 }
 
-/** Differences that nobody has looked at yet, or that grew. */
+/**
+ * Differences that nobody has looked at yet, or that grew. The preview of GTNH 2.8 picks the hatch
+ * it shows anew for each setting, and every pick is right.
+ */
 export function newDifferences(
   found: readonly Difference[],
   known: readonly KnownDifference[],
+  version: string,
 ): Difference[] {
   return found.filter(
     ({ controller, kind, amounts }) =>
+      kind !== 'hatches' &&
       !known.some(
         (entry) =>
           entry.controller === controller &&
           entry.kind === kind &&
+          version.startsWith(entry.versions ?? '') &&
           Object.entries(amounts).every(([what, amount]) => amount <= (entry.amounts[what] ?? 0)),
       ),
   );

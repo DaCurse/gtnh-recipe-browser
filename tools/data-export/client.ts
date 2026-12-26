@@ -16,7 +16,7 @@ import { questMobRequests } from '../questbook/mobs';
 import { questItemReferences } from '../questbook/references';
 import { createLaunchPlan, launchRuntime, resolveRuntime } from './direct-runtime';
 import type { ExporterBuild } from './exporter-build';
-import { directoryDigest } from './lib';
+import { directoryDigest, isGtnh28 } from './lib';
 import { ensureShadowUi, type Release } from './release';
 import { formatDuration } from './stages';
 import { capture, type Toolchain } from './toolchain';
@@ -207,7 +207,8 @@ async function attempt(
     `-javaagent:${options.exporter.agentJar}`,
     '-Xms2G',
     `-Xmx${options.heap}`,
-    '-XX:+UseParallelGC',
+    // GTNH 2.8 keeps more at once than the parallel collector has room for.
+    isGtnh28(options.release.version) ? '-XX:+UseG1GC' : '-XX:+UseParallelGC',
     '-Djava.awt.headless=false',
     '-Djava.net.preferIPv4Stack=true',
     // StillClock.java makes Java's random numbers repeat themselves.
@@ -269,7 +270,9 @@ async function attempt(
   }
   const exit = await finished;
   const status = await readJson<AutomationStatus>(statusFile);
-  if (!killed && exit.exitCode === 0 && status?.phase === 'complete') return { status };
+  // The client says so once every file is on disk. Windows may still stop it while it closes,
+  // which GTNH 2.8.0 does every time.
+  if (!killed && status?.phase === 'complete') return { status };
   const heartbeat = await readJson<Heartbeat>(heartbeatFile);
   const threads = join(statusDirectory, 'stalled-threads.txt');
   if (existsSync(threads))

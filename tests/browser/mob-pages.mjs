@@ -34,6 +34,12 @@ const KNOWN = new Set([
 const BOX = { left: 8, top: 8, width: 46, height: 52 };
 const PICTURE_HEIGHT = 64;
 const GAP = 12;
+/**
+ * The exporter's pictures of GTNH 2.8 light mobs differently, and have nothing or a few stray
+ * pixels for quests. Shapes and colors still tell whether the app is right, but brightness doesn't.
+ */
+const isGtnh28 = new URL(base).searchParams.get('version')?.startsWith('2.8.');
+const BRIGHTNESS = [0.5, 2.5];
 const json = async (name) => JSON.parse(await readFile(join(exportDirectory, name), 'utf8'));
 const { tasks } = await json('mob-requests.json');
 const { quests, questYaw: yaw, infos, infoMouse } = await json('mobs.json');
@@ -63,8 +69,26 @@ function onPage(data, multiplied) {
   return shown;
 }
 
+const isBlank = (picture) => !picture.some((value, at) => at % 4 === 3 && value);
+
 /** The share of the mob's pixels that are like none around the same place in the other picture. */
 function difference(game, app, { width, height }) {
+  /** How much brighter the game's pixel is, within what light can do. */
+  const light = (ours, wanted) => {
+    if (!isGtnh28) return 1;
+    let [both, own] = [0, 0];
+    for (let channel = 0; channel < 3; channel++) {
+      both += ours(channel) * wanted(channel);
+      own += ours(channel) ** 2;
+    }
+    return Math.min(BRIGHTNESS[1], Math.max(BRIGHTNESS[0], both / (own || 1)));
+  };
+  const alike = (ours, wanted) => {
+    const factor = light(ours, wanted);
+    return [0, 1, 2].every(
+      (channel) => Math.abs(Math.min(255, ours(channel) * factor) - wanted(channel)) <= SAME,
+    );
+  };
   const real = onPage(game, true);
   const ours = onPage(app, false);
   const matches = (x, y) => {
@@ -72,19 +96,19 @@ function difference(game, app, { width, height }) {
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const near = at + dy * width + dx;
-        const close = (light) =>
-          [0, 1, 2].every((channel) => {
+        const close = (added) =>
+          alike(
+            (channel) => ours[near * 3 + channel],
             // The game's picture counts light that it adds as opaque, but a page shines through it.
-            const wanted = light
-              ? Math.min(255, game[at * 4 + channel] + PAGE)
-              : real[at * 3 + channel];
-            return Math.abs(ours[near * 3 + channel] - wanted) <= SAME;
-          });
+            (channel) =>
+              added ? Math.min(255, game[at * 4 + channel] + PAGE) : real[at * 3 + channel],
+          );
         // Drawing something see-through on the mob makes the game's picture see-through as well.
         const solid =
           app[near * 4 + 3] === 255 &&
-          [0, 1, 2].every(
-            (channel) => Math.abs(app[near * 4 + channel] - game[at * 4 + channel]) <= SAME,
+          alike(
+            (channel) => app[near * 4 + channel],
+            (channel) => game[at * 4 + channel],
           );
         if (solid || close(false) || close(true)) return true;
       }
@@ -132,6 +156,7 @@ const browser = await launchBrowser({ args: ['--enable-gpu', '--enable-unsafe-sw
 const failed = new Set();
 /** Mobs of Mob Info that have a picture instead of a model. */
 const flat = new Set();
+const blank = new Set();
 const shares = [];
 const paintedShares = [];
 try {
@@ -170,17 +195,21 @@ try {
       console.log(`${name}: the dataset has no model of it`);
       continue;
     }
-    const app = await pixels(Buffer.from(drawn, 'base64'));
+    const { data: app } = await pixels(Buffer.from(drawn, 'base64'));
     // Some boxes of Mob Info are empty in the game. Anything else has to show something.
     const empty = request.info?.parts.length === 0;
-    const share = difference(game.data, app.data, game.info) ?? (empty ? 0 : 1);
+    if (isGtnh28 && !empty && !isBlank(app) && (request.task || isBlank(game.data))) {
+      blank.add(name);
+      continue;
+    }
+    const share = difference(game.data, app, game.info) ?? (empty ? 0 : 1);
     shares.push({ share, file, name });
     if (share > DIFFERENT_SHARE && !KNOWN.has(name)) {
       failed.add(name);
       console.log(`${name} (${file}): ${Math.round(share * 100)}% of it looks different`);
     }
-    const other = await pixels(Buffer.from(drawnWithout, 'base64'));
-    const otherShare = difference(game.data, other.data, game.info) ?? (empty ? 0 : 1);
+    const { data: other } = await pixels(Buffer.from(drawnWithout, 'base64'));
+    const otherShare = difference(game.data, other, game.info) ?? (empty ? 0 : 1);
     paintedShares.push({ share: otherShare, file, name });
     if (otherShare > DIFFERENT_SHARE && !KNOWN.has(name)) {
       failed.add(name);
@@ -189,7 +218,7 @@ try {
       );
     }
     const raw = { width, height, channels: 3 };
-    const beside = await sharp(onPage(app.data, false), { raw }).png().toBuffer();
+    const beside = await sharp(onPage(app, false), { raw }).png().toBuffer();
     await sharp(onPage(game.data, true), { raw })
       .extend({ right: width + GAP, background: '#000' })
       .composite([{ input: beside, left: width + GAP, top: 0 }])
@@ -214,4 +243,6 @@ console.log(
   `${names.size - failed.size - flat.size} of ${names.size} mobs look as in the game, and ` +
     `${flat.size} have a picture: ${[...flat].join(', ')}`,
 );
+if (blank.size)
+  console.log(`The game's picture of ${blank.size} mobs is empty: ${[...blank].join(', ')}`);
 if (failed.size) process.exitCode = 1;

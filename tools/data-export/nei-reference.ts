@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import sharp from 'sharp';
+import { isGtnh28 } from './lib';
 
 const USAGE = `List the NEI tabs nobody has compared with the game yet.
 
@@ -42,7 +43,7 @@ interface Picture {
 
 interface ReferenceIndex {
   schemaVersion: 1;
-  /** Every layout that was compared; GTNH versions can differ. Pictures show the last one. */
+  /** Every layout that was compared; GTNH versions can differ. Pictures show one of them. */
   tabs: Record<string, { layouts: string[]; pages: Array<{ page: number; picture: string }> }>;
 }
 
@@ -107,8 +108,16 @@ export async function tabsToReview(root: string, exportDirectory: string): Promi
   return findTabsToReview(await readHandlers(exportDirectory), await readReviewed(root));
 }
 
-/** Keep one copy of each picture, and only the pictures a tab still uses. */
-async function save(root: string, exportDirectory: string, tabs: TabToReview[]): Promise<void> {
+/**
+ * Keep one copy of each picture, and only the pictures a tab still uses. GTNH 2.8 leaves the
+ * pictures of later versions alone, and adds those of tabs that have none.
+ */
+async function save(
+  root: string,
+  exportDirectory: string,
+  tabs: TabToReview[],
+  version: string,
+): Promise<void> {
   const directory = join(root, REFERENCE_DIRECTORY);
   await mkdir(directory, { recursive: true });
   const handlers = await readHandlers(exportDirectory);
@@ -117,7 +126,8 @@ async function save(root: string, exportDirectory: string, tabs: TabToReview[]):
   ) as Picture[];
   const reviewed = await readReviewed(root);
   const pages = new Map<string, ReferenceIndex['tabs'][string]['pages']>();
-  const wanted = new Set(tabs.map(({ id }) => id));
+  const kept = (id: string) => (isGtnh28(version) && reviewed.tabs[id]?.pages) || undefined;
+  const wanted = new Set(tabs.map(({ id }) => id).filter((id) => !kept(id)?.length));
   await Promise.all(
     pictures.map(async (picture) => {
       const handler = handlers.find(
@@ -142,7 +152,7 @@ async function save(root: string, exportDirectory: string, tabs: TabToReview[]):
   for (const { id, layout } of tabs)
     reviewed.tabs[id] = {
       layouts: [...(reviewed.tabs[id]?.layouts ?? []), layout].sort(),
-      pages: (pages.get(id) ?? []).sort(
+      pages: (pages.get(id) ?? kept(id) ?? []).sort(
         (left, right) => left.page - right.page || left.picture.localeCompare(right.picture),
       ),
     };
@@ -173,7 +183,7 @@ async function main(): Promise<number> {
   for (const { id, name, reason } of tabs) console.log(`${reason.padEnd(8)}${name}  (${id})`);
   if (!tabs.length) console.log(`Every NEI tab of ${version} has been compared with the game.`);
   else if (values.save) {
-    await save(root, exportDirectory, tabs);
+    await save(root, exportDirectory, tabs, version);
     console.log(`Marked ${tabs.length} tabs as compared in ${REFERENCE_DIRECTORY}.`);
   } else console.log(`${tabs.length} tabs still need a comparison with the game.`);
   return 0;

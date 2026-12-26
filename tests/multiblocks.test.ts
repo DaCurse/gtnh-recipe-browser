@@ -555,8 +555,16 @@ describe('multiblock sliders', () => {
     expect(closed).toMatchObject({ mismatches: [], candidateDifferences: 0 });
 
     // Another top at the end shows that not only a level was added.
-    const other = withoutFaces(state({ tier: 1, height: 300 }, pillar(1, 300, CASING)));
-    expect(pack(raw([...recorded, other], sliders)).report.mismatches).toHaveLength(1);
+    const topped = (top: number) =>
+      pack(
+        raw(
+          [...recorded, withoutFaces(state({ tier: 1, height: 300 }, pillar(1, 300, top)))],
+          sliders,
+        ),
+      ).report;
+    expect(topped(CONTROLLER)).toMatchObject({ mismatches: [{ blocks: 1 }], otherHatches: [] });
+    // One that also fits there is only another choice of the game.
+    expect(topped(CASING)).toMatchObject({ mismatches: [], otherHatches: [{ blocks: 1 }] });
     expect(() => pack(raw(recorded, sliders))).toThrow('nothing to check its levels with');
     // Nothing repeats, so the slider ends where the recording does.
     const flat = heights.map((height) => state({ tier: 1, height }, pillar(1, 1)));

@@ -1,0 +1,296 @@
+{
+  "bartworks.neiHandler.BioVatNEIHandler|Bacterial Vat": [
+    "Missing text: +",
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "com.kuba6000.mobsinfo.nei.MobHandlerInfernal|Infernal Drops": [
+    "Missing text: #",
+    "Missing text: Inferno drops - #% (#%)",
+    "Missing text: Ultra drops - #% (#%)"
+  ],
+  "com.kuba6000.mobsinfo.nei.MobHandler|Mob Info": [
+    "Missing text:  but # places...",
+    "Missing text: #%",
+    "Missing text: Cannot spawn infernal",
+    "Missing text: Max health:",
+    "Missing text: Mod:",
+    "Missing text: Pech Forager",
+    "Missing text: Spawns everywhere",
+    "Missing text: Spawns in # places...",
+    "Missing text: Time:",
+    "Missing text: Usage:",
+    "Missing text: witchery.illusionZombie"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Acid Generator": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Alloy Smelter": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Alloy Smelter Molding": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Alloy Smelter Recycling": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Arc Furnace": [
+    "Missing text: Voltage:",
+    "Text NEI does not print: Voltage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Arc Furnace Recycling": [
+    "Missing text: Voltage:",
+    "Text NEI does not print: Voltage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Assembler": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Bending Machine": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Blast Furnace": ["Missing text: Heat Capacity:"],
+  "gregtech.nei.GTNEIDefaultHandler|Brewery": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Canner": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Centrifuge": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Chemical Bath": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Chemical Plant": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Chemical Reactor": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Circuit Assembly Line": ["Missing text: NC"],
+  "gregtech.nei.GTNEIDefaultHandler|Clarifier": ["Missing text: #%"],
+  "gregtech.nei.GTNEIDefaultHandler|Combustion Generator Fuels": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Component Assembly Line": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Compressor": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Cutting Machine": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|DTPF": ["Missing text: Heat Capacity:"],
+  "gregtech.nei.GTNEIDefaultHandler|Dehydrator": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Digester": ["Missing text: Heat Capacity:"],
+  "gregtech.nei.GTNEIDefaultHandler|Distillery": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Extractor": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Extreme Diesel Engine Fuel": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Extruder": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Eye of Harmony": ["Missing text: #", "Missing text: Warning:"],
+  "gregtech.nei.GTNEIDefaultHandler|Fermenter": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Fluid Canner": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Fluid Extractor": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Fluid Extractor Recycling": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Fluid Heater": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Fluid Solidifier": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Forge Hammer": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Forming Press": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Fusion Reactor": [
+    "Missing text: Start:",
+    "Text NEI does not print: Start:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Gas Turbine Fuel": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Helioflux Melting Core": ["Missing text: Heat Capacity:"],
+  "gregtech.nei.GTNEIDefaultHandler|Large Boiler": ["Text NEI does not print: Fuel Density:"],
+  "gregtech.nei.GTNEIDefaultHandler|Large Chemical Reactor": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Lathe": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Macerator": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Macerator Recycling": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Magic Energy Absorber Fuels": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Milling": ["Missing text: NC*"],
+  "gregtech.nei.GTNEIDefaultHandler|Mixer": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Multiblock Centrifuge": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Multiblock Dehydrator": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Multiblock Mixer": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor MkI": ["Text NEI does not print: Fuel Value:"],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor MkII": [
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor MkIII": [
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor MkIV": [
+    "Text NEI does not print: Fuel Value:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Naquadah Reactor MkV": ["Text NEI does not print: Fuel Value:"],
+  "gregtech.nei.GTNEIDefaultHandler|Ore Washer": ["Missing text: #%"],
+  "gregtech.nei.GTNEIDefaultHandler|Packager": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Plasma Generator Fuels": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Precise Assembler": [
+    "Missing text: Need MK-# Casing",
+    "Text NEI does not print: Need Mk-# Casing"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Primitive Blast Furnace": ["Missing text: #%"],
+  "gregtech.nei.GTNEIDefaultHandler|Printer": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Quantum Force Transformer": [
+    "Missing text: #%",
+    "Missing text: NC"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Rocket Engine Fuel": ["Missing text: Fuel Value:"],
+  "gregtech.nei.GTNEIDefaultHandler|Scanner": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Semifluid Generator Fuels": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Simple Dust Washer": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Slicer": [
+    "Missing text: Needs Cleanroom",
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Source Chamber": ["Missing text: Energy:"],
+  "gregtech.nei.GTNEIDefaultHandler|Space Assembler": [
+    "Missing text: Needs MK-# Module",
+    "Text NEI does not print: Needs Mk-# Module"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Space Mining": [
+    "Missing text: Needs MK-# Module",
+    "Text NEI does not print: Needs Mk-# Module"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Target Chamber": [
+    "Missing text: PC",
+    "Missing text: Voltage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Thermal Boiler": ["Missing text: #%"],
+  "gregtech.nei.GTNEIDefaultHandler|Thermal Generator Fuels": [
+    "Missing text: Fuel Value:",
+    "Text NEI does not print: Fuel Density:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|TiC Part Extruding": ["Missing text: Usage:"],
+  "gregtech.nei.GTNEIDefaultHandler|Tree Growth Simulator": ["Missing text: NC"],
+  "gregtech.nei.GTNEIDefaultHandler|Unpackager": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Vacuum Furnace": ["Missing text: Heat Capacity:"],
+  "gregtech.nei.GTNEIDefaultHandler|Wiremill": [
+    "Missing text: Usage:",
+    "Text NEI does not print: Usage:"
+  ],
+  "gregtech.nei.GTNEIDefaultHandler|Zhuhai - Fishing Port": ["Missing text: #%"],
+  "gtneioreplugin.plugin.gregtech5.PluginGT5SmallOreStat|Small Ore Stats": [
+    "Missing text: Ore name:",
+    "Missing text: See All"
+  ],
+  "gtneioreplugin.plugin.gregtech5.PluginGT5VeinStat|Vein Stats": [
+    "Missing text: Between:",
+    "Missing text: Primary:",
+    "Missing text: Secondary:",
+    "Missing text: See All",
+    "Missing text: Sporadic:",
+    "Missing text: Vein name:"
+  ]
+}

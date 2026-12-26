@@ -28,5 +28,11 @@
     "bytes": 754596395,
     "sha256": "dab0362d995f99834b8a08ab97a5de416cb28e091acab49fd4defc2ac84581a1",
     "sourceCommit": "3d40134d616edcde87d4d42d434e2b7d0617fdeb"
+  },
+  "2.8.0": {
+    "url": "https://downloads.gtnewhorizons.com/Multi_mc_downloads/GT_New_Horizons_2.8.0_Java_17-25.zip",
+    "bytes": 598142056,
+    "sha256": "f62f7910b33f07ecd20fd69d41dd435a010e866fb223966945bd758e707ba310",
+    "sourceCommit": "c3ba07ccba1b772777f6fc57e53bb70c8547adb7"
   }
 }

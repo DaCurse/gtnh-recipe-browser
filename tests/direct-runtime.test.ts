@@ -114,6 +114,7 @@ describe('direct GTNH runtime resolver', () => {
             name: 'com.example:library:1',
             downloads: { artifact: library },
           },
+          { name: 'com.example:plain:1', url: 'https://maven.example/' },
         ],
       });
       await writePatch(root, 'early.json', {
@@ -159,18 +160,23 @@ describe('direct GTNH runtime resolver', () => {
       const metadata = await readRuntimePackMetadata(root);
       expect(metadata.patches.map(({ patch }) => patch.order)).toEqual([-2, 3, 5, 100]);
 
+      const download: typeof fetch = async (url) => {
+        if (String(url).startsWith('https://resources.download.minecraft.net/')) {
+          return new Response(await readFile(objectPath), { status: 200 });
+        }
+        if (String(url) === 'https://maven.example/com/example/plain/1/plain-1.jar')
+          return new Response(await readFile(libraryPath), { status: 200 });
+        if (String(url) === 'https://maven.example/com/example/plain/1/plain-1.jar.sha1')
+          return new Response(`${library.sha1}  plain-1.jar`, { status: 200 });
+        throw new Error(`Unexpected test URL ${url}`);
+      };
       const resolution = await resolveRuntime({
         root,
         platform: LINUX_X86_64,
         cacheDirectory: join(root, 'cache'),
         extractNatives: false,
         identity: { username: 'OfflineUser' },
-        fetch: async (url) => {
-          if (String(url).startsWith('https://resources.download.minecraft.net/')) {
-            return new Response(await readFile(objectPath), { status: 200 });
-          }
-          throw new Error(`Unexpected test URL ${url}`);
-        },
+        fetch: download,
       });
       expect(resolution.patches.map((patch) => patch.order)).toEqual([-2, 3, 5, 100]);
       expect(resolution.mainClass).toBe('com.example.Wrapper');
@@ -179,7 +185,13 @@ describe('direct GTNH runtime resolver', () => {
       expect(resolution.gameArgs).toContain('--tweakClass');
       expect(resolution.gameArgs).toContain('OfflineUser');
       expect(resolution.gameArgs).toContain('1.7.10');
-      expect(resolution.classpath).toHaveLength(3);
+      expect(resolution.classpath).toHaveLength(4);
+      expect(resolution.artifacts.find(({ name }) => name === 'com.example:plain:1')).toMatchObject(
+        {
+          url: 'https://maven.example/com/example/plain/1/plain-1.jar',
+          actualSha1: library.sha1,
+        },
+      );
       expect(resolution.classpath.every((path) => path.endsWith('.jar'))).toBe(true);
       expect(resolution.artifacts.map((artifact) => artifact.name)).toContain(
         'com.example:native:1:natives-linux',
@@ -209,7 +221,7 @@ describe('direct GTNH runtime resolver', () => {
         platform: WINDOWS_X86_64,
         cacheDirectory: join(root, 'windows-cache'),
         extractNatives: false,
-        fetch: async () => new Response(await readFile(objectPath), { status: 200 }),
+        fetch: download,
       });
       expect(windows.artifacts.map((artifact) => artifact.name)).toContain(
         'com.example:native:1:natives-windows-64',
@@ -229,12 +241,7 @@ describe('direct GTNH runtime resolver', () => {
         extractNatives: false,
         download: false,
         identity: { username: 'OfflineUser' },
-        fetch: async (url) => {
-          if (String(url).startsWith('https://resources.download.minecraft.net/')) {
-            return new Response(await readFile(objectPath), { status: 200 });
-          }
-          throw new Error(`Unexpected test URL ${url}`);
-        },
+        fetch: download,
       });
       expect(cached.artifacts.map((artifact) => artifact.actualSha1)).toEqual(
         resolution.artifacts.map((artifact) => artifact.actualSha1),

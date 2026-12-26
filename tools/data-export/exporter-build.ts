@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { sha256File } from './lib';
+import { isGtnh28, sha256File } from './lib';
 import { capture, run, type Toolchain } from './toolchain';
 import { fingerprint } from './stages';
 import type { Release } from './release';
@@ -84,6 +84,16 @@ const OVERLAYS: ReadonlyArray<[source: string, target: string]> = [
   ['tools/data-export/overlay/SpecialModels.java', 'main'],
 ];
 
+/** What GTNH 2.8 needs differently, applied to the finished copy with its overlays. */
+const PATCH_28 = 'tools/data-export/patches/gtnh-2.8.patch';
+/** They change classes that GTNH 2.8 does not have. */
+const NOT_IN_28 = new Set([
+  'tools/data-export/overlay/AnvilOrderMixin.java',
+  'tools/data-export/overlay/MobSoulMixin.java',
+  'tools/data-export/overlay/OreBlockOrderMixin.java',
+  'tools/data-export/overlay/PyrolusiumLeafMixin.java',
+]);
+
 /** Compiled into a Java agent of their own, which the client starts with. */
 const AGENT = [
   'tools/data-export/overlay/DrawTap.java',
@@ -139,8 +149,11 @@ export async function buildExporter(options: {
   const submodule = join(root, 'nesql-exporter@ShadowTheAge');
   const commit = capture(toolchain, 'git', ['rev-parse', 'HEAD'], submodule).trim();
   const patches = PATCHES.map((name) => `tools/data-export/patches/${name}`);
+  const old = isGtnh28(release.version);
+  const overlays = OVERLAYS.filter(([source]) => !old || !NOT_IN_28.has(source));
+  const lastPatches = old ? [PATCH_28] : [];
   const sources: Record<string, string> = {};
-  for (const path of [...patches, ...OVERLAYS.map(([source]) => source), ...AGENT])
+  for (const path of [...patches, ...overlays.map(([source]) => source), ...lastPatches, ...AGENT])
     sources[path] = await sha256File(join(root, path));
   const key = await fingerprint(root, {
     files: ['tools/data-export/exporter-build.ts', 'tools/data-export/check_exporter_api.py'],
@@ -174,11 +187,13 @@ export async function buildExporter(options: {
       join(source, 'src/main/resources/mixins.nesql.late.json'),
       `${JSON.stringify(MIXINS, null, 2)}\n`,
     );
-    for (const [overlay, target] of OVERLAYS)
+    for (const [overlay, target] of overlays)
       await cp(join(root, overlay), join(source, PACKAGE, target, basename(overlay)));
     await mkdir(join(source, AGENT_PACKAGE), { recursive: true });
     for (const overlay of AGENT)
       await cp(join(root, overlay), join(source, AGENT_PACKAGE, basename(overlay)));
+    for (const patch of lastPatches)
+      await run(toolchain, 'patch', ['--batch', '-p1', '-i', join(root, patch)], { cwd: source });
     const service = join(source, 'src/main/resources/META-INF/services', SERVICE);
     await mkdir(dirname(service), { recursive: true });
     await writeFile(service, 'com.github.dcysteine.nesql.exporter.special.RuntimeSpecialAdapter\n');

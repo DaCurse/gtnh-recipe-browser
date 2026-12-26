@@ -313,6 +313,25 @@ describe('NEI special sidecar contract', () => {
     expect(patch).not.toContain('nesql-exporter@ShadowTheAge/');
   });
 
+  it('expects no pages of mods that GTNH 2.8 does not have', async () => {
+    const source = structuredClone(await fixture());
+    const later = [
+      'crop-output',
+      'mutation-pool',
+      'crop-breeding',
+      'vending-trade',
+      'worldgen-loot',
+    ];
+    source.categories = source.categories.filter((category) => !later.includes(category));
+    source.records = source.records.filter(({ category }) => !later.includes(category));
+    expect(() => canonicalizeSpecialData(source)).toThrow(/missing requested category crop-output/);
+    source.sourceVersions.gtnhVersion = '2.8.0';
+    expect(() => canonicalizeSpecialData(source)).not.toThrow();
+    source.categories = source.categories.filter((category) => category !== 'loot-bag');
+    source.records = source.records.filter(({ category }) => category !== 'loot-bag');
+    expect(() => canonicalizeSpecialData(source)).toThrow(/missing requested category loot-bag/);
+  });
+
   it('pins and wires the maintained runtime adapter for every special category', async () => {
     const adapter = await readFile('tools/data-export/overlay/RuntimeSpecialAdapter.java', 'utf8');
     for (const category of SPECIAL_CATEGORY_IDS) {

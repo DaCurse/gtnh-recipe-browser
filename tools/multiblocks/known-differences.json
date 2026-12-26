@@ -5,5 +5,27 @@
     "kind": "empty",
     "amounts": {},
     "reason": "The preview in the game is empty too"
+  },
+  {
+    "name": "PCB Factory",
+    "controller": "i:gregtech:gt.blockmachines:356",
+    "kind": "blocks",
+    "amounts": {
+      "blocks": 8,
+      "settings": 30
+    },
+    "versions": "2.8.",
+    "reason": "Settings that combine its upgrades show hatches in places that are empty otherwise"
+  },
+  {
+    "name": "Lapotronic Supercapacitor",
+    "controller": "i:gregtech:gt.blockmachines:13106",
+    "kind": "blocks",
+    "amounts": {
+      "blocks": 260,
+      "settings": 3
+    },
+    "versions": "2.8.",
+    "reason": "One of the recorded combinations of its three sliders builds another height"
   }
 ]

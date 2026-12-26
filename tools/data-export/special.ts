@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { PackedNeiHandler } from '../../src/lib/dataset/datasetSchema';
+import { isGtnh28 } from './lib';
 
 /** The wire version of browser-nei-special.json. */
 const SPECIAL_SCHEMA_VERSION = 1 as const;
@@ -22,6 +23,15 @@ export const SPECIAL_CATEGORY_IDS = [
   'worldgen-loot',
   'gt-ore-processing',
 ] as const;
+
+/** Their mods and pages came with GTNH 2.9.0. */
+const NOT_IN_28: ReadonlySet<string> = new Set([
+  'crop-output',
+  'mutation-pool',
+  'crop-breeding',
+  'vending-trade',
+  'worldgen-loot',
+]);
 
 const SPECIAL_CATEGORY_ORDER = [
   ...SPECIAL_CATEGORY_IDS,
@@ -194,7 +204,7 @@ export interface GtRecipeCategorySource {
 }
 
 interface SpecialValidationOptions {
-  /** Defaults to every category in SPECIAL_CATEGORY_IDS. */
+  /** Defaults to every category in SPECIAL_CATEGORY_IDS that the release has. */
   requiredCategories?: readonly SpecialCategoryId[];
   /** Defaults to true; use false only for a deliberately partial development export. */
   requireNonEmptyCategories?: boolean;
@@ -613,9 +623,12 @@ function categories(value: unknown, records: readonly SpecialRecord[]): SpecialC
 function validateCategoryCoverage(
   listed: readonly SpecialCategoryId[],
   records: readonly SpecialRecord[],
+  gtnhVersion: string,
   options: SpecialValidationOptions,
 ): void {
-  const required = options.requiredCategories ?? SPECIAL_CATEGORY_IDS;
+  const required =
+    options.requiredCategories ??
+    SPECIAL_CATEGORY_IDS.filter((id) => !isGtnh28(gtnhVersion) || !NOT_IN_28.has(id));
   for (const category of required) {
     if (!listed.includes(category))
       throw new SpecialDataError(`missing requested category ${category}`);
@@ -760,7 +773,7 @@ export function canonicalizeSpecialData(
   }
   const normalizedViews = viewTypes(value.specialViewTypes, iconIds);
   if (normalizedViews) data.specialViewTypes = normalizedViews;
-  validateCategoryCoverage(data.categories, data.records, options);
+  validateCategoryCoverage(data.categories, data.records, data.sourceVersions.gtnhVersion, options);
   validateReferences(data, options);
   return data;
 }

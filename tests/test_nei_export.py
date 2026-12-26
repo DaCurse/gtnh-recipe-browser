@@ -207,6 +207,39 @@ class NeiExportTest(unittest.TestCase):
         )
         self.assertIn("vial", mob["goodsIds"])
 
+    def test_a_mob_page_without_its_drops_is_found_by_name_and_health(self):
+        def mob(health):
+            return {
+                "category": "mob-info",
+                "title": "Bat",
+                "goodsIds": ["a"],
+                "payload": {"health": health},
+                "outputs": [{"goodsId": "a"}],
+            }
+
+        texts = (
+            ("Bat", 57, 7),
+            ("Mod: Minecraft", 57, 17),
+            ("Max health: 6.0", 57, 27),
+            ("Spawns everywhere", 57, 37),
+            ("Normal drops", 6, 83),
+        )
+        page = {
+            "slots": [],
+            "texts": [
+                {"text": text, "x": x, "y": y, "color": 0x555555}
+                for text, x, y in texts
+            ],
+        }
+        bat, other = mob(6.0), mob(20.0)
+        add_page_facts(
+            [bat, other],
+            [{"class": "com.kuba6000.mobsinfo.nei.MobHandler", "pages": [page]}],
+        )
+        self.assertIn({"text": "Spawns everywhere"}, bat["payload"]["lines"])
+        self.assertEqual(bat["outputs"], [{"goodsId": "a"}])
+        self.assertNotIn("lines", other["payload"])
+
     def test_mobs_have_a_model_or_a_picture(self):
         def insert(table, *values):
             return f"INSERT INTO {table} VALUES({','.join(values)})\n"

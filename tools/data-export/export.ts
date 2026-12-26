@@ -393,6 +393,7 @@ async function main(): Promise<number> {
     const unknown = newDifferences(
       packed.differences,
       JSON.parse(await readFile(join(root, KNOWN_DIFFERENCES), 'utf8')) as KnownDifference[],
+      version,
     );
     if (unknown.length)
       throw new Error(

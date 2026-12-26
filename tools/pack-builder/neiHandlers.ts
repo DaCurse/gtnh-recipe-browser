@@ -48,7 +48,7 @@ function recipeFingerprint(recipe: DecodedRecipe): string {
     side.filter((io) => io.kind === kind).map((io) => [io.goodsId, io.amount] as const);
   return fingerprint(
     recipe.gt?.durationTicks ?? 0,
-    recipe.gt?.voltage ?? 0,
+    (recipe.gt?.voltage ?? 0) * (recipe.gt?.amperage ?? 1),
     pairs('item', recipe.outputs),
     pairs('fluid', recipe.inputs),
     pairs('fluid', recipe.outputs),

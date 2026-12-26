@@ -133,13 +133,20 @@ describe('a recording', () => {
     0,
     ...[0, 1, 2, 3].flatMap((corner) => [corner, 0, 0, 0, 0, 0xffffffff]),
   ];
-  const cells = (block: number) => ({
+  const cells = (block: number, element = -1) => ({
     cells: deflateSync(
-      Buffer.from(Int32Array.from([0, 0, 0, 0, 0, 1, -1, 1, 0, 0, block, block, 1, -1]).buffer),
+      Buffer.from(
+        Int32Array.from([0, 0, 0, 0, 0, 1, -1, 1, 0, 0, block, block, 1, element]).buffer,
+      ),
     ).toString('base64'),
   });
 
-  async function record(sprites: RawSprite[], numbers: number[], format = RECORDING_FORMAT) {
+  async function record(
+    sprites: RawSprite[],
+    numbers: number[],
+    format = RECORDING_FORMAT,
+    changes: Partial<RawMultiblock> = {},
+  ) {
     const block = (item: string, group: 'block' | 'controller') => ({
       item,
       name: item,
@@ -166,6 +173,7 @@ describe('a recording', () => {
         { set: { tier: 1 }, ...cells(1) },
         { set: { tier: 2 }, ...cells(2) },
       ],
+      ...changes,
     };
     const files = {
       'index.json': {
@@ -218,6 +226,29 @@ describe('a recording', () => {
     ]);
   });
 
+  it('may show another hatch that fits in the same place', async () => {
+    const differences = async (candidates: string[][]) => {
+      await record([await texture('test:a', plain(RED))], [0, 0, 0], RECORDING_FORMAT, {
+        controls: [{ key: 'tier', min: 1, max: 2, defined: false }],
+        elements: [{ candidates }],
+        // The game shows another block the next time.
+        states: [
+          { set: { tier: 1 }, ...cells(1, 0) },
+          { set: { tier: 2 }, ...cells(1, 0) },
+          { set: { tier: 2 }, ...cells(2, 0) },
+        ],
+      });
+      const { report } = await packRecording(folder);
+      return report.differences.filter(({ name }) => name === 'Furnace');
+    };
+    const furnace = { name: 'Furnace', controller: 'i:test:0' };
+    const amounts = { blocks: 1, settings: 1 };
+    expect(await differences([['i:test:1'], ['i:test:2']])).toEqual([
+      { ...furnace, kind: 'hatches', amounts },
+    ]);
+    expect(await differences([['i:test:1']])).toEqual([{ ...furnace, kind: 'blocks', amounts }]);
+  });
+
   it('is refused if an earlier exporter made it', async () => {
     await record([await texture('test:a', plain(RED))], [0, 0, 0], 1);
     await expect(packRecording(folder)).rejects.toThrow('format 1 instead of 3');
@@ -236,9 +267,19 @@ describe('differences from the game', () => {
   const known = [{ ...wrong(4), reason: 'It is known' }];
 
   it('are new when nobody knows them or they grew', () => {
-    expect(newDifferences([wrong(4), wrong(3)], known)).toEqual([]);
+    expect(newDifferences([wrong(4), wrong(3)], known, '2.9.0')).toEqual([]);
     const others = [wrong(5), wrong(4, 'i:test:1'), { ...wrong(4), kind: 'cut' as const }];
-    expect(newDifferences(others, known)).toEqual(others);
+    expect(newDifferences(others, known, '2.9.0')).toEqual(others);
+  });
+
+  it('are known in one line of versions only', () => {
+    const known = [{ ...wrong(4), versions: '2.8.', reason: 'Looked at' }];
+    expect(newDifferences([wrong(4)], known, '2.8.0')).toEqual([]);
+    expect(newDifferences([wrong(4)], known, '2.9.0')).toEqual([wrong(4)]);
+  });
+
+  it('may show any hatch that fits', () => {
+    expect(newDifferences([{ ...wrong(4), kind: 'hatches' as const }], [], '2.8.0')).toEqual([]);
   });
 
   it('say which multiblock and how much', () => {

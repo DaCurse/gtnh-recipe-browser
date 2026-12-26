@@ -5,7 +5,8 @@ import { launchBrowser } from './harness.mjs';
 
 // Puts every page NEI drew during an export next to the browser's version of it and
 // fails on a page that lost something. nei-known-differences.json lists what is
-// different on purpose or not done yet; add to it only after looking at the pictures.
+// different on purpose or not done yet, and nei-known-differences-2.8.json what else is in
+// GTNH 2.8. Add to them only after looking at the pictures.
 const [base, exportDirectory, output, only = '', accept] = process.argv.slice(2);
 if (!output)
   throw new Error(
@@ -112,8 +113,15 @@ try {
   results.sort((left, right) => left.place - right.place);
   await writeFile(join(output, 'results.json'), JSON.stringify(results, null, 2));
 }
-const knownFile = new URL('./nei-known-differences.json', import.meta.url);
-const known = JSON.parse(await readFile(knownFile, 'utf8'));
+const readKnown = async (file) => JSON.parse(await readFile(file, 'utf8'));
+const everyVersion = new URL('./nei-known-differences.json', import.meta.url);
+/** GTNH 2.8 words many lines differently, which must not hide the same mistake in later versions. */
+const isGtnh28 = new URL(base).searchParams.get('version')?.startsWith('2.8.');
+const knownFile = isGtnh28
+  ? new URL('./nei-known-differences-2.8.json', import.meta.url)
+  : everyVersion;
+const known = await readKnown(knownFile);
+const shared = isGtnh28 ? await readKnown(everyVersion) : {};
 /** Another version shows another recipe: compare the label, not its value. */
 const label = (text) =>
   text
@@ -123,7 +131,7 @@ const label = (text) =>
 let failures = 0;
 for (const { tab, class: owner, page, error, ...found } of results) {
   const id = `${owner}|${tab}`;
-  const allowed = new Set(known[id]);
+  const allowed = new Set([...(known[id] ?? []), ...(shared[id] ?? [])]);
   const problems = [
     ...(error ? [error] : []),
     ...(found.unknownGoods ?? []).map((goods) => `Unknown item: ${goods}`),
@@ -133,7 +141,7 @@ for (const { tab, class: owner, page, error, ...found } of results) {
   ].filter((problem) => !allowed.has(problem));
   if (!problems.length) continue;
   if (accept === '--accept') {
-    known[id] = [...new Set([...allowed, ...problems])].sort();
+    known[id] = [...new Set([...(known[id] ?? []), ...problems])].sort();
     continue;
   }
   failures += 1;

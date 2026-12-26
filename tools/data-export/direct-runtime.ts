@@ -60,6 +60,8 @@ interface RuntimeLibraryArtifact {
 
 interface RuntimeLibrary {
   name: string;
+  /** The Maven repository of a library without `downloads`. */
+  url?: string;
   rules?: RuntimeRule[];
   natives?: Record<string, string>;
   downloads?: {
@@ -502,8 +504,22 @@ function runtimeLibraryIdentity(name: string): string {
   }
 }
 
-function fallbackMavenUrl(name: string): string {
-  return `https://libraries.minecraft.net/${mavenRelativePath(name).split(sep).join('/')}`;
+function mavenUrl(name: string, repository = 'https://libraries.minecraft.net/'): string {
+  return new URL(mavenRelativePath(name).split(sep).join('/'), repository).href;
+}
+
+/** Older packs only name a library and its repository, which publishes most checksums. */
+async function mavenArtifact(
+  library: RuntimeLibrary,
+  fetcher: typeof fetch,
+): Promise<RuntimeLibraryArtifact> {
+  const url = mavenUrl(library.name, library.url);
+  const response = await fetcher(`${url}.sha1`);
+  if (response.status === 404) return { url };
+  if (!response.ok) throw new Error(`No checksum of ${url}: HTTP ${response.status}`);
+  const sha1 = normalizeSha1((await response.text()).trim().split(/\s/)[0]);
+  if (!sha1) throw new Error(`No checksum in ${url}.sha1`);
+  return { url, sha1 };
 }
 
 async function findFileByName(root: string, fileName: string): Promise<string | undefined> {
@@ -611,7 +627,7 @@ async function collectArtifactRequest(
   ) {
     throw new Error(`Artifact rules unexpectedly rejected selected library ${library.name}`);
   }
-  const url = source.url ?? (localHint ? undefined : fallbackMavenUrl(library.name));
+  const url = source.url ?? (localHint ? undefined : mavenUrl(library.name));
   if (!url && !localPath) throw new Error(`Library ${library.name} has no URL or local path`);
   return {
     name: library.name,
@@ -630,6 +646,7 @@ async function collectArtifactRequests(
   metadata: RuntimePackMetadata,
   packRoot: string,
   platform: RuntimePlatform,
+  fetcher: typeof fetch,
 ): Promise<{
   requests: RuntimeArtifactRequest[];
   mainJar?: RuntimeArtifactRequest;
@@ -649,7 +666,7 @@ async function collectArtifactRequests(
         : undefined;
       const request: RuntimeArtifactRequest = {
         name,
-        url: descriptor.url ?? (localPath ? undefined : fallbackMavenUrl(name)),
+        url: descriptor.url ?? (localPath ? undefined : mavenUrl(name)),
         sha1: descriptor.sha1,
         size: descriptor.size,
         localPath,
@@ -672,8 +689,11 @@ async function collectArtifactRequests(
   }
   for (const { library, patchUid } of librariesByIdentity.values()) {
     if (!isAllowedByRuntimeRules(normalizedRules(library.rules), platform)) continue;
-    const artifact = library.downloads?.artifact;
     const localHint = library['MMC-hint'] === 'local' || library['mmc-hint'] === 'local';
+    const artifact =
+      library.downloads || library.natives || localHint
+        ? library.downloads?.artifact
+        : await mavenArtifact(library, fetcher);
     if (artifact || localHint) {
       const request = await collectArtifactRequest(
         library,
@@ -1210,7 +1230,12 @@ export async function resolveRuntime(options: ResolveRuntimeOptions): Promise<Ru
     downloadTimeoutMs: options.downloadTimeoutMs,
     fetch: options.fetch,
   });
-  const collected = await collectArtifactRequests(metadata, packRoot, platform);
+  const collected = await collectArtifactRequests(
+    metadata,
+    packRoot,
+    platform,
+    options.fetch ?? fetch,
+  );
   if (!collected.mainJar) throw new Error('No mainJar metadata found in component patches');
   const download = options.download ?? true;
   const artifacts = await mapWithConcurrency(collected.requests, 4, (request) =>

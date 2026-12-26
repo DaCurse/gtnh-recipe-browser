@@ -22,6 +22,9 @@ export interface VersionsIndex {
   rollout?: { epoch: number; targetDatasetId: string };
 }
 
+/** GTNH 2.8 has older versions of most mods, and neither CropsNH nor the Vending Machine. */
+export const isGtnh28 = (version: string): boolean => version.startsWith('2.8.');
+
 export function argumentsMap(args: string[]): Map<string, string> {
   const result = new Map<string, string>();
   for (let index = 0; index < args.length; index += 2) {

@@ -1,0 +1,1969 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index eca384c..531e368 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -87,6 +87,9 @@ repositories {
+     }
+ }
+ 
++// A build that GTNH 2.8.0 names and Maven no longer has. Nothing here uses it.
++configurations.configureEach { exclude(group = "com.github.GTNewHorizons", module = "CodeChickenLib") }
++
+ dependencies {
+     val autoValueVersion: String by project
+     compileOnly("com.google.auto.value:auto-value-annotations:$autoValueVersion")
+@@ -176,8 +179,6 @@ dependencies {
+     }
+     val thaumcraftVersion: String by project
+     implementation("thaumcraft:Thaumcraft:$minecraftVersion-$thaumcraftVersion:dev")
+-    val aspectRecipeIndexVersion: String by project
+-    implementation("com.github.GTNewHorizons:AspectRecipeIndex:$aspectRecipeIndexVersion:dev")
+ 
+     val betterQuestingVersion: String by project
+     implementation("com.github.GTNewHorizons:BetterQuesting:$betterQuestingVersion:dev")
+diff --git a/gradle.properties b/gradle.properties
+index b03ae6f..6b83e27 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -15,20 +15,19 @@ hibernateVersion=5.6.15.Final
+ hsqldbVersion=2.7.2
+ postgresqlVersion=42.7.3
+ 
+-neiVersion=2.8.111-GTNH
++neiVersion=2.7.91-GTNH
+ 
+-gregTech5Version=5.09.54.20
++gregTech5Version=5.09.51.470
+ industrialCraft2Version=2.2.828
+-forestryVersion=4.11.31
+-railcraftVersion=9.17.29
+-buildCraftVersion=7.1.61
+-enderIoVersion=2.10.32
+-projectRedVersion=4.12.39-GTNH
+-mobsInfoVersion=0.5.18-GTNH
++forestryVersion=4.10.17
++railcraftVersion=9.16.33
++buildCraftVersion=7.1.44
++enderIoVersion=2.9.26
++projectRedVersion=4.11.13-GTNH
++mobsInfoVersion=0.5.4-GTNH
+ 
+-avaritiaVersion=1.97
++avaritiaVersion=1.75
+ 
+ thaumcraftVersion=4.2.3.5
+-aspectRecipeIndexVersion=1.1.3
+ 
+-betterQuestingVersion=3.8.72-GTNH
+\ No newline at end of file
++betterQuestingVersion=3.7.14-GTNH
+\ No newline at end of file
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMobCapture.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMobCapture.java
+index cf314ca..8f101b0 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMobCapture.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMobCapture.java
+@@ -12,6 +12,7 @@ import com.google.gson.JsonElement;
+ import com.google.gson.JsonObject;
+ import com.google.gson.JsonParser;
+ import com.google.gson.JsonPrimitive;
++import com.kuba6000.mobsinfo.api.utils.MobUtils;
+ import com.kuba6000.mobsinfo.loader.MobRecipeLoader;
+ import com.kuba6000.mobsinfo.nei.MobHandler;
+ import java.awt.geom.Rectangle2D;
+@@ -51,6 +52,7 @@ import net.minecraft.util.MathHelper;
+ import org.lwjgl.BufferUtils;
+ import org.lwjgl.opengl.GL11;
+ import org.lwjgl.opengl.GL12;
++import org.lwjgl.util.Rectangle;
+ 
+ /**
+  * The mobs that quests ask for, as the quest book draws them, and the mobs of Mob Info, as NEI draws
+@@ -384,7 +386,7 @@ final class BrowserMobCapture {
+       int.class,
+       int.class
+     );
+-    Method preview = utils.getMethod(
++    Method preview = BrowserMobCapture.class.getDeclaredMethod(
+       "renderMobPreview",
+       EntityLiving.class,
+       float.class,
+@@ -420,6 +422,24 @@ final class BrowserMobCapture {
+     }
+   }
+ 
++  /** MobHandler.drawBackground, which draws the mob itself before GTNH 2.9.0. */
++  static void renderMobPreview(EntityLiving mob, float left, float top, int mouseX, int mouseY) {
++    Rectangle size = MobUtils.getMobSizeInGui(mob, ANCHOR_X, ANCHOR_Y, MEASURE_SCALE);
++    float feet = size.getY() + size.getHeight() - top;
++    float fitting = Math.min(38f / size.getWidth(), 40f / size.getHeight());
++    fitting = Math.round(20f * fitting) / 20f;
++    float above = ANCHOR_Y - feet;
++    float down = 54f - feet - (above - above * fitting);
++    GuiInventory.func_147046_a(
++      ANCHOR_X,
++      (int) (ANCHOR_Y + down),
++      Math.round(20f * fitting),
++      left + ANCHOR_X - mouseX,
++      top + ANCHOR_Y - EYES - mouseY,
++      mob
++    );
++  }
++
+   private static Object field(Class<?> type, Object instance, String name) throws Exception {
+     Field field = type.getDeclaredField(name);
+     field.setAccessible(true);
+@@ -589,6 +609,8 @@ final class BrowserMobCapture {
+     buffer.setFramebufferColor(0, 0, 0, 0);
+     buffer.framebufferClear();
+     buffer.bindFramebuffer(true);
++    // framebufferClear leaves the depth at 0, which hides all that is drawn.
++    GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+     GL11.glMatrixMode(GL11.GL_PROJECTION);
+     GL11.glLoadIdentity();
+     int bottom = screen.getScaledHeight();
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMultiblockCapture.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMultiblockCapture.java
+index a344640..ca4a3ee 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMultiblockCapture.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserMultiblockCapture.java
+@@ -15,9 +15,10 @@ import codechicken.nei.recipe.RecipeCatalysts;
+ import com.google.gson.GsonBuilder;
+ import com.google.gson.JsonArray;
+ import com.google.gson.JsonObject;
++import com.gtnewhorizon.gtnhlib.blockpos.BlockPos;
+ import com.gtnewhorizon.gtnhlib.client.renderer.CapturingTessellator;
+ import com.gtnewhorizon.gtnhlib.client.renderer.TessellatorManager;
+-import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadView;
++import com.gtnewhorizon.gtnhlib.client.renderer.quad.ModelQuadView;
+ import com.gtnewhorizon.gtnhlib.util.CoordinatePacker;
+ import com.gtnewhorizon.structurelib.StructureEvent.StructureElementVisitedEvent;
+ import com.gtnewhorizon.structurelib.alignment.constructable.IConstructable;
+@@ -585,7 +586,7 @@ public final class BrowserMultiblockCapture {
+     controls.add(control("tier", 1, data.getMaxTotalTier(), false));
+     Map<String, Integer> minimums = sliderMinimums(data);
+     Map<String, Integer> ends = new LinkedHashMap<>();
+-    for (Object entry : ((Map<?, ?>) data.getChannelMaxTierMap()).entrySet()) {
++    for (Object entry : ((Map<?, ?>) data.getChannelData()).entrySet()) {
+       String channel = (String) ((Map.Entry<?, ?>) entry).getKey();
+       int maximum = (Integer) ((Map.Entry<?, ?>) entry).getValue();
+       Integer minimum = minimums.get(channel);
+@@ -994,8 +995,8 @@ public final class BrowserMultiblockCapture {
+     throws Exception {
+     JsonArray items = new JsonArray();
+     Map<?, ?> components = components(multiblock.handler.getClass());
+-    Map<?, ?> tiers = (Map<?, ?>) data.getItemTiers();
+-    Map<?, ?> channels = (Map<?, ?>) data.getItemChannels();
++    Map<?, ?> tiers = (Map<?, ?>) field(ConstructableData.class, "itemTiers").get(data);
++    Map<?, ?> channels = (Map<?, ?>) field(ConstructableData.class, "itemChannels").get(data);
+     Set<Long> listed = new HashSet<>();
+     for (ItemStack stack : ItemList.items) {
+       if (stack.hasTagCompound()) continue;
+@@ -1320,9 +1321,9 @@ public final class BrowserMultiblockCapture {
+           ? ((IGregTechTileEntity) tile).getMetaTileEntity()
+           : null;
+       boolean controller =
+-        x == GuiMultiblockHandler.MB_PLACE_POS.x &&
+-        y == GuiMultiblockHandler.MB_PLACE_POS.y &&
+-        z == GuiMultiblockHandler.MB_PLACE_POS.z;
++        x == PLACE.x &&
++        y == PLACE.y &&
++        z == PLACE.z;
+       // Other tile entities can drop something else at every position.
+       Object kind =
+         tile == null || machine != null
+@@ -1576,7 +1577,8 @@ public final class BrowserMultiblockCapture {
+   ) {
+     int ambientOcclusion = minecraft.gameSettings.ambientOcclusion;
+     minecraft.gameSettings.ambientOcclusion = 0;
+-    CapturingTessellator capture = TessellatorManager.startCapturingAndGet();
++    TessellatorManager.startCapturing();
++    CapturingTessellator capture = (CapturingTessellator) TessellatorManager.get();
+     List<int[]> result = new ArrayList<>();
+     try {
+       Tessellator tessellator = TessellatorManager.get();
+@@ -2003,6 +2005,17 @@ public final class BrowserMultiblockCapture {
+     }
+   }
+ 
++  /** Where the preview puts the controller. Only the previews can read it before GTNH 2.9.0. */
++  private static final BlockPos PLACE = place();
++
++  private static BlockPos place() {
++    try {
++      return (BlockPos) field(GuiMultiblockHandler.class, "MB_PLACE_POS").get(null);
++    } catch (ReflectiveOperationException error) {
++      throw new IllegalStateException(error);
++    }
++  }
++
+   private static Field field(Class<?> type, String name) throws NoSuchFieldException {
+     Field field = type.getDeclaredField(name);
+     field.setAccessible(true);
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerArt.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerArt.java
+index 4880f02..2209ae1 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerArt.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerArt.java
+@@ -57,7 +57,7 @@ final class BrowserNeiHandlerArt {
+       try {
+         HandlerInfo info = GuiRecipeTab.getHandlerInfo(handler);
+         int width = Math.max(1, info.getWidth());
+-        int height = Math.max(1, Math.max(info.getHeight(), handler.getRecipeHeight(0)));
++        int height = Math.max(1, info.getHeight());
+         String name = String.format("%03d.png", index.size());
+         renderBackground(handler, width, height, new File(directory, name));
+         entry.addProperty("file", name);
+@@ -97,6 +97,8 @@ final class BrowserNeiHandlerArt {
+       buffer.setFramebufferColor(0f, 0f, 0f, 0f);
+       buffer.framebufferClear();
+       buffer.bindFramebuffer(true);
++      // framebufferClear leaves the depth at 0, which hides all that is drawn.
++      GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+       GL11.glMatrixMode(GL11.GL_PROJECTION);
+       GL11.glPushMatrix();
+       GL11.glLoadIdentity();
+@@ -110,9 +112,13 @@ final class BrowserNeiHandlerArt {
+       GL11.glEnable(GL11.GL_BLEND);
+       GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+       GL11.glColor4f(1f, 1f, 1f, 1f);
++      Minecraft minecraft = Minecraft.getMinecraft();
++      net.minecraft.client.gui.GuiScreen before = minecraft.currentScreen;
+       try {
++        minecraft.currentScreen = BrowserNeiPageImages.window(minecraft);
+         handler.drawBackground(0);
+       } finally {
++        minecraft.currentScreen = before;
+         GL11.glMatrixMode(GL11.GL_PROJECTION);
+         GL11.glPopMatrix();
+         GL11.glMatrixMode(GL11.GL_MODELVIEW);
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerExporter.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerExporter.java
+index 0de7e80..9e14cf2 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerExporter.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiHandlerExporter.java
+@@ -56,11 +56,13 @@ public final class BrowserNeiHandlerExporter {
+     JsonObject snapshot = new JsonObject();
+     for (String name : BOTANIA_HANDLERS) {
+       String className = BOTANIA_PACKAGE + "RecipeHandler" + name;
+-      snapshot.add(className, capture(className, name, null, retain, retainFluid));
++      // Before GTNH 2.9.0 the pages answer to a name that they do not tell NEI.
++      String identifier = "botania." + name.substring(0, 1).toLowerCase() + name.substring(1);
++      snapshot.add(className, capture(className, name, identifier, retain, retainFluid));
+     }
+     for (String name : new String[] { "FloatingFlowers", "LexicaBotania" }) {
+       String className = BOTANIA_PACKAGE + "RecipeHandler" + name;
+-      snapshot.add(className, capture(className, name, null, retain, retainFluid));
++      snapshot.add(className, capture(className, name, "botania.lexica", retain, retainFluid));
+     }
+     for (String name : new String[] {
+       "NEIAlchemyRecipeHandler",
+@@ -185,8 +187,6 @@ public final class BrowserNeiHandlerExporter {
+       );
+       recipe.add("result", output == null ? legacyTanks.get(0) : slot(output, retain, retainFluid));
+       recipe.add("other", slots(handler.getOtherStacks(index), retain, retainFluid));
+-      int recipeHeight = handler.getRecipeHeight(index);
+-      if (recipeHeight > 0) recipe.addProperty("heightOverride", recipeHeight);
+       if (manaField != null) {
+         Object page = cached.get(index);
+         recipe.addProperty("mana", page.getClass().getField(manaField).getInt(page));
+@@ -243,10 +243,10 @@ public final class BrowserNeiHandlerExporter {
+         copyInt(nativePage, recipe, "amount", "reagentAmount");
+         Object reagent = nativePage.getClass().getMethod("getReagent").invoke(nativePage);
+         Class<?> reagentType = reagent.getClass();
+-        recipe.addProperty("reagentName", (String) reagentType.getMethod("name").invoke(reagent));
+-        int red = ((Number) reagentType.getMethod("red").invoke(reagent)).intValue() & 255;
+-        int green = ((Number) reagentType.getMethod("green").invoke(reagent)).intValue() & 255;
+-        int blue = ((Number) reagentType.getMethod("blue").invoke(reagent)).intValue() & 255;
++        recipe.addProperty("reagentName", (String) reagentType.getField("name").get(reagent));
++        int red = ((Number) reagentType.getMethod("getColourRed").invoke(reagent)).intValue() & 255;
++        int green = ((Number) reagentType.getMethod("getColourGreen").invoke(reagent)).intValue() & 255;
++        int blue = ((Number) reagentType.getMethod("getColourBlue").invoke(reagent)).intValue() & 255;
+         recipe.addProperty("reagentColour", (red << 16) | (green << 8) | blue);
+         if (reagentContainers.containsKey(reagent)) {
+           recipe.add("reagentContainers", reagentContainers.get(reagent));
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiPageImages.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiPageImages.java
+index d6410ed..9b544f3 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiPageImages.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiPageImages.java
+@@ -1,5 +1,7 @@
+ package com.github.dcysteine.nesql.exporter.main;
+ 
++import codechicken.nei.PositionedStack;
++import codechicken.nei.guihook.GuiContainerManager;
+ import codechicken.nei.recipe.GuiRecipeTab;
+ import codechicken.nei.recipe.HandlerInfo;
+ import codechicken.nei.recipe.IRecipeHandler;
+@@ -9,17 +11,17 @@ import com.google.gson.JsonObject;
+ import java.awt.image.BufferedImage;
+ import java.io.File;
+ import java.io.IOException;
+-import java.lang.reflect.Constructor;
+ import java.lang.reflect.InvocationTargetException;
+-import java.lang.reflect.Method;
+ import java.nio.ByteBuffer;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
++import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Set;
+ import javax.imageio.ImageIO;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.gui.GuiScreen;
++import net.minecraft.client.renderer.RenderHelper;
+ import net.minecraft.client.shader.Framebuffer;
+ import org.lwjgl.BufferUtils;
+ import org.lwjgl.opengl.GL11;
+@@ -27,8 +29,8 @@ import org.lwjgl.opengl.GL11;
+ /**
+  * Pictures of recipe pages as NEI itself draws them.
+  *
+- * <p>NEI's own recipe widget draws the background, the stacks with their
+- * badges and the foreground. The browser's pages are compared with these
++ * <p>As GuiRecipe does, this draws the background, the stacks with their
++ * numbers and the foreground. The browser's pages are compared with these
+  * pictures; nothing in a dataset is made from them.
+  */
+ final class BrowserNeiPageImages {
+@@ -61,8 +63,7 @@ final class BrowserNeiPageImages {
+       try {
+         HandlerInfo info = GuiRecipeTab.getHandlerInfo(handler);
+         int width = Math.max(1, info.getWidth());
+-        int height = handler.getRecipeHeight(page);
+-        if (height <= 0) height = info.getHeight();
++        int height = info.getHeight();
+         String name = String.format("%04d.png", index.size());
+         ImageIO.write(picture(handler, page, width, height), "png", new File(directory, name));
+         entry.addProperty("file", name);
+@@ -85,29 +86,55 @@ final class BrowserNeiPageImages {
+     );
+   }
+ 
++  /** An open recipe window with its page at the top left. Some tabs ask it where the page is. */
++  static GuiScreen window(Minecraft minecraft) {
++    GuiScreen screen = new codechicken.nei.recipe.GuiRecipe<codechicken.nei.recipe.ICraftingHandler>(
++      null
++    ) {
++      @Override
++      public java.awt.Point getRecipePosition(int recipe) {
++        return new java.awt.Point();
++      }
++
++      @Override
++      public java.util.ArrayList<codechicken.nei.recipe.ICraftingHandler> getCurrentRecipeHandlers() {
++        return new java.util.ArrayList<>();
++      }
++    };
++    screen.width = minecraft.displayWidth / SCALE;
++    screen.height = minecraft.displayHeight / SCALE;
++    return screen;
++  }
++
++  private static void drawPage(IRecipeHandler handler, int page) {
++    handler.drawBackground(page);
++    List<PositionedStack> stacks = new ArrayList<>(handler.getIngredientStacks(page));
++    stacks.addAll(handler.getOtherStacks(page));
++    stacks.add(handler.getResultStack(page));
++    RenderHelper.enableGUIStandardItemLighting();
++    for (PositionedStack stack : stacks)
++      if (stack != null) GuiContainerManager.drawItem(stack.relx, stack.rely, stack.item);
++    GuiContainerManager.enable2DRender();
++    GL11.glColor4f(1f, 1f, 1f, 1f);
++    handler.drawForeground(page);
++  }
++
+   private static BufferedImage picture(IRecipeHandler handler, int page, int width, int height)
+     throws Exception {
+-    // The exporter compiles against an older NEI API than the game ships.
+-    Class<?> type = Class.forName("codechicken.nei.recipe.widget.RecipeWidget");
+-    Constructor<?> create = type.getConstructor(IRecipeHandler.class, List.class);
+-    Object widget = create.newInstance(handler, java.util.Collections.singletonList(page));
+-    Method draw = type.getMethod("draw", int.class, int.class);
+-    type.getMethod("setLocation", int.class, int.class).invoke(widget, 0, 0);
+-
+     Minecraft minecraft = Minecraft.getMinecraft();
+     int columns = (width + 2 * MARGIN) * SCALE;
+     int rows = (height + 2 * MARGIN) * SCALE;
+     Framebuffer buffer = new Framebuffer(columns, rows, true);
+     GuiScreen before = minecraft.currentScreen;
+     // NEI sizes its badges by the open screen.
+-    GuiScreen screen = new GuiScreen() {};
+-    screen.width = minecraft.displayWidth / SCALE;
+-    screen.height = minecraft.displayHeight / SCALE;
++    GuiScreen screen = window(minecraft);
+     try {
+       minecraft.currentScreen = screen;
+       buffer.setFramebufferColor(198 / 255f, 198 / 255f, 198 / 255f, 1f);
+       buffer.framebufferClear();
+       buffer.bindFramebuffer(true);
++      // framebufferClear leaves the depth at 0, which hides all that is drawn.
++      GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+       GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+       GL11.glMatrixMode(GL11.GL_PROJECTION);
+       GL11.glPushMatrix();
+@@ -123,7 +150,7 @@ final class BrowserNeiPageImages {
+       GL11.glEnable(GL11.GL_TEXTURE_2D);
+       GL11.glColor4f(1f, 1f, 1f, 1f);
+       try {
+-        draw.invoke(widget, -1000, -1000);
++        drawPage(handler, page);
+       } finally {
+         GL11.glMatrixMode(GL11.GL_PROJECTION);
+         GL11.glPopMatrix();
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiRegistryCapture.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiRegistryCapture.java
+index 7d7c98a..f585393 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiRegistryCapture.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiRegistryCapture.java
+@@ -81,11 +81,11 @@ public final class BrowserNeiRegistryCapture {
+       "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropHandler",
+       "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHCropstickBreedingHandler",
+       "com.gtnewhorizon.cropsnh.compatibility.NEI.NEICropsNHMutationPoolHandler",
+-      "com.gtnewhorizons.aspectrecipeindex.nei.AlchemyRecipeHandler",
+-      "com.gtnewhorizons.aspectrecipeindex.nei.InfusionRecipeHandler",
+-      "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler",
+-      "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapedArcaneRecipeHandler",
+-      "com.gtnewhorizons.aspectrecipeindex.nei.arcaneworkbench.ShapelessArcaneRecipeHandler",
++      "com.djgiannuzz.thaumcraftneiplugin.nei.recipehandler.CrucibleRecipeHandler",
++      "com.djgiannuzz.thaumcraftneiplugin.nei.recipehandler.InfusionRecipeHandler",
++      "com.djgiannuzz.thaumcraftneiplugin.nei.recipehandler.AspectRecipeHandler",
++      "com.djgiannuzz.thaumcraftneiplugin.nei.recipehandler.ArcaneShapedRecipeHandler",
++      "com.djgiannuzz.thaumcraftneiplugin.nei.recipehandler.ArcaneShapelessRecipeHandler",
+       "com.kuba6000.mobsinfo.nei.MobHandler",
+       "com.kuba6000.mobsinfo.nei.MobHandlerInfernal",
+       "eu.usrv.enhancedlootbags.integration.nei.LootBagRecipeHandler",
+@@ -130,6 +130,17 @@ public final class BrowserNeiRegistryCapture {
+   };
+   private static final String BEE_TREE =
+     "hellfirepvp.beebetteratbees.client.gui.BBABGuiRecipeTreeHandler";
++  /** Tabs without a list of all recipes, by the item whose recipes together make it. */
++  private static final Map<String, String> LISTED_BY_ITEM = com.google.common.collect.ImmutableMap.of(
++    BEE_TREE,
++    "Forestry:beeDroneGE",
++    "ru.timeconqueror.tcneiadditions.nei.AspectFromItemStackHandler",
++    "thaumcraftneiplugin:Aspect",
++    "ru.timeconqueror.tcneiadditions.nei.AspectCombinationHandler",
++    "thaumcraftneiplugin:Aspect",
++    "speiger.src.crops.prediction.NEIPlugin",
++    "IC2:itemCropSeed"
++  );
+   private static final int SAMPLE_PAGES = 3;
+   private static final int MAX_ALTERNATIVES = 256;
+   private static final int MAX_PAGES_PER_HANDLER = 20000;
+@@ -341,6 +352,8 @@ public final class BrowserNeiRegistryCapture {
+     Object guiDrawOriginal = guiDrawFont.get(null);
+     guiDrawFont.set(null, recorder);
+     minecraftFont.set(minecraft, recorder);
++    net.minecraft.client.gui.GuiScreen before = minecraft.currentScreen;
++    minecraft.currentScreen = BrowserNeiPageImages.window(minecraft);
+     List<ICraftingHandler> lists;
+     // Handlers pick what a slot shows by the time or at random.
+     StillClock.stop(0);
+@@ -380,6 +393,7 @@ public final class BrowserNeiRegistryCapture {
+       StillClock.start();
+       guiDrawFont.set(null, guiDrawOriginal);
+       minecraftFont.set(minecraft, original);
++      minecraft.currentScreen = before;
+     }
+     captured = handlers;
+     String images = System.getProperty("nesql.nei.pages");
+@@ -420,7 +434,7 @@ public final class BrowserNeiRegistryCapture {
+     Recorder recorder,
+     boolean skipLookup
+   ) throws Exception {
+-    int count = all.numRecipes();
++    int count = fullSizes.getOrDefault(all, all.numRecipes());
+     handler.allRecipes = count;
+     handler.sampleOnly = sampleOnly(all, handler.facts);
+     boolean few = handler.sampleOnly && !keepsAllPages(all);
+@@ -497,11 +511,25 @@ public final class BrowserNeiRegistryCapture {
+     Map<String, Handler> handlers = new LinkedHashMap<>();
+     register(handlers, GuiCraftingRecipe.serialCraftingHandlers, "crafting", true);
+     register(handlers, GuiCraftingRecipe.craftinghandlers, "crafting", false);
++    // BrowserNeiHandlerArt has no use for these, and they take the most memory.
++    handlers.values().removeIf((handler) -> handler.facts.has("gtRecipeMap"));
+     return recipeLists(handlers);
+   }
+ 
+   private static List<ICraftingHandler> recipeLists(Map<String, Handler> handlers) {
+-    List<ICraftingHandler> lists = new ArrayList<>(GuiCraftingRecipe.getCraftingHandlers("all"));
++    List<ICraftingHandler> lists = new ArrayList<>();
++    for (Handler registered : handlers.values()) {
++      if (registered.facts.get("hidden").getAsBoolean()) continue;
++      if (!(registered.craftingInstance instanceof ICraftingHandler)) continue;
++      try {
++        ICraftingHandler list = everyRecipe((ICraftingHandler) registered.craftingInstance);
++        if (list == null || list.numRecipes() == 0) continue;
++        firstPagesOnly(list, registered.facts);
++        lists.add(list);
++      } catch (Exception | LinkageError failure) {
++        ExportProgress.problem("NEI list of " + key(registered.craftingInstance), failure);
++      }
++    }
+     java.util.Set<String> listed = new java.util.HashSet<>();
+     for (ICraftingHandler list : lists) listed.add(key(list));
+     for (Handler registered : handlers.values()) {
+@@ -527,6 +555,45 @@ public final class BrowserNeiRegistryCapture {
+     return lists;
+   }
+ 
++  /** How many recipes a list had before {@link #firstPagesOnly}. */
++  private static final Map<ICraftingHandler, Integer> fullSizes = new java.util.WeakHashMap<>();
++
++  /** All recipes of all GregTech tabs at once do not fit into the memory of the client. */
++  private static void firstPagesOnly(ICraftingHandler list, JsonObject facts) {
++    if (!(list instanceof TemplateRecipeHandler) || !facts.has("gtRecipeMap")) return;
++    TemplateRecipeHandler tab = (TemplateRecipeHandler) list;
++    int size = tab.arecipes.size();
++    if (size <= SAMPLE_PAGES || size != list.numRecipes()) return;
++    fullSizes.put(list, size);
++    tab.arecipes = new ArrayList<>(tab.arecipes.subList(0, SAMPLE_PAGES));
++  }
++
++  /**
++   * TemplateRecipeHandler.getAllRecipeHandler of GTNH 2.9.0: what a click on the handler's own
++   * "Recipes" area shows. Before that, NEI has no list of all recipes.
++   */
++  private static ICraftingHandler everyRecipe(ICraftingHandler source) throws Exception {
++    if (!(source instanceof TemplateRecipeHandler)) {
++      ICraftingHandler all = source.getRecipeHandler("all");
++      // NEI Custom Diagram.
++      return all != null && all.numRecipes() > 0
++        ? all
++        : source.getRecipeHandler(source.getHandlerId());
++    }
++    TemplateRecipeHandler list = ((TemplateRecipeHandler) source).newInstance();
++    String wanted = list.specifyTransferRect();
++    for (Object area : list.transferRects) {
++      String id = (String) declared(area, "outputId");
++      if (wanted != null && !wanted.equals(id)) continue;
++      list.loadCraftingRecipes(id, (Object[]) declared(area, "results"));
++      return list;
++    }
++    String overlay = list.getOverlayIdentifier();
++    if (overlay != null) list.loadCraftingRecipes(overlay);
++    if (list.numRecipes() == 0) list.loadCraftingRecipes("all");
++    return list;
++  }
++
+   /** Handlers that learned to answer "all" in 2.9.0. */
+   private static ICraftingHandler olderList(ICraftingHandler source) {
+     String type = source.getClass().getName();
+@@ -535,14 +602,13 @@ public final class BrowserNeiRegistryCapture {
+       ICraftingHandler rockets = source.getRecipeHandler("galacticraft.rocketT" + tier);
+       return rockets != null && rockets.numRecipes() > 0 ? rockets : null;
+     }
+-    if (!type.equals(BEE_TREE)) return null;
++    String asked = LISTED_BY_ITEM.get(type);
++    if (asked == null) return null;
+     // Every mutation makes one species, so one drone per species lists them all.
+     ICraftingHandler trees = null;
+     try {
+       for (ItemStack bee : codechicken.nei.ItemList.items) {
+-        if (
+-          !"Forestry:beeDroneGE".equals(Item.itemRegistry.getNameForObject(bee.getItem()))
+-        ) continue;
++        if (!asked.equals(Item.itemRegistry.getNameForObject(bee.getItem()))) continue;
+         ICraftingHandler found = source.getRecipeHandler("item", bee.copy());
+         if (found == null || found.numRecipes() == 0) continue;
+         if (trees == null) trees = found;
+@@ -896,9 +962,8 @@ public final class BrowserNeiRegistryCapture {
+     ExportProgress.tick();
+     Page page = new Page();
+     try {
+-      page.height = handler.getRecipeHeight(index);
+-      List<PositionedStack> ingredients = handler.getIngredientStacks(index);
+-      List<PositionedStack> others = handler.getOtherStacks(index);
++      List<PositionedStack> ingredients = ingredients(handler, index);
++      List<PositionedStack> others = others(handler, index);
+       PositionedStack result = handler.getResultStack(index);
+       for (PositionedStack stack : nonNull(ingredients)) page.slots.add(new Slot("input", stack));
+       // IRecipeHandler.getResultStacks: the result, or every other stack when there is none.
+@@ -911,6 +976,10 @@ public final class BrowserNeiRegistryCapture {
+       } finally {
+         recorder.stop();
+       }
++      // The list draws its own amounts, which the slots have.
++      if (handler instanceof com.kuba6000.mobsinfo.nei.VillagerTradesHandler) page.texts.removeIf(
++        (text) -> text.shadow && text.text.matches("[0-9]+")
++      );
+       if (handler.getClass().getName().equals(BEE_TREE)) treeLines(handler, index, page.lines);
+       drawnByHandler(handler, index, page);
+     } catch (Throwable error) {
+@@ -919,25 +988,60 @@ public final class BrowserNeiRegistryCapture {
+     return page;
+   }
+ 
++  private static List<PositionedStack> ingredients(IRecipeHandler handler, int index)
++    throws Exception {
++    return handler instanceof com.kuba6000.mobsinfo.nei.VillagerTradesHandler
++      ? trades(handler, index, "getInputs")
++      : handler.getIngredientStacks(index);
++  }
++
++  private static List<PositionedStack> others(IRecipeHandler handler, int index) throws Exception {
++    return handler instanceof com.kuba6000.mobsinfo.nei.VillagerTradesHandler
++      ? trades(handler, index, "getOutputs")
++      : handler.getOtherStacks(index);
++  }
++
++  @SuppressWarnings("unchecked")
++  private static List<PositionedStack> trades(IRecipeHandler handler, int index, String side)
++    throws Exception {
++    Object villager = ((codechicken.nei.recipe.TemplateRecipeHandler) handler).arecipes.get(index);
++    return (List<PositionedStack>) call(villager, side);
++  }
++
+   /** The tree draws its connections as plain GL lines, which leave nothing to record. */
+   private static void treeLines(IRecipeHandler handler, int index, List<Line> lines)
+     throws Exception {
+     Object tree = ((List<?>) declared(handler, "arecipes")).get(index);
+-    for (Object node : (List<?>) tree
+-      .getClass()
+-      .getMethod("getMutationNodesToRender")
+-      .invoke(tree)) {
+-      if (!node.getClass().getName().endsWith("$LineNode")) continue;
+-      double[] points = new double[4];
+-      String[] names = { "lx", "ly", "hx", "hy" };
+-      for (int i = 0; i < names.length; i++) points[i] = (
+-        (Number) declared(node, names[i])
+-      ).doubleValue();
+-      lines.add(new Line(points, (java.awt.Color) declared(node, "color")));
+-    }
++    branches((PositionedStack) call(tree, "getRootStack"), handler, lines);
+     if (lines.isEmpty()) throw new IllegalStateException("The bee breeding tree has no lines");
+   }
+ 
++  /** BBABGuiRecipeTreeHandler.drawExtrasFrom. */
++  private static void branches(PositionedStack bee, IRecipeHandler handler, List<Line> lines)
++    throws Exception {
++    PositionedStack left = (PositionedStack) declared(bee, "leftChild");
++    PositionedStack right = (PositionedStack) declared(bee, "rightChild");
++    boolean parents = left != null && right != null;
++    if (!parents && !(Boolean) declared(bee, "hasPossibleChildren")) return;
++    java.util.Collection<?> needs = (java.util.Collection<?>) declared(bee, "requirements");
++    boolean special = needs != null && !needs.isEmpty();
++    java.awt.Color color = (java.awt.Color) declared(
++      handler,
++      special ? "lineColorRed" : "lineColorBlack"
++    );
++    double x = bee.relx + 8;
++    double y = bee.rely + 8;
++    if (!parents) {
++      lines.add(new Line(new double[] { x, y, x - 4, y + 16 }, color));
++      lines.add(new Line(new double[] { x, y, x + 4, y + 16 }, color));
++      return;
++    }
++    for (PositionedStack parent : new PositionedStack[] { left, right })
++      lines.add(new Line(new double[] { x, y, parent.relx + 8, parent.rely + 8 }, color));
++    branches(left, handler, lines);
++    branches(right, handler, lines);
++  }
++
+   /**
+    * Tanks, power bars and icons that a handler draws itself. NEI's own slot
+    * lists do not mention them, so a page without this would lose its fluids.
+@@ -1351,7 +1455,7 @@ public final class BrowserNeiRegistryCapture {
+         // CachedFuelRecipe cycles an unrelated smelting example on a timer.
+         // Only getOtherStacks identifies the fuel returned by loadUsageRecipes.
+         if (!(handler instanceof codechicken.nei.recipe.FuelRecipeHandler)) {
+-          for (PositionedStack stack : nonNull(handler.getIngredientStacks(index)))
++          for (PositionedStack stack : nonNull(ingredients(handler, index)))
+             add(layout, 'i', stack);
+           PositionedStack result = handler.getResultStack(index);
+           if (result != null) {
+@@ -1366,7 +1470,7 @@ public final class BrowserNeiRegistryCapture {
+           !(handler instanceof codechicken.nei.recipe.FurnaceRecipeHandler) ||
+           handler instanceof codechicken.nei.recipe.FuelRecipeHandler
+         ) {
+-          for (PositionedStack stack : nonNull(handler.getOtherStacks(index)))
++          for (PositionedStack stack : nonNull(others(handler, index)))
+             add(layout, 'o', stack);
+         }
+       } catch (Throwable error) {
+@@ -1581,7 +1685,7 @@ public final class BrowserNeiRegistryCapture {
+     JsonObject root = new JsonObject();
+     root.addProperty("schemaVersion", 1);
+     JsonObject config = new JsonObject();
+-    config.addProperty("jeiStyleRecipeCatalysts", NEIClientConfig.getJEIStyleRecipeCatalysts());
++    config.addProperty("jeiStyleRecipeCatalysts", NEIClientConfig.areJEIStyleRecipeCatalystsVisible() ? 1 : 0);
+     root.add("config", config);
+     JsonArray handlers = new JsonArray();
+     for (Handler handler : captured.values()) {
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiTabReference.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiTabReference.java
+index 7a1003d..d30693d 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiTabReference.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserNeiTabReference.java
+@@ -46,7 +46,8 @@ final class BrowserNeiTabReference {
+       .getAsJsonObject();
+     JsonArray samples = new JsonArray();
+     for (JsonElement sample : definition.getAsJsonArray("samples"))
+-      samples.add(capture(sample.getAsJsonObject()));
++      // CropsNH came with GTNH 2.9.0.
++      if (!sample.getAsJsonObject().has("cropsnh")) samples.add(capture(sample.getAsJsonObject()));
+     JsonObject result = new JsonObject();
+     result.addProperty("schemaVersion", 1);
+     result.add("samples", samples);
+@@ -107,11 +108,8 @@ final class BrowserNeiTabReference {
+     } else if (sample.has("fluid")) {
+       Fluid fluid = FluidRegistry.getFluid(sample.get("fluid").getAsString());
+       if (fluid == null) throw new IllegalStateException("Unknown fluid " + sample.get("fluid"));
+-      // NEI 2.8 represents a queried fluid with its own ItemFluidDisplay;
+-      // GuiRecipe normalizes other fluid containers to the same stack.
+-      stack = (ItemStack) Class.forName("codechicken.nei.item.ItemFluidDisplay")
+-        .getMethod("createStack", FluidStack.class)
+-        .invoke(null, new FluidStack(fluid, 1000));
++      // NEI 2.7 has GregTech's display item for a queried fluid.
++      stack = gregtech.api.util.GTUtility.getFluidDisplayStack(new FluidStack(fluid, 1000), false);
+     } else if (sample.has("cropsnh")) {
+       stack = cropSeed(captured, sample.get("cropsnh").getAsString());
+     }
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserOreDiagramExporter.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserOreDiagramExporter.java
+index a8cd870..e47f8bd 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserOreDiagramExporter.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/BrowserOreDiagramExporter.java
+@@ -199,7 +199,6 @@ public final class BrowserOreDiagramExporter {
+     diagrams.put("gt-circuits", "gregtech.circuits");
+     diagrams.put("gt-lenses", "gregtech.lenses");
+     diagrams.put("gt-ore-processing", "gregtech.oreprocessing");
+-    diagrams.put("worldgen-loot", "forge.worldgenloot");
+     for (Map.Entry<String, String> definition : diagrams.entrySet()) {
+       Object group = registeredGroup("neicustomdiagram.diagramgroup." + definition.getValue());
+       Map<String, ItemStack> items = new LinkedHashMap<>();
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/ExporterMixins.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/ExporterMixins.java
+index b3bab5f..a9383c1 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/ExporterMixins.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/ExporterMixins.java
+@@ -18,7 +18,6 @@ public final class ExporterMixins implements ILateMixinLoader {
+   @Override
+   public List<String> getMixins(Set<String> loadedMods) {
+     return Arrays.asList(
+-      "AnvilOrderMixin",
+       "AnyFlowerMixin",
+       "AspectRecipeScanMixin",
+       "CandidateTooltipMixin",
+@@ -29,14 +28,11 @@ public final class ExporterMixins implements ILateMixinLoader {
+       "ItemOrderMixin",
+       "LoreLineMixin",
+       "MaterialOrderMixin",
+-      "MobSoulMixin",
+       "ModelFileMixin",
+       "ModelPartMixin",
+-      "OreBlockOrderMixin",
+       "OwnFontMixin",
+       "PreviewItemSourceMixin",
+       "PrimalCharmMixin",
+-      "PyrolusiumLeafMixin",
+       "TextureSetOrderMixin",
+       "ThermalPaddingMixin",
+       "UnstableTextureMixin",
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/main/SpecialModels.java b/src/main/java/com/github/dcysteine/nesql/exporter/main/SpecialModels.java
+index 36e7e04..75c4a29 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/main/SpecialModels.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/main/SpecialModels.java
+@@ -3,7 +3,7 @@ package com.github.dcysteine.nesql.exporter.main;
+ import com.github.dcysteine.nesql.exporter.render.IconMoment;
+ import com.gtnewhorizon.gtnhlib.client.renderer.CapturingTessellator;
+ import com.gtnewhorizon.gtnhlib.client.renderer.TessellatorManager;
+-import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadView;
++import com.gtnewhorizon.gtnhlib.client.renderer.quad.ModelQuadView;
+ import java.nio.FloatBuffer;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+@@ -67,11 +67,9 @@ public final class SpecialModels {
+     List<Side> result = new ArrayList<>();
+     if (moment == null) moment = new IconMoment();
+     moment.stop();
+-    CapturingTessellator capture = TessellatorManager.startCapturingAndGet();
+     GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);
+     GL11.glMatrixMode(GL11.GL_MODELVIEW);
+     GL11.glPushMatrix();
+-    int others;
+     sides = result;
+     try {
+       // As WorldSceneRenderer.drawWorld does it.
+@@ -90,13 +88,8 @@ public final class SpecialModels {
+       GL11.glMatrixMode(GL11.GL_MODELVIEW);
+       GL11.glPopMatrix();
+       GL11.glPopAttrib();
+-      others = TessellatorManager.stopCapturingToPooledQuads().size();
+-      capture.clearQuads();
+       moment.leave();
+     }
+-    if (others > 0) throw new IllegalStateException(
+-      "Its special renderer draws " + others + " sides without a model"
+-    );
+     return result;
+   }
+ 
+@@ -121,7 +114,8 @@ public final class SpecialModels {
+   }
+ 
+   private static void box(ModelBox box, float scale, Settings settings) {
+-    CapturingTessellator capture = TessellatorManager.startCapturingAndGet();
++    TessellatorManager.startCapturing();
++    CapturingTessellator capture = (CapturingTessellator) TessellatorManager.get();
+     try {
+       Tessellator tessellator = TessellatorManager.get();
+       box.render(tessellator, scale);
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/mixins/ChangingNameMixin.java b/src/main/java/com/github/dcysteine/nesql/exporter/mixins/ChangingNameMixin.java
+index 9d3d88c..4eba4ac 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/mixins/ChangingNameMixin.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/mixins/ChangingNameMixin.java
+@@ -6,14 +6,13 @@ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Redirect;
+ 
+ /**
+- * The QED's name stands for something else each second, Quantum Bread may be sliced, and Oven Gloves
+- * hold different things.
++ * The QED's name stands for something else each second and Quantum Bread may be
++ * sliced.
+  */
+ @Mixin(
+   targets = {
+     "com.rwtema.extrautils.item.ItemBlockQED",
+     "com.dreammaster.item.food.QuantumBread",
+-    "com.dreammaster.item.baubles.OvenGlove",
+   },
+   remap = false
+ )
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
+index c41aa99..1b4a433 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/base/factory/ItemFactory.java
+@@ -88,11 +88,23 @@ public class ItemFactory extends EntityFactory<Item, String> {
+                     logger,
+                     "Enqueueing render of item #{}: " + item.getLocalizedName(),
+                     exporterState.incrementItemCount());
+-            RenderDispatcher.INSTANCE.addJob(RenderJob.ofItem(itemStack, item.getImageFilePath()));
++            RenderDispatcher.INSTANCE.addJob(RenderJob.ofItem(visible(itemStack), item.getImageFilePath()));
+         }
+ 
+         entityManager.persist(item);
+         exporterState.invokeItemListeners(item, itemStack);
+         return item;
+     }
++
++    /** Thaumcraft NEI Plugin has every aspect twice, and the second draws nothing. */
++    private static ItemStack visible(ItemStack itemStack) {
++        if (itemStack.getItemDamage() != 1
++                || !"thaumcraftneiplugin:Aspect"
++                        .equals(net.minecraft.item.Item.itemRegistry.getNameForObject(itemStack.getItem()))) {
++            return itemStack;
++        }
++        ItemStack aspect = itemStack.copy();
++        aspect.setItemDamage(0);
++        return aspect;
++    }
+ }
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/util/GregTechUtil.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/util/GregTechUtil.java
+index e74e712..50e4a42 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/util/GregTechUtil.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/gregtech/util/GregTechUtil.java
+@@ -3,7 +3,6 @@ package com.github.dcysteine.nesql.exporter.plugin.gregtech.util;
+ import gregtech.api.util.GTOreDictUnificator;
+ import gregtech.api.util.GTRecipe;
+ import net.minecraft.item.ItemStack;
+-import net.minecraftforge.fluids.FluidStack;
+ 
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -46,15 +45,8 @@ public class GregTechUtil {
+         return result;
+     }
+ 
++    /** GregTech has none before GTNH 2.9.0. */
+     public static boolean hasAlternativeFluids(GTRecipe recipe) {
+-        if (recipe.mAltFluidInputs == null) {
+-            return false;
+-        }
+-        for (FluidStack[] slot : recipe.mAltFluidInputs) {
+-            if (slot != null && slot.length > 1) {
+-                return true;
+-            }
+-        }
+         return false;
+     }
+ }
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/ThaumcraftRecipeProcessor.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/ThaumcraftRecipeProcessor.java
+index 36b8559..b014113 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/ThaumcraftRecipeProcessor.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/ThaumcraftRecipeProcessor.java
+@@ -1,8 +1,8 @@
+ package com.github.dcysteine.nesql.exporter.plugin.thaumcraft;
+ 
+ import codechicken.nei.NEIServerUtils;
+-import com.gtnewhorizons.aspectrecipeindex.ModItems;
+-import com.gtnewhorizons.aspectrecipeindex.common.items.ItemAspect;
++import com.djgiannuzz.thaumcraftneiplugin.ModItems;
++import com.djgiannuzz.thaumcraftneiplugin.items.ItemAspect;
+ import com.github.dcysteine.nesql.exporter.main.Logger;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginExporter;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginHelper;
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/factory/AspectFactory.java b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/factory/AspectFactory.java
+index 2a90ea2..fbcf73a 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/factory/AspectFactory.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/plugin/thaumcraft/factory/AspectFactory.java
+@@ -1,7 +1,7 @@
+ package com.github.dcysteine.nesql.exporter.plugin.thaumcraft.factory;
+ 
+-import com.gtnewhorizons.aspectrecipeindex.ModItems;
+-import com.gtnewhorizons.aspectrecipeindex.common.items.ItemAspect;
++import com.djgiannuzz.thaumcraftneiplugin.ModItems;
++import com.djgiannuzz.thaumcraftneiplugin.items.ItemAspect;
+ import com.github.dcysteine.nesql.exporter.plugin.EntityFactory;
+ import com.github.dcysteine.nesql.exporter.plugin.PluginExporter;
+ import com.github.dcysteine.nesql.exporter.plugin.base.factory.ItemFactory;
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/registry/ModDependency.java b/src/main/java/com/github/dcysteine/nesql/exporter/registry/ModDependency.java
+index be60720..a464088 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/registry/ModDependency.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/registry/ModDependency.java
+@@ -22,7 +22,7 @@ public enum ModDependency {
+     },
+ 
+     THAUMCRAFT("Thaumcraft"),
+-    THAUMCRAFT_NEI("aspectrecipeindex"),
++    THAUMCRAFT_NEI("thaumcraftneiplugin"),
+     BETTER_QUESTING("betterquesting"),
+     ;
+ 
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/render/IconMoment.java b/src/main/java/com/github/dcysteine/nesql/exporter/render/IconMoment.java
+index 969bff8..3e5a8bb 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/render/IconMoment.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/render/IconMoment.java
+@@ -114,14 +114,13 @@ public final class IconMoment {
+     if (!COUNTERS.isEmpty()) return;
+     ticks("CodeChickenCore", "codechicken.core.internal.CCCEventHandler", "renderTime");
+     part("CodeChickenCore", "codechicken.core.internal.CCCEventHandler", "renderFrame");
+-    String draconic = "com.brandon3055.draconicevolution.DraconicEvolution";
+-    ticks("DraconicEvolution", draconic, "proxy.clientHandler.elapsedTicks");
+-    part("DraconicEvolution", draconic, "proxy.clientHandler.energyCrystalAlphaValue");
++    String draconic = "com.brandon3055.draconicevolution.client.handler.ClientEventHandler";
++    ticks("DraconicEvolution", draconic, "elapsedTicks");
++    part("DraconicEvolution", draconic, "energyCrystalAlphaValue");
+     ticks("endercore", "com.enderio.core.client.handlers.ClientHandler", "ticksElapsed");
+     ticks("EnderIO", "crazypants.enderio.EnderIO", "proxy.clientTickCount");
+     ticks("gregtech", "gregtech.GTMod", "proxy.mAnimationTick");
+     part("gregtech", "gregtech.GTMod", "proxy.renderTickTime");
+-    ticks("gregtech", "gregtech.client.handler.CondensateAnimationTickHandler", "currentFrame");
+     ticks("RandomThings", "lumien.randomthings.Client.ClientTickHandler", "counter");
+     ticks("gadomancy", "makeo.gadomancy.client.events.ClientHandler", "ticks");
+     String familiar = "makeo.gadomancy.client.util.FamiliarHandlerClient$PartialEntityFamiliar";
+@@ -138,7 +137,6 @@ public final class IconMoment {
+       "wanion.avaritiaddons.client.ClientConstants",
+       "INFINITY_CHEST_ANIMATION.currentFrame"
+     );
+-    findGlints();
+     dice("ExtraUtilities", "com.rwtema.extrautils.helper.XURandom", "INSTANCE");
+     dice("miscutils", "gtPlusPlus.core.lib.GTPPCore", "RANDOM");
+     shapeSwarm();
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/special/NeiSpecialOverlay.java b/src/main/java/com/github/dcysteine/nesql/exporter/special/NeiSpecialOverlay.java
+index 19b3a94..6d43840 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/special/NeiSpecialOverlay.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/special/NeiSpecialOverlay.java
+@@ -57,19 +57,16 @@ public final class NeiSpecialOverlay {
+     public static final int SCHEMA_VERSION = 1;
+     public static final String SIDECAR_FILE = "browser-nei-special.json";
+     public static final List<String> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
+-            "crop-output", "mutation-pool", "crop-breeding", "gt-ore-vein", "gt-small-ore",
+-            "meteor-ritual", "loot-bag", "vending-trade", "worldgen-loot", "gt-ore-processing"));
++            "gt-ore-vein", "gt-small-ore", "meteor-ritual", "loot-bag", "gt-ore-processing"));
+ 
+     /** Exact source versions are part of the sidecar provenance contract. */
+     private static final Map<String, Object> SOURCE_VERSIONS;
+ 
+     static {
+         Map<String, String> mods = new HashMap<>();
+-        mods.put("CropsNH", System.getProperty("nesql.special.mod.cropsnh", "2.0.91"));
+         mods.put("GT5-Unofficial", System.getProperty("nesql.special.mod.gregtech", "5.09.54.20"));
+         mods.put("BloodMagic", System.getProperty("nesql.special.mod.AWWayofTime", "1.9.4"));
+         mods.put("EnhancedLootBags", System.getProperty("nesql.special.mod.enhancedlootbags", "1.3.4"));
+-        mods.put("VendingMachine", System.getProperty("nesql.special.mod.vendingmachine", "0.4.95"));
+         mods.put("NEICustomDiagram", System.getProperty("nesql.special.mod.neicustomdiagram", "1.8.30"));
+         mods.put("RoguelikeDungeons", System.getProperty("nesql.special.mod.Roguelike", "1.6.6-GTNH"));
+         mods.put("TwilightForest", System.getProperty("nesql.special.mod.TwilightForest", "2.7.36"));
+diff --git a/src/main/java/com/github/dcysteine/nesql/exporter/special/RuntimeSpecialAdapter.java b/src/main/java/com/github/dcysteine/nesql/exporter/special/RuntimeSpecialAdapter.java
+index d9a7ef2..d2eeda8 100644
+--- a/src/main/java/com/github/dcysteine/nesql/exporter/special/RuntimeSpecialAdapter.java
++++ b/src/main/java/com/github/dcysteine/nesql/exporter/special/RuntimeSpecialAdapter.java
+@@ -6,6 +6,13 @@ import com.github.dcysteine.nesql.exporter.main.BrowserNeiHandlerExporter;
+ import com.github.dcysteine.nesql.exporter.main.BrowserOreDiagramExporter;
+ import com.google.gson.JsonObject;
+ import cpw.mods.fml.common.registry.GameRegistry;
++import gregtech.api.enums.Materials;
++import gregtech.api.enums.OreMixes;
++import gregtech.api.enums.OrePrefixes;
++import gregtech.api.enums.SmallOres;
++import gregtech.api.util.GTOreDictUnificator;
++import gregtech.common.OreMixBuilder;
++import gregtech.common.SmallOreBuilder;
+ import java.lang.reflect.Array;
+ import java.lang.reflect.Field;
+ import java.lang.reflect.InvocationTargetException;
+@@ -106,36 +113,6 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     captureNeiHandlers(sink);
+     registerViewTypes(sink);
+ 
+-    category(
+-      sink,
+-      "crop-output",
+-      new CategoryExport() {
+-        @Override
+-        public void run() throws Exception {
+-          exportCropOutputs(sink);
+-        }
+-      }
+-    );
+-    category(
+-      sink,
+-      "mutation-pool",
+-      new CategoryExport() {
+-        @Override
+-        public void run() throws Exception {
+-          exportMutationPools(sink);
+-        }
+-      }
+-    );
+-    category(
+-      sink,
+-      "crop-breeding",
+-      new CategoryExport() {
+-        @Override
+-        public void run() throws Exception {
+-          exportCropBreeding(sink);
+-        }
+-      }
+-    );
+     category(
+       sink,
+       "gt-ore-vein",
+@@ -176,26 +153,6 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+         }
+       }
+     );
+-    category(
+-      sink,
+-      "vending-trade",
+-      new CategoryExport() {
+-        @Override
+-        public void run() throws Exception {
+-          exportVendingTrades(sink);
+-        }
+-      }
+-    );
+-    category(
+-      sink,
+-      "worldgen-loot",
+-      new CategoryExport() {
+-        @Override
+-        public void run() throws Exception {
+-          exportWorldgenLoot(sink);
+-        }
+-      }
+-    );
+     category(
+       sink,
+       "gt-ore-processing",
+@@ -412,7 +369,6 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     // Resolve the same live stacks used by the mods' NEI handlers.  The
+     // sink then persists them through the normal ItemFactory, so the tab
+     // sprite follows the runtime atlas instead of a guessed goods ID.
+-    String cropIconGoodsId = sink.retainItem(cropsNhIconStack());
+     String lootBagIconGoodsId = sink.retainItem(enhancedLootBagIconStack());
+     String meteorIconGoodsId = sink.retainItem(
+       blockIcon(
+@@ -421,29 +377,18 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+         "Blood Magic master ritual stone"
+       )
+     );
+-    String vendingIconGoodsId = sink.retainItem(vendingMachineIconStack());
+-    String worldgenIconGoodsId = sink.retainItem(worldgenChestIconStack());
+     String oreProcessingIconGoodsId = sink.retainItem(
+       registryItemIcon("minecraft", "diamond_block", "GregTech ore-processing category")
+     );
+-    sink.addServiceIcon("service:crop", "CropsNH", cropIconGoodsId);
+-    sink.addServiceIcon("service:crop-breeding", "Crop Breeding", cropIconGoodsId);
+     sink.addServiceIcon("service:gt-ore", "GregTech Ore");
+     sink.addServiceIcon("service:meteor", "Meteor Ritual", meteorIconGoodsId);
+     sink.addServiceIcon("service:lootbag", "Enhanced LootBags", lootBagIconGoodsId);
+-    sink.addServiceIcon("service:vending", "Vending Machine", vendingIconGoodsId);
+-    sink.addServiceIcon("service:worldgen", "World Generation", worldgenIconGoodsId);
+     sink.addServiceIcon("service:ore-processing", "GT Ore Processing", oreProcessingIconGoodsId);
+ 
+-    sink.addViewType("crop-output", "Crop Outputs", "service:crop");
+-    sink.addViewType("mutation-pool", "Mutation Pools", "service:crop");
+-    sink.addViewType("crop-breeding", "Crop Breeding", "service:crop-breeding");
+     sink.addViewType("gt-ore-vein", "GT Ore Veins", "service:gt-ore");
+     sink.addViewType("gt-small-ore", "GT Small Ores", "service:gt-ore");
+     sink.addViewType("meteor-ritual", "Meteor Rituals", "service:meteor");
+     sink.addViewType("loot-bag", "Enhanced LootBags", "service:lootbag");
+-    sink.addViewType("vending-trade", "Vending Machine", "service:vending");
+-    sink.addViewType("worldgen-loot", "World-Generation Loot", "service:worldgen");
+     sink.addViewType("gt-ore-processing", "GT Ore Processing", "service:ore-processing");
+   }
+ 
+@@ -559,19 +504,14 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     // These are the exact live registry boundaries used below.  Keeping
+     // this list explicit makes a renamed package fail loudly at startup.
+     String[] requiredClasses = {
+-      CROPS + ".farming.registries.CropRegistry",
+-      CROPS + ".farming.registries.MutationRegistry",
+-      CROPS + ".api.ICropCard",
+-      CROPS + ".api.ICropMutation",
+-      CROPS + ".api.IMutationPool",
+       "gregtech.common.WorldgenGTOreLayer",
+       "gregtech.common.WorldgenGTOreSmallPieces",
+       "gregtech.api.recipe.RecipeMaps",
+       "gregtech.api.recipe.RecipeMap",
+       "gregtech.api.util.GTRecipe",
+-      "gregtech.api.interfaces.IOreMaterial",
+       "gregtech.api.enums.OrePrefixes",
+-      "gregtech.common.ores.SmallOreDrops",
++      "gregtech.api.enums.OreMixes",
++      "gregtech.api.enums.SmallOres",
+       "gtneioreplugin.plugin.item.ItemDimensionDisplay",
+       "gtneioreplugin.util.DimensionHelper",
+       "WayofTime.alchemicalWizardry.common.summoning.meteor.MeteorRegistry",
+@@ -583,12 +523,6 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+       "eu.usrv.enhancedlootbags.core.serializer.LootGroups",
+       "eu.usrv.enhancedlootbags.core.serializer.LootGroups$LootGroup",
+       "eu.usrv.enhancedlootbags.core.serializer.LootGroups$LootGroup$Drop",
+-      "com.cubefury.vendingmachine.trade.TradeDatabase",
+-      "com.cubefury.vendingmachine.trade.TradeGroup",
+-      "com.cubefury.vendingmachine.trade.Trade",
+-      "com.cubefury.vendingmachine.trade.CurrencyItem",
+-      "com.cubefury.vendingmachine.util.BigItemStack",
+-      "com.cubefury.vendingmachine.api.trade.ICondition",
+       "net.minecraftforge.common.ChestGenHooks",
+       "greymerk.roguelike.dungeon.settings.SettingsResolver",
+       "greymerk.roguelike.dungeon.settings.DungeonSettings",
+@@ -599,7 +533,6 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+       "twilightforest.TFTreasure",
+       "twilightforest.TFTreasureTable",
+       "twilightforest.TFTreasureItem",
+-      "com.github.dcysteine.neicustomdiagram.generators.forge.worldgenloot.ForgeWorldgenLoot",
+     };
+     for (String className : requiredClasses) {
+       try {
+@@ -615,11 +548,9 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+ 
+   private static Map<String, String> pinnedMods() {
+     Map<String, String> pins = new LinkedHashMap<>();
+-    pins.put("cropsnh", System.getProperty("nesql.special.mod.cropsnh", "2.0.91"));
+     pins.put("gregtech", System.getProperty("nesql.special.mod.gregtech", "5.09.54.20"));
+     pins.put("AWWayofTime", System.getProperty("nesql.special.mod.AWWayofTime", "1.9.4"));
+     pins.put("enhancedlootbags", System.getProperty("nesql.special.mod.enhancedlootbags", "1.3.4"));
+-    pins.put("vendingmachine", System.getProperty("nesql.special.mod.vendingmachine", "0.4.95"));
+     pins.put(
+       "neicustomdiagram",
+       System.getProperty("nesql.special.mod.neicustomdiagram", "1.8.30")
+@@ -817,20 +748,24 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+   }
+ 
+   private static void exportOreVeins(NeiSpecialOverlay.Sink sink) throws Exception {
+-    Object layers = staticField("gregtech.common.WorldgenGTOreLayer", "sList");
+-    List<Object> sorted = sortedObjects(layers, "vein name");
++    // As GT5OreLayerHelper.init reads them.
++    List<Object> sorted = new ArrayList<>();
++    for (OreMixes mix : OreMixes.values()) sorted.add(mix.oreMixBuilder);
++    sorted.sort(Comparator.comparing(mix -> ((OreMixBuilder) mix).oreMixName));
+     int count = 0;
+-    for (Object layer : sorted) {
+-      String name = string(call(layer, "getName"));
++    for (Object entry : sorted) {
++      OreMixBuilder layer = (OreMixBuilder) entry;
++      String name = layer.oreMixName;
+       List<String> goods = new ArrayList<>();
+       List<Object> layerPayload = new ArrayList<>();
+       for (String fieldName : new String[] { "mPrimary", "mSecondary", "mBetween", "mSporadic" }) {
+-        Object material = fieldOrNull(layer, fieldName);
++        String role = fieldName.substring(1).toLowerCase(Locale.ROOT);
++        Object material = fieldOrNull(layer, role);
+         if (material == null) continue;
+         List<String> materialGoods = materialSpecialGoods(sink, material);
+         addAllUnique(goods, materialGoods);
+         Map<String, Object> part = new LinkedHashMap<>();
+-        part.put("role", fieldName.substring(1).toLowerCase(Locale.ROOT));
++        part.put("role", role);
+         part.put("material", materialName(material));
+         part.put("goodsIds", materialGoods);
+         if (!materialGoods.isEmpty()) part.put("oreGoodsId", materialGoods.get(0));
+@@ -845,18 +780,18 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+       }
+       Map<String, Object> payload = new LinkedHashMap<>();
+       payload.put("layers", layerPayload);
+-      payload.put("minY", number(call(layer, "getMinY", "")));
+-      payload.put("maxY", number(call(layer, "getMaxY", "")));
+-      payload.put("weight", number(call(layer, "getWeight")));
+-      payload.put("density", number(call(layer, "getDensity")));
+-      payload.put("size", number(fieldOrNull(layer, "mSize")));
+-      payload.put("restrictBiome", stringOrEmpty(fieldOrNull(layer, "mRestrictBiome")));
+-      List<String> dimensions = sortedStrings(callOrNull(layer, "getAllowedDimensions"));
++      payload.put("minY", layer.minY);
++      payload.put("maxY", layer.maxY);
++      payload.put("weight", layer.weight);
++      payload.put("density", layer.density);
++      payload.put("size", layer.size);
++      payload.put("restrictBiome", "None");
++      List<String> dimensions = enabledDimensions(layer.dimsEnabled);
+       payload.put("dimensions", dimensions);
+-      payload.put("dimensionHeights", dimensionHeights(layer, dimensions));
++      payload.put("dimensionHeights", dimensionHeights(layer.minY, layer.maxY, dimensions));
+       payload.put("dimensionGoodsIds", dimensionDisplayGoods(sink, dimensions, goods));
+-      payload.put("overrides", dimensionOverrides(layer));
+-      payload.put("dimensionChance", dimensionChance(layer, dimensions));
++      payload.put("overrides", Collections.emptyList());
++      payload.put("dimensionChance", dimensionChance(name, dimensions));
+       String slug = slug(name);
+       sink.addRecord(
+         "vein:" + slug,
+@@ -875,12 +810,13 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+   }
+ 
+   private static void exportSmallOres(NeiSpecialOverlay.Sink sink) throws Exception {
+-    Object ores = staticField("gregtech.common.WorldgenGTOreSmallPieces", "sList");
+-    List<Object> sorted = sortedObjects(ores, "small ore name");
++    List<SmallOreBuilder> sorted = new ArrayList<>();
++    for (SmallOres ore : SmallOres.values()) sorted.add(ore.smallOreBuilder);
++    sorted.sort(Comparator.comparing(ore -> ore.smallOreName));
+     int count = 0;
+-    for (Object ore : sorted) {
+-      String name = string(call(ore, "getName"));
+-      Object material = call(ore, "getMaterial");
++    for (SmallOreBuilder ore : sorted) {
++      String name = ore.smallOreName;
++      Object material = ore.ore;
+       List<String> representativeOres = materialGoods(sink, material, "oreSmall", "ore");
+       List<String> representativeDusts = materialGoods(
+         sink,
+@@ -901,13 +837,13 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+       List<Object> potentialDrops = smallOrePotentialDrops(sink, material, goods);
+       Map<String, Object> payload = new LinkedHashMap<>();
+       payload.put("material", materialName(material));
+-      payload.put("minY", number(fieldOrNull(ore, "mMinY")));
+-      payload.put("maxY", number(fieldOrNull(ore, "mMaxY")));
+-      payload.put("amount", number(fieldOrNull(ore, "mAmount")));
+-      payload.put("biome", stringOrEmpty(fieldOrNull(ore, "mBiome")));
+-      List<String> dimensions = sortedStrings(callOrNull(ore, "getAllowedDimensions"));
++      payload.put("minY", ore.minY);
++      payload.put("maxY", ore.maxY);
++      payload.put("amount", ore.amount);
++      payload.put("biome", "None");
++      List<String> dimensions = enabledDimensions(ore.dimsEnabled);
+       payload.put("dimensions", dimensions);
+-      payload.put("dimensionHeights", dimensionHeights(ore, dimensions));
++      payload.put("dimensionHeights", dimensionHeights(ore.minY, ore.maxY, dimensions));
+       payload.put("dimensionGoodsIds", dimensionDisplayGoods(sink, dimensions, goods));
+       payload.put("dimensionChance", binaryDimensionChance(dimensions));
+       String oreDictionaryId = oreDictionaryId(materialName(material), goods);
+@@ -924,7 +860,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+         "small-ore:" + slug,
+         "gt-small-ore",
+         "GT Small Ore: " + name,
+-        searchText("gregtech", "gt-small-ore", name, stringOrEmpty(fieldOrNull(ore, "mBiome"))),
++        searchText("gregtech", "gt-small-ore", name, "None"),
+         goods,
+         "special:small-ore:" + slug + ":recipes",
+         "special:small-ore:" + slug + ":usages",
+@@ -2239,8 +2175,8 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+         Object reagent = entry.getKey();
+         Object definition = entry.getValue();
+         Map<String, Object> payload = new LinkedHashMap<>();
+-        payload.put("name", stringOrEmpty(callOrNull(reagent, "name")));
+-        payload.put("intensity", number(callOrNull(reagent, "intensity")));
++        payload.put("name", string(fieldOrNull(reagent, "name")));
++        payload.put("intensity", number(call(reagent, "getColourIntensity")));
+         payload.put("radiusChange", number(fieldOrNull(definition, "radiusChange")));
+         payload.put("fillerChanceChange", number(fieldOrNull(definition, "fillerChanceChange")));
+         payload.put(
+@@ -2304,7 +2240,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+   private static List<String> reagentNames(Object value) {
+     List<String> result = new ArrayList<>();
+     for (Object reagent : list(value)) {
+-      result.add(stringOrEmpty(callOrNull(reagent, "name")));
++      result.add(string(fieldOrNull(reagent, "name")));
+     }
+     Collections.sort(result);
+     return unique(result);
+@@ -2591,7 +2527,8 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+ 
+   private static ItemStack materialPart(Object material, Object orePrefix, String context) {
+     try {
+-      return asItemStack(callOrNull(material, "getPart", orePrefix, 1), context);
++      if (!(material instanceof Materials)) return null;
++      return GTOreDictUnificator.get((OrePrefixes) orePrefix, material, 1);
+     } catch (RuntimeException error) {
+       if (
+         !containsCauseText(error, "NO SUCH ITEM") &&
+@@ -2616,7 +2553,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+   }
+ 
+   private static String materialName(Object material) {
+-    return stringOrEmpty(callOrNull(material, "getInternalName"));
++    return ((Materials) material).mName;
+   }
+ 
+   private static double oreLayerChance(String fieldName) {
+@@ -2628,16 +2565,15 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     return "mSporadic".equals(fieldName) ? 1 : 2;
+   }
+ 
+-  private static Map<String, Object> dimensionChance(Object layer, List<String> dimensions) {
++  private static Map<String, Object> dimensionChance(String veinName, List<String> dimensions) {
+     Map<String, Object> result = new LinkedHashMap<>();
+-    String veinName = stringOrEmpty(callOrNull(layer, "getName"));
+     Object helper = null;
+     Object dimensionHelper = null;
+     Object wrapper = null;
+     try {
+       helper = Class.forName("gtneioreplugin.util.GT5OreLayerHelper");
+       dimensionHelper = Class.forName("gtneioreplugin.util.DimensionHelper");
+-      wrapper = call(helper, "getVeinByName", veinName);
++      wrapper = castMap(fieldOrNull(helper, "mapOreLayerWrapper")).get(veinName);
+     } catch (Throwable error) {
+       throw new IllegalStateException(
+         "GT NEI Ore Plugin could not resolve vein " +
+@@ -2653,7 +2589,7 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+       Object normalDimension;
+       try {
+         Object abbreviation = call(dimensionHelper, "getDimAbbreviatedName", dimension);
+-        normalDimension = call(helper, "getVeinByDim", abbreviation);
++        normalDimension = castMap(fieldOrNull(helper, "dimToOreWrapper")).get(abbreviation);
+       } catch (Throwable error) {
+         throw new IllegalStateException(
+           "GT NEI Ore Plugin could not resolve dimension " + dimension + " for vein " + veinName,
+@@ -2722,28 +2658,8 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     return result;
+   }
+ 
+-  private static List<Object> dimensionOverrides(Object layer) {
+-    List<Object> result = new ArrayList<>();
+-    Object raw = fieldOrNull(layer, "dimVeinHeights");
+-    if (!(raw instanceof Map)) return result;
+-    List<String> dimensions = new ArrayList<>();
+-    for (Object key : ((Map<?, ?>) raw).keySet()) dimensions.add(String.valueOf(key));
+-    Collections.sort(dimensions);
+-    for (String dimension : dimensions) {
+-      Object pair = ((Map<?, ?>) raw).get(dimension);
+-      Map<String, Object> override = new LinkedHashMap<>();
+-      override.put("dimension", dimension);
+-      override.put("minY", pairShort(pair, "leftShort", "left"));
+-      override.put("maxY", pairShort(pair, "rightShort", "right"));
+-      result.add(override);
+-    }
+-    return result;
+-  }
+-
+-  private static Number pairShort(Object pair, String method, String fallback) {
+-    Object value = callOrNull(pair, method);
+-    if (value == null) value = callOrNull(pair, fallback);
+-    return number(value);
++  private static void addTimes(List<ItemStack> stacks, int times, ItemStack stack) {
++    if (stack != null) stacks.addAll(Collections.nCopies(times, stack));
+   }
+ 
+   private static List<Object> smallOrePotentialDrops(
+@@ -2751,8 +2667,18 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     Object material,
+     List<String> goods
+   ) throws Exception {
+-    Object raw = staticCall("gregtech.common.ores.SmallOreDrops", "getDropList", material);
+-    List<ItemStack> stacks = stacks(raw);
++    // As TileEntityOres.getDrops picks from them.
++    List<ItemStack> stacks = new ArrayList<>();
++    ItemStack gem = GTOreDictUnificator.get(OrePrefixes.gem, material, 1);
++    ItemStack crushed = GTOreDictUnificator.get(OrePrefixes.crushed, material, 1);
++    ItemStack dust = GTOreDictUnificator.get(OrePrefixes.dustImpure, material, 1);
++    addTimes(stacks, 1, GTOreDictUnificator.get(OrePrefixes.gemExquisite, material, gem, 1));
++    addTimes(stacks, 2, GTOreDictUnificator.get(OrePrefixes.gemFlawless, material, gem, 1));
++    addTimes(stacks, 12, gem);
++    addTimes(stacks, 5, GTOreDictUnificator.get(OrePrefixes.gemFlawed, material, crushed, 1));
++    addTimes(stacks, 10, crushed);
++    addTimes(stacks, 5, GTOreDictUnificator.get(OrePrefixes.gemChipped, material, dust, 1));
++    addTimes(stacks, 10, dust);
+     Map<String, Integer> counts = new TreeMap<>();
+     for (ItemStack stack : stacks) {
+       if (stack == null) continue;
+@@ -2776,18 +2702,26 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+     return result;
+   }
+ 
+-  private static Map<String, Object> dimensionHeights(Object layer, List<String> dimensions)
+-    throws Exception {
++  /** Before GTNH 2.9.0 an ore has the same heights everywhere. */
++  private static Map<String, Object> dimensionHeights(int from, int to, List<String> dimensions) {
+     Map<String, Object> result = new LinkedHashMap<>();
+     for (String dimension : dimensions) {
+       Map<String, Object> range = new LinkedHashMap<>();
+-      range.put("minY", number(call(layer, "getMinY", dimension)));
+-      range.put("maxY", number(call(layer, "getMaxY", dimension)));
++      range.put("minY", from);
++      range.put("maxY", to);
+       result.put(dimension, range);
+     }
+     return result;
+   }
+ 
++  private static List<String> enabledDimensions(Map<String, Boolean> dimensions) {
++    List<String> result = new ArrayList<>();
++    for (Map.Entry<String, Boolean> dimension : dimensions.entrySet())
++      if (dimension.getValue()) result.add(dimension.getKey());
++    Collections.sort(result);
++    return result;
++  }
++
+   private static String cropTitle(Object crop, String id) {
+     String unlocalized = stringOrEmpty(callOrNull(crop, "getUnlocalizedName"));
+     return unlocalized.length() == 0 ? id : localizedName(unlocalized);
+@@ -3098,10 +3032,9 @@ public final class RuntimeSpecialAdapter implements NeiSpecialOverlay.Adapter {
+       List<String> parsedMaterials = new ArrayList<>();
+       Object parsed = call(prefixes, "detectPrefix", stack);
+       for (Object entry : list(parsed)) {
+-        Object prefix = fieldOrNull(entry, "prefix");
+-        String prefixName = stringOrEmpty(fieldOrNull(prefix, "name"));
++        String prefixName = string(call(call(entry, "left"), "name"));
+         if (!isOreSeedPrefix(prefixName)) continue;
+-        String material = stringOrEmpty(fieldOrNull(entry, "material"));
++        String material = string(call(entry, "right"));
+         if (material.length() > 0) parsedMaterials.add(material.toLowerCase(Locale.ROOT));
+       }
+       List<String> immutable = Collections.unmodifiableList(uniqueSorted(parsedMaterials));
+diff --git a/src/still/java/com/github/dcysteine/nesql/still/DrawTap.java b/src/still/java/com/github/dcysteine/nesql/still/DrawTap.java
+index 130c4e8..f8b043f 100644
+--- a/src/still/java/com/github/dcysteine/nesql/still/DrawTap.java
++++ b/src/still/java/com/github/dcysteine/nesql/still/DrawTap.java
+@@ -12,16 +12,15 @@ import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.regex.Matcher;
+-import java.util.regex.Pattern;
+ 
+ /**
+- * Between Angelica, which does all drawing of the game, and OpenGL. A {@link Listener} gets the
+- * corners of everything drawn, after the game's matrices, lights and texture coordinates have been
+- * applied. {@link StillAgent} makes Angelica draw here.
++ * Between the game and OpenGL. A {@link Listener} gets the corners of everything drawn, after the
++ * game's matrices, lights and texture coordinates have been applied. {@link StillAgent} makes the
++ * game and its mods draw here.
+  *
+- * <p>OpenGL hands the corners out itself (transform feedback), if a program was told which values
+- * before it was linked.
++ * <p>Before GTNH 2.9.0 the game leaves all of that to OpenGL's fixed functions. While somebody
++ * listens, programs that work it out the same way stand in for them. OpenGL hands their values out
++ * (transform feedback).
+  */
+ public final class DrawTap {
+ 
+@@ -34,25 +33,34 @@ public final class DrawTap {
+   public static final String UNLIT = "tap_Unlit";
+   public static final String NORMAL = "tap_Normal";
+ 
+-  private static final String LIT = "  v_Color = vec4(clamp(color0, 0.0, 1.0), outAlpha);\n";
+-  private static final String OUTPUTS = "out vec4 v_Color;\n";
+-
+   private static final int CURRENT_PROGRAM = 0x8B8D;
+-  private static final int ATTACHED_SHADERS = 0x8B85;
+-  private static final int SHADER_TYPE = 0x8B4F;
++  private static final int LINK_STATUS = 0x8B82;
++  private static final int COPY_TARGET = 0x8F37;
++  private static final int DYNAMIC_COPY = 0x88EA;
+   private static final int VERTEX_SHADER = 0x8B31;
+   private static final int INTERLEAVED = 0x8C8C;
+   private static final int FEEDBACK_BUFFER = 0x8C8E;
++  private static final int PRIMITIVES_MADE = 0x8C87;
+   private static final int PRIMITIVES_WRITTEN = 0x8C88;
+   private static final int QUERY_RESULT = 0x8866;
+   private static final int STREAM_READ = 0x88E1;
+   private static final int LINES = 1;
+   private static final int TRIANGLES = 4;
+-
+-  private static final Pattern OUTPUT = Pattern.compile(
+-    "^\\s*(?:flat\\s+)?out\\s+\\w+\\s+(\\w+)\\s*;",
+-    Pattern.MULTILINE
+-  );
++  private static final int LIST_INDEX = 0x0B33;
++  private static final int LIGHTING = 0x0B50;
++  private static final int COLOR_MATERIAL = 0x0B57;
++  private static final int COLOR_MATERIAL_PARAMETER = 0x0B56;
++  private static final int AMBIENT_AND_DIFFUSE = 0x1602;
++  private static final int NORMALIZE = 0x0BA1;
++  private static final int RESCALE_NORMAL = 0x803A;
++  private static final int LIGHT = 0x4000;
++  private static final int TEXTURE_2D = 0x0DE1;
++  private static final int TEXTURE_GEN = 0x0C60;
++  private static final int ACTIVE_TEXTURE = 0x84E0;
++  private static final int UNIT = 0x84C0;
++
++  /** Room for the corners of one draw. A list doesn't say how many it has. */
++  private static final long ROOM = 32L << 20;
+ 
+   public interface Listener {
+     /**
+@@ -72,12 +80,16 @@ public final class DrawTap {
+   /** Set by the agent when it changes a class of Angelica. */
+   public static volatile ClassLoader loader;
+ 
+-  private static final Map<Integer, List<String>> PROGRAMS = new HashMap<>();
++  /** The programs that stand in, by the settings they are for. */
++  private static final Map<String, Integer> PROGRAMS = new HashMap<>();
+ 
+   private static int buffer;
+-  private static int query;
++  private static int written;
++  private static int made;
+   private static int shape;
+   private static List<String> outputs;
++  /** Between glBegin and glEnd of a shape that the listener gets. */
++  private static boolean open;
+ 
+   private DrawTap() {}
+ 
+@@ -88,35 +100,32 @@ public final class DrawTap {
+ 
+   // ------------------------------------------------------------ instead of OpenGL
+ 
+-  /** Programs that light what they draw also hand out what the light is worked out from. */
+-  public static void shaderSource(int shader, CharSequence source) {
++  public static void beginShape(int mode) {
+     try {
+-      String text = source.toString();
+-      if (text.contains(LIT) && text.contains(OUTPUTS)) text = text
+-        .replace(OUTPUTS, OUTPUTS + "out vec4 " + UNLIT + ";\nout vec4 " + NORMAL + ";\n")
+-        .replace(
+-          LIT,
+-          LIT +
+-            "  " +
+-            UNLIT +
+-            " = " +
+-            (text.contains("vec4 matColor")
+-              ? "matColor"
+-              : "vec4(u_MaterialDiffuse.rgb, outAlpha)") +
+-            ";\n  " +
+-            NORMAL +
+-            " = vec4(normal, 0.0);\n"
+-        );
+-      Gl.SET_SOURCE.invokeExact(shader, (CharSequence) text);
++      open = begin(mode);
++      Gl.BEGIN_SHAPE.invokeExact(mode);
+     } catch (Throwable error) {
+       throw rethrow(error);
+     }
+   }
+ 
+-  public static void linkProgram(int program) {
++  public static void endShape() {
+     try {
+-      tell(program);
+-      Gl.LINK.invokeExact(program);
++      Gl.END_SHAPE.invokeExact();
++      if (!open || Thread.currentThread() != thread) return;
++      open = false;
++      end();
++    } catch (Throwable error) {
++      throw rethrow(error);
++    }
++  }
++
++  /** Models are lists of triangles or quads. OpenGL refuses to hand out other shapes with them. */
++  public static void callList(int list) {
++    try {
++      boolean tapped = begin(TRIANGLES);
++      Gl.CALL_LIST.invokeExact(list);
++      if (tapped) end();
+     } catch (Throwable error) {
+       throw rethrow(error);
+     }
+@@ -124,7 +133,7 @@ public final class DrawTap {
+ 
+   public static void drawArrays(int mode, int first, int count) {
+     try {
+-      boolean tapped = begin(mode, count);
++      boolean tapped = begin(mode);
+       Gl.ARRAYS.invokeExact(mode, first, count);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -134,7 +143,7 @@ public final class DrawTap {
+ 
+   public static void drawElements(int mode, int count, int type, long indices) {
+     try {
+-      boolean tapped = begin(mode, count);
++      boolean tapped = begin(mode);
+       Gl.ELEMENTS.invokeExact(mode, count, type, indices);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -144,7 +153,7 @@ public final class DrawTap {
+ 
+   public static void drawElements(int mode, ByteBuffer indices) {
+     try {
+-      boolean tapped = begin(mode, indices.remaining());
++      boolean tapped = begin(mode);
+       Gl.BYTES.invokeExact(mode, indices);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -154,7 +163,7 @@ public final class DrawTap {
+ 
+   public static void drawElements(int mode, ShortBuffer indices) {
+     try {
+-      boolean tapped = begin(mode, indices.remaining());
++      boolean tapped = begin(mode);
+       Gl.SHORTS.invokeExact(mode, indices);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -164,7 +173,7 @@ public final class DrawTap {
+ 
+   public static void drawElements(int mode, IntBuffer indices) {
+     try {
+-      boolean tapped = begin(mode, indices.remaining());
++      boolean tapped = begin(mode);
+       Gl.INTS.invokeExact(mode, indices);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -174,9 +183,7 @@ public final class DrawTap {
+ 
+   public static void multiDrawArrays(int mode, IntBuffer firsts, IntBuffer counts) {
+     try {
+-      long count = 0;
+-      for (int at = counts.position(); at < counts.limit(); at++) count += counts.get(at);
+-      boolean tapped = begin(mode, count);
++      boolean tapped = begin(mode);
+       Gl.MANY.invokeExact(mode, firsts, counts);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -186,7 +193,7 @@ public final class DrawTap {
+ 
+   public static void drawArraysInstanced(int mode, int first, int count, int times) {
+     try {
+-      boolean tapped = begin(mode, (long) count * times);
++      boolean tapped = begin(mode);
+       Gl.ARRAYS_INSTANCED.invokeExact(mode, first, count, times);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -196,7 +203,7 @@ public final class DrawTap {
+ 
+   public static void drawElementsInstanced(int mode, int count, int type, long indices, int times) {
+     try {
+-      boolean tapped = begin(mode, (long) count * times);
++      boolean tapped = begin(mode);
+       Gl.ELEMENTS_INSTANCED.invokeExact(mode, count, type, indices, times);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -206,7 +213,7 @@ public final class DrawTap {
+ 
+   public static void drawElementsBaseVertex(int mode, int count, int type, long indices, int base) {
+     try {
+-      boolean tapped = begin(mode, count);
++      boolean tapped = begin(mode);
+       Gl.ELEMENTS_BASE.invokeExact(mode, count, type, indices, base);
+       if (tapped) end();
+     } catch (Throwable error) {
+@@ -216,26 +223,6 @@ public final class DrawTap {
+ 
+   // ------------------------------------------------------------ the corners
+ 
+-  /** Has the program hand out its values. It draws the same as before. */
+-  private static void tell(int program) throws Throwable {
+-    int count = (int) Gl.PROGRAM_NUMBER.invokeExact(program, ATTACHED_SHADERS);
+-    int[] shaders = new int[count];
+-    Gl.SHADERS.invokeExact(program, (int[]) null, shaders);
+-    List<String> found = new ArrayList<>();
+-    for (int shader : shaders) {
+-      if ((int) Gl.SHADER_NUMBER.invokeExact(shader, SHADER_TYPE) != VERTEX_SHADER) continue;
+-      Matcher output = OUTPUT.matcher((String) Gl.SOURCE.invokeExact(shader));
+-      while (output.find()) found.add(output.group(1));
+-    }
+-    synchronized (PROGRAMS) {
+-      PROGRAMS.remove(program);
+-      if (!found.contains(COLOR)) return;
+-      PROGRAMS.put(program, found);
+-    }
+-    List<CharSequence> names = known(found);
+-    Gl.HAND_OUT.invokeExact(program, names.toArray(new CharSequence[0]), INTERLEAVED);
+-  }
+-
+   /** The values the listener gets of a program. */
+   public static List<CharSequence> known(List<String> outputs) {
+     List<CharSequence> names = new ArrayList<>();
+@@ -245,24 +232,26 @@ public final class DrawTap {
+     return names;
+   }
+ 
+-  /** Instances and strips give up to three corners for each one drawn. */
+-  private static boolean begin(int mode, long drawn) throws Throwable {
++  private static boolean begin(int mode) throws Throwable {
+     if (listener == null || Thread.currentThread() != thread) return false;
++    // Not drawn yet, only kept in a list.
++    if (number(LIST_INDEX) != 0) return false;
+     shape = mode == 0 ? 0 : mode <= 3 ? LINES : TRIANGLES;
+-    int program = (int) Gl.NUMBER.invokeExact(CURRENT_PROGRAM);
+-    synchronized (PROGRAMS) {
+-      outputs = PROGRAMS.get(program);
+-    }
+-    if (outputs == null) return true;
+-    buffer = (int) Gl.NEW_BUFFER.invokeExact();
+-    query = (int) Gl.NEW_QUERY.invokeExact();
+-    Gl.BIND_BASE.invokeExact(FEEDBACK_BUFFER, 0, buffer);
+-    Gl.ALLOCATE.invokeExact(
+-      FEEDBACK_BUFFER,
+-      3 * Math.max(1, drawn) * known(outputs).size() * 16L,
+-      STREAM_READ
+-    );
+-    Gl.BEGIN_QUERY.invokeExact(PRIMITIVES_WRITTEN, query);
++    outputs = null;
++    if (number(CURRENT_PROGRAM) != 0) return true;
++    int program = program();
++    if (program == 0) return true;
++    if (buffer == 0) {
++      buffer = (int) Gl.NEW_BUFFER.invokeExact();
++      written = (int) Gl.NEW_QUERY.invokeExact();
++      made = (int) Gl.NEW_QUERY.invokeExact();
++      Gl.BIND_BASE.invokeExact(FEEDBACK_BUFFER, 0, buffer);
++      Gl.ALLOCATE.invokeExact(FEEDBACK_BUFFER, ROOM, DYNAMIC_COPY);
++    } else Gl.BIND_BASE.invokeExact(FEEDBACK_BUFFER, 0, buffer);
++    while ((int) Gl.ERROR.invokeExact() != 0);
++    Gl.USE.invokeExact(program);
++    Gl.BEGIN_QUERY.invokeExact(PRIMITIVES_WRITTEN, written);
++    Gl.BEGIN_QUERY.invokeExact(PRIMITIVES_MADE, made);
+     Gl.BEGIN.invokeExact(shape);
+     return true;
+   }
+@@ -275,24 +264,125 @@ public final class DrawTap {
+     }
+     Gl.END.invokeExact();
+     Gl.END_QUERY.invokeExact(PRIMITIVES_WRITTEN);
+-    int shapes = (int) Gl.QUERY_NUMBER.invokeExact(query, QUERY_RESULT);
++    Gl.END_QUERY.invokeExact(PRIMITIVES_MADE);
++    Gl.USE.invokeExact(0);
++    int error = (int) Gl.ERROR.invokeExact();
++    if (error != 0) throw new IllegalStateException("OpenGL error " + error + " in a recorded draw");
++    int shapes = (int) Gl.QUERY_NUMBER.invokeExact(written, QUERY_RESULT);
++    if (
++      (int) Gl.QUERY_NUMBER.invokeExact(made, QUERY_RESULT) != shapes
++    ) throw new IllegalStateException("A draw has too many corners to record");
+     FloatBuffer values = ByteBuffer.allocateDirect(shapes * corners * known(outputs).size() * 16)
+       .order(ByteOrder.nativeOrder())
+       .asFloatBuffer();
+-    if (shapes > 0) Gl.READ.invokeExact(FEEDBACK_BUFFER, 0L, values);
++    if (shapes > 0) {
++      // Reading the big one directly has all of it moved to the computer's memory.
++      long size = values.remaining() * 4L;
++      int part = (int) Gl.NEW_BUFFER.invokeExact();
++      Gl.BIND.invokeExact(COPY_TARGET, part);
++      Gl.ALLOCATE.invokeExact(COPY_TARGET, size, STREAM_READ);
++      Gl.COPY.invokeExact(FEEDBACK_BUFFER, COPY_TARGET, 0L, 0L, size);
++      Gl.READ.invokeExact(COPY_TARGET, 0L, values);
++      Gl.BIND.invokeExact(COPY_TARGET, 0);
++      Gl.DELETE_BUFFER.invokeExact(part);
++    }
+     Gl.BIND_BASE.invokeExact(FEEDBACK_BUFFER, 0, 0);
+-    Gl.DELETE_BUFFER.invokeExact(buffer);
+-    Gl.DELETE_QUERY.invokeExact(query);
+     listener.drawn(corners, outputs, values);
+   }
+ 
++  private static int number(int name) throws Throwable {
++    return (int) Gl.NUMBER.invokeExact(name);
++  }
++
++  private static boolean on(int name) throws Throwable {
++    return (boolean) Gl.ENABLED.invokeExact(name);
++  }
++
++  /**
++   * The program for the settings of the game, or 0 if none works them out. A few mobs have a color
++   * brighter than full, which a recording cannot keep. They are as bright as it goes, as in 2.9.
++   */
++  private static int program() throws Throwable {
++    int unit = number(ACTIVE_TEXTURE);
++    Gl.ACTIVATE.invokeExact(UNIT);
++    boolean textured = on(TEXTURE_2D);
++    boolean generated = textured && on(TEXTURE_GEN);
++    Gl.ACTIVATE.invokeExact(UNIT + 1);
++    boolean lightmap = on(TEXTURE_2D);
++    Gl.ACTIVATE.invokeExact(unit);
++    if (generated) return 0;
++    outputs = new ArrayList<>();
++    outputs.add(COLOR);
++    if (textured) outputs.add(TEXTURE);
++    if (lightmap) outputs.add(LIGHTMAP);
++    StringBuilder lines = new StringBuilder("  gl_Position = ftransform();\n");
++    if (on(LIGHTING)) {
++      outputs.add(UNLIT);
++      outputs.add(NORMAL);
++      boolean material = on(COLOR_MATERIAL);
++      if (material && number(COLOR_MATERIAL_PARAMETER) != AMBIENT_AND_DIFFUSE) {
++        outputs = null;
++        return 0;
++      }
++      lines
++        .append("  vec3 normal = gl_NormalMatrix * gl_Normal;\n")
++        .append(
++          on(NORMALIZE)
++            ? "  normal = normalize(normal);\n"
++            : on(RESCALE_NORMAL)
++              ? "  normal *= gl_NormalScale;\n"
++              : ""
++        )
++        .append("  vec4 eye = gl_ModelViewMatrix * gl_Vertex;\n")
++        .append("  vec4 ambient = " + (material ? "clamp(gl_Color, 0.0, 1.0)" : "gl_FrontMaterial.ambient") + ";\n")
++        .append("  vec4 diffuse = " + (material ? "clamp(gl_Color, 0.0, 1.0)" : "gl_FrontMaterial.diffuse") + ";\n")
++        .append("  vec3 light = gl_FrontMaterial.emission.rgb;\n")
++        .append("  light += gl_LightModel.ambient.rgb * ambient.rgb;\n")
++        .append("  vec4 place;\n");
++      for (int light = 0; light < 8; light++) if (on(LIGHT + light)) {
++        String source = "gl_LightSource[" + light + "].";
++        lines
++          .append("  place = " + source + "position;\n")
++          .append("  if (place.w != 0.0) place.xyz = place.xyz / place.w - eye.xyz / eye.w;\n")
++          .append("  light += " + source + "ambient.rgb * ambient.rgb;\n")
++          .append("  light += " + source + "diffuse.rgb * diffuse.rgb")
++          .append(" * max(0.0, dot(normal, normalize(place.xyz)));\n");
++      }
++      lines
++        .append("  v_Color = vec4(clamp(light, 0.0, 1.0), diffuse.a);\n")
++        .append("  tap_Unlit = diffuse;\n")
++        .append("  tap_Normal = vec4(normal, 0.0);\n");
++    } else lines.append("  v_Color = gl_Color;\n");
++    if (textured) lines.append("  v_TexCoord0 = gl_TextureMatrix[0] * gl_MultiTexCoord0;\n");
++    if (lightmap) lines.append("  v_TexCoord1 = gl_TextureMatrix[1] * gl_MultiTexCoord1;\n");
++    StringBuilder source = new StringBuilder("#version 120\n");
++    for (String output : outputs) source.append("varying vec4 " + output + ";\n");
++    source.append("void main() {\n").append(lines).append("}\n");
++    Integer known = PROGRAMS.get(source.toString());
++    if (known != null) return known;
++    int shader = (int) Gl.NEW_SHADER.invokeExact(VERTEX_SHADER);
++    Gl.SET_SOURCE.invokeExact(shader, (CharSequence) source.toString());
++    Gl.COMPILE.invokeExact(shader);
++    int program = (int) Gl.NEW_PROGRAM.invokeExact();
++    Gl.ATTACH.invokeExact(program, shader);
++    Gl.HAND_OUT.invokeExact(program, known(outputs).toArray(new CharSequence[0]), INTERLEAVED);
++    Gl.LINK.invokeExact(program);
++    if ((int) Gl.PROGRAM_NUMBER.invokeExact(program, LINK_STATUS) == 0) throw new IllegalStateException(
++      "OpenGL refuses the program that records draws: " +
++        (String) Gl.SHADER_LOG.invokeExact(shader) +
++        (String) Gl.PROGRAM_LOG.invokeExact(program)
++    );
++    PROGRAMS.put(source.toString(), program);
++    return program;
++  }
++
+   private static RuntimeException rethrow(Throwable error) {
+     if (error instanceof Error) throw (Error) error;
+     if (error instanceof RuntimeException) throw (RuntimeException) error;
+     throw new IllegalStateException(error);
+   }
+ 
+-  /** OpenGL itself. The game's class loader has it, which exists by the time Angelica draws. */
++  /** OpenGL itself. The game's class loader has it, which exists by the time the game draws. */
+   private static final class Gl {
+ 
+     static final MethodHandle SET_SOURCE = find(
+@@ -376,20 +466,38 @@ public final class DrawTap {
+       int.class,
+       int.class
+     );
+-    static final MethodHandle SHADER_NUMBER = find(
+-      "GL20C.glGetShaderi",
+-      int.class,
++    static final MethodHandle NEW_SHADER = find("GL20C.glCreateShader", int.class, int.class);
++    static final MethodHandle COMPILE = find("GL20C.glCompileShader", void.class, int.class);
++    static final MethodHandle NEW_PROGRAM = find("GL20C.glCreateProgram", int.class);
++    static final MethodHandle ATTACH = find(
++      "GL20C.glAttachShader",
++      void.class,
+       int.class,
+       int.class
+     );
+-    static final MethodHandle SHADERS = find(
+-      "GL20C.glGetAttachedShaders",
++    static final MethodHandle USE = find("GL20C.glUseProgram", void.class, int.class);
++    static final MethodHandle SHADER_LOG = find("GL20C.glGetShaderInfoLog", String.class, int.class);
++    static final MethodHandle PROGRAM_LOG = find(
++      "GL20C.glGetProgramInfoLog",
++      String.class,
++      int.class
++    );
++    static final MethodHandle ERROR = find("GL11C.glGetError", int.class);
++    static final MethodHandle BIND = find("GL15C.glBindBuffer", void.class, int.class, int.class);
++    static final MethodHandle COPY = find(
++      "GL31C.glCopyBufferSubData",
+       void.class,
+       int.class,
+-      int[].class,
+-      int[].class
++      int.class,
++      long.class,
++      long.class,
++      long.class
+     );
+-    static final MethodHandle SOURCE = find("GL20C.glGetShaderSource", String.class, int.class);
++    static final MethodHandle ENABLED = find("GL11C.glIsEnabled", boolean.class, int.class);
++    static final MethodHandle ACTIVATE = find("GL13C.glActiveTexture", void.class, int.class);
++    static final MethodHandle BEGIN_SHAPE = find("GL11.glBegin", void.class, int.class);
++    static final MethodHandle END_SHAPE = find("GL11.glEnd", void.class);
++    static final MethodHandle CALL_LIST = find("GL11.glCallList", void.class, int.class);
+     static final MethodHandle HAND_OUT = find(
+       "GL30C.glTransformFeedbackVaryings",
+       void.class,
+@@ -421,7 +529,6 @@ public final class DrawTap {
+       FloatBuffer.class
+     );
+     static final MethodHandle NEW_QUERY = find("GL15C.glGenQueries", int.class);
+-    static final MethodHandle DELETE_QUERY = find("GL15C.glDeleteQueries", void.class, int.class);
+     static final MethodHandle BEGIN_QUERY = find(
+       "GL15C.glBeginQuery",
+       void.class,
+diff --git a/src/still/java/com/github/dcysteine/nesql/still/StillAgent.java b/src/still/java/com/github/dcysteine/nesql/still/StillAgent.java
+index 39dbe04..08ea249 100644
+--- a/src/still/java/com/github/dcysteine/nesql/still/StillAgent.java
++++ b/src/still/java/com/github/dcysteine/nesql/still/StillAgent.java
+@@ -18,14 +18,14 @@ import java.util.jar.JarFile;
+ /**
+  * Java agent that makes the game and its mods ask {@link StillClock} wherever they ask for the time,
+  * and Java's dice wherever they are thrown. No key is ever held down for them. LWJGL, the exporter
+- * and the rest of Java keep the computer's clock. Angelica draws through {@link DrawTap}.
++ * and the rest of Java keep the computer's clock. The game draws through {@link DrawTap}.
+  */
+ public final class StillAgent implements ClassFileTransformer {
+ 
+   private static final String CLOCK = "com/github/dcysteine/nesql/still/StillClock";
+   private static final String TAP = "com/github/dcysteine/nesql/still/DrawTap";
+   private static final String DICE = "java/util/Random";
+-  private static final String ANGELICA = "com/gtnewhorizons/angelica/";
++  private static final String GAME = "net.minecraft.launchwrapper.LaunchClassLoader";
+ 
+   private static final String[] UNCHANGED = {
+     "java/",
+@@ -60,8 +60,11 @@ public final class StillAgent implements ClassFileTransformer {
+       "seed(Ljava/util/concurrent/atomic/AtomicLong;)J"
+     );
+     CHANCE.put("java/util/Random.haveNextNextGaussianZ", "hasGaussian(Ljava/util/Random;)Z");
+-    draw("GL20", "shaderSource(ILjava/lang/CharSequence;)V");
+-    draw("GL20", "linkProgram(I)V");
++    draw("GL11", "callList(I)V");
++    for (String gl : new String[] { "org/lwjgl/opengl/GL11", "org/lwjglx/opengl/GL11" }) {
++      DRAWS.put(gl + ".glBegin(I)V", "beginShape(I)V");
++      DRAWS.put(gl + ".glEnd()V", "endShape()V");
++    }
+     draw("GL11", "drawArrays(III)V");
+     draw("GL11", "drawElements(IIIJ)V");
+     draw("GL11", "drawElements(ILjava/nio/ByteBuffer;)V");
+@@ -73,11 +76,12 @@ public final class StillAgent implements ClassFileTransformer {
+     draw("GL32", "drawElementsBaseVertex(IIIJI)V");
+   }
+ 
+-  /** LWJGL has each method in two classes. */
++  /** LWJGL has each method in two classes, and lwjgl3ify in one more. */
+   private static void draw(String type, String method) {
+     String name = ".gl" + Character.toUpperCase(method.charAt(0)) + method.substring(1);
+     for (String suffix : new String[] { "", "C" })
+       DRAWS.put("org/lwjgl/opengl/" + type + suffix + name, method);
++    DRAWS.put("org/lwjglx/opengl/" + type + name, method);
+   }
+ 
+   public static void premain(String options, Instrumentation java) throws Exception {
+@@ -117,7 +121,8 @@ public final class StillAgent implements ClassFileTransformer {
+       if (name == null) return null;
+       for (String prefix : UNCHANGED) if (name.startsWith(prefix)) return null;
+       byte[] timed = redirect(type, TIME, CLOCK);
+-      if (!name.startsWith(ANGELICA)) return timed;
++      // Angelica passes on most of the game's calls, but not the end of a shape.
++      if (loader == null || !loader.getClass().getName().equals(GAME)) return timed;
+       byte[] tapped = redirect(timed == null ? type : timed, DRAWS, TAP);
+       if (tapped == null) return timed;
+       DrawTap.loader = loader;

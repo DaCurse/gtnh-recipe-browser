@@ -4,7 +4,7 @@ import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promis
 import { basename, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { sha256File } from './lib';
+import { isGtnh28, sha256File } from './lib';
 import { capture, type Toolchain } from './toolchain';
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[A-Za-z0-9-]+)?$/;
@@ -22,12 +22,19 @@ interface ReleasePin {
 }
 
 /** Mods whose classes the exporter overlay compiles against. */
-const COMPILE_MODS: ReadonlyArray<{ modId: string; jar: RegExp; coordinate?: string }> = [
-  { modId: 'cropsnh', jar: /^cropsnh-.*\.jar$/i },
+const COMPILE_MODS: ReadonlyArray<{
+  modId: string;
+  jar: RegExp;
+  coordinate?: string;
+  /** Whether GTNH 2.8 has it. Without this, every release does. */
+  gtnh28?: boolean;
+}> = [
+  { modId: 'cropsnh', jar: /^cropsnh-.*\.jar$/i, gtnh28: false },
   { modId: 'gregtech', jar: /^gregtech-.*\.jar$/i },
   { modId: 'AWWayofTime', jar: /^BloodMagic-.*\.jar$/i },
   { modId: 'enhancedlootbags', jar: /^EnhancedLootBags-.*\.jar$/i },
-  { modId: 'vendingmachine', jar: /^vendingmachine-.*\.jar$/i },
+  { modId: 'vendingmachine', jar: /^vendingmachine-.*\.jar$/i, gtnh28: false },
+  { modId: 'thaumcraftneiplugin', jar: /^thaumcraftneiplugin-.*\.jar$/i, gtnh28: true },
   { modId: 'neicustomdiagram', jar: /^NEICustomDiagram-.*\.jar$/i },
   { modId: 'Roguelike', jar: /^roguelike-.*\.jar$/i },
   { modId: 'TwilightForest', jar: /^TwilightForest-.*\.jar$/i },
@@ -229,6 +236,7 @@ export async function resolveRelease(options: {
   }
   const compileMods: CompileMod[] = [];
   for (const mod of COMPILE_MODS) {
+    if (mod.gtnh28 !== undefined && mod.gtnh28 !== isGtnh28(version)) continue;
     const jars = mods.map((entry) => basename(entry)).filter((name) => mod.jar.test(name));
     if (jars.length !== 1)
       throw new Error(

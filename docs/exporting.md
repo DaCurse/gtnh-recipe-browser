@@ -29,8 +29,7 @@ the pages with the game's. `--activate` makes the result public.
 
 - Don't start, watch or close the game yourself. The command does, retries once if it hangs, and closes it when stopped.
 - Don't edit `.export-work/runs` or a generated dataset. Fix the exporter, a patch or a script and run it again.
-- Commit only data that this command made, so every checkout's data can be exported again. 2.8.0 is older than the
-  command and stays as it is.
+- Commit only data that this command made, so every checkout's data can be exported again.
 - Don't raise a limit to get past a failure. `report.json` names the step and the missing data.
 - Use `--accept-losses` only after the game's own files confirm that the recipes are gone, and say so in the commit.
 - Run one export at a time. A second one is refused.
@@ -61,7 +60,6 @@ A step runs again only when something it depends on changed.
 | `mobs`            | Packs the [mobs](mobs.md) of quests and Mob Info                                       | The recording, `tools/mobs/`                             |
 | `sidecar`         | Turns captured NEI pages into records                                                  | The game output, the NEI scripts                         |
 | `processor`       | Runs the upstream processor                                                            | The tables, icons, kept goods, processor patches         |
-| `worn-items`      | Lists items whose metadata is wear                                                     | The game output                                          |
 | `pack`            | Builds the dataset                                                                     | Anything above, the pack builder, the published datasets |
 | `stage`           | Adds the dataset to the [store](dataset-store.md) and checks it there                  | The dataset                                              |
 | `questbook`       | Builds the quests and their item links                                                 | The game output, the dataset, the questbook builder      |
@@ -144,6 +142,8 @@ added before it.
   `tools/data-export/releases.json`. Commit that. Later runs refuse a different archive.
 - The exporter is compiled against the release's own mods, and every mod class and member it uses is checked before the
   game starts. An incompatible mod fails within two minutes and is named.
+- GTNH 2.8 has older versions of most mods. `patches/gtnh-2.8.patch` changes the finished copy of the exporter for it. A
+  test checks that the patch still fits after a change to `overlay/` or another patch.
 
 ## How the game is read
 
@@ -225,8 +225,6 @@ random. In the world it stays noon. What a mod picks at random while the game st
 Tooltips show the number that the game shows with F3+H. It includes metadata only where metadata tells items apart.
 
 - The game's own answer is recorded as `itemSubtypes` and published with the [order of items](search.md#order-of-items).
-- Datasets from before that use a guess (`itemSubtypes.ts`), with `src/lib/generated/worn-items.json` for items whose
-  metadata is wear. Both can go once every public dataset has the record.
 - `itemBlocks` lists the item types that have a block in the same way. They are published as ranges of numbers.
 
 ### Items that NEI hides
@@ -260,7 +258,6 @@ Where each mod defines its pages: [GregTech ores](gtneioreplugin-integration.md)
 - Files that no quest index uses any more are removed.
 - Navigation button icons are cropped from the dataset's own icons. `assets/source/navigation-icons/provenance.json`
   records where they came from.
-- 2.8.0 predates the native export report. It reuses the original icons and lists unresolved items in its audit.
 
 How quests link to items: [Links between quests and items](quest-item-navigation.md). Check the result with
 `npm run test:browser -- quest-links questbook`.

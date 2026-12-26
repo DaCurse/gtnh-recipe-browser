@@ -14,7 +14,8 @@ It fails when:
 - A page is missing or has an unknown item
 - A page lacks text that the game prints, prints text the game doesn't, or draws text over other text
 
-`tests/browser/nei-known-differences.json` lists the accepted differences. `--accept` adds to it. Fixing the page is
+`tests/browser/nei-known-differences.json` lists the accepted differences, and `nei-known-differences-2.8.json` what else
+is different in GTNH 2.8. `--accept` adds to the one for that version. Fixing the page is
 better, and never accept one without looking at the pictures.
 
 ## Looking at each page

@@ -30,6 +30,8 @@ export interface PackReport {
   states: number;
   /** Settings whose blocks the packed data gets wrong, with the number of blocks. */
   mismatches: Array<{ set: Record<string, number>; blocks: number }>;
+  /** Settings that show another of the hatches that fit in a place, or the hatch in another casing, with the number of places. */
+  otherHatches: PackReport['mismatches'];
   /** Settings where a position lists other candidates than in the game. */
   candidateDifferences: number;
   /** Blocks that the game draws only with a special renderer, so they are not visible here. */
@@ -262,6 +264,7 @@ export class MultiblockPacker {
         blocks: cells[0]!.length / CELL_VALUES,
         states: states.length + samples.length,
         mismatches: [],
+        otherHatches: [],
         candidateDifferences: 0,
         unmeasured: [],
         cut: raw.controls.flatMap(({ key, max, cut }) =>
@@ -506,9 +509,16 @@ function check(
     }
     return right;
   };
+  const fits = (element: number, item: string | null | undefined) =>
+    Boolean(
+      item &&
+      element &&
+      library.elements[element - 1]!.slots.some((slot) => library.slots[slot]!.includes(item)),
+    );
   for (const [index, state] of [...states, ...samples].entries()) {
     const { set, settings, kinds, elements, looks: recorded } = state;
     let blocks = 0;
+    let hatches = 0;
     for (const [position, entry] of structure.cells(settings).entries()) {
       const kind = kinds[position]!;
       if (!kind && !entry) continue;
@@ -524,11 +534,16 @@ function check(
           `${kind} ${recorded[position]!}`,
           models[recorded[position]!]!,
         );
-      if (!right) blocks++;
+      if (right) continue;
+      const shown = entry ? structure.kind(entry).item : undefined;
+      if (fits(elements[position]!, shown) && fits(elements[position]!, expected?.item)) hatches++;
+      else blocks++;
     }
     // The first setting is stored as it is.
-    if (blocks && !index) throw new Error(`${report.name} was packed wrongly: ${blocks} blocks`);
+    if ((blocks || hatches) && !index)
+      throw new Error(`${report.name} was packed wrongly: ${blocks + hatches} blocks`);
     if (blocks) report.mismatches.push({ set, blocks });
+    if (hatches) report.otherHatches.push({ set, blocks: hatches });
     const accepted = structure.accepts(settings);
     if (
       accepted.some(

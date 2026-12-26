@@ -72,6 +72,21 @@ RECIPE_TYPE_HANDLERS = {
     "recipeType:thaumcraft:Item%20aspects": "com.gtnewhorizons.aspectrecipeindex.nei.ItemsContainingAspectHandler",
 }
 
+# GTNH 2.8 has Thaumcraft NEI Additions in place of AspectRecipeIndex.
+THAUMCRAFT_NEI_ADDITIONS = "ru.timeconqueror.tcneiadditions.nei."
+RECIPE_TYPE_HANDLERS_28 = {
+    "recipeType:thaumcraft:Crucible": THAUMCRAFT_NEI_ADDITIONS
+    + "TCNACrucibleRecipeHandler",
+    "recipeType:thaumcraft:Magical%20Crafting%20(Shaped)": THAUMCRAFT_NEI_ADDITIONS
+    + "arcaneworkbench.ArcaneCraftingShapedHandler",
+    "recipeType:thaumcraft:Magical%20Crafting%20(Shapeless)": THAUMCRAFT_NEI_ADDITIONS
+    + "arcaneworkbench.ArcaneCraftingShapelessHandler",
+    "recipeType:thaumcraft:Arcane%20Infusion": THAUMCRAFT_NEI_ADDITIONS
+    + "TCNAInfusionRecipeHandler",
+    "recipeType:thaumcraft:Item%20aspects": THAUMCRAFT_NEI_ADDITIONS
+    + "AspectFromItemStackHandler",
+}
+
 # Handlers without loadUsageRecipes(ItemStack): AspectRecipeIndex 1.1.7 opens
 # "Items Containing Aspect" for an aspect in Recipes, and lists every aspect in
 # the Usages of the handler's catalysts.
@@ -239,8 +254,9 @@ def add_nei_registry(sidecar, registry):
     crafting = ranks(handlers, "crafting")
     usage = ranks(handlers, "usage")
     recipe_types = {}
-    for recipe_type, owner in RECIPE_TYPE_HANDLERS.items():
-        recipe_types.setdefault(owner, []).append(recipe_type)
+    for owners in (RECIPE_TYPE_HANDLERS, RECIPE_TYPE_HANDLERS_28):
+        for recipe_type, owner in owners.items():
+            recipe_types.setdefault(owner, []).append(recipe_type)
     rows = []
     looks = [(entry["class"], entry.get("tabName")) for entry in handlers]
     for entry in handlers:
@@ -379,7 +395,11 @@ def page_facts(record, page, item=str):
         if slot["role"] == "output"
     ]
     known = {item(output["goodsId"]) for output in record["outputs"]}
-    if not all(goods & known for goods in drops) or known - set().union(*drops):
+    if not drops and any(text["text"].endswith(" drops") for text in texts):
+        # In GTNH 2.8 the drops scroll, so NEI does not know them.
+        if f"Max health: {payload['health']}" not in {text["text"] for text in texts}:
+            return None
+    elif not all(goods & known for goods in drops) or known - set().union(*drops):
         return None
     end = next(i for i, text in enumerate(texts) if text["x"] < texts[0]["x"])
     soul = next(
@@ -649,11 +669,15 @@ def add_generic_pages(sidecar, handler, pages, category, size, own_slots=False):
             }
             for text in page.get("texts", [])
         ]
+        # GTNH 2.8 names one height for all pages, and some are longer.
+        bottom = max(
+            (slot["y"] + slot.get("height", 16) + 1 for slot in slots), default=0
+        )
         payload = {
             "handlerId": handler["id"],
             "artKey": f"{handler['class']}|{handler['name']}",
             "width": size[0],
-            "height": page.get("height") or size[1],
+            "height": page.get("height") or max(size[1], bottom),
             "slots": slots,
             "texts": texts,
             **{key: page[key] for key in ("lines", "icons", "gauges") if page.get(key)},

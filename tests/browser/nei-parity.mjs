@@ -19,6 +19,10 @@ const WORKERS = 4;
 // The capture asks NEI about its fluid icon. Forestry's pages ignore that icon but
 // open for the same fluid in a tank or a filled cell; the app has one page per fluid.
 const TANK_ONLY = { 'fluid usages': ['Bottler'] };
+// The book's pages about an item. NEI opens them from its uses since GTNH 2.9.
+const LATER = new URL(base).searchParams.get('version')?.startsWith('2.8.')
+  ? { 'botania usages': ['Lexica Botania'] }
+  : {};
 const results = [];
 const queue = capture.samples.flatMap((sample) =>
   ['recipes', 'usages'].map((view) => ({ sample, view })),
@@ -52,8 +56,9 @@ async function compare() {
       .locator('.type-row .machine-tab.active')
       .first()
       .evaluateAll((buttons) => buttons[0]?.getAttribute('aria-label'));
-    const tankOnly = TANK_ONLY[`${sample.id} ${view}`] ?? [];
-    const comparable = actual.filter((tab) => !tankOnly.includes(tab));
+    const list = `${sample.id} ${view}`;
+    const appOnly = [...(TANK_ONLY[list] ?? []), ...(LATER[list] ?? [])];
+    const comparable = actual.filter((tab) => !appOnly.includes(tab));
     const matches =
       isDeepStrictEqual(comparable, expected) && (!expected.length || active === expected[0]);
     results.push({ sample: sample.id, view, expected, actual, active, matches });

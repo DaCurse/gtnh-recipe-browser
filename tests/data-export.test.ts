@@ -1,7 +1,7 @@
 import { contentRevision } from '../tools/pack-builder/manifest';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   argumentsMap,
@@ -219,6 +219,28 @@ describe('data export tooling', () => {
       '-                var idFrom = ReadString(dataBin, intBuffer, intBuffer[remap])',
     );
     expect(patch).not.toMatch(/\bi:[A-Za-z0-9:_-]+/);
+  });
+
+  it('keeps the changes for GTNH 2.8 in step with the shared exporter sources', async () => {
+    const patch = await readFile('tools/data-export/patches/gtnh-2.8.patch', 'utf8');
+    const overlays = await readdir('tools/data-export/overlay');
+    let checked = 0;
+    for (const change of patch
+      .replaceAll('\r\n', '\n')
+      .split(/^diff --git /m)
+      .slice(1)) {
+      const name = basename(/^--- a\/(.+)$/m.exec(change)![1]!);
+      if (!overlays.includes(name)) continue;
+      const source = await readFile(`tools/data-export/overlay/${name}`, 'utf8');
+      const before = source.replaceAll('\r\n', '\n');
+      for (const hunk of change.split(/^@@ .*\n/m).slice(1)) {
+        const lines = hunk.split('\n').slice(0, -1);
+        const old = lines.filter((line) => /^[ -]/.test(line)).map((line) => line.slice(1));
+        expect(before, `${name}\n${hunk}`).toContain(old.join('\n'));
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(30);
   });
 
   it('retains recipe-connected browser items without editing the upstream banlist', async () => {
