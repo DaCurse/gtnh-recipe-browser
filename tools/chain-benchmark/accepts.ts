@@ -250,4 +250,188 @@ export const accepts: Record<string, Accept> = {
     /Palladium Enriched Ammonia[^→]*(Chemical Reactor|Centrifuge|Mixer)/,
     6,
   ],
+
+  // jump: the materials of the quest book, in order
+  'Wood Vinegar > Ethenone': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Acetic Acid.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Acetone/,
+    10,
+  ],
+  'Cobaltite Dust > Naquadah doped Monocrystalline Silicon Boule': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Roasted Arsenic.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Arsenic.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Gallium Arsenide Crystal/,
+    13,
+  ],
+  'Toluene > Molten Bisphenol A': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Benzene.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Acetone/,
+    10,
+  ],
+  'Wood Tar > Gasoline': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Benzene.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Acetone.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Raw Gasoline/,
+    13,
+  ],
+  'Clay Dust > Dimethyldichlorosilane': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Silicon Dioxide.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Raw Silicon/,
+    10,
+  ],
+  'Dirt > Molten Raw Silicon': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Sand.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Silicon Dioxide/,
+    10,
+  ],
+  'Sulfuric Acid > Thorium Hydroxide Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Nitric Acid.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Thorium Nitrate/,
+    10,
+  ],
+  'Sulfuric Acid > Molten Polycaprolactam': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Nitric Acid.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Saltpeter/,
+    10,
+  ],
+  'Isopropylbenzene > Molten Polybenzimidazole': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Phenol.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Diphenyl Isophthalate/,
+    10,
+  ],
+  'Sulfuric Heavy Fuel > Diphenyl Isophthalate Cell': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Heavy Fuel.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Phenol/,
+    10,
+  ],
+  'Heavy Fuel > Saturated Monazite Rare Earth Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Benzene.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Acetone/,
+    10,
+  ],
+  'Bio Chaff > Ethanol': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Biomass.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Fermented Biomass/,
+    10,
+  ],
+  'Ammonia Cell > Scheelite Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Ammonium Chloride.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Iridium Chloride.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Calcium Chloride/,
+    13,
+  ],
+  'Sugar > Anthracene': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Charcoal.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Coal Tar/,
+    10,
+  ],
+  'Clay Dust > Phosphorus doped Monocrystalline Silicon Boule': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Sodium.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Silicon Solar Grade \(Poly SI\)/,
+    10,
+  ],
+  'Glass Dust > Fused Quartz': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Borosilicate Glass/,
+    7,
+  ],
+  'Honey > Charcoal': [/→ (Molten |Hot |Tiny Pile of |Small Pile of )?Sugar/, 7],
+  'Bio Chaff > Cetane-Boosted Diesel': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Biomass.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Ethanol.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Bio Diesel/,
+    13,
+  ],
+  'Endstone Dust > Sodium Ruthenate Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Metallic Powder.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Residue.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Leach Residue/,
+    13,
+  ],
+  'Red Granite Dust > Prismatic Naquadah Composite Slurry': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Alumina.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Raw Fluorophlogopite/,
+    10,
+  ],
+  'Ammonia > Iridium Metal Residue Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Nitric Acid.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Saltpeter.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Rarest Metal Residue/,
+    13,
+  ],
+  'Tricalcium Phosphate Dust > Tungstic Acid Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Calcium.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Calcium Chloride.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Scheelite/,
+    13,
+  ],
+  'Hydrochloric Acid Cell > Iridium Chloride Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Ammonium Chloride/,
+    7,
+  ],
+  'Crushed Ilmenite Ore > Titaniumtetrachloride': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Rutile/,
+    7,
+  ],
+  'Nitric Acid Cell > Rarest Metal Residue Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Aqua Regia.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Residue.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Leach Residue/,
+    13,
+  ],
+  'Platinum Group Sludge Dust > Iridium Dioxide Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Iridium Metal Residue/,
+    7,
+  ],
+  'Grass Block > Aluminium Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Sand.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Silicon Dioxide.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Alumina/,
+    13,
+  ],
+  'Purified Chalcopyrite Ore > Sludge Dust Residue Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Group Sludge.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Rarest Metal Residue.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Iridium Metal Residue/,
+    13,
+  ],
+  'Ammonia > 2-Nitrochlorobenzene': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Nitric Acid.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Nitration Mixture/,
+    10,
+  ],
+  'Carbon Dust > Chloromethane Cell': [/→ (Molten |Hot |Tiny Pile of |Small Pile of )?Methanol/, 7],
+  'Biomass > Ethylene': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Fermented Biomass.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Ethanol/,
+    10,
+  ],
+  'Acetic Acid > Samaric Residue Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Acetone.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Saturated Monazite Rare Earth/,
+    10,
+  ],
+  'Tricalcium Phosphate Dust > Calcium Chloride Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Calcium/,
+    7,
+  ],
+  'Fluorine > Thorium Tetrafluoride': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Hydrofluoric Acid/,
+    7,
+  ],
+  'Purified Pentlandite Ore > Raw Fluorophlogopite Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Group Sludge.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Silicon Dioxide.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Alumina/,
+    13,
+  ],
+  'Wood Tar > Diesel Cell': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Toluene.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Light Fuel/,
+    10,
+  ],
+  'Hafnia-Zirconia Blend Dust > Hafnium Carbide Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Hafnia/,
+    7,
+  ],
+  'Thorium-Phosphate Cake Dust > Cerium-doped Lutetium Aluminium Oxygen Blend Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Thorium-Phosphate Concentrate.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Thorium.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Lutetium/,
+    13,
+  ],
+  'Ethylene > Sterilized Petri Dish': [/→ (Molten |Hot |Tiny Pile of |Small Pile of )?Ethanol/, 7],
+  'Ruby Dust > Lapotron Dust': [/→ (Molten |Hot |Tiny Pile of |Small Pile of )?Energium/, 7],
+  'Hafnia-Zirconia Blend Dust > Tantalum Carbide / Hafnium Carbide Mixture Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Hafnia.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Hafnium Carbide/,
+    10,
+  ],
+  'Purified Chalcopyrite Ore > Palladium Enriched Ammonia': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Group Sludge.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Palladium Metallic Powder/,
+    10,
+  ],
+  'Sulfuric Heavy Fuel > Benzene': [/→ (Molten |Hot |Tiny Pile of |Small Pile of )?Heavy Fuel/, 7],
+  'Wood Vinegar > High Octane Gasoline': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Methanol.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Raw Gasoline.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Gasoline/,
+    13,
+  ],
+  'Platinum Metallic Powder Dust > Ruthenium Tetroxide Solution': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Residue.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Leach Residue.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Sodium Ruthenate/,
+    13,
+  ],
+  'Dirt > Grout': [/→ (Molten |Hot |Tiny Pile of |Small Pile of )?Sand/, 7],
+  'Purified Chalcopyrite Ore > Palladium Salt Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Platinum Group Sludge.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Palladium Metallic Powder/,
+    10,
+  ],
+  'Platinum Concentrate Cell > Rhodium-Plated Palladium Dust': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Palladium Enriched Ammonia.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Reprecipitated Palladium.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Palladium/,
+    13,
+  ],
+  'Indium Phosphate Dust > PPIC Wafer': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Indium.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Indium Gallium Phosphide/,
+    10,
+  ],
+  'Bauxite Slag Dust > Hot Titanium Ingot': [
+    /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Rutile.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Titaniumtetrachloride/,
+    10,
+  ],
 };

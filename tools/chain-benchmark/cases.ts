@@ -5,10 +5,11 @@
  * progression and mods. A hash of the target decided the split before any result was seen:
  * heuristics are tuned on `dev` only, and `holdout` measures them. `guide` cases came later: each
  * asks for a route that the quest book or the community wiki teaches, named in its intent.
+ * `jump` cases join quests that aren't neighbours, where one line makes what another one needs.
  */
 export interface ChainCase {
   id: string;
-  split: 'dev' | 'holdout' | 'guide';
+  split: 'dev' | 'holdout' | 'guide' | 'jump' | 'jump-holdout';
   source: 'player' | 'written' | 'guide';
   from: string[];
   to: string;
@@ -835,6 +836,310 @@ export const cases: ChainCase[] = [
       'Palladium Dust',
       'wiki Platinum Line',
       'Precipitate, then refine palladium salt.',
+    ],
+  ]),
+  ...table('jump', 'guide', [
+    [
+      'Wood Vinegar',
+      'Ethenone',
+      'MV / Acetic Acid; Working with Oil / Acetone and Ethenone',
+      'Through Acetic Acid, Acetone.',
+    ],
+    [
+      'Toluene',
+      'Molten Bisphenol A',
+      'MV / Welcome to the Church of Benzene; Working with Oil / Acetone and Ethenone; EV / Bisphenol A',
+      'Through Benzene, Acetone.',
+    ],
+    [
+      'Clay Dust',
+      'Dimethyldichlorosilane',
+      'MV / Clay Electrolyzing; MV / Raw Silicon Dust; HV / Dimethyldichlorosilane',
+      'Through Silicon Dioxide Dust, Raw Silicon Dust.',
+    ],
+    [
+      'Sulfuric Acid',
+      'Thorium Hydroxide Dust',
+      'IV / Nitration Mixture; IV / Long term planner?',
+      'Through Nitric Acid, Thorium Nitrate.',
+    ],
+    [
+      'Isopropylbenzene',
+      'Molten Polybenzimidazole',
+      'EV / Phenol; IV / Diphenyl Isophtalate; IV / Polybenzimidazole, Finally!',
+      'Through Phenol Cell, Diphenyl Isophthalate Cell.',
+    ],
+    [
+      'Heavy Fuel',
+      'Saturated Monazite Rare Earth Dust',
+      'Working with Oil / Distilled Heavy Fuel; Working with Oil / Acetone and Ethenone; IV / Saturation Needed',
+      'Through Benzene, Acetone.',
+    ],
+    [
+      'Ammonia Cell',
+      'Scheelite Dust',
+      'EV / Platinum Processing, Step 2a; IV / Even More Chlorine Needed; IV / Iridium; EV / Tungstate Processing - Step 1',
+      'Through Ammonium Chloride Cell, Iridium Chloride Dust, Calcium Chloride.',
+    ],
+    [
+      'Clay Dust',
+      'Phosphorus doped Monocrystalline Silicon Boule',
+      'MV / Clay Electrolyzing; MV / Silicon Tetrachloride - continued; HV / Phosphorus Doped Monocrystalline Silicon',
+      'Through Sodium Dust, Silicon Solar Grade (Poly SI) Dust.',
+    ],
+    [
+      'Honey',
+      'Charcoal',
+      'Feeding Yourself / Honey for sugar.; Stone Age / Personally, I Prefer Pepsi™',
+      'Through Sugar.',
+    ],
+    [
+      'Endstone Dust',
+      'Sodium Ruthenate Dust',
+      'HV / Getting Your First Platinum; EV / Platinum Processing, Step 2b; IV / First Separation - Rhodium; IV / Second Separation - Ruthenium',
+      'Through Platinum Metallic Powder Dust, Platinum Residue Dust, Leach Residue Dust.',
+    ],
+    [
+      'Ammonia',
+      'Iridium Metal Residue Dust',
+      'Working with Oil / Ammonia Source; IV / Potassium Nitrate; IV / Second Separation - Ruthenium; HV / Some Rare High Tier Metals',
+      'Through Nitric Acid, Saltpeter Dust, Rarest Metal Residue Dust.',
+    ],
+    [
+      'Hydrochloric Acid Cell',
+      'Iridium Chloride Dust',
+      'EV / Platinum Processing, Step 2a; IV / Even More Chlorine Needed',
+      'Through Ammonium Chloride.',
+    ],
+    [
+      'Nitric Acid Cell',
+      'Rarest Metal Residue Dust',
+      'EV / Platinum Processing, Step 1; EV / Platinum Processing, Step 2b; IV / First Separation - Rhodium; IV / Second Separation - Ruthenium',
+      'Through Aqua Regia, Platinum Residue Dust, Leach Residue Dust.',
+    ],
+    [
+      'Grass Block',
+      'Aluminium Dust',
+      'Adept Thaumaturgy / Stable Division Sigil; MV / Silicon Dioxide; MV / Clay Electrolyzing; LV / Getting Ready for Tier 2, MV',
+      'Through Sand, Silicon Dioxide Dust, Alumina Dust.',
+    ],
+    [
+      'Ammonia',
+      '2-Nitrochlorobenzene',
+      'Working with Oil / Ammonia Source; IV / Nitration Mixture; IV / 2-Nitrochlorobenzene',
+      'Through Nitric Acid, Nitration Mixture.',
+    ],
+    [
+      'Biomass',
+      'Ethylene',
+      'MV / Fermented Biomass; Bio for the Masses / Alcohols Here; MV / Ethylene',
+      'Through Fermented Biomass, Ethanol.',
+    ],
+    [
+      'Tricalcium Phosphate Dust',
+      'Calcium Chloride Dust',
+      'IV / The Other Way; EV / Platinum Processing, Step 4',
+      'Through Calcium Dust.',
+    ],
+    [
+      'Purified Pentlandite Ore',
+      'Raw Fluorophlogopite Dust',
+      'HV / Some Rare High Tier Metals; MV / Clay Electrolyzing; HV / Fluoro-who now?',
+      'Through Platinum Group Sludge Dust, Silicon Dioxide Dust, Alumina Dust.',
+    ],
+    [
+      'Hafnia-Zirconia Blend Dust',
+      'Hafnium Carbide Dust',
+      'IV / Zirconia-Hafnia Blend; How to Generate Power / UHT Resistant Mesh',
+      'Through Hafnia Dust.',
+    ],
+    [
+      'Ethylene',
+      'Sterilized Petri Dish',
+      'Bio for the Masses / Alcohols Here; HV / Petri Dishes, Not for Eating',
+      'Through Ethanol.',
+    ],
+    [
+      'Hafnia-Zirconia Blend Dust',
+      'Tantalum Carbide / Hafnium Carbide Mixture Dust',
+      'IV / Zirconia-Hafnia Blend; How to Generate Power / UHT Resistant Mesh',
+      'Through Hafnia Dust, Hafnium Carbide Dust.',
+    ],
+    [
+      'Sulfuric Heavy Fuel',
+      'Benzene',
+      'LV / Heavy Fuel; Working with Oil / Distilled Heavy Fuel',
+      'Through Heavy Fuel.',
+    ],
+    [
+      'Platinum Metallic Powder Dust',
+      'Ruthenium Tetroxide Solution',
+      "EV / Platinum Processing, Step 2b; IV / First Separation - Rhodium; IV / Second Separation - Ruthenium; IV / Where's the Salt?",
+      'Through Platinum Residue Dust, Leach Residue Dust, Sodium Ruthenate Dust.',
+    ],
+    [
+      'Purified Chalcopyrite Ore',
+      'Palladium Salt Dust',
+      'HV / Some Rare High Tier Metals; IV / Salty Metals Are the Worst!',
+      'Through Platinum Group Sludge Dust, Palladium Metallic Powder Dust.',
+    ],
+    [
+      'Indium Phosphate Dust',
+      'PPIC Wafer',
+      'ZPM / Recycle Indium; LuV / LuV Energy Hatch; ZPM / PPIC Wafers',
+      'Through Indium Dust, Indium Gallium Phosphide Dust.',
+    ],
+  ]),
+  ...table('jump-holdout', 'guide', [
+    [
+      'Cobaltite Dust',
+      'Naquadah doped Monocrystalline Silicon Boule',
+      'LV / Cobalt and Arsenic from Cobaltite; LV / Gallium Arsenide Crystal; IV / Naquadah Doped Monocrystalline Silicon',
+      'Through Roasted Arsenic Dust, Arsenic Ingot, Gallium Arsenide Crystal.',
+    ],
+    [
+      'Wood Tar',
+      'Gasoline',
+      'MV / Welcome to the Church of Benzene; Working with Oil / Acetone and Ethenone; Working with Oil / Raw Gasoline',
+      'Through Benzene, Acetone, Raw Gasoline.',
+    ],
+    [
+      'Dirt',
+      'Molten Raw Silicon',
+      'Adept Thaumaturgy / Stable Division Sigil; MV / Silicon Dioxide; MV / Raw Silicon Dust',
+      'Through Sand, Silicon Dioxide Dust.',
+    ],
+    [
+      'Sulfuric Acid',
+      'Molten Polycaprolactam',
+      'IV / Nitration Mixture; IV / Potassium Nitrate; MV / String Theory?',
+      'Through Nitric Acid, Saltpeter Dust.',
+    ],
+    [
+      'Sulfuric Heavy Fuel',
+      'Diphenyl Isophthalate Cell',
+      'LV / Heavy Fuel; EV / Phenol; IV / Diphenyl Isophtalate',
+      'Through Heavy Fuel, Phenol.',
+    ],
+    [
+      'Bio Chaff',
+      'Ethanol',
+      'MV / Biomass; MV / Fermented Biomass; Bio for the Masses / Alcohols Here',
+      'Through Biomass, Fermented Biomass.',
+    ],
+    [
+      'Sugar',
+      'Anthracene',
+      'Stone Age / Personally, I Prefer Pepsi™; Space Race / Coal Tar Distilling',
+      'Through Charcoal, Coal Tar.',
+    ],
+    [
+      'Glass Dust',
+      'Fused Quartz',
+      'EV / Glass Fiber; Mass Processing / Steam Fusing?',
+      'Through Borosilicate Glass Dust.',
+    ],
+    [
+      'Bio Chaff',
+      'Cetane-Boosted Diesel',
+      'MV / Biomass; Forestry and Multifarms / Another Path to Ethanol; MV / Bio Diesel Fuel; Space Race / Cetane Boosted Diesel',
+      'Through Biomass, Ethanol, Bio Diesel Cell.',
+    ],
+    [
+      'Red Granite Dust',
+      'Prismatic Naquadah Composite Slurry',
+      'MV / Ruby Electrolyzing; HV / Fluoro-who now?; ZPM / Prismatic Naquadah Composite Slurry',
+      'Through Alumina Dust, Raw Fluorophlogopite Dust.',
+    ],
+    [
+      'Tricalcium Phosphate Dust',
+      'Tungstic Acid Dust',
+      'IV / The Other Way; EV / Platinum Processing, Step 4; EV / Tungstate Processing - Step 1; EV / Tungstate Processing - Step 2',
+      'Through Calcium Dust, Calcium Chloride Dust, Scheelite Dust.',
+    ],
+    [
+      'Crushed Ilmenite Ore',
+      'Titaniumtetrachloride',
+      'EV / Advanced Ilmenite Processing; HV / Rutile',
+      'Through Rutile Dust.',
+    ],
+    [
+      'Platinum Group Sludge Dust',
+      'Iridium Dioxide Dust',
+      'HV / Some Rare High Tier Metals; IV / Removing Sludge From the Iridium',
+      'Through Iridium Metal Residue Dust.',
+    ],
+    [
+      'Purified Chalcopyrite Ore',
+      'Sludge Dust Residue Dust',
+      'HV / Some Rare High Tier Metals; IV / Removing Sludge From the Iridium',
+      'Through Platinum Group Sludge Dust, Rarest Metal Residue Dust, Iridium Metal Residue Dust.',
+    ],
+    [
+      'Carbon Dust',
+      'Chloromethane Cell',
+      'Bio for the Masses / The Two Alcohols; HV / Silicone Rubber',
+      'Through Methanol.',
+    ],
+    [
+      'Acetic Acid',
+      'Samaric Residue Dust',
+      'Working with Oil / Acetone and Ethenone; IV / Saturation Needed; IV / Separate Those Last Specks',
+      'Through Acetone, Saturated Monazite Rare Earth Dust.',
+    ],
+    [
+      'Fluorine',
+      'Thorium Tetrafluoride',
+      'HV / Teflon Don; IV / Long term planner?',
+      'Through Hydrofluoric Acid.',
+    ],
+    [
+      'Wood Tar',
+      'Diesel Cell',
+      'Multiblock Goals / TNT; Working with Oil / Using All the Fractions; Working with Oil / Boosting the Diesel',
+      'Through Toluene, Light Fuel.',
+    ],
+    [
+      'Thorium-Phosphate Cake Dust',
+      'Cerium-doped Lutetium Aluminium Oxygen Blend Dust',
+      "IV / This Is Probably Not Worth It; IV / Thorium and Phosphate; EV / Unfortunately, There's No Depleted Uranium Bullets; UV / Advanced Crystal SoC Production",
+      'Through Thorium-Phosphate Concentrate Dust, Thorium Dust, Lutetium Dust.',
+    ],
+    [
+      'Ruby Dust',
+      'Lapotron Dust',
+      'Storing and Transforming EU / Energy Crystals; EV / Lapotron Dust',
+      'Through Energium Dust.',
+    ],
+    [
+      'Purified Chalcopyrite Ore',
+      'Palladium Enriched Ammonia',
+      'HV / Some Rare High Tier Metals; IV / Repreci... what?',
+      'Through Platinum Group Sludge Dust, Palladium Metallic Powder Dust.',
+    ],
+    [
+      'Wood Vinegar',
+      'High Octane Gasoline',
+      'Bio for the Masses / The Two Alcohols; Working with Oil / Raw Gasoline; Working with Oil / High Octane Gasoline',
+      'Through Methanol, Raw Gasoline, Gasoline.',
+    ],
+    [
+      'Dirt',
+      'Grout',
+      'Adept Thaumaturgy / Stable Division Sigil; Multiblock Goals / You Are Not Prepared!!!',
+      'Through Sand.',
+    ],
+    [
+      'Platinum Concentrate Cell',
+      'Rhodium-Plated Palladium Dust',
+      'EV / Platinum Processing, Step 3; IV / Repreci... what?; IV / Rhodium-Plated Palladium',
+      'Through Palladium Enriched Ammonia, Tiny Pile of Reprecipitated Palladium Dust, Palladium Dust.',
+    ],
+    [
+      'Bauxite Slag Dust',
+      'Hot Titanium Ingot',
+      'HV / Gallium and more; HV / Rutile',
+      'Through Rutile Dust, Titaniumtetrachloride.',
     ],
   ]),
 ];
