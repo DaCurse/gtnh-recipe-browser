@@ -65,7 +65,7 @@ try {
       .then((v) => v.join(' ')),
     /Fluid Solidifier.*Macerator/,
   );
-  assert.match(await page.locator('.chain-extras').innerText(), /Mold.*isn’t used up/);
+  assert.match(await page.locator('.chain-extras').innerText(), /Mold[^]*Not used up/);
   readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();

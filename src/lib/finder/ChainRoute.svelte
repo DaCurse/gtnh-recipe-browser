@@ -20,14 +20,16 @@
     header: Snippet;
     navigate: (id: string, view: RecipeView) => void;
   } = $props();
+  const uid = $props.id();
   const accepts = (ingredient: Ingredient, id: string) =>
     ingredient.id === id || Boolean(ingredient.alternatives?.includes(id));
   const steps = $derived.by(() => {
     const available = new Set(inputs);
     return recipes.map((recipe, index) => {
-      const extras: Ingredient[] = recipe.inputs.filter(
-        (input) => !available.has(input.id) && !input.alternatives?.some((id) => available.has(id)),
-      );
+      const extras = new Map<string, Ingredient>();
+      for (const input of recipe.inputs)
+        if (!available.has(input.id) && !input.alternatives?.some((id) => available.has(id)))
+          if (!extras.get(input.id)?.amount) extras.set(input.id, input);
       for (const output of recipe.outputs)
         if ((output.chance ?? 1) > 0) {
           available.add(output.id);
@@ -44,10 +46,20 @@
         used.find((output) => entries.get(output.id)?.kind === 'fluid') ??
         used[0] ??
         recipe.outputs[0];
-      return { recipe, extras, product: product && entries.get(product.id) };
+      return { recipe, extras: [...extras.values()], product: product && entries.get(product.id) };
     });
   });
-  const label = (id: string) => entries.get(id)?.name ?? id;
+  /** An ingredient as a player knows it. A group goes by its first item. */
+  function shown({ id, amount, alternatives = [] }: Ingredient) {
+    const members = alternatives.filter((member) => entries.has(member));
+    const entry = entries.get(members[0] ?? id);
+    const others = members.length - 1;
+    const notes = [
+      ...(others > 0 ? [`Or ${others} ${others === 1 ? 'other' : 'others'}`] : []),
+      ...(amount === 0 ? ['Not used up'] : []),
+    ];
+    return { entry, name: entry?.name ?? id, note: notes.join(' · ') };
+  }
   /** Steps on screen now, marked in the overview. */
   const visible = new SvelteSet<number>();
   let stepList: HTMLOListElement;
@@ -92,6 +104,7 @@
       {#each steps as { recipe, product }, index (index)}
         <li>
           <button
+            class="row"
             class:current={visible.has(index)}
             aria-current={visible.has(index) ? 'step' : undefined}
             onclick={() => show(index)}
@@ -109,17 +122,22 @@
       <li>
         <h3>Step {index + 1}</h3>
         {#if step.extras.length}
-          <p class="chain-extras">
-            Also needs
-            {#each step.extras as extra, extraIndex (`${extra.id}:${extraIndex}`)}{extraIndex > 0
-                ? ', '
-                : ''}<button onclick={() => navigate(extra.id, 'recipes')}>{label(extra.id)}</button
-              >{extra.amount !== 0
-                ? ''
-                : step.extras.length === 1
-                  ? ', which isn’t used up'
-                  : ' (not used up)'}{/each}
-          </p>
+          <div class="chain-extras">
+            <h4 id={`${uid}-extras-${index}`}>Also needs</h4>
+            <ul aria-labelledby={`${uid}-extras-${index}`}>
+              {#each step.extras as extra (extra.id)}
+                {@const { entry, name, note } = shown(extra)}
+                <li>
+                  <button class="row" onclick={() => navigate(extra.id, 'recipes')}>
+                    {#if entry}<ItemIcon {entry} size={32} frame={false} />{/if}
+                    <span class="made"
+                      >{name}{#if note}<small>{note}</small>{/if}</span
+                    >
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </div>
         {/if}
         <RecipeCard recipe={step.recipe} {navigate} resolve={(id) => entries.get(id)} />
       </li>
@@ -128,7 +146,8 @@
 </div>
 
 <style>
-  ol {
+  ol,
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -139,13 +158,13 @@
   .chain-steps {
     margin-top: 12px;
   }
-  .chain-steps li {
+  .chain-steps > li {
     position: relative;
     padding: 0 0 28px 18px;
     border-left: 2px solid var(--color-border-strong);
     scroll-margin-top: 16px;
   }
-  .chain-steps li::before {
+  .chain-steps > li::before {
     content: '';
     position: absolute;
     left: -6px;
@@ -154,7 +173,7 @@
     height: 10px;
     background: var(--color-border-strong);
   }
-  .chain-steps li:last-child {
+  .chain-steps > li:last-child {
     border-color: transparent;
   }
   h3 {
@@ -162,24 +181,61 @@
     font: 400 16px/24px var(--font-pixel);
     text-shadow: 2px 2px var(--mc-text-shadow);
   }
-  .chain-extras {
-    margin: -4px 0 12px;
-    color: var(--color-text-subtle);
-    font-size: var(--text-md);
-    line-height: 1.6;
-  }
-  .chain-extras button {
-    padding: 0;
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 10px;
     border: 0;
     background: none;
-    color: var(--color-text-secondary);
-    font: inherit;
+    color: var(--color-text-muted);
+    font: 400 14px/20px var(--font-pixel);
     text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-shadow: 1px 1px var(--mc-text-shadow);
     cursor: pointer;
   }
-  .chain-extras button:hover {
+  .row:hover {
+    background: var(--color-surface-raised);
+  }
+  .row:focus-visible {
+    outline-offset: -2px;
+  }
+  .made {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: var(--color-text-subtle);
+    font: 400 var(--text-sm) / 16px var(--font-sans);
+    text-shadow: none;
+  }
+  .chain-extras {
+    max-width: 548px;
+    margin-bottom: 16px;
+  }
+  h4 {
+    margin: 0 0 6px;
+    color: var(--color-text-subtle);
+    font: 400 var(--text-md) / 20px var(--font-sans);
+  }
+  /* The gaps between the rows are their dividers. */
+  .chain-extras ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    border: 2px solid var(--color-border);
+    background: var(--color-border-subtle);
+  }
+  .chain-extras li {
+    flex: 1 1 220px;
+    min-width: 0;
+    background: var(--color-surface-sunken);
+  }
+  .chain-extras .row {
+    height: 100%;
     color: var(--color-text);
   }
   /*
@@ -215,28 +271,11 @@
     .chain-overview li + li {
       border-top: 1px solid var(--color-border-subtle);
     }
-    .chain-overview button {
+    .chain-overview .row {
       display: grid;
       grid-template-columns: 18px 32px minmax(0, 1fr);
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      min-height: 52px;
-      padding: 6px 10px 6px 8px;
-      border: 0;
+      padding-left: 8px;
       border-left: 4px solid transparent;
-      background: none;
-      color: var(--color-text-muted);
-      font: 400 14px/20px var(--font-pixel);
-      text-align: left;
-      text-shadow: 1px 1px var(--mc-text-shadow);
-      cursor: pointer;
-    }
-    .chain-overview button:hover {
-      background: var(--color-surface-raised);
-    }
-    .chain-overview button:focus-visible {
-      outline-offset: -2px;
     }
     .chain-overview .current {
       border-left-color: var(--color-selected);
@@ -246,16 +285,8 @@
       color: var(--color-text-subtle);
       text-align: right;
     }
-    .made {
+    .chain-overview .made {
       grid-column: 3;
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    small {
-      display: block;
-      color: var(--color-text-subtle);
-      font: 400 var(--text-sm) / 16px var(--font-sans);
-      text-shadow: none;
     }
     .chain-steps {
       margin-top: 0;
