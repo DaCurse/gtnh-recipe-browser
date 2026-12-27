@@ -5,6 +5,7 @@ import {
   unpackBootstrapGood,
 } from '../../catalog/catalogBootstrap';
 import type { PreparedCatalog } from '../../catalog/preparedCatalogCache';
+import type { ChainGraph } from '../../finder/recipeChain';
 import type {
   DatasetManifest,
   PackedCatalogMetadata,
@@ -19,6 +20,7 @@ import {
   SHEET_PIXELS,
   sheetPath,
   type CatalogOrder,
+  type ChainsPart,
   type DetailsPart,
   type StartPart,
   type StoreVersion,
@@ -104,3 +106,35 @@ export const storedDetails = ({
 
 export const storedGroups = (groups: readonly unknown[]): PackedGroup[] =>
   expandRelations(withLists<PackedGroup>(groups));
+
+/** The graph that Recipe Chain searches, with numbers in place of IDs. */
+export function chainGraphOf(
+  { groups, shards }: ChainsPart,
+  { recipeShards }: Pick<DatasetManifest, 'recipeShards'>,
+): ChainGraph {
+  const ids: string[] = [];
+  const numbers = new Map<string, number>();
+  const node = (id: string) => {
+    let number = numbers.get(id);
+    if (number === undefined) {
+      number = ids.push(id) - 1;
+      numbers.set(id, number);
+    }
+    return number;
+  };
+  return {
+    groups: groups.map(({ id, members }) => [node(id), members.map(node)]),
+    recipes: shards.flatMap((recipes, shard) =>
+      recipes.map(({ inputs, outputs, tools }, record) => [
+        shard,
+        record,
+        inputs.map(node),
+        outputs.map(node),
+        tools.map(node),
+      ]),
+    ) as ChainGraph['recipes'],
+    shards: recipeShards.map(({ id }) => id),
+    machines: recipeShards.map(({ recipeTypeId }) => recipeTypeId),
+    ids,
+  };
+}

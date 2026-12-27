@@ -28,6 +28,7 @@ import {
   type StoreVersion,
 } from './storeFormat';
 import {
+  chainGraphOf,
   prepareStoreCatalog,
   storedDetails,
   storedGroups,
@@ -188,32 +189,9 @@ export class StoreDataset implements DatasetSource {
   }
 
   async chainGraph(signal?: AbortSignal): Promise<ChainGraph> {
-    const { groups, shards } = await this.read<ChainsPart>('chains');
+    const part = await this.read<ChainsPart>('chains');
     signal?.throwIfAborted();
-    const ids: string[] = [];
-    const numbers = new Map<string, number>();
-    const node = (id: string) => {
-      let number = numbers.get(id);
-      if (number === undefined) {
-        number = ids.push(id) - 1;
-        numbers.set(id, number);
-      }
-      return number;
-    };
-    return {
-      groups: groups.map(({ id, members }) => [node(id), members.map(node)]),
-      recipes: shards.flatMap((recipes, shard) =>
-        recipes.map(({ inputs, outputs, tools }, record) => [
-          shard,
-          record,
-          inputs.map(node),
-          outputs.map(node),
-          tools.map(node),
-        ]),
-      ) as ChainGraph['recipes'],
-      shards: this.manifest.recipeShards.map(({ id }) => id),
-      ids,
-    };
+    return chainGraphOf(part, this.manifest);
   }
 
   async entry(

@@ -177,23 +177,13 @@ try {
   });
   await finish();
   assert((await page.locator('.chain-steps > li').count()) >= 3);
-  assert.match(
-    await page.locator('.chain-steps .card-head strong').first().innerText(),
-    /Distillation/,
-  );
+  assert.match(await page.locator('.chain-steps .card-head strong').first().innerText(), /Distill/);
   assert.doesNotMatch(
     await page
       .locator('.chain-extras')
       .allTextContents()
       .then((items) => items.join(' ')),
     /Diesel/,
-  );
-  assert.doesNotMatch(
-    await page
-      .locator('.chain-steps .card-head strong')
-      .allTextContents()
-      .then((items) => items.join(' ')),
-    /Canner/,
   );
   const oilChoices = page.getByRole('navigation', {
     name: 'Alternative routes to Cetane-Boosted Diesel',

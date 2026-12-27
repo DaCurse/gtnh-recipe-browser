@@ -118,8 +118,10 @@ app or the capture, and check again with `npm run export:check -- <version> '<ta
    - `npm run staging` does the same with a production build, which is what visitors get.
    - Add `-- --lan` to open it on a phone. Offline use and downloads need HTTPS, for example a tunnel.
 2. Make it the public dataset of its version: `npm run export -- <version> --activate`.
-3. Run `npm run quality`, commit and push.
-4. When it is deployed, check that every file loads:
+3. If the version adds machines or changes when they are available, run `npm run build:machine-stages` for
+   [Recipe Chain](recipe-chain.md#which-routes-come-first).
+4. Run `npm run quality`, commit and push.
+5. When it is deployed, check that every file loads:
 
    ```sh
    npm run smoke:deploy -- https://dacurse.github.io/gtnh-recipe-browser/ \

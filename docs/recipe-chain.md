@@ -12,18 +12,18 @@ chance counts as possible.
 | --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Inputs you don't have | Allowed, listed under **Also needs** with molds, circuits and tools | Not allowed. Everything is supplied or made in an earlier step |
 | Shape                 | Follows a consumed starting item through recipes                    | Includes branches, in the order they depend on each other      |
-| More routes come from | Shorter routes and fewer borrowed items first                       | Leaving out combinations of steps from the first solution      |
+| More routes come from | Other ways first, then the same way in other machines or forms      | Leaving out combinations of steps from the first solution      |
 
 ## Limits
 
-| Limit                      | Value                                                             |
-| -------------------------- | ----------------------------------------------------------------- |
-| Routes per target          | 10, then 25 and 50 with **Find more**                             |
-| Steps (**Up to**)          | 6, 12 (default), 24 or 32                                         |
-| Recipes in one route       | 128. Larger ones show a message                                   |
-| First search with extras   | 20,000 processed states and 3 million checks                      |
-| Open states                | 12,000, trimmed to the best half. Up to 24,000 for wider searches |
-| Histories per intermediate | Twice the requested routes, up to 100                             |
+| Limit                      | Value                                          |
+| -------------------------- | ---------------------------------------------- |
+| Routes per target          | 10, then 25 and 50 with **Find more**          |
+| Steps (**Up to**)          | 6, 12 (default), 24 or 32                      |
+| Recipes in one route       | 128. Larger ones show a message                |
+| First search with extras   | 4,000 intermediates followed, or 60 ways found |
+| Worse than the best route  | A cost of 10 at most                           |
+| Histories per intermediate | Three times the requested routes               |
 
 - **Find more** also raises the work limits. Found routes and the selected one stay, and **Stop looking** keeps them.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
@@ -45,18 +45,58 @@ one.
 **Borrowed items.** In the search with extras, each intermediate remembers which consumed inputs were borrowed.
 
 - A borrowed item stays borrowed when a recipe gives it back.
-- A route is dropped if its borrowed inputs alone could make the target with the same steps, plus processing with a
-  single consumed input.
+- A route never goes on with something that a borrowed ingredient becomes by itself, through any number of recipes with
+  a single consumed input. What the emptied cell of a borrowed fluid can hold next doesn't count.
 - Tools that aren't consumed don't count as borrowed.
 
-**Order of the search.** A reverse search first drops directions that can't reach the target within the step limit.
-Split products can be processed on their own to supply an input before they are combined again.
+**Made or borrowed.** An ingredient is made from what the route already has when that costs less than borrowing it. A
+machine hull asks for steel plates, for example, and a route that starts with steel makes them.
 
 **Example.** 2.9.0 has Molten Iron → Iron Ingot → Iron Dust with a Fluid Solidifier and a Macerator. The ingot mold is
 listed as an extra. The strict search finds this route only if the mold is supplied.
 
 Two wrong routes that tests keep out: Pu241 → borrowed and recovered tungsten → Pu239, and oil → lubricant → recovered
 cell → diesel from outside.
+
+## Which routes come first
+
+A route's cost is counted in steps, and the search follows the cheapest routes first. An
+odd route is still shown when it is the only way. `src/lib/finder/chainRelevance.ts` holds the weights and takes
+every number from the graph:
+
+| Cost               | What it means                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| The machine        | One more step for each stage of the game that it is behind the first machines                     |
+| Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen   |
+| The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more |
+| Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                       |
+
+- The toll for a hub applies when a route _continues_ as it. Oxygen that joins a step from outside is a cheap
+  ingredient.
+- Changing the form of a material, such as grinding an ingot, has no toll. Items that recipes turn into each other and
+  back are one material.
+- A reverse search from the target first works out the least cost from every item. It drops directions that can't arrive
+  within the step limit and guides the search.
+- Taking an item apart into Thaumcraft aspects can end a route but not carry it on. Nearly every item has the common
+  ones, so what follows has nothing to do with the start.
+- Each further route is chosen for its cost and for how little its materials overlap with the routes before it. The same
+  way with another machine or form, and a detour that goes through all materials of a shown route, count as repeats.
+
+`src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out
+from the newest dataset: a machine's stage follows from the parts that its cheapest recipe needs. Run it after an
+export that adds machines or moves them. A machine it doesn't know counts as a first one.
+
+### Checking a change
+
+```sh
+npx tsx tools/chain-benchmark/run.ts --split dev --out before.json
+```
+
+The benchmark runs 147 queries, about half of them what players searched for, and prints the routes with what they need
+from outside. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
+`accepts.ts`, which are coarse, so read the routes that changed too. `--solver` runs another checkout's solver and
+`--weights '{"stage": 0}'` switches one cost off. Work with `dev`, and run `holdout` once at the end. It stops being a
+holdout when changes are made because of it.
 
 ## The index
 
@@ -72,5 +112,6 @@ references, duplicate recipes, wrong amounts or chances, and missing recipes sto
 - Every step shown is read from its original recipe record.
 
 Unit tests cover form changes, exact items, alternatives, cycles, branches, step limits, cancelling, index checks, a
-graph with 18 routes that must all be found with 25 requested, and strict search beyond five alternatives. Browser tests
+graph with 18 routes that must all be found with 25 requested, strict search beyond five alternatives, and each cost
+above on a small graph. Browser tests
 cover the iron route, strict mode, graph reuse, refresh, shared links, phones and clearing.

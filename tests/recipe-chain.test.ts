@@ -83,7 +83,8 @@ describe('recipe chain reachability', () => {
     expect(records(await graph.search(['a'], ['d'], { ...options, allowExtras: false }))).toEqual([
       0, 1, 2,
     ]);
-    expect(records(await graph.search(['a'], ['d'], options))).toEqual([0, 2]);
+    // Extras are allowed, but what the start can make is made.
+    expect(records(await graph.search(['a'], ['d'], options))).toEqual([0, 1, 2]);
   });
   it('does not consume a queued future ingredient before its depth in strict mode', async () => {
     const graph = fixture(

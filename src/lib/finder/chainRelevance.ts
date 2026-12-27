@@ -1,0 +1,310 @@
+import type { ChainGraph } from './recipeChain';
+
+/** Lists of numbers by node, packed into two arrays. */
+export interface Lists {
+  start: Uint32Array;
+  items: Uint32Array;
+}
+
+export const listAt = ({ start, items }: Lists, node: number) =>
+  items.subarray(start[node]!, start[node + 1]!);
+
+export function packLists(
+  size: number,
+  each: (add: (node: number, item: number) => void) => void,
+): Lists {
+  const start = new Uint32Array(size + 1);
+  each((node) => start[node + 1]!++);
+  for (let node = 0; node < size; node++) start[node + 1]! += start[node]!;
+  const items = new Uint32Array(start[size]!);
+  const next = start.slice();
+  each((node, item) => (items[next[node]!++] = item));
+  return { start, items };
+}
+
+/** A binary heap of numbers with a score. */
+export class Queue {
+  private readonly values: number[] = [];
+  private readonly scores: number[] = [];
+  get size() {
+    return this.values.length;
+  }
+  get score() {
+    return this.scores[0]!;
+  }
+  push(value: number, score: number) {
+    let child = this.values.length;
+    while (child > 0) {
+      const parent = (child - 1) >> 1;
+      if (this.scores[parent]! <= score) break;
+      this.values[child] = this.values[parent]!;
+      this.scores[child] = this.scores[parent]!;
+      child = parent;
+    }
+    this.values[child] = value;
+    this.scores[child] = score;
+  }
+  pop(): number {
+    const first = this.values[0]!;
+    const value = this.values.pop()!;
+    const score = this.scores.pop()!;
+    const size = this.values.length;
+    if (size) {
+      let parent = 0;
+      for (;;) {
+        let child = parent * 2 + 1;
+        if (child >= size) break;
+        if (child + 1 < size && this.scores[child + 1]! < this.scores[child]!) child++;
+        if (this.scores[child]! >= score) break;
+        this.values[parent] = this.values[child]!;
+        this.scores[parent] = this.scores[child]!;
+        parent = child;
+      }
+      this.values[parent] = value;
+      this.scores[parent] = score;
+    }
+    return first;
+  }
+}
+
+export interface ChainLinks {
+  members(node: number): readonly number[];
+  groupsOf: Lists;
+  consumers: Lists;
+  producers: Lists;
+  /** The recipes that take an item and nothing else. */
+  processors: Lists;
+}
+
+/** What makes a route less relevant, in steps: a cost of 1 is as bad as one more step. */
+export const weights = {
+  /** For each stage of the game that a machine is behind the first ones. */
+  stage: 1,
+  /** Going on as something that many recipes take, each time that number doubles after 16. */
+  uses: 0.35,
+  /** Going on as something that many materials give, each time that number doubles after 8. */
+  origins: 0.35,
+  /** Ingredients from outside, each time they outweigh what the route carries. */
+  share: 1,
+  /** Each ingredient from outside, and each time the effort to make it doubles. */
+  extra: 0.15,
+  burden: 0.4,
+  /** How much sooner a route uses what it would leave over. */
+  idle: 1,
+  /** A route whose materials were all in one shown before. */
+  diverse: 4,
+};
+
+/**
+ * Which items are forms of one material: those that recipes turn into each other and back, such as
+ * an ingot, its dust and its molten form, or a fluid and a cell of it.
+ */
+export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): Uint32Array {
+  const size = ids.length;
+  const groups = new Map(list);
+  const family = Uint32Array.from({ length: size }, (_, node) => node);
+  const find = (node: number) => {
+    while (family[node] !== node) node = family[node] = family[family[node]!]!;
+    return node;
+  };
+  const key = (from: number, to: number) => from * size + to;
+  const turns = new Set<number>();
+  const filled: Array<[content: number, container: number, full: number]> = [];
+  const emptied = new Map<number, Set<number>>();
+  const each = (node: number, visit: (item: number) => void) => {
+    const items = groups.get(node);
+    if (items) items.forEach(visit);
+    else visit(node);
+  };
+  for (const [, , inputs, outputs] of recipes) {
+    if (inputs.length === 1 && outputs.length === 1)
+      each(inputs[0]!, (from) =>
+        each(outputs[0]!, (to) => {
+          if (from !== to) turns.add(key(from, to));
+        }),
+      );
+    else if (inputs.length + outputs.length === 3 && outputs.length) {
+      const [one, other] = inputs.length === 2 ? inputs : outputs;
+      const fluid = ids[one!]!.startsWith('f:') ? one! : other!;
+      if (!ids[fluid]!.startsWith('f:')) continue;
+      const container = fluid === one ? other! : one!;
+      if (inputs.length === 2) filled.push([fluid, container, outputs[0]!]);
+      else
+        each(inputs[0]!, (full) => {
+          const contents = emptied.get(full);
+          if (contents) contents.add(key(fluid, container));
+          else emptied.set(full, new Set([key(fluid, container)]));
+        });
+    }
+  }
+  for (const turn of turns) {
+    const from = Math.floor(turn / size);
+    const to = turn % size;
+    if (from < to && turns.has(key(to, from))) family[find(from)] = find(to);
+  }
+  // Some forms only close a loop, such as a rod that is made from an ingot and ground to dust.
+  // Only single items join this way: whole materials would grow into each other.
+  const alone = new Uint8Array(size).fill(1);
+  for (let node = 0; node < size; node++)
+    if (family[node] !== node) alone[node] = alone[find(node)] = 0;
+  const into = new Set<number>();
+  for (const turn of turns) {
+    const from = Math.floor(turn / size);
+    const to = turn % size;
+    if (alone[from] && !alone[to]) into.add(key(from, find(to)));
+  }
+  for (const turn of turns) {
+    const from = Math.floor(turn / size);
+    const to = turn % size;
+    if (alone[to] && !alone[from] && into.has(key(to, find(from)))) family[to] = find(from);
+  }
+  // A filled cell goes with the fluid in it, not with the empty cell.
+  for (const [content, container, full] of filled)
+    if (emptied.get(full)?.has(key(content, container))) family[find(content)] = find(full);
+  for (let node = 0; node < size; node++) family[node] = find(node);
+  for (const [group, items] of list) {
+    const first = items.length ? family[items[0]!]! : group;
+    family[group] = items.every((item) => family[item] === first) ? first : group;
+  }
+  return family;
+}
+
+const ASPECTS = 'recipeType:thaumcraft:Item%20aspects';
+
+export class ChainRelevance {
+  readonly links: ChainLinks;
+  /** How many recipes take an item. */
+  readonly uses: Float64Array;
+  readonly effort: Float64Array;
+  readonly weight: Float64Array;
+  readonly burden: Float64Array;
+  readonly hub: Float64Array;
+  readonly family: Uint32Array;
+  readonly origins: Float64Array;
+
+  constructor(
+    private readonly graph: ChainGraph,
+    stages: Readonly<Record<string, number>>,
+  ) {
+    const { recipes, ids } = graph;
+    const size = ids.length;
+    const groups = new Map(graph.groups);
+    const alone: number[][] = [];
+    const members = (node: number) => groups.get(node) ?? (alone[node] ??= [node]);
+    this.links = {
+      members,
+      groupsOf: packLists(size, (add) => {
+        for (const [group, items] of graph.groups) for (const item of items) add(item, group);
+      }),
+      consumers: packLists(size, (add) =>
+        recipes.forEach(([, , inputs, outputs], recipe) => {
+          if (outputs.length) for (const input of inputs) add(input, recipe);
+        }),
+      ),
+      producers: packLists(size, (add) =>
+        recipes.forEach(([, , inputs, outputs], recipe) => {
+          if (inputs.length) for (const output of outputs) add(output, recipe);
+        }),
+      ),
+      processors: packLists(size, (add) =>
+        recipes.forEach(([, , inputs], recipe) => {
+          if (inputs.length === 1) for (const item of members(inputs[0]!)) add(item, recipe);
+        }),
+      ),
+    };
+    this.stage = Float64Array.from(graph.machines ?? [], (machine) => stages[machine] ?? 0);
+    this.uses = new Float64Array(size);
+    const { consumers, groupsOf } = this.links;
+    const direct = (node: number) => consumers.start[node + 1]! - consumers.start[node]!;
+    for (let node = 0; node < size; node++) {
+      this.uses[node]! += direct(node);
+      for (const group of listAt(groupsOf, node)) this.uses[node]! += direct(group);
+    }
+    for (const [group, items] of graph.groups)
+      this.uses[group] = items.reduce((most, item) => Math.max(most, this.uses[item]!), 0);
+    this.effort = this.efforts();
+    this.weight = this.uses.map(
+      (uses, node) => Math.min(1e6, this.effort[node]!) ** 0.5 / (4 + uses),
+    );
+    this.family = materialFamilies(graph);
+    const family = this.family;
+    // What makes a material, apart from recycling: things made from it give it back.
+    const makes = new Set<number>();
+    for (const [, , inputs, outputs] of recipes) {
+      if (!inputs.length) continue;
+      let main = inputs[0]!;
+      for (const input of inputs) if (this.weight[input]! > this.weight[main]!) main = input;
+      for (const output of outputs)
+        if (family[main] !== family[output]) makes.add(family[main]! * size + family[output]!);
+    }
+    for (const [, , inputs, outputs] of recipes)
+      for (const input of inputs)
+        for (const output of outputs) makes.delete(family[output]! * size + family[input]!);
+    this.origins = new Float64Array(size);
+    for (const pair of makes) this.origins[pair % size]!++;
+    const most = new Float64Array(size);
+    this.uses.forEach((uses, node) => (most[family[node]!] = Math.max(most[family[node]!]!, uses)));
+    this.hub = this.uses.map(
+      (_, node) =>
+        weights.uses * Math.max(0, Math.log2(1 + most[family[node]!]!) - 4) +
+        weights.origins * Math.max(0, Math.log2(1 + this.origins[family[node]!]!) - 3),
+    );
+    this.burden = this.effort.map(
+      (effort) => weights.extra + weights.burden * Math.log2(Math.min(2 ** 20, effort)),
+    );
+  }
+
+  private readonly stage: Float64Array;
+
+  /** What it takes to make each item: the cheapest recipe, with everything it needs. */
+  private efforts(): Float64Array {
+    const { recipes, ids } = this.graph;
+    const { consumers, groupsOf, members } = this.links;
+    const effort = new Float64Array(ids.length).fill(Infinity);
+    const made = new Uint8Array(ids.length);
+    for (const [, , , outputs] of recipes)
+      for (const output of outputs) for (const item of members(output)) made[item] = 1;
+    const missing = Uint8Array.from(recipes, ([, , inputs]) => inputs.length);
+    const total = new Float64Array(recipes.length);
+    const queue = new Queue();
+    const done = new Uint8Array(ids.length);
+    const reach = (node: number, value: number) => {
+      if (value < effort[node]!) queue.push(node, (effort[node] = value));
+    };
+    const finish = (recipe: number) => {
+      const [shard, , inputs, outputs] = recipes[recipe]!;
+      const value = total[recipe]! + 1.6 ** (this.stage[shard] ?? 0) + (inputs.length ? 0 : 3);
+      for (const output of outputs) for (const item of members(output)) reach(item, value);
+    };
+    for (let node = 0; node < ids.length; node++) if (!made[node]) reach(node, 2);
+    recipes.forEach(([, , inputs], recipe) => {
+      if (!inputs.length) finish(recipe);
+    });
+    while (queue.size) {
+      const node = queue.pop();
+      if (done[node]) continue;
+      done[node] = 1;
+      const value = effort[node]!;
+      for (const group of listAt(groupsOf, node)) reach(group, value);
+      for (const recipe of listAt(consumers, node)) {
+        total[recipe]! += value;
+        if (--missing[recipe]! === 0) finish(recipe);
+      }
+    }
+    return effort;
+  }
+
+  /**
+   * Whether a recipe takes an item apart into its aspects. Nearly every item has the common ones,
+   * so a route that goes on with them no longer has to do with where it started.
+   */
+  dissolves(recipe: number): boolean {
+    return this.graph.machines?.[this.graph.recipes[recipe]![0]] === ASPECTS;
+  }
+
+  /** The cost of carrying on `carried` through a recipe that also needs `extras`. */
+  step(recipe: number, carried: number, extras: number, burden: number): number {
+    const stage = this.stage[this.graph.recipes[recipe]![0]] ?? 0;
+    return 1 + weights.stage * stage + weights.share * Math.log2(1 + extras / carried) + burden;
+  }
+}

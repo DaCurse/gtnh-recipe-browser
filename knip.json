@@ -8,6 +8,7 @@
     "tests/browser/nei-pages/main.ts",
     "tests/browser/mobs/main.ts",
     "tests/browser/*.mjs",
+    "tools/chain-benchmark/run.ts",
     "tools/data-export/publish.ts",
     "tools/multiblocks/build.ts",
     "tools/shared-store/verify.ts",

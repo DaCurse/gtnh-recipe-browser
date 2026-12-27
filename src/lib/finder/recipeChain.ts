@@ -1,3 +1,5 @@
+import { machineStages } from '../generated/machineStages';
+import { ChainRelevance } from './chainRelevance';
 import { searchWithExtras } from './recipeChainExtras';
 /** Dataset-derived incidence graph. Nodes keep exact IDs, including NBT and fluid identity. */
 export type ChainRecipe = [
@@ -11,6 +13,8 @@ export interface ChainGraph {
   ids: string[];
   groups: Array<[number, number[]]>;
   shards: string[];
+  /** The recipe type of each shard. */
+  machines?: string[];
   recipes: ChainRecipe[];
 }
 /** The graph of a format 7 dataset. */
@@ -102,6 +106,7 @@ export class RecipeChainGraph {
   private readonly members: Map<number, number[]>;
   private readonly memberOf = new Map<number, number[]>();
   private readonly consumers = new Map<number, number[]>();
+  private relevance?: ChainRelevance;
   constructor(private readonly graph: ChainGraph) {
     this.lookup = new Map(graph.ids.map((id, index) => [id, index]));
     this.members = new Map(graph.groups);
@@ -135,13 +140,16 @@ export class RecipeChainGraph {
     if (options.allowExtras)
       return searchWithExtras(
         this.graph,
-        { members: this.members, memberOf: this.memberOf, consumers: this.consumers },
-        inputs,
-        outputs,
-        maxDepth,
-        routeLimit,
-        signal,
-        onProgress,
+        (this.relevance ??= new ChainRelevance(this.graph, machineStages)),
+        this.lookup,
+        {
+          inputs,
+          outputs,
+          maxDepth,
+          routeLimit,
+          signal,
+          onProgress,
+        },
       );
     const depth = new Int16Array(this.graph.ids.length).fill(-1);
     const via = new Int32Array(this.graph.ids.length).fill(-1);

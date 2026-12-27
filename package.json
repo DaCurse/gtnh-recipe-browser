@@ -13,6 +13,7 @@
     "ui:special-backgrounds": "node tools/ui-art/special-backgrounds.mjs",
     "ui:buttons": "node tools/ui-art/buttons.mjs",
     "build:item-spellings": "tsx tools/build-item-spellings.ts",
+    "build:machine-stages": "tsx tools/build-machine-stages.ts && prettier --write src/lib/generated/machineStages.ts",
     "build": "vite build && node tools/verify-precache.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint .",
