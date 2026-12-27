@@ -78,9 +78,9 @@ export interface ChainLinks {
 
 /**
  * A route that costs this much is far-fetched. Of the benchmark's questions one in 27 has no
- * cheaper route, and of pairs that have nothing to do with each other four in five.
+ * cheaper route, and of pairs that have nothing to do with each other three in four.
  */
-export const FAR_FETCHED = 18;
+export const FAR_FETCHED = 19;
 
 /** What makes a route less relevant, in steps: a cost of 1 is as bad as one more step. */
 export const weights = {
@@ -90,6 +90,8 @@ export const weights = {
   uses: 0.35,
   /** Going on as something that many materials give, each time that number doubles after 8. */
   origins: 0.35,
+  /** What a step gives, each time it is half as much: a chance of 50%, or a pile of a dust. */
+  loss: 1,
   /** Ingredients from outside, each time they outweigh what the route carries. */
   share: 1,
   /** Each ingredient from outside, and each time the effort to make it doubles. */
@@ -99,6 +101,8 @@ export const weights = {
   idle: 1,
   /** A route whose materials were all in one shown before. */
   diverse: 4,
+  /** The same way with another machine or form, for each time it was shown like that before. */
+  repeat: 2,
 };
 
 /**
@@ -177,6 +181,11 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): Ui
 
 /** What puts an item together from parts, and what takes it apart again. */
 const ASSEMBLES = /Assembl|Crafting%20|Crafter/;
+/** Four small piles make a dust, or nine tiny ones. */
+const SMALL =
+  /^i:(gregtech:gt\.metaitem\.01:1\d{3}$|bartworks:.*dustSmall:|miscutils:itemDustSmall)/;
+const TINY =
+  /^i:(gregtech:gt\.metaitem\.01:\d{1,3}$|bartworks:.*dustTiny:|miscutils:itemDustTiny|IC2:itemDustSmall:)/;
 const RECYCLES = /:gregtech:(Macerator|Arc%20Furnace|Fluid%20Extractor)$/;
 const ASPECTS = 'recipeType:thaumcraft:Item%20aspects';
 
@@ -256,7 +265,8 @@ export class ChainRelevance {
     this.hub = this.uses.map(
       (_, node) =>
         weights.uses * Math.max(0, Math.log2(1 + most[family[node]!]!) - 4) +
-        weights.origins * Math.max(0, Math.log2(1 + this.origins[family[node]!]!) - 3),
+        weights.origins * Math.max(0, Math.log2(1 + this.origins[family[node]!]!) - 3) +
+        weights.loss * Math.log2(TINY.test(ids[node]!) ? 9 : SMALL.test(ids[node]!) ? 4 : 1),
     );
     this.burden = this.effort.map(
       (effort) => weights.extra + weights.burden * Math.log2(Math.min(2 ** 20, effort)),
@@ -317,6 +327,13 @@ export class ChainRelevance {
    */
   recycles(recipe: number, before: number): boolean {
     return RECYCLES.test(this.machine(recipe)) && ASSEMBLES.test(this.machine(before));
+  }
+
+  /** The cost of getting an output that a recipe gives only now and then. */
+  loss(recipe: number, output: number): number {
+    const [, , , outputs, , chances] = this.graph.recipes[recipe]!;
+    const chance = chances?.[outputs.indexOf(output)] ?? 1;
+    return chance < 1 ? weights.loss * -Math.log2(chance) : 0;
   }
 
   private machine(recipe: number): string {

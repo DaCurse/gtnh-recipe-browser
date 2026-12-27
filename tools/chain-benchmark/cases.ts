@@ -677,6 +677,14 @@ export const cases: ChainCase[] = [
       'Irradiate or the molten salt cycle through protactinium.',
     ],
   ),
+  ...table('guide', 'player', [
+    [
+      'Dirt',
+      'Aluminium Ingot',
+      'What a player finds by following NEI by hand',
+      'Mix mud, turn it into clay, macerate and electrolyze it, then smelt the alumina.',
+    ],
+  ]),
   ...table('guide', 'guide', [
     [
       'Stibnite Dust',

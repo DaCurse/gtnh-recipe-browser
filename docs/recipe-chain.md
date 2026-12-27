@@ -4,7 +4,7 @@ Recipe Chain finds the recipes that lead from what you have to what you want, us
 dataset. Each target is solved on its own and may use only some of the starting items.
 
 It answers "can I get there?" and leaves amounts, energy, voltage, owned machines and speed to you. An output with a
-chance counts as possible.
+chance counts as possible, but surer ways come first.
 
 ## Two ways to search
 
@@ -22,6 +22,7 @@ chance counts as possible.
 | Steps (**Up to**)          | 6, 12 (default), 24 or 32                      |
 | Recipes in one route       | 128. Larger ones show a message                |
 | First search with extras   | 4,000 intermediates followed, or 60 ways found |
+|                            | 12,000 intermediates while there is no route   |
 | Worse than the best route  | A cost of 10 at most                           |
 | Histories per intermediate | Three times the requested routes               |
 
@@ -64,12 +65,13 @@ A route's cost is counted in steps, and the search follows the cheapest routes f
 odd route is still shown when it is the only way. `src/lib/finder/chainRelevance.ts` holds the weights and takes
 every number from the graph:
 
-| Cost               | What it means                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| The machine        | One more step for each stage of the game that it is behind the first machines                     |
-| Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen   |
-| The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more |
-| Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                       |
+| Cost               | What it means                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| The machine        | One more step for each stage of the game that it is behind the first machines                      |
+| Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen    |
+| The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more  |
+| Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                        |
+| Low yield          | One more step each time it halves: 3.3 for a chance of 10%, 2 for a small pile, 3.2 for a tiny one |
 
 - The toll for a hub applies when a route _continues_ as it. Oxygen that joins a step from outside is a cheap
   ingredient.
@@ -81,10 +83,11 @@ every number from the graph:
   ones, so what follows has nothing to do with the start.
 - A route doesn't recycle something it has just assembled into another material. An iron wand takes only iron to make but
   is ground to iron and wood, which would turn iron into wood. Starting with the wand still gives the wood.
-- When even the best route costs 18 steps or more, the page says that only far-fetched routes were found. It still shows
+- When even the best route costs 19 steps or more, the page says that only far-fetched routes were found. It still shows
   them, because long crafting chains can cost as much.
 - Each further route is chosen for its cost and for how little its materials overlap with the routes before it. The same
-  way with another machine or form, and a detour that goes through all materials of a shown route, count as repeats.
+  way with another machine or form, and a detour that goes through all materials of a shown route, count as repeats. Every
+  further variant of one way costs more, so that ten machines don't hide another way.
 
 `src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out
 from the newest dataset: a machine's stage follows from the parts that its cheapest recipe needs. Run it after an
@@ -96,7 +99,7 @@ export that adds machines or moves them. A machine it doesn't know counts as a f
 npx tsx tools/chain-benchmark/run.ts --split dev --out before.json
 ```
 
-The benchmark runs 147 queries, about half of them what players searched for, and prints the routes with what they need
+The benchmark runs 242 queries, a third of them what players searched for, and prints the routes with what they need
 from outside. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
 `accepts.ts`, which are coarse, so read the routes that changed too. `--solver` runs another checkout's solver and
 `--weights '{"stage": 0}'` switches one cost off. Work with `dev`, and run `holdout` once at the end. It stops being a
@@ -107,6 +110,9 @@ holdout when changes are made because of it.
 The graph is the `chains` part of the [dataset store](dataset-store.md): the inputs, outputs and tools of every recipe,
 and the members of every group. It is made from the hash-checked recipe, group and goods files. Unknown
 references, duplicate recipes, wrong amounts or chances, and missing recipes stop the build.
+
+The `chances` part lists the recipes that give something only now and then. A copy downloaded before it existed works
+without it, and then every output counts fully.
 
 ## In the browser
 

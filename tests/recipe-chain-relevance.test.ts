@@ -3,7 +3,7 @@ import { materialFamilies } from '../src/lib/finder/chainRelevance';
 import { RecipeChainGraph, type ChainGraph } from '../src/lib/finder/recipeChain';
 import { machineStages } from '../tools/build-machine-stages';
 
-type Row = [inputs: string, outputs: string, machine?: string];
+type Row = [inputs: string, outputs: string, machine?: string, chances?: number[]];
 
 /** Recipes as text: items are separated by spaces, fluids start with `f:`. */
 function graphOf(rows: Row[], groups: Record<string, string> = {}) {
@@ -14,13 +14,16 @@ function graphOf(rows: Row[], groups: Record<string, string> = {}) {
   };
   const nodes = (text: string) => text.split(' ').filter(Boolean).map(node);
   const machines = [...new Set(rows.map(([, , machine = 'Press']) => machine))];
-  const recipes: ChainGraph['recipes'] = rows.map(([inputs, outputs, machine = 'Press'], index) => [
-    machines.indexOf(machine),
-    index,
-    nodes(inputs),
-    nodes(outputs),
-    [],
-  ]);
+  const recipes: ChainGraph['recipes'] = rows.map(
+    ([inputs, outputs, machine = 'Press', chances], index) => [
+      machines.indexOf(machine),
+      index,
+      nodes(inputs),
+      nodes(outputs),
+      [],
+      chances,
+    ],
+  );
   return {
     recipes,
     groups: Object.entries(groups).map(([group, items]): [number, number[]] => [
@@ -215,6 +218,49 @@ describe('recipe chain relevance', () => {
     expect(await routes(rows, 'quartz', 'dust')).toEqual([[0, 1]]);
   });
 
+  it('takes a sure way before a shorter one that rarely works', async () => {
+    const ways = (chance: number): Row[] => [
+      ['ore', 'stone product', 'Sifter', [1, chance]],
+      ['ore', 'solution', 'Mixer'],
+      ['solution', 'crystal', 'Autoclave'],
+      ['crystal', 'product', 'Furnace'],
+    ];
+    expect((await routes(ways(0.1), 'ore', 'product'))[0]).toEqual([1, 2, 3]);
+    expect((await routes(ways(0.5), 'ore', 'product'))[0]).toEqual([0]);
+    expect((await routes(ways(0.1).slice(0, 1), 'ore', 'product'))[0]).toEqual([0]);
+  });
+  it('does not go on with a tiny pile when there is a way to whole dusts', async () => {
+    const [clay, tiny] = ['i:gregtech:gt.metaitem.01:2805', 'i:gregtech:gt.metaitem.01:805'];
+    const rows = (pile: string): Row[] => [
+      ['dirt', `sand ${pile}`, 'Centrifuge'],
+      [pile, clay, 'Packager'],
+      ['dirt', 'mud', 'Mixer'],
+      ['mud', 'ball', 'Extractor'],
+      ['ball', clay, 'Macerator'],
+    ];
+    expect((await routes(rows(tiny), 'dirt', clay))[0]).toEqual([2, 3, 4]);
+    // An ingot whose number only starts like that of a pile.
+    expect((await routes(rows('i:gregtech:gt.metaitem.01:11805'), 'dirt', clay))[0]).toEqual([
+      0, 1,
+    ]);
+  });
+  it('shows another way before a third variant of the same one', async () => {
+    const found = await routes(
+      [
+        ...['A', 'B', 'C', 'D', 'E'].map((machine): Row => ['ore', 'dust', machine]),
+        ['dust', 'product', 'Furnace'],
+        ['ore', 'solution', 'Mixer'],
+        ['solution', 'crystal', 'Autoclave'],
+        ['crystal', 'gem', 'Laser'],
+        ['gem', 'plate', 'Cutter'],
+        ['plate', 'foil', 'Bender'],
+        ['foil', 'product', 'Furnace'],
+      ],
+      'ore',
+      'product',
+    );
+    expect(found.findIndex((route) => route.includes(6))).toBeLessThan(3);
+  });
   it('ends with aspects but does not go on with them', async () => {
     const rows: Row[] = [
       ['plutonium', 'ordo', 'x'],

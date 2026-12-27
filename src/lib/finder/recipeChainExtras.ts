@@ -97,6 +97,7 @@ export async function searchWithExtras(
         for (const recipe of listAt(producers, from)) {
           if (base && relevance.dissolves(recipe)) continue;
           const slots = recipes[recipe]![2];
+          const loss = relevance.loss(recipe, from);
           let heavy = 0;
           let loads = 0;
           for (const slot of slots)
@@ -109,6 +110,7 @@ export async function searchWithExtras(
             const own = weight[slot]!;
             const cost =
               base +
+              loss +
               (family[slot] === entered ? 0 : toll) +
               relevance.step(
                 recipe,
@@ -156,6 +158,8 @@ export async function searchWithExtras(
     /** How many routes each way has, which differ in the forms that the materials take. */
     const ways = new Map<string, number>();
     const processedLimit = 4000 * Math.max(1, routeLimit / 10);
+    /** An odd route costs a longer search, but says more than none. */
+    const emptyLimit = processedLimit * 3;
     let limited = false;
     let best = Infinity;
     while (frontier.size) {
@@ -163,7 +167,7 @@ export async function searchWithExtras(
         limited = true;
         break;
       }
-      if (visited >= processedLimit) {
+      if (visited >= (found.length ? processedLimit : emptyLimit)) {
         limited = true;
         break;
       }
@@ -238,7 +242,8 @@ export async function searchWithExtras(
             }
           const plain = label.cost + relevance.step(recipe, carried, heavy, loads);
           const length = label.length + 1;
-          for (const output of made)
+          for (const output of made) {
+            const loss = relevance.loss(recipe, output);
             for (const node of members(output)) {
               if (ahead[node] === Infinity || known.has(node) || borrowed.has(node)) continue;
               if (extras.some((slot) => slot === node || members(slot).includes(node))) continue;
@@ -247,7 +252,7 @@ export async function searchWithExtras(
               if (recycled && family[node] !== family[label.node]) continue;
               const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
               // Of two forms that cost the same, the one that more recipes take.
-              const cost = plain + toll + 0.1 / (1 + uses[node]!);
+              const cost = plain + loss + toll + 0.1 / (1 + uses[node]!);
               const needs = extras
                 .map((slot) => family[slot]!)
                 .sort((one, other) => one - other)
@@ -267,6 +272,7 @@ export async function searchWithExtras(
                     : `${label.way}>${needs}=${family[node]!}`,
               });
             }
+          }
         }
       for (const next of nextBest.values()) push(next);
     }
@@ -274,13 +280,15 @@ export async function searchWithExtras(
     const farFetched = found.length > 0 && found.every(({ cost }) => cost >= FAR_FETCHED);
     // Different ways first, then the same way with another recipe in a step or with a detour.
     const routes: number[][] = [];
-    const pool = found.map((route) => ({ ...route, variant: false }));
+    const pool = found.map((route) => ({ ...route, variantOf: -1 }));
     const chosen: Array<ReadonlySet<number>> = [];
     const known = new Set(pool.map(({ steps }) => steps.join()));
     /** The start and the target, which all routes share. */
     const ends = 2;
-    const alike = ({ stops, variant }: (typeof pool)[number]) => {
-      if (variant) return 1;
+    /** How many variants of each chosen way were shown. */
+    const repeats: number[] = [];
+    const alike = ({ stops, variantOf }: (typeof pool)[number]) => {
+      if (variantOf >= 0) return 1;
       const materials = new Set(stops);
       const between = materials.size - ends;
       let most = 0;
@@ -297,7 +305,10 @@ export async function searchWithExtras(
       let pick = 0;
       let lowest = Infinity;
       pool.forEach((route, index) => {
-        const score = route.cost + weights.diverse * alike(route);
+        const score =
+          route.cost +
+          weights.diverse * alike(route) +
+          weights.repeat * (repeats[route.variantOf] ?? 0);
         if (score < lowest) {
           lowest = score;
           pick = index;
@@ -305,11 +316,16 @@ export async function searchWithExtras(
       });
       const [route] = pool.splice(pick, 1);
       routes.push(route!.steps);
-      if (!route!.variant) chosen.push(new Set(route!.stops));
+      let way = route!.variantOf;
+      if (way >= 0) repeats[way]!++;
+      else {
+        way = chosen.push(new Set(route!.stops)) - 1;
+        repeats.push(0);
+      }
       for (const { steps, cost } of variants(route!, target)) {
         if (known.has(steps.join())) continue;
         known.add(steps.join());
-        pool.push({ steps, cost, stops: route!.stops, variant: true });
+        pool.push({ steps, cost, stops: route!.stops, variantOf: way });
       }
     }
     limited ||= pool.length > 0;
@@ -341,7 +357,11 @@ export async function searchWithExtras(
             heavy += weight[slot]!;
             loads += burden[slot]!;
           }
-        return carried ? relevance.step(recipe, carried, heavy, loads) : Infinity;
+        let loss = 0;
+        for (const output of recipes[recipe]![3])
+          if (used.some((node) => node === output || members(output).includes(node)))
+            loss = Math.max(loss, relevance.loss(recipe, output));
+        return carried ? relevance.step(recipe, carried, heavy, loads) + loss : Infinity;
       };
       const [item] = used;
       if (item !== undefined)

@@ -434,4 +434,5 @@ export const accepts: Record<string, Accept> = {
     /→ (Molten |Hot |Tiny Pile of |Small Pile of )?Rutile.*→ (Molten |Hot |Tiny Pile of |Small Pile of )?Titaniumtetrachloride/,
     10,
   ],
+  'Dirt > Aluminium Ingot': [/Mud Ball.*Clay Dust.*Alumina Dust.*Aluminium Ingot/, 7],
 };

@@ -1,6 +1,11 @@
 /** Reads what the benchmark needs of the published version: the graph, names and recipe types. */
 import { minecraftHtmlPlainText } from '../../src/lib/ui/minecraftText';
-import type { ChainsPart, StartPart } from '../../src/lib/dataset/store/storeFormat';
+import {
+  CHANCES_PART,
+  type ChainsPart,
+  type ChancesPart,
+  type StartPart,
+} from '../../src/lib/dataset/store/storeFormat';
 import { chainGraphOf } from '../../src/lib/dataset/store/storeCatalog';
 import type { ChainGraph, ChainReference } from '../../src/lib/finder/recipeChain';
 import { openStore } from '../shared-store/storeFiles';
@@ -20,7 +25,11 @@ export async function readChainData(folder: string): Promise<ChainData> {
   const { directory, version } = await publishedVersion(folder);
   const { reader, close } = openStore(directory, version);
   const { manifest } = version;
-  const graph = chainGraphOf((await reader.part('chains')) as ChainsPart, manifest);
+  const graph = chainGraphOf(
+    (await reader.part('chains')) as ChainsPart,
+    manifest,
+    reader.has(CHANCES_PART) ? ((await reader.part(CHANCES_PART)) as ChancesPart) : undefined,
+  );
   const { goods } = (await reader.part('start')) as StartPart;
   await close();
   const names = new Map(
