@@ -221,6 +221,7 @@ export async function searchWithExtras(
           const [, , slots, made] = recipes[recipe]!;
           if (!made.some((output) => members(output).some((node) => ahead[node]! < Infinity)))
             continue;
+          const recycled = label.recipe !== undefined && relevance.recycles(recipe, label.recipe);
           let carried = 0;
           let heavy = 0;
           let loads = 0;
@@ -241,6 +242,7 @@ export async function searchWithExtras(
               if (extras.some((slot) => slot === node || members(slot).includes(node))) continue;
               if (length + hops[node]! > maxDepth) continue;
               if (node !== target && relevance.dissolves(recipe)) continue;
+              if (recycled && family[node] !== family[label.node]) continue;
               const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
               // Of two forms that cost the same, the one that more recipes take.
               const cost = plain + toll + 0.1 / (1 + uses[node]!);

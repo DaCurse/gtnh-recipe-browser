@@ -169,6 +169,9 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): Ui
   return family;
 }
 
+/** What puts an item together from parts, and what takes it apart again. */
+const ASSEMBLES = /Assembl|Crafting%20|Crafter/;
+const RECYCLES = /:gregtech:(Macerator|Arc%20Furnace|Fluid%20Extractor)$/;
 const ASPECTS = 'recipeType:thaumcraft:Item%20aspects';
 
 export class ChainRelevance {
@@ -299,7 +302,19 @@ export class ChainRelevance {
    * so a route that goes on with them no longer has to do with where it started.
    */
   dissolves(recipe: number): boolean {
-    return this.graph.machines?.[this.graph.recipes[recipe]![0]] === ASPECTS;
+    return this.machine(recipe) === ASPECTS;
+  }
+
+  /**
+   * Whether a recipe recycles what the step before put together. That may give a material that never
+   * went in: a wand that takes only iron to make is ground to iron and wood.
+   */
+  recycles(recipe: number, before: number): boolean {
+    return RECYCLES.test(this.machine(recipe)) && ASSEMBLES.test(this.machine(before));
+  }
+
+  private machine(recipe: number): string {
+    return this.graph.machines?.[this.graph.recipes[recipe]![0]] ?? '';
   }
 
   /** The cost of carrying on `carried` through a recipe that also needs `extras`. */

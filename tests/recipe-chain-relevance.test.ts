@@ -183,6 +183,26 @@ describe('recipe chain relevance', () => {
     expect(found).toContainEqual([0, 8, 9]);
   });
 
+  it('does not recycle an item it made into something that never went in', async () => {
+    const rows: Row[] = [
+      ['iron', 'rod', 'Extruder'],
+      ['rod', 'iron', 'Macerator'],
+      ['iron rod', 'wand', 'Assembler'],
+      ['wand', 'iron wood', 'Macerator'],
+      ['wood resin', 'board'],
+    ];
+    expect(await routes(rows, 'iron', 'board')).toEqual([]);
+    expect(await routes(rows, 'wand', 'board')).toEqual([[3, 4]]);
+  });
+
+  it('grinds what a recipe other than assembling made', async () => {
+    const rows: Row[] = [
+      ['quartz carbon', 'silicon', 'Blast Furnace'],
+      ['silicon', 'dust', 'Macerator'],
+    ];
+    expect(await routes(rows, 'quartz', 'dust')).toEqual([[0, 1]]);
+  });
+
   it('ends with aspects but does not go on with them', async () => {
     const rows: Row[] = [
       ['plutonium', 'ordo', 'x'],

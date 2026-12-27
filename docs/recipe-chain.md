@@ -79,6 +79,8 @@ every number from the graph:
   within the step limit and guides the search.
 - Taking an item apart into Thaumcraft aspects can end a route but not carry it on. Nearly every item has the common
   ones, so what follows has nothing to do with the start.
+- A route doesn't recycle something it has just assembled into another material. An iron wand takes only iron to make but
+  is ground to iron and wood, which would turn iron into wood. Starting with the wand still gives the wood.
 - Each further route is chosen for its cost and for how little its materials overlap with the routes before it. The same
   way with another machine or form, and a detour that goes through all materials of a shown route, count as repeats.
 
