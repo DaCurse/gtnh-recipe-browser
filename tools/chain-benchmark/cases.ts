@@ -3,12 +3,13 @@
  *
  * `player` cases are searches from the site's anonymous usage events. `written` cases fill gaps in
  * progression and mods. A hash of the target decided the split before any result was seen:
- * heuristics are tuned on `dev` only, and `holdout` measures them.
+ * heuristics are tuned on `dev` only, and `holdout` measures them. `guide` cases came later: each
+ * asks for a route that the quest book or the community wiki teaches, named in its intent.
  */
 export interface ChainCase {
   id: string;
-  split: 'dev' | 'holdout';
-  source: 'player' | 'written';
+  split: 'dev' | 'holdout' | 'guide';
+  source: 'player' | 'written' | 'guide';
   from: string[];
   to: string;
   /** What the player probably wants to know. */
@@ -675,4 +676,165 @@ export const cases: ChainCase[] = [
       'Irradiate or the molten salt cycle through protactinium.',
     ],
   ),
+  ...table('guide', 'guide', [
+    [
+      'Stibnite Dust',
+      'Antimony Ingot',
+      'quest Antimony',
+      'Run stibnite through a blast furnace, or centrifuge it.',
+    ],
+    [
+      'Crushed Zinc Ore',
+      'Gallium Dust',
+      'quest Thermal Centrifuge',
+      'Thermal centrifuge crushed zinc ore for a bit of gallium.',
+    ],
+    [
+      'Crushed Sphalerite Ore',
+      'Cadmium Dust',
+      'quest Cadmium',
+      'Centrifuge or thermal centrifuge sphalerite.',
+    ],
+    ['Refinery Gas', 'Ethylene', 'quest Refinery Gas', 'Steam-crack the gas, then distill it.'],
+    ['Fermented Biomass', 'Methane', 'quest Fermented Biomass', 'Distill fermented biomass.'],
+    ['Fermented Biomass', 'Ammonia', 'quest Fermented Biomass', 'Distill fermented biomass.'],
+    [
+      'Redstone Dust',
+      'Chrome Dust',
+      'quest Ruby Electrolyzing',
+      'Centrifuge redstone for ruby, electrolyze the ruby.',
+    ],
+    [
+      'Red Granite Dust',
+      'Oxygen',
+      'quest Ruby Electrolyzing',
+      'Red granite dust is a source of alumina and oxygen.',
+    ],
+    ['Sugar', 'Toluene', 'quest TNT', 'Sugar and plastic dust in a chemical reactor.'],
+    ['Toluene', 'Industrial TNT', 'quest TNT', 'Solidify to gelled toluene, add sulfuric acid.'],
+    [
+      'Brown Limonite Dust',
+      'Oxygen',
+      'quest O like Oxygen',
+      'Centrifuge or electrolyze limonite dust.',
+    ],
+    ['Sugar', 'Oxygen', 'quest O like Oxygen', 'Electrolyze sugar.'],
+    [
+      'Sugar Canes',
+      'Paper',
+      'quest Chad',
+      'Grind to chad and press it to paper, or a chemical bath.',
+    ],
+    [
+      'Iron Ingot',
+      'Cast Iron Ingot',
+      'quest Better Than Iron',
+      'Iron nuggets smelted to cast iron nuggets.',
+    ],
+    [
+      'Rutile Dust',
+      'Titanium Ingot',
+      'quest Rutile',
+      'Titaniumtetrachloride, then magnesium in the blast furnace.',
+    ],
+    ['Magnesiumchloride Dust', 'Chlorine', 'quest Rutile', 'Recycle with sodium or electrolyze.'],
+    ['Creosote Oil', 'Lubricant', 'quest Lubricant', 'Distill creosote.'],
+    [
+      'Plutonium 239 Dust',
+      'Radon',
+      'quest Radon Loop',
+      'Plutonium and uranium in a chemical reactor.',
+    ],
+    [
+      'Chrome Dust',
+      'Potassium Dichromate Dust',
+      'quest Potassium Dichromate',
+      'Chromium trioxide and potassium nitrate in a chemical reactor.',
+    ],
+    [
+      'Glass Dust',
+      'Raw Silicon Ingot',
+      'quest Silicon Dioxide',
+      'Centrifuge to silicon dioxide, smelt with carbon.',
+    ],
+    [
+      'Charcoal',
+      'Benzene',
+      'quest Church of Benzene',
+      'Extract from charcoal through wood tar, or distill wood tar.',
+    ],
+    [
+      'Naquadah Dust',
+      'Enriched Naquadah Dust',
+      'quest Standard Nuclear Fuel',
+      'Centrifuge naquadah dust.',
+    ],
+    [
+      'Platinum Salt Dust',
+      'Platinum Dust',
+      'quest Platinum Salt Recycling',
+      'Sift to refined platinum salt, then reduce it.',
+    ],
+    [
+      'Coal Tar Oil',
+      'Naphthalene',
+      'quest Naphthalene',
+      'Sulfuric acid, then distill sulfuric coal tar oil.',
+    ],
+    [
+      'Acetic Acid',
+      'Acetone',
+      'quest Acetone and Ethenone',
+      'React with calcite, distill or heat.',
+    ],
+    ['Fertilizer', 'Calcite Dust', 'quest Acetone and Ethenone', 'Electrolyze fertilizer.'],
+    [
+      'Ammonia',
+      'Nitric Acid',
+      'quest Ammonia Source',
+      'Ammonia and oxygen, straight or through nitrogen dioxide.',
+    ],
+    ['Heavy Fuel', 'Benzene', 'quest Heavy Fuel', 'Distill heavy fuel.'],
+    [
+      'Sulfuric Heavy Fuel',
+      'Toluene',
+      'quest Heavy Fuel',
+      'Desulfurize with hydrogen, then distill.',
+    ],
+    ['Rock Salt', 'Chlorine', 'quest Salt Water and Chlorobenzene', 'Electrolyze the salt.'],
+    ['Purified Thorium Ore', 'Radium 226 Dust', 'quest Radon Decay', 'Sift thorium.'],
+    ['Clay Dust', 'Lithium Dust', 'quest Clay Electrolyzing', 'Electrolyze clay dust.'],
+    [
+      'Iron Ore',
+      'Oxygen',
+      'quest O like Oxygen',
+      'Oxygen-rich ores give oxygen in an electrolyzer.',
+    ],
+    ['Lava', 'Copper Ingot', 'quest Thermal Boiler', 'Lava is centrifuged for metals.'],
+    ['Benzene', 'Nitrobenzene', 'wiki Power Generation', 'Benzene with nitric and sulfuric acid.'],
+    [
+      'Nitric Acid',
+      'Tetranitromethane',
+      'wiki Power Generation',
+      'Nitric acid and ethenone in a chemical reactor.',
+    ],
+    ['Tetranitromethane', 'Cetane-Boosted Diesel', 'wiki Power Generation', 'Mix it with diesel.'],
+    [
+      'Vanadium Magnetite Dust',
+      'Vanadium Dust',
+      'wiki Ore Uses',
+      'Centrifuge vanadium magnetite dust.',
+    ],
+    ['Wood Gas', 'Ethylene', 'wiki Polyethylene Processing', 'Distill wood gas.'],
+    ['Ethanol', 'Ethylene', 'wiki MV', 'Dehydrate ethanol or use sulfuric acid.'],
+    ['Crushed Ilmenite Ore', 'Rutile Dust', 'wiki EV', 'Chemical bath with sulfuric acid.'],
+    ['Chromite Dust', 'Chrome Dust', 'wiki Ore Uses', 'Electrolyze chromite.'],
+    ['Oak Wood', 'Wood Tar', 'wiki Benzene', 'Pyrolyse Oven or coke oven.'],
+    [
+      'Palladium Enriched Ammonia',
+      'Palladium Dust',
+      'wiki Platinum Line',
+      'Precipitate, then refine palladium salt.',
+    ],
+  ]),
 ];
