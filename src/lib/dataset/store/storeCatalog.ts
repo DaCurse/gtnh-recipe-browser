@@ -21,6 +21,7 @@ import {
   sheetPath,
   type CatalogOrder,
   type ChainsPart,
+  type ChancesPart,
   type DetailsPart,
   type StartPart,
   type StoreVersion,
@@ -111,7 +112,11 @@ export const storedGroups = (groups: readonly unknown[]): PackedGroup[] =>
 export function chainGraphOf(
   { groups, shards }: ChainsPart,
   { recipeShards }: Pick<DatasetManifest, 'recipeShards'>,
+  chances?: ChancesPart,
 ): ChainGraph {
+  const known = chances?.shards.map(
+    (rows) => new Map(rows.map((row) => [row.record, row.chances])),
+  );
   const ids: string[] = [];
   const numbers = new Map<string, number>();
   const node = (id: string) => {
@@ -131,6 +136,7 @@ export function chainGraphOf(
         inputs.map(node),
         outputs.map(node),
         tools.map(node),
+        known?.[shard]?.get(record),
       ]),
     ) as ChainGraph['recipes'],
     shards: recipeShards.map(({ id }) => id),

@@ -8,6 +8,8 @@ export type ChainRecipe = [
   inputs: number[],
   outputs: number[],
   tools: number[],
+  /** The chance of each output, if one of them has less than 100%. */
+  chances?: number[],
 ];
 export interface ChainGraph {
   ids: string[];

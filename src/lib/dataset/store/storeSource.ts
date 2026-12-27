@@ -18,10 +18,12 @@ import { applyGoodsDetail, descriptorForStableId } from '../entryShards';
 import { expandSpecialRecords, type CompactSpecialRecord } from '../packedSpecial';
 import { recordDatasetAssets } from '../storage';
 import {
+  CHANCES_PART,
   MOVING_PART,
   STORE_VERSION,
   type CatalogOrder,
   type ChainsPart,
+  type ChancesPart,
   type DetailsPart,
   type StartPart,
   type StorePart,
@@ -189,9 +191,16 @@ export class StoreDataset implements DatasetSource {
   }
 
   async chainGraph(signal?: AbortSignal): Promise<ChainGraph> {
-    const part = await this.read<ChainsPart>('chains');
+    const [part, chances] = await Promise.all([
+      this.read<ChainsPart>('chains'),
+      // Downloads from before this part work without it.
+      this.optionalPart<ChancesPart>(CHANCES_PART).catch((error: unknown) => {
+        console.warn('Unable to read the chances of recipes', error);
+        return undefined;
+      }),
+    ]);
     signal?.throwIfAborted();
-    return chainGraphOf(part, this.manifest);
+    return chainGraphOf(part, this.manifest, chances);
   }
 
   async entry(

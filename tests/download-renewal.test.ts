@@ -125,3 +125,23 @@ it('still explains the move to a visitor from before it when the data is replace
   await confirmRenewal();
   expect(await shouldExplainMove()).toBe(true);
 });
+
+it('completes a download that got another part, without a word', async () => {
+  const cacheVersion = CURRENT_DATASET_CACHE_VERSION;
+  const downloads = [
+    stored('1.0', { cacheVersion, manifestUrl: 'https://site/store/1.0.old.json' }),
+    stored('1.1', { cacheVersion, manifestUrl: 'https://site/store/1.1.json' }),
+    stored('1.2', {
+      cacheVersion,
+      manifestUrl: 'https://site/store/1.2.old.json',
+      status: 'partial',
+    }),
+  ];
+  const versions = ['1.0', '1.1', '1.2'].map((name) => ({
+    ...published(name, '0'),
+    packManifestUrl: `./store/${name}.json`,
+  }));
+  await noteOldData(downloads, versions);
+  expect(await savedRenewal()).toEqual({ pending: ['1.0'], knowsMove: true });
+  expect(await shouldExplainMove()).toBe(false);
+});

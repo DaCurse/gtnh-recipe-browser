@@ -1,11 +1,17 @@
 /** The values of every part of one version. */
 import type { GoodsTable } from '../../src/lib/dataset/store/columns';
-import type { DatasetManifest, RecipeCount } from '../../src/lib/dataset/datasetSchema';
+import type {
+  DatasetManifest,
+  PackedRecipe,
+  RecipeCount,
+} from '../../src/lib/dataset/datasetSchema';
 import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
 import {
+  CHANCES_PART,
   DETAILS_PER_PART,
   type CatalogOrder,
   type ChainsPart,
+  type ChancesPart,
 } from '../../src/lib/dataset/store/storeFormat';
 import { chainGraph } from './chainGraph';
 import type { IconPlace, PackDataset, Shard } from './packDataset';
@@ -121,6 +127,33 @@ export async function chainsPart(dataset: PackDataset): Promise<ChainsPart> {
   return part;
 }
 
+/** The chance of each different output, unless a recipe always gives all of them. */
+function outputChances({ outputs }: Pick<PackedRecipe, 'outputs'>): number[] | undefined {
+  const chances = new Map<string, number>();
+  for (const { goodsId, amount, probability } of outputs)
+    if (amount > 0 && probability > 0)
+      chances.set(goodsId, Math.min(1, (chances.get(goodsId) ?? 0) + probability));
+  const list = [...chances.values()];
+  return list.some((chance) => chance < 1) ? list : undefined;
+}
+
+export async function chancesPart<Asset>(
+  assets: readonly Asset[],
+  read: (asset: Asset) => Promise<unknown>,
+): Promise<ChancesPart> {
+  const shards: ChancesPart['shards'] = [];
+  for (const asset of assets) {
+    const { recipes } = (await read(asset)) as { recipes: PackedRecipe[] };
+    shards.push(
+      recipes.flatMap((recipe, record) => {
+        const chances = outputChances(recipe);
+        return chances ? [{ record, chances }] : [];
+      }),
+    );
+  }
+  return { shards };
+}
+
 interface PartOptions {
   goods: GoodsTable;
   iconNumber: (place: IconPlace, goodsId: string | undefined) => number;
@@ -223,5 +256,6 @@ export async function* partValues(
   for (const asset of manifest.specialDataShards)
     yield [asset.logicalId, inlineSpecial(await dataset.shard(asset))];
   yield ['chains', await chainsPart(dataset)];
+  yield [CHANCES_PART, await chancesPart(manifest.recipeShards, (asset) => dataset.shard(asset))];
   yield* await dataset.readyParts();
 }

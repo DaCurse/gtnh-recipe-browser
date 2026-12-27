@@ -18,7 +18,8 @@ names the ones they used.
 ## Data
 
 - **Parts.** A part holds one logical shard: a group of recipes, the details of 640 items, and so on. `start` and
-  `order` are what the item list needs. `chains` is the graph for Recipe Chain. [Multiblocks](multiblocks.md#data) and
+  `order` are what the item list needs. `chains` is the graph for Recipe Chain, and `chances` lists the
+  outputs it can't count on. [Multiblocks](multiblocks.md#data) and
   the [mobs](mobs.md#data) have parts of their own, which some versions lack.
 - **Lines.** Versions with the same icon size form a line. It numbers every item once, and each version appends its new
   ones.
@@ -60,6 +61,7 @@ This rebuilds every shard, compares its SHA-256 with the pack, and compares all 
 
 - A version is appended. Files of older versions stay as they are.
 - A change to `tools/shared-store/` applies to versions that are added after it. `--rebuild-store` applies it to all.
+- `addChances.ts` once gave the versions from before December 27, 2026 their `chances`, read from their own recipes.
 - Replacing a version appends the new one. Data of the old one stays while other versions build on it.
 
 To start over without old data, for example after an exporter change:

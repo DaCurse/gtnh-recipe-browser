@@ -11,6 +11,7 @@ import { encode } from '@msgpack/msgpack';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  CHANCES_PART,
   MOVING_PART,
   type DetailsPart,
   type MovingItem,
@@ -21,7 +22,14 @@ import type { StoreReader } from '../../src/lib/dataset/store/storeReader';
 import type { ImmutableAsset } from '../pack-builder/manifest';
 import { sharedPartitionPrefix } from '../pack-builder/sharedLayout';
 import { LineIcons } from './icons';
-import { chainsPart, goodsMasks, groupMask, recipeMask, storedManifest } from './partValues';
+import {
+  chainsPart,
+  chancesPart,
+  goodsMasks,
+  groupMask,
+  recipeMask,
+  storedManifest,
+} from './partValues';
 import { iconCells, PackDataset, type IconPlace, type Shard } from './packDataset';
 import {
   byId,
@@ -166,6 +174,9 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
     throw new Error('The order of the item list differs');
   if (JSON.stringify(await reader.part('chains')) !== JSON.stringify(await chainsPart(dataset)))
     throw new Error('The recipe chain data differs');
+  const chances = await chancesPart(manifest.recipeShards, (asset) => dataset.shard(asset));
+  if (!isDeepStrictEqual(await reader.part(CHANCES_PART), chances))
+    throw new Error('The chances of recipes differ');
   for (const [key, value] of await dataset.readyParts())
     if (!isDeepStrictEqual(await reader.part(key), value)) throw new Error(`${key} differs`);
   if (JSON.stringify(reader.version.manifest) !== JSON.stringify(await storedManifest(dataset)))

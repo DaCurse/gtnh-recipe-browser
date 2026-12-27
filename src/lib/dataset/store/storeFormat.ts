@@ -74,6 +74,13 @@ export interface ChainsPart {
   shards: Array<Array<{ inputs: string[]; outputs: string[]; tools: string[] }>>;
 }
 
+/** The recipes that give something only now and then. Versions without it count every output fully. */
+export interface ChancesPart {
+  /** `record` is the place in the shard, and `chances` follows the outputs in `ChainsPart`. */
+  shards: Array<Array<{ record: number; chances: number[] }>>;
+}
+export const CHANCES_PART = 'chances';
+
 /** What decides the order of the item list: registry IDs, and the item types with metadata. */
 export interface CatalogOrder {
   registryIds: Array<[key: string, id: number]>;

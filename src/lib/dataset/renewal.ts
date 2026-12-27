@@ -54,6 +54,32 @@ export async function settleRenewal(gtnhVersion: string): Promise<void> {
     });
 }
 
+const fileName = (url: string) => url.slice(url.lastIndexOf('/') + 1);
+
+/**
+ * Completes downloads of versions that got another part since. All that they have stays, and the
+ * rest is small, so there is nothing to tell the visitor.
+ */
+async function noteGrownData(
+  stored: readonly DatasetState[],
+  published: readonly DatasetVersion[],
+): Promise<void> {
+  const grown = stored.filter(
+    (state) =>
+      state.status === 'complete' &&
+      !isLegacyDatasetState(state) &&
+      published.some(
+        ({ datasetId, packManifestUrl }) =>
+          datasetId === state.datasetId &&
+          fileName(packManifestUrl) !== fileName(state.manifestUrl),
+      ),
+  );
+  if (!grown.length) return;
+  const saved = (await savedRenewal()) ?? { pending: [], knowsMove: true };
+  const versions = grown.map((state) => state.gtnhVersion);
+  await saveRenewal({ ...saved, pending: [...new Set([...saved.pending, ...versions])] });
+}
+
 /**
  * Remembers what to tell the visitor about their old data and which downloads to replace,
  * before opening a version overwrites the records.
@@ -62,6 +88,7 @@ export async function noteOldData(
   stored: readonly DatasetState[],
   published: readonly DatasetVersion[],
 ): Promise<void> {
+  await noteGrownData(stored, published);
   const old = stored.filter((state) => isOutdatedDatasetState(state, published));
   const sameFormat = !old.some(isLegacyDatasetState);
   const downloads = old

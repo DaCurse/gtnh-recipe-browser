@@ -40,7 +40,7 @@ const MAX_PREFIXES = 2;
 const COMPLETE_PARTS = ['order', 'start'];
 const NO_GOODS = { ids: [], numbers: new Map<string, number>() };
 
-function zstd(bytes: Uint8Array, prefix?: Uint8Array): Promise<Buffer> {
+export function zstd(bytes: Uint8Array, prefix?: Uint8Array): Promise<Buffer> {
   return compress(bytes, {
     params: {
       [constants.ZSTD_c_compressionLevel]: 19,

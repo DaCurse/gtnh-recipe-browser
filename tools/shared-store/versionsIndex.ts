@@ -19,7 +19,7 @@ export async function writeVersionsIndex(publicRoot: string, index: VersionsInde
   await rename(`${path}.tmp`, path);
 }
 
-function sizes(version: StoreVersion): { catalogBytes: number; offlineBytes: number } {
+export function sizes(version: StoreVersion): { catalogBytes: number; offlineBytes: number } {
   const reader = new StoreReader(version, {
     read: () => Promise.reject(new Error('Not needed for sizes')),
     decompress: (frame) => frame,
