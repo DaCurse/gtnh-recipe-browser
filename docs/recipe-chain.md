@@ -81,6 +81,8 @@ every number from the graph:
   ones, so what follows has nothing to do with the start.
 - A route doesn't recycle something it has just assembled into another material. An iron wand takes only iron to make but
   is ground to iron and wood, which would turn iron into wood. Starting with the wand still gives the wood.
+- When even the best route costs 18 steps or more, the page says that only far-fetched routes were found. It still shows
+  them, because long crafting chains can cost as much.
 - Each further route is chosen for its cost and for how little its materials overlap with the routes before it. The same
   way with another machine or form, and a detour that goes through all materials of a shown route, count as repeats.
 

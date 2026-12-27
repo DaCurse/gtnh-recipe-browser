@@ -33,6 +33,8 @@ export interface ChainPath {
   steps: ChainReference[];
   alternatives?: ChainReference[][];
   limited?: boolean;
+  /** Even the best route is a stretch, so there may be no sensible one. */
+  farFetched?: boolean;
 }
 export interface ChainSearchOptions {
   maxDepth: number;

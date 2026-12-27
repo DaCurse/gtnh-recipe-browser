@@ -76,6 +76,12 @@ export interface ChainLinks {
   processors: Lists;
 }
 
+/**
+ * A route that costs this much is far-fetched. Of the benchmark's questions one in 27 has no
+ * cheaper route, and of pairs that have nothing to do with each other four in five.
+ */
+export const FAR_FETCHED = 18;
+
 /** What makes a route less relevant, in steps: a cost of 1 is as bad as one more step. */
 export const weights = {
   /** For each stage of the game that a machine is behind the first ones. */

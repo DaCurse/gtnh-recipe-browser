@@ -95,6 +95,7 @@ export class RecipeChainState {
               steps: first,
               alternatives: unique.slice(1),
               limited: path.limited || old?.limited,
+              farFetched: path.farFetched ?? old?.farFetched,
               recipes,
               routes: [
                 recipes,

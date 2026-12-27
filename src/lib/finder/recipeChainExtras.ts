@@ -1,4 +1,4 @@
-import { listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
+import { FAR_FETCHED, listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
 import type { ChainGraph, ChainPath, ChainProgress } from './recipeChain';
 
 /** The end of a partial route. The steps before it are found through `before`. */
@@ -54,7 +54,9 @@ export async function searchWithExtras(
     if (signal?.aborted) throw new DOMException('Search cancelled', 'AbortError');
   };
 
-  async function solve(target: number): Promise<{ routes: number[][]; limited: boolean }> {
+  async function solve(
+    target: number,
+  ): Promise<{ routes: number[][]; limited: boolean; farFetched: boolean }> {
     // The cheapest way from every item to the target, as if nothing on the way were known.
     const ahead = new Float64Array(graph.ids.length).fill(Infinity);
     const hops = new Uint8Array(graph.ids.length).fill(255);
@@ -269,6 +271,7 @@ export async function searchWithExtras(
       for (const next of nextBest.values()) push(next);
     }
     onProgress?.({ visited, recipes: work });
+    const farFetched = found.length > 0 && found.every(({ cost }) => cost >= FAR_FETCHED);
     // Different ways first, then the same way with another recipe in a step or with a detour.
     const routes: number[][] = [];
     const pool = found.map((route) => ({ ...route, variant: false }));
@@ -310,7 +313,7 @@ export async function searchWithExtras(
       }
     }
     limited ||= pool.length > 0;
-    return { routes, limited };
+    return { routes, limited, farFetched };
   }
 
   /** The route with one of its steps done by another recipe. */
@@ -591,7 +594,7 @@ export async function searchWithExtras(
       continue;
     }
     visited = 0;
-    const { routes, limited } = await solve(target);
+    const { routes, limited, farFetched } = await solve(target);
     const references = routes.map((route) =>
       route.map((recipe) => {
         const [shard, record] = recipes[recipe]!;
@@ -606,6 +609,7 @@ export async function searchWithExtras(
             steps: references[0]!,
             alternatives: references.slice(1),
             limited,
+            farFetched,
           }
         : { targetId, status: limited ? 'search-limit' : 'not-found', steps: [] },
     );

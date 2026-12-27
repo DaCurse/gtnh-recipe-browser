@@ -77,6 +77,11 @@
           >
         </h2>
         {#if found}
+          {#if path.farFetched}
+            <p class="chain-note">
+              Only far-fetched routes found. There may be no sensible way to do this.
+            </p>
+          {/if}
           <div class="route-choices">
             <!-- While looking for more, only routes whose recipes are here can open. -->
             <Pager

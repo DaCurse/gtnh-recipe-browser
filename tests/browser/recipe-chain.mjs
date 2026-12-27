@@ -214,6 +214,26 @@ try {
   readOnce();
   if (screenshotDirectory)
     await page.screenshot({ path: `${screenshotDirectory}/expanded-oil-routes-mobile.png` });
+  // Things that have nothing to do with each other still get routes, but the page says so.
+  const farFetched = page.getByText('Only far-fetched routes found.');
+  assert.equal(await farFetched.count(), 0);
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set('input', 'i:minecraft:feather:0');
+    url.searchParams.set('output', 'i:gregtech:gt.metaitem.01:2098');
+    history.pushState({}, '', url);
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await farFetched.waitFor({ timeout: 120000 });
+  assert((await page.locator('.chain-steps > li').count()) > 0);
+  if (screenshotDirectory) {
+    await farFetched.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${screenshotDirectory}/far-fetched-mobile.png` });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await farFetched.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${screenshotDirectory}/far-fetched-desktop.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   // Changing modes and clearing must suppress stale worker and detail responses.
   await page.getByRole('button', { name: 'Single recipe', exact: true }).click();
   assert.equal(await page.locator('.chain-view').count(), 0);

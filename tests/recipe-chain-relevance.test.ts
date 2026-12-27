@@ -151,6 +151,18 @@ describe('recipe chain relevance', () => {
     expect(await routes(rows, 'f:gas', 'f:helium')).toEqual([[0, 1]]);
   });
 
+  it('says when even the best route is far-fetched', async () => {
+    const steps = (count: number) =>
+      Array.from({ length: count }, (_, index): Row => [`m${index} odd${index}`, `m${index + 1}`]);
+    const search = async (count: number) => {
+      const graph = new RecipeChainGraph(graphOf(steps(count)));
+      const options = { maxDepth: 32, allowExtras: true };
+      return (await graph.search(['m0'], [`m${count}`], options))[0]!;
+    };
+    expect(await search(2)).toMatchObject({ status: 'found', farFetched: false });
+    expect(await search(20)).toMatchObject({ status: 'found', farFetched: true });
+  });
+
   it('makes a cheap ingredient itself if the player has what it is made from', async () => {
     const rows: Row[] = [
       ['calcite', 'calcium f:oxygen'],
