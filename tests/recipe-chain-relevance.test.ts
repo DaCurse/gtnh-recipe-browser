@@ -151,6 +151,17 @@ describe('recipe chain relevance', () => {
     expect(await routes(rows, 'f:gas', 'f:helium')).toEqual([[0, 1]]);
   });
 
+  it('makes a cheap ingredient itself if the player has what it is made from', async () => {
+    const rows: Row[] = [
+      ['calcite', 'calcium f:oxygen'],
+      ['bone', 'calcium'],
+      ['phosphate calcium', 'fertilizer'],
+      ...uses('calcium'),
+    ];
+    expect((await routes(rows, 'phosphate calcite', 'fertilizer'))[0]).toEqual([0, 2]);
+    expect((await routes(rows, 'phosphate', 'fertilizer'))[0]).toEqual([2]);
+  });
+
   it('shows other forms of a material before a detour through something made from it', async () => {
     const rows: Row[] = [
       ['f:iron', 'ingot'],
