@@ -24,6 +24,9 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 What a page says is in `pages.ts`. A topic that is gone keeps a short page without search results. It opens the item in
 the app, or names the last version that had it.
 
+If the topic was online too briefly for anyone to link to it, delete its line from `slugs.tsv` instead. It then has no page
+at all.
+
 ### Relevance
 
 Materials, multiblocks, chemicals and machines with at least 10 recipes get a page by the rule of their group. For

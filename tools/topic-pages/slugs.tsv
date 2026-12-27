@@ -91,7 +91,6 @@ materials/blood-steel	Blood Steel		i:miscutils:itemIngotBloodSteel:0	i:miscutils
 materials/blue-alloy	Blue Alloy		i:gregtech:gt.metaitem.01:11309	i:gregtech:gt.metaitem.01:2309	i:gregtech:gt.metaitem.01:17309	i:gregtech:gt.blockmachines:1480	i:gregtech:gt.metaitem.99:309	f:gregtech:molten.bluealloy
 materials/blue-steel	Blue Steel		i:gregtech:gt.metaitem.01:11349	i:gregtech:gt.metaitem.01:2349	i:gregtech:gt.metaitem.01:17349	i:gregtech:gt.metaitem.99:349	f:gregtech:molten.bluesteel
 materials/blue-topaz	Blue Topaz		i:gregtech:gt.metaitem.01:8513	i:gregtech:gt.metaitem.01:2513	i:gregtech:gt.metaitem.01:17513
-materials/bluestone	Bluestone	2.9.3	i:gregtech:gt.metaitem.01:2813
 materials/bone-meal	Bone Meal		i:minecraft:dye:15
 materials/borax	Borax		i:gregtech:gt.metaitem.01:2941
 materials/bornite	Bornite		i:bartworks:gt.bwMetaGenerateddust:14
@@ -105,7 +104,6 @@ materials/bronze	Bronze		i:gregtech:gt.metaitem.01:11300	i:gregtech:gt.metaitem.
 materials/brown-limonite	Brown Limonite		i:gregtech:gt.metaitem.01:2930
 materials/cadmium	Cadmium		i:gregtech:gt.metaitem.01:2055	f:gregtech:plasma.cadmium
 materials/caesium	Caesium		i:gregtech:gt.metaitem.01:11062	i:gregtech:gt.metaitem.01:2062	i:gregtech:gt.metaitem.01:17062	i:gregtech:gt.metaitem.99:62	f:gregtech:molten.caesium	f:gregtech:plasma.caesium
-materials/caesium-hydroxide	Caesium Hydroxide	2.9.3	i:gregtech:gt.metaitem.01:2244
 materials/calcite	Calcite		i:gregtech:gt.metaitem.01:2823
 materials/calcium	Calcium		i:bartworks:gt.bwMetaGeneratedingot:40	i:gregtech:gt.metaitem.01:2026	i:bartworks:gt.bwMetaGeneratedplate:40	i:bartworks:gt.bwMetaGeneratedcellMolten:40	f:bartworks:molten.calcium	f:gregtech:plasma.calcium
 materials/calcium-carbide	Calcium Carbide		i:gregtech:gt.metaitem.01:2775
@@ -164,8 +162,6 @@ materials/cobalt-ii-naphthenate	Cobalt II Naphthenate		i:gregtech:gt.metaitem.01
 materials/cobalt-ii-nitrate	Cobalt II Nitrate		i:gregtech:gt.metaitem.01:2757
 materials/cobalt-oxide	Cobalt Oxide		i:gregtech:gt.metaitem.01:2616
 materials/cobaltite	Cobaltite		i:gregtech:gt.metaitem.01:2827
-materials/cocoa-powder	Cocoa Powder	2.9.3	i:harvestcraft:cocoapowderItem:0
-materials/coffee-powder	Coffee Powder	2.9.3	i:gregtech:gt.metaitem.01:2888
 materials/comancheite	Comancheite		i:miscutils:itemDustComancheite:0
 materials/concentrated-enriched-naquadah-sludge	Concentrated Enriched-Naquadah Sludge		i:bartworks:gt.bwMetaGenerateddust:10070
 materials/concrete	Concrete		i:gregtech:gt.metaitem.01:2947	i:gregtech:gt.metaitem.01:17947	i:gregtech:gt.metaitem.99:947	f:gregtech:wet.concrete
@@ -181,7 +177,6 @@ materials/cordierite	Cordierite		i:gregtech:gt.metaitem.01:2169
 materials/cosmic-neutronium	Cosmic Neutronium		i:Avaritia:Resource:4	i:gregtech:gt.metaitem.01:2982	i:gregtech:gt.metaitem.01:17982	i:gregtech:gt.metaitem.99:982	f:gregtech:molten.cosmicneutronium	f:gregtech:plasma.cosmicneutronium
 materials/creon	Creon		i:gregtech:gt.metaitem.01:11149	i:gregtech:gt.metaitem.01:2149	i:gregtech:gt.metaitem.01:17149	i:gregtech:gt.metaitem.99:149	f:gregtech:molten.creon	f:gregtech:plasma.creon
 materials/crocoite	Crocoite		i:miscutils:itemDustCrocoite:0
-materials/crude-oil	Crude Oil	2.9.3	i:gregtech:gt.metaitem.01:2858
 materials/crude-rhodium-metal	Crude Rhodium Metal		i:bartworks:gt.bwMetaGenerateddust:79
 materials/crushed-ice	Crushed Ice		i:gregtech:gt.metaitem.01:2702	i:gregtech:gt.metaitem.01:30702	f:Forestry:ice
 materials/cryolite	Cryolite		i:gregtech:gt.metaitem.01:2699
@@ -284,7 +279,6 @@ materials/forcillium	Forcillium		i:gregtech:gt.metaitem.01:8519	i:gregtech:gt.me
 materials/formaldehyde-catalyst	Formaldehyde Catalyst		i:miscutils:itemDustFormaldehydeCatalyst:0
 materials/forsterite	Forsterite		i:bartworks:gt.bwMetaGeneratedgem:24	i:bartworks:gt.bwMetaGenerateddust:24	i:bartworks:gt.bwMetaGeneratedplate:24
 materials/francium	Francium		i:gregtech:gt.metaitem.01:2094	f:gregtech:plasma.francium_gt5u
-materials/francium-hydroxide	Francium Hydroxide	2.9.3	i:gregtech:gt.metaitem.01:2177
 materials/fullers-earth	Fullers Earth		i:gregtech:gt.metaitem.01:2928
 materials/gadolinite-ce	Gadolinite (Ce)		i:miscutils:itemDustGadoliniteCe:0
 materials/gadolinite-y	Gadolinite (Y)		i:miscutils:itemDustGadoliniteY:0
@@ -313,7 +307,6 @@ materials/graphite-uranium-mixture	Graphite-Uranium Mixture		i:bartworks:gt.bwMe
 materials/green-fuchsite	Green Fuchsite		i:bartworks:gt.bwMetaGenerateddust:28
 materials/green-sapphire	Green Sapphire		i:gregtech:gt.metaitem.01:8504	i:gregtech:gt.metaitem.01:2504	i:gregtech:gt.metaitem.01:17504
 materials/greenockite	Greenockite		i:miscutils:itemDustGreenockite:0
-materials/greenstone	Greenstone	2.9.3	i:gregtech:gt.metaitem.01:2867
 materials/grisium	Grisium		i:miscutils:itemIngotGrisium:0	i:miscutils:itemDustGrisium:0	i:miscutils:itemPlateGrisium:0	i:miscutils:itemCellGrisium:0	f:miscutils:molten.grisium
 materials/grossular	Grossular		i:gregtech:gt.metaitem.01:2831
 materials/gunpowder	Gunpowder		i:minecraft:gunpowder:0
@@ -323,7 +316,6 @@ materials/hafnia-zirconia-blend	Hafnia-Zirconia Blend		i:bartworks:gt.bwMetaGene
 materials/hafnium	Hafnium		i:bartworks:gt.bwMetaGeneratedingot:11000	i:bartworks:gt.bwMetaGenerateddust:11000	i:bartworks:gt.bwMetaGeneratedplate:11000	i:miscutils:itemCellHafnium:0	f:miscutils:molten.hafnium	f:miscutils:plasma.hafnium
 materials/hafnium-carbide	Hafnium Carbide		i:bartworks:gt.bwMetaGenerateddust:11501
 materials/hafnium-iodide	Hafnium Iodide		i:bartworks:gt.bwMetaGenerateddust:11005
-materials/hafnium-runoff	Hafnium Runoff	2.9.3	i:bartworks:gt.bwMetaGenerateddust:11006
 materials/hafnium-tetrachloride	Hafnium Tetrachloride		i:bartworks:gt.bwMetaGenerateddust:11003
 materials/hastelloy-c276	Hastelloy-C276		i:miscutils:itemIngotHastelloyC276:0	i:miscutils:itemDustHastelloyC276:0	i:miscutils:itemPlateHastelloyC276:0	i:miscutils:itemCellHastelloyC276:0	f:miscutils:molten.hastelloyc276
 materials/hastelloy-n	Hastelloy-N		i:miscutils:itemIngotHastelloyN:0	i:miscutils:itemDustHastelloyN:0	i:miscutils:itemPlateHastelloyN:0	i:miscutils:itemCellHastelloyN:0	f:miscutils:molten.hastelloyn
@@ -419,7 +411,6 @@ materials/lithium-fluoride	Lithium Fluoride		i:miscutils:itemDustLithiumFluoride
 materials/lithium-hydroperoxide	Lithium Hydroperoxide		i:miscutils:itemDustLithiumHydroperoxide:0
 materials/lithium-hydroxide	Lithium Hydroxide		i:miscutils:itemDustLithiumHydroxide:0	i:IC2:itemCellEmpty:20	f:miscutils:lithiumhydroxide
 materials/lithium-peroxide	Lithium Peroxide		i:miscutils:itemDustLithiumPeroxide:0	i:miscutils:LithiumPeroxide:0	f:miscutils:fluid.lithiumperoxide
-materials/lithium-tetrafluoroberyllate-fuel-compound	Lithium Tetrafluoroberyllate Fuel Compound	2.9.3	i:miscutils:itemDustLi2BeF4:0
 materials/liveroot	Liveroot		i:gregtech:gt.metaitem.01:2832
 materials/livingrock	Livingrock		i:gregtech:gt.metaitem.01:2204	i:gregtech:gt.metaitem.01:17204
 materials/livingwood	Livingwood		i:gregtech:gt.metaitem.01:2206	i:gregtech:gt.metaitem.01:17206
@@ -467,7 +458,6 @@ materials/meteoric-iron	Meteoric Iron		i:gregtech:gt.metaitem.01:11340	i:gregtec
 materials/meteoric-steel	Meteoric Steel		i:gregtech:gt.metaitem.01:11341	i:gregtech:gt.metaitem.01:2341	i:gregtech:gt.metaitem.01:17341	i:gregtech:gt.metaitem.99:341	f:gregtech:molten.meteoricsteel
 materials/mica	Mica		i:gregtech:gt.metaitem.01:2901
 materials/miessiite	Miessiite		i:miscutils:itemDustMiessiite:0
-materials/migmatite	Migmatite	2.9.3	i:gregtech:gt.metaitem.01:2872
 materials/milk-powder	Milk Powder		i:gregtech:gt.metaitem.01:2885	i:gregtech:gt.metaitem.01:30885	f:adventurebackpack:milk
 materials/mince-meat	Mince Meat		i:gregtech:gt.metaitem.01:2892
 materials/mirabilite	Mirabilite		i:gregtech:gt.metaitem.01:2900
@@ -475,7 +465,6 @@ materials/mithril	Mithril		i:gregtech:gt.metaitem.01:11331	i:gregtech:gt.metaite
 materials/molybdenite	Molybdenite		i:gregtech:gt.metaitem.01:2942
 materials/molybdenum	Molybdenum		i:gregtech:gt.metaitem.01:11048	i:gregtech:gt.metaitem.01:2048	i:gregtech:gt.metaitem.01:17048	i:gregtech:gt.metaitem.99:48	f:gregtech:molten.molybdenum	f:gregtech:plasma.molybdenum
 materials/molybdenum-iv-oxide	Molybdenum (IV) Oxide		i:bartworks:gt.bwMetaGenerateddust:11305
-materials/molybdenum-trioxide	Molybdenum Trioxide	2.9.3	i:bartworks:gt.bwMetaGenerateddust:11317
 materials/monazite	Monazite		i:gregtech:gt.metaitem.01:8520	i:gregtech:gt.metaitem.01:2520	i:gregtech:gt.metaitem.01:17520
 materials/monazite-rare-earth-filtrate	Monazite Rare Earth Filtrate		i:bartworks:gt.bwMetaGenerateddust:11021
 materials/monazite-rare-earth-hydroxide-concentrate	Monazite Rare Earth Hydroxide Concentrate		i:bartworks:gt.bwMetaGenerateddust:11023
@@ -497,7 +486,6 @@ materials/neodymium-oxide	Neodymium Oxide		i:bartworks:gt.bwMetaGenerateddust:11
 materials/neodymium-rare-earth-concentrate	Neodymium Rare Earth Concentrate		i:bartworks:gt.bwMetaGenerateddust:11117
 materials/neptunium	Neptunium		i:miscutils:itemIngotNeptunium:0	i:miscutils:itemDustNeptunium:0	i:miscutils:itemCellNeptunium:0	f:miscutils:molten.neptunium	f:miscutils:plasma.neptunium
 materials/neptunium-hexafluoride	Neptunium Hexafluoride		i:miscutils:itemDustNeptuniumHexafluoride:0	i:miscutils:itemCellNeptuniumHexafluoride:0	f:miscutils:neptuniumhexafluoride
-materials/nether-brick	Nether Brick	2.9.3	i:gregtech:gt.metaitem.01:2814
 materials/nether-star	Nether Star		i:minecraft:nether_star:0	i:gregtech:gt.metaitem.01:2506	i:gregtech:gt.metaitem.01:17506	i:gregtech:gt.blockmachines:11350
 materials/netherite	Netherite		i:etfuturum:netherite_ingot:0	i:gregtech:gt.metaitem.01:2132	i:gregtech:gt.metaitem.01:17132
 materials/netherrack	Netherrack		i:gregtech:gt.metaitem.01:2807
@@ -579,7 +567,6 @@ materials/potassium-disulfate	Potassium Disulfate		i:bartworks:gt.bwMetaGenerate
 materials/potassium-feldspar	Potassium Feldspar		i:gregtech:gt.metaitem.01:2847
 materials/potassium-hydroxide	Potassium Hydroxide		i:gregtech:gt.metaitem.01:2243
 materials/potassium-nitrate	Potassium Nitrate		i:gregtech:gt.metaitem.01:2590
-materials/potassium-permanganate	Potassium Permanganate	2.9.3	i:bartworks:gt.bwMetaGenerateddust:11043
 materials/potassiumfluorosilicate	Potassiumfluorosilicate		i:bartworks:gt.bwMetaGenerateddust:99
 materials/potin	Potin		i:miscutils:itemIngotPotin:0	i:miscutils:itemDustPotin:0	i:miscutils:itemPlatePotin:0	i:miscutils:itemCellPotin:0	f:miscutils:molten.potin
 materials/powellite	Powellite		i:gregtech:gt.metaitem.01:2883
@@ -704,7 +691,6 @@ materials/silicon-dioxide	Silicon Dioxide		i:gregtech:gt.metaitem.01:2837
 materials/silicon-nitride	Silicon Nitride		i:bartworks:gt.bwMetaGeneratedingot:11353	i:bartworks:gt.bwMetaGenerateddust:11353	i:bartworks:gt.bwMetaGeneratedplate:11353
 materials/silicon-solar-grade-poly-si	Silicon Solar Grade (Poly SI)		i:gregtech:gt.metaitem.01:11856	i:gregtech:gt.metaitem.01:2856	i:gregtech:gt.metaitem.01:17856	i:gregtech:gt.metaitem.99:856	f:gregtech:molten.siliconsolargrade
 materials/silicone-rubber-bar	Silicone Rubber Bar		i:gregtech:gt.metaitem.01:11471	i:gregtech:gt.metaitem.01:2471	i:gregtech:gt.metaitem.01:17471	i:gregtech:gt.metaitem.99:471	f:gregtech:molten.silicone
-materials/siltstone	Siltstone	2.9.3	i:gregtech:gt.metaitem.01:2876
 materials/silver	Silver		i:gregtech:gt.metaitem.01:11054	i:gregtech:gt.metaitem.01:2054	i:gregtech:gt.metaitem.01:17054	i:gregtech:gt.blockmachines:1460	i:gregtech:gt.metaitem.99:54	f:gregtech:molten.silver	f:gregtech:plasma.silver
 materials/six-phased-copper	Six-Phased Copper		i:gregtech:gt.metaitem.01:11147	i:gregtech:gt.metaitem.01:2147	i:gregtech:gt.metaitem.01:17147	i:gregtech:gt.metaitem.99:147	f:gregtech:molten.sixphasedcopper	f:gregtech:plasma.sixphasedcopper
 materials/sludge-dust-residue	Sludge Dust Residue		i:bartworks:gt.bwMetaGenerateddust:71
@@ -724,7 +710,6 @@ materials/sodium-hydride	Sodium Hydride		i:gregtech:gt.metaitem.01:2751
 materials/sodium-hydroxide	Sodium Hydroxide		i:gregtech:gt.metaitem.01:2685
 materials/sodium-methoxide	Sodium Methoxide		i:gregtech:gt.metaitem.01:2749
 materials/sodium-nitrate	Sodium Nitrate		i:miscutils:itemDustSodiumNitrate:0
-materials/sodium-oxalate	Sodium Oxalate	2.9.3	i:bartworks:gt.bwMetaGenerateddust:10018
 materials/sodium-oxide	Sodium Oxide		i:gregtech:gt.metaitem.01:2744
 materials/sodium-ruthenate	Sodium Ruthenate		i:bartworks:gt.bwMetaGenerateddust:65
 materials/sodium-sulfate	Sodium Sulfate		i:bartworks:gt.bwMetaGenerateddust:57
@@ -807,10 +792,8 @@ materials/thaumium	Thaumium		i:Thaumcraft:ItemResource:2	i:gregtech:gt.metaitem.
 materials/thorianite	Thorianite		i:bartworks:gt.bwMetaGenerateddust:18
 materials/thorium	Thorium		i:gregtech:gt.metaitem.01:11096	i:gregtech:gt.metaitem.01:2096	i:gregtech:gt.metaitem.01:17096	i:miscutils:itemCellThorium:0	i:gregtech:gt.metaitem.99:96	f:gregtech:molten.thorium	f:gregtech:plasma.thorium
 materials/thorium-232	Thorium 232		i:bartworks:gt.bwMetaGeneratedingot:30	i:bartworks:gt.bwMetaGenerateddust:30	i:bartworks:gt.bwMetaGeneratedplate:30	i:miscutils:itemCellThorium232:0	f:miscutils:molten.thorium232	f:miscutils:plasma.thorium232
-materials/thorium-234	Thorium 234	2.9.3	i:bartworks:gt.bwMetaGenerateddust:11352
 materials/thorium-hexafluoride	Thorium Hexafluoride		i:miscutils:itemDustThoriumHexafluoride:0	i:miscutils:itemCellThoriumHexafluoride:0	f:miscutils:molten.thoriumhexafluoride
 materials/thorium-hydroxide	Thorium Hydroxide		i:bartworks:gt.bwMetaGenerateddust:10017
-materials/thorium-oxalate	Thorium Oxalate	2.9.3	i:bartworks:gt.bwMetaGenerateddust:10016
 materials/thorium-phosphate-cake	Thorium-Phosphate Cake		i:bartworks:gt.bwMetaGenerateddust:11037
 materials/thorium-phosphate-concentrate	Thorium-Phosphate Concentrate		i:bartworks:gt.bwMetaGenerateddust:11038
 materials/thorium-tetrafluoride	Thorium Tetrafluoride		i:miscutils:itemDustThoriumTetrafluoride:0	i:bartworks:gt.bwMetaGeneratedcell:10020	f:bartworks:thorium tetrafluoride	f:miscutils:molten.thoriumtetrafluoride
@@ -846,7 +829,6 @@ materials/tungstensteel	Tungstensteel		i:gregtech:gt.metaitem.01:11316	i:gregtec
 materials/tungstic-acid	Tungstic Acid		i:bartworks:gt.bwMetaGenerateddust:29900
 materials/ultimet	Ultimet		i:gregtech:gt.metaitem.01:11344	i:gregtech:gt.metaitem.01:2344	i:gregtech:gt.metaitem.01:17344	i:gregtech:gt.metaitem.99:344	f:gregtech:molten.ultimet
 materials/universium	Universium		i:gregtech:gt.metaitem.01:11139	i:gregtech:gt.metaitem.01:2139	i:gregtech:gt.metaitem.01:17139	i:gregtech:gt.metaitem.99:139	f:gregtech:molten.universium
-materials/unknown-blend	Unknown Blend	2.9.3	i:bartworks:gt.bwMetaGenerateddust:11049
 materials/unstable	Unstable		i:ExtraUtilities:unstableingot:0	i:gregtech:gt.metaitem.01:2396
 materials/uraninite	Uraninite		i:gregtech:gt.metaitem.01:2922
 materials/uranium-232	Uranium 232		i:miscutils:itemIngotUranium232:0	i:miscutils:itemDustUranium232:0	i:miscutils:itemPlateUranium232:0	i:miscutils:itemCellUranium232:0	f:miscutils:molten.uranium232	f:miscutils:plasma.uranium232
@@ -1353,10 +1335,8 @@ chemicals/antimony-pentachloride-solution	Antimony Pentachloride Solution		f:bar
 chemicals/antimony-pentafluoride	Antimony Pentafluoride		f:bartworks:antimony pentafluoride
 chemicals/antimony-pentafluoride-solution	Antimony Pentafluoride Solution		f:bartworks:antimony pentafluoride solution
 chemicals/antimony-trichloride-solution	Antimony Trichloride Solution		f:bartworks:antimony trichloride solution
-chemicals/apple-juice	Apple Juice	2.9.3	f:gregtech:potion.applejuice
 chemicals/aqua-regia	Aqua Regia		f:bartworks:aqua regia
 chemicals/argon	Argon		f:gregtech:argon	f:gregtech:plasma.argon
-chemicals/awkward-brew	Awkward Brew	2.9.3	f:gregtech:potion.awkward
 chemicals/bacteria	Bacteria		f:Genetics:binnie.bacteria
 chemicals/bacteria-vector	Bacteria Vector		f:Genetics:binnie.bacteriavector
 chemicals/bacterial-sludge	Bacterial Sludge		f:GalacticraftMars:bacterialsludge
@@ -1388,7 +1368,6 @@ chemicals/calcium-acetate-solution	Calcium Acetate Solution		f:gregtech:calciuma
 chemicals/carbon-dioxide	Carbon Dioxide		f:gregtech:carbondioxide
 chemicals/carbon-disulfide	Carbon Disulfide		f:miscutils:carbondisulfide
 chemicals/carbon-monoxide	Carbon Monoxide		f:gregtech:carbonmonoxide
-chemicals/cave-johnsons-grenade-juice	Cave Johnsons Grenade Juice	2.9.3	f:gregtech:potion.cavejohnsonsgrenadejuice
 chemicals/cerium-chloride-concentrate	Cerium Chloride Concentrate		f:bartworks:cerium chloride concentrate
 chemicals/cerium-extracting-nano-resin	Cerium Extracting Nano Resin		f:bartworks:cerium extracting nano resin
 chemicals/cetane-boosted-diesel	Cetane-Boosted Diesel		f:gregtech:nitrofuel
@@ -1410,7 +1389,6 @@ chemicals/chemical-purple-dye	Chemical Purple Dye		f:gregtech:dye.chemical.dyepu
 chemicals/chemical-red-dye	Chemical Red Dye		f:gregtech:dye.chemical.dyered
 chemicals/chemical-white-dye	Chemical White Dye		f:gregtech:dye.chemical.dyewhite
 chemicals/chemical-yellow-dye	Chemical Yellow Dye		f:gregtech:dye.chemical.dyeyellow
-chemicals/chilly-sauce	Chilly Sauce	2.9.3	f:gregtech:potion.chillysauce
 chemicals/chloramine	Chloramine		f:gregtech:chloramine
 chemicals/chlorinated-rare-earth-concentrate	Chlorinated Rare Earth Concentrate		f:bartworks:chlorinated rare earth concentrate
 chemicals/chlorinated-rare-earth-diluted-solution	Chlorinated Rare Earth Diluted Solution		f:bartworks:chlorinated rare earth diluted solution
@@ -1430,7 +1408,6 @@ chemicals/cn3h7o3-rocket-fuel	CN3H7O3 Rocket Fuel		f:miscutils:fluid.rocketfuelm
 chemicals/coal-gas	Coal Gas		f:miscutils:fluid.coalgas
 chemicals/coal-tar	Coal Tar		f:GoodGenerator:fluid.coaltar
 chemicals/coal-tar-oil	Coal Tar Oil		f:miscutils:fluid.coaltaroil
-chemicals/coffee	Coffee	2.9.3	f:gregtech:potion.coffee
 chemicals/combustion-promoter	Combustion Promoter		f:GoodGenerator:combustionpromotor
 chemicals/common-yeast-fluid	Common Yeast Fluid		f:bartworks:saccharomycescerevisiaefluid
 chemicals/computation-base	Computation Base		f:gregtech:computationbase
@@ -1444,7 +1421,6 @@ chemicals/cyclohexane	Cyclohexane		f:miscutils:cyclohexane
 chemicals/cyclohexanone	Cyclohexanone		f:miscutils:cyclohexanone
 chemicals/cyclopentadiene	Cyclopentadiene		f:bartworks:cyclopentadiene
 chemicals/dark-beer	Dark Beer		f:gregtech:potion.darkbeer
-chemicals/dark-chocolate-milk	Dark Chocolate Milk	2.9.3	f:gregtech:potion.darkchocolatemilk
 chemicals/degassed-decontaminant-free-water-grade-7	Degassed Decontaminant-Free Water (Grade 7)		f:gregtech:grade7purifiedwater
 chemicals/degenerate-quark-gluon-plasma	Degenerate Quark Gluon Plasma		f:gregtech:quarkgluonplasma
 chemicals/dense-hydrazine-fuel-mixture	Dense Hydrazine Fuel Mixture		f:miscutils:fluid.rocketfuelmixd
@@ -1453,7 +1429,6 @@ chemicals/destabilization-slurry	Destabilization Slurry		f:gregtech:destabilizat
 chemicals/deuterium	Deuterium		f:gregtech:deuterium	f:gregtech:plasma.deuterium
 chemicals/dew-of-the-void	Dew of the Void		f:EnderIO:ender_distillation
 chemicals/diablo-sauce	Diablo Sauce		f:gregtech:potion.diablosauce
-chemicals/diabolo-sauce	Diabolo Sauce	2.9.3	f:gregtech:potion.diabolosauce
 chemicals/diaminodiphenylmethane-mixture	Diaminodiphenylmethane Mixture		f:gregtech:diaminodiphenylmethanmixture
 chemicals/diaminotoluene	Diaminotoluene		f:bartworks:diaminotoluene
 chemicals/dichloroacetic-acid	Dichloroacetic Acid		f:miscutils:molten.dichloroaceticacid
@@ -1484,7 +1459,6 @@ chemicals/diphenyl-isophthalate	Diphenyl Isophthalate		f:gregtech:diphenylisopht
 chemicals/diphenylmethane-diisocyanate-mixture	Diphenylmethane Diisocyanate Mixture		f:gregtech:diphenylmethanediisocyanatemixture
 chemicals/distilled-water	Distilled Water		f:IC2:ic2distilledwater
 chemicals/doppelkorn	Doppelkorn		f:cropsnh:cropsnh:dkorn
-chemicals/dragon-blood	Dragon Blood	2.9.3	f:gregtech:potion.dragonblood
 chemicals/drilling-fluid	Drilling Fluid		f:gregtech:liquid_drillingfluid
 chemicals/dysprosium-chloride-concentrate	Dysprosium Chloride Concentrate		f:bartworks:dysprosium chloride concentrate
 chemicals/dysprosium-extracting-nano-resin	Dysprosium Extracting Nano Resin		f:bartworks:dysprosium extracting nano resin
@@ -1560,10 +1534,8 @@ chemicals/filled-thulium-extracting-nano-resin	Filled Thulium Extracting Nano Re
 chemicals/filled-ytterbium-extracting-nano-resin	Filled Ytterbium Extracting Nano Resin		f:bartworks:filled ytterbium extracting nano resin
 chemicals/filtered-bastnasite-mud	Filtered Bastnasite Mud		f:bartworks:filtered bastnasite mud
 chemicals/filtered-water-grade-1	Filtered Water (Grade 1)		f:gregtech:grade1purifiedwater
-chemicals/fire-resistant-brew	Fire Resistant Brew	2.9.3	f:gregtech:potion.fireresistance
 chemicals/fire-water	Fire Water		f:EnderIO:fire_water
 chemicals/fish-oil	Fish Oil		f:gregtech:fishoil
-chemicals/fishy-brew	Fishy Brew	2.9.3	f:gregtech:potion.waterbreathing
 chemicals/flocculated-water-grade-3	Flocculated Water (Grade 3)		f:gregtech:grade3purifiedwater
 chemicals/flocculation-waste-liquid	Flocculation Waste Liquid		f:gregtech:flocculationwasteliquid
 chemicals/fluorescent-dna	Fluorescent DNA		f:bartworks:fluorecentddna
@@ -1587,13 +1559,10 @@ chemicals/gelatin-mixture	Gelatin Mixture		f:dreamcraft:gelatinmixture
 chemicals/general-purpose-fermenting-bacteria-fluid	General Purpose Fermenting Bacteria Fluid		f:bartworks:saccharomycesescherichiafluid
 chemicals/generic-high-proof	Generic High Proof		f:cropsnh:cropsnh:ghp
 chemicals/genetic-mutagen	Genetic Mutagen		f:miscutils:fluid.geneticmutagen
-chemicals/glen-mckenner	Glen McKenner	2.9.3	f:gregtech:potion.glenmckenner
 chemicals/glue	Glue		f:TConstruct:glue
 chemicals/glycerol	Glycerol		f:gregtech:glycerol
 chemicals/glyceryl-trinitrate	Glyceryl Trinitrate		f:gregtech:glyceryl
-chemicals/golden-apple-juice	Golden Apple Juice	2.9.3	f:gregtech:potion.goldenapplejuice
 chemicals/golden-cider	Golden Cider		f:gregtech:potion.goldencider
-chemicals/grape-juice	Grape Juice	2.9.3	f:gregtech:potion.grapejuice
 chemicals/green-sapphire-juice	Green Sapphire Juice		f:gregtech:greensapphirejuice
 chemicals/green-vitriol-water-solution	Green Vitriol Water Solution		f:gregtech:solution.greenvitriol
 chemicals/grossular-froth	Grossular Froth		f:miscutils:froth.grossularflotation
@@ -1601,8 +1570,6 @@ chemicals/growth-catalyst-medium	Growth Catalyst Medium		f:gregtech:growthmedium
 chemicals/growth-medium	Growth Medium		f:Genetics:binnie.growthmedium
 chemicals/h8n4c2o4-rocket-fuel	H8N4C2O4 Rocket Fuel		f:miscutils:fluid.rocketfuelmixa
 chemicals/hafnium-tetrachloride-solution	Hafnium Tetrachloride Solution		f:bartworks:hafnium tetrachloride solution
-chemicals/harming-brew	Harming Brew	2.9.3	f:gregtech:potion.damage
-chemicals/healing-brew	Healing Brew	2.9.3	f:gregtech:potion.health
 chemicals/heated-bauxite-slurry	Heated Bauxite Slurry		f:gregtech:headedbauxiteslurry
 chemicals/heated-fulvic-acid	Heated Fulvic Acid		f:bartworks:heated fulvic acid
 chemicals/heated-water	Heated Water		f:IC2:ic2hotwater
@@ -1620,10 +1587,8 @@ chemicals/holmium-chloride-concentrate	Holmium Chloride Concentrate		f:bartworks
 chemicals/holmium-extracting-nano-resin	Holmium Extracting Nano Resin		f:bartworks:holmium extracting nano resin
 chemicals/honey	Honey		f:Forestry:for.honey	f:BiomesOPlenty:honey
 chemicals/hootch	Hootch		f:EnderIO:hootch
-chemicals/hops-juice	Hops Juice	2.9.3	f:gregtech:potion.hopsjuice
 chemicals/hot-frying-oil	Hot Frying Oil		f:gregtech:hotfryingoil
 chemicals/hot-ruthenium-tetroxide-solution	Hot Ruthenium Tetroxide Solution		f:bartworks:hot ruthenium tetroxide solution
-chemicals/hot-sauce	Hot Sauce	2.9.3	f:gregtech:potion.hotsauce
 chemicals/hydrated-ammonium-nitrate-slurry	Hydrated Ammonium Nitrate Slurry		f:miscutils:fluid.ammoniumnitrateslurry
 chemicals/hydrazine	Hydrazine		f:miscutils:fluid.hydrazine
 chemicals/hydrochloric-acid	Hydrochloric Acid		f:gregtech:hydrochloricacid_gt5u
@@ -1636,8 +1601,6 @@ chemicals/hydrogen-sulfide	Hydrogen Sulfide		f:gregtech:liquid_hydricsulfur
 chemicals/hypochlorous-acid	Hypochlorous Acid		f:gregtech:hypochlorousacid
 chemicals/ic2-coolant	IC2 Coolant		f:IC2:ic2coolant
 chemicals/ic2-hot-coolant	IC2 Hot Coolant		f:IC2:ic2hotcoolant
-chemicals/ice-tea	Ice Tea	2.9.3	f:gregtech:potion.icetea
-chemicals/iduns-apple-juice	Idun's Apple Juice	2.9.3	f:gregtech:potion.idunsapplejuice
 chemicals/impure-ferrocene-mixture	Impure Ferrocene Mixture		f:bartworks:impure ferrocene mixture
 chemicals/impure-francium-solution	Impure Francium Solution		f:gregtech:impurefranciumsolution
 chemicals/impure-molten-salt-base	Impure Molten Salt Base		f:miscutils:fluid.impurelifbef2
@@ -1645,7 +1608,6 @@ chemicals/inactive-cosmic-solder	Inactive Cosmic Solder		f:gregtech:inactivecosm
 chemicals/indium-concentrate	Indium Concentrate		f:gregtech:indiumconcentrate
 chemicals/industrial-strength-hydrofluoric-acid	Industrial Strength Hydrofluoric Acid		f:miscutils:hydrofluoricacid
 chemicals/industrial-strength-hydrogen-chloride	Industrial Strength Hydrogen Chloride		f:miscutils:hydrogenchloride
-chemicals/invisible-brew	Invisible Brew	2.9.3	f:gregtech:potion.invisibility
 chemicals/iridium-plasma	Iridium Plasma		f:gregtech:plasma.iridium
 chemicals/iron-ii-chloride	Iron II Chloride		f:bartworks:iron ii chloride
 chemicals/iron-iii-chloride	Iron III Chloride		f:gregtech:ironiiichloride
@@ -1658,15 +1620,11 @@ chemicals/kerogen	Kerogen		f:bartworks:kerogen
 chemicals/kerosene	Kerosene		f:miscutils:fluid.kerosene
 chemicals/korn	Korn		f:cropsnh:cropsnh:korn
 chemicals/krypton	Krypton		f:miscutils:krypton	f:miscutils:plasma.krypton
-chemicals/lame-brew	Lame Brew	2.9.3	f:gregtech:potion.slowness
 chemicals/lanthanum-chloride-concentrate	Lanthanum Chloride Concentrate		f:bartworks:lanthanum chloride concentrate
 chemicals/lanthanum-extracting-nano-resin	Lanthanum Extracting Nano Resin		f:bartworks:lanthanum extracting nano resin
-chemicals/latte	Latte	2.9.3	f:gregtech:potion.latte
 chemicals/lava	Lava		f:minecraft:lava
 chemicals/lead-zinc-solution	Lead-Zinc Solution		f:gregtech:leadzincsolution
 chemicals/lemon-juice	Lemon Juice		f:gregtech:potion.lemonjuice
-chemicals/lemonade	Lemonade	2.9.3	f:gregtech:potion.lemonade
-chemicals/leninade	Leninade	2.9.3	f:gregtech:potion.leninade
 chemicals/lftr-fuel-base	LFTR Fuel Base		f:miscutils:molten.lftrfuelbase
 chemicals/light-fuel	Light Fuel		f:gregtech:liquid_light_fuel
 chemicals/light-naquadah-fuel	Light Naquadah Fuel		f:bartworks:light naquadah fuel
@@ -1698,7 +1656,6 @@ chemicals/lightly-steam-cracked-naphtha	Lightly Steam-Cracked Naphtha		f:gregtec
 chemicals/lightly-steam-cracked-propane	Lightly Steam-Cracked Propane		f:gregtech:lightlysteamcracked.propane
 chemicals/lightly-steam-cracked-propene	Lightly Steam-Cracked Propene		f:gregtech:lightlysteamcracked.propene
 chemicals/lightly-steam-cracked-refinery-gas	Lightly Steam-Cracked Refinery Gas		f:gregtech:lightlysteamcracked.gas
-chemicals/limoncello	Limoncello	2.9.3	f:gregtech:potion.limoncello
 chemicals/liquid-air	Liquid Air		f:gregtech:liquidair
 chemicals/liquid-crystal-kevlar	Liquid Crystal Kevlar		f:gregtech:liquidcrystalkevlar
 chemicals/liquid-death	Liquid Death		f:Thaumcraft:fluiddeath
@@ -1767,7 +1724,6 @@ chemicals/mtbe-reaction-mixture-butene	MTBE Reaction Mixture (Butene)		f:gregtec
 chemicals/muddy-bastnasite-rare-earth-solution	Muddy Bastnasite Rare Earth Solution		f:bartworks:muddy bastnasite rare earth solution
 chemicals/muddy-monazite-rare-earth-solution	Muddy Monazite Rare Earth Solution		f:bartworks:muddy monazite rare earth solution
 chemicals/muddy-samarium-rare-earth-solution	Muddy Samarium Rare Earth Solution		f:bartworks:muddy samarium rare earth solution
-chemicals/mundane-brew	Mundane Brew	2.9.3	f:gregtech:potion.mundane
 chemicals/mutagen	Mutagen		f:gendustry:mutagen
 chemicals/mutated-living-solder	Mutated Living Solder		f:miscutils:molten.mutatedlivingsolder
 chemicals/n-methyl-2-pyrrolidone	N-Methyl-2-pyrrolidone		f:gregtech:nmethylpyrolidone
@@ -1806,7 +1762,6 @@ chemicals/netherrack-froth	Netherrack Froth		f:miscutils:froth.netherrackflotati
 chemicals/nickel-froth	Nickel Froth		f:miscutils:froth.nickelflotation
 chemicals/nickel-sulfate-water-solution	Nickel Sulfate Water Solution		f:gregtech:solution.nickelsulfate
 chemicals/nickel-tetracarbonyl	Nickel Tetracarbonyl		f:gregtech:nickeltetracarbonyl
-chemicals/night-vision-brew	Night Vision Brew	2.9.3	f:gregtech:potion.nightvision
 chemicals/nitration-mixture	Nitration Mixture		f:gregtech:liquid_nitrationmixture
 chemicals/nitric-acid	Nitric Acid		f:gregtech:nitricacid
 chemicals/nitric-leached-monazite-mixture	Nitric-Leached Monazite Mixture		f:bartworks:nitric-leached monazite mixture
@@ -1821,12 +1776,10 @@ chemicals/nitrogenated-monazite-rare-earth-concentrate	Nitrogenated Monazite Rar
 chemicals/nitromethane	Nitromethane		f:bartworks:nitromethane
 chemicals/nitrous-oxide	Nitrous Oxide		f:gregtech:nitrousoxide
 chemicals/noble-gases	Noble Gases		f:gregtech:noblegases
-chemicals/notches-brew	Notches Brew	2.9.3	f:gregtech:potion.notchesbrew
 chemicals/nutrient-distillation	Nutrient Distillation		f:EnderIO:nutrient_distillation
 chemicals/octane	Octane		f:gregtech:octane
 chemicals/oganesson	Oganesson		f:bartworks:oganesson
 chemicals/oil	Oil		f:BuildCraft|Energy:oil
-chemicals/old-man-snitches-glitched-diablo-sauce	Old Man Snitches glitched Diablo Sauce	2.9.3	f:gregtech:potion.diablosauce.strong
 chemicals/osmium-plasma	Osmium Plasma		f:gregtech:plasma.osmium
 chemicals/osmium-solution	Osmium Solution		f:bartworks:osmium solution
 chemicals/oxalic-acid	Oxalic Acid		f:bartworks:oxalic acid
@@ -1855,7 +1808,6 @@ chemicals/plutonium-239-plasma	Plutonium 239 Plasma		f:gregtech:plasma.plutonium
 chemicals/plutonium-based-liquid-fuel	Plutonium Based Liquid Fuel		f:bartworks:plutonium based liquid fuel
 chemicals/plutonium-based-liquid-fuel-depleted	Plutonium Based Liquid Fuel (Depleted)		f:bartworks:plutonium based liquid fuel (depleted)
 chemicals/plutonium-based-liquid-fuel-excited-state	Plutonium Based Liquid Fuel (Excited State)		f:bartworks:plutonium based liquid fuel (excited state)
-chemicals/poisonous-brew	Poisonous Brew	2.9.3	f:gregtech:potion.poison
 chemicals/poisonous-slurry	Poisonous Slurry		f:gregtech:poisonousslurry
 chemicals/pollution	Pollution		f:gregtech:pollution
 chemicals/polyaluminium-chloride	Polyaluminium Chloride		f:gregtech:polyaluminiumchloride
@@ -1864,7 +1816,6 @@ chemicals/polymerizing-bacteria	Polymerizing Bacteria		f:Genetics:binnie.bacteri
 chemicals/polyurethane-resin	Polyurethane Resin		f:gregtech:polyurethaneresin
 chemicals/polyvinyl-acetate	Polyvinyl Acetate		f:gregtech:polyvinylacetate
 chemicals/poor-nether-waste	Poor Nether Waste		f:gregtech:poornetherwaste
-chemicals/potato-juice	Potato Juice	2.9.3	f:gregtech:potion.potatojuice
 chemicals/praseodymium-chloride-concentrate	Praseodymium Chloride Concentrate		f:bartworks:praseodymium chloride concentrate
 chemicals/praseodymium-extracting-nano-resin	Praseodymium Extracting Nano Resin		f:bartworks:praseodymium extracting nano resin
 chemicals/prismarine-contaminated-hydrogen-peroxide	Prismarine-Contaminated Hydrogen Peroxide		f:gregtech:prismarinecontaminatedhydrogenperoxide
@@ -1898,7 +1849,6 @@ chemicals/redstone-froth	Redstone Froth		f:miscutils:froth.redstoneflotation
 chemicals/reed-water	Reed Water		f:gregtech:potion.reedwater
 chemicals/refined-glue	Refined Glue		f:gregtech:refinedglue
 chemicals/refinery-gas	Refinery Gas		f:gregtech:gas_gas
-chemicals/regenerating-brew	Regenerating Brew	2.9.3	f:gregtech:potion.regen
 chemicals/rhodium-filter-cake-solution	Rhodium Filter Cake Solution		f:bartworks:rhodium filter cake solution
 chemicals/rhodium-salt-solution	Rhodium Salt Solution		f:bartworks:rhodium salt solution
 chemicals/rhodium-sulfate	Rhodium Sulfate		f:bartworks:rhodium sulfate
@@ -1915,7 +1865,6 @@ chemicals/samarium-extracting-nano-resin	Samarium Extracting Nano Resin		f:bartw
 chemicals/samarium-rare-earth-mud	Samarium Rare Earth Mud		f:bartworks:samarium rare earth mud
 chemicals/sapphire-juice	Sapphire Juice		f:gregtech:sapphirejuice
 chemicals/saturated-phononic-crystal-solution	Saturated Phononic Crystal Solution		f:gregtech:phononcrystalsolution
-chemicals/scotch	Scotch	2.9.3	f:gregtech:potion.scotch
 chemicals/seaweed-broth	Seaweed Broth		f:dreamcraft:seaweedbroth
 chemicals/seaweed-byproducts	Seaweed Byproducts		f:bartworks:seaweed byproducts
 chemicals/seaweed-concentrate	Seaweed Concentrate		f:bartworks:seaweed concentrate
@@ -1968,51 +1917,13 @@ chemicals/soul-infused-medium	Soul Infused Medium		f:gregtech:soulinfusedmedium
 chemicals/spatially-enlarged-fluid	Spatially Enlarged Fluid		f:gregtech:spatialfluid
 chemicals/spessartine-froth	Spessartine Froth		f:miscutils:froth.spessartineflotation
 chemicals/sphalerite-froth	Sphalerite Froth		f:miscutils:froth.zincflotation
-chemicals/splash-fire-resistant-brew	Splash Fire Resistant Brew	2.9.3	f:gregtech:potion.fireresistance.splash
-chemicals/splash-fishy-brew	Splash Fishy Brew	2.9.3	f:gregtech:potion.waterbreathing.splash
-chemicals/splash-healing-brew	Splash Healing Brew	2.9.3	f:gregtech:potion.health.splash
-chemicals/splash-night-vision-brew	Splash Night Vision Brew	2.9.3	f:gregtech:potion.nightvision.splash
-chemicals/splash-poisonous-brew	Splash Poisonous Brew	2.9.3	f:gregtech:potion.poison.splash
-chemicals/splash-regenerating-brew	Splash Regenerating Brew	2.9.3	f:gregtech:potion.regen.splash
-chemicals/splash-strength-brew	Splash Strength Brew	2.9.3	f:gregtech:potion.strength.splash
-chemicals/splash-swiftness-brew	Splash Swiftness Brew	2.9.3	f:gregtech:potion.speed.splash
-chemicals/splash-weakening-brew	Splash Weakening Brew	2.9.3	f:gregtech:potion.weakness.splash
 chemicals/stabilised-baryonic-matter	Stabilised Baryonic Matter		f:gregtech:stablebaryonicmatter
 chemicals/stable-molten-salt-base	Stable Molten Salt Base		f:miscutils:molten.stablemoltensaltbase
 chemicals/stagnant-waste-water	Stagnant Waste Water		f:gregtech:stagnantwastewater
 chemicals/stargate-crystal-slurry	Stargate Crystal Slurry		f:gregtech:sgcrystalslurry
 chemicals/steam-cracked-bastnasite-mud	Steam-Cracked Bastnasite Mud		f:bartworks:steam-cracked bastnasite mud
 chemicals/sterilized-bio-catalyst-medium	Sterilized Bio Catalyst Medium		f:gregtech:biohmediumsterilized
-chemicals/strength-brew	Strength Brew	2.9.3	f:gregtech:potion.strength
-chemicals/stretched-fire-resistant-brew	Stretched Fire Resistant Brew	2.9.3	f:gregtech:potion.fireresistance.long
-chemicals/stretched-fishy-brew	Stretched Fishy Brew	2.9.3	f:gregtech:potion.waterbreathing.long
-chemicals/stretched-invisible-brew	Stretched Invisible Brew	2.9.3	f:gregtech:potion.invisibility.long
-chemicals/stretched-lame-brew	Stretched Lame Brew	2.9.3	f:gregtech:potion.slowness.long
-chemicals/stretched-night-vision-brew	Stretched Night Vision Brew	2.9.3	f:gregtech:potion.nightvision.long
-chemicals/stretched-poisonous-brew	Stretched Poisonous Brew	2.9.3	f:gregtech:potion.poison.long
-chemicals/stretched-regenerating-brew	Stretched Regenerating Brew	2.9.3	f:gregtech:potion.regen.long
-chemicals/stretched-splash-fire-resistant-brew	Stretched Splash Fire Resistant Brew	2.9.3	f:gregtech:potion.fireresistance.long.splash
-chemicals/stretched-splash-fishy-brew	Stretched Splash Fishy Brew	2.9.3	f:gregtech:potion.waterbreathing.long.splash
-chemicals/stretched-splash-night-vision-brew	Stretched Splash Night Vision Brew	2.9.3	f:gregtech:potion.nightvision.long.splash
-chemicals/stretched-splash-poisonous-brew	Stretched Splash Poisonous Brew	2.9.3	f:gregtech:potion.poison.long.splash
-chemicals/stretched-splash-regenerating-brew	Stretched Splash Regenerating Brew	2.9.3	f:gregtech:potion.regen.long.splash
-chemicals/stretched-splash-strength-brew	Stretched Splash Strength Brew	2.9.3	f:gregtech:potion.strength.long.splash
-chemicals/stretched-splash-swiftness-brew	Stretched Splash Swiftness Brew	2.9.3	f:gregtech:potion.speed.long.splash
-chemicals/stretched-splash-weakening-brew	Stretched Splash Weakening Brew	2.9.3	f:gregtech:potion.weakness.long.splash
-chemicals/stretched-strength-brew	Stretched Strength Brew	2.9.3	f:gregtech:potion.strength.long
-chemicals/stretched-swiftness-brew	Stretched Swiftness Brew	2.9.3	f:gregtech:potion.speed.long
-chemicals/stretched-weakening-brew	Stretched Weakening Brew	2.9.3	f:gregtech:potion.weakness.long
-chemicals/strong-harming-brew	Strong Harming Brew	2.9.3	f:gregtech:potion.damage.strong
-chemicals/strong-healing-brew	Strong Healing Brew	2.9.3	f:gregtech:potion.health.strong
 chemicals/strong-poisonous-brew	Strong Poisonous Brew		f:gregtech:potion.poison.strong
-chemicals/strong-regenerating-brew	Strong Regenerating Brew	2.9.3	f:gregtech:potion.regen.strong
-chemicals/strong-splash-healing-brew	Strong Splash Healing Brew	2.9.3	f:gregtech:potion.health.strong.splash
-chemicals/strong-splash-poisonous-brew	Strong Splash Poisonous Brew	2.9.3	f:gregtech:potion.poison.strong.splash
-chemicals/strong-splash-regenerating-brew	Strong Splash Regenerating Brew	2.9.3	f:gregtech:potion.regen.strong.splash
-chemicals/strong-splash-strength-brew	Strong Splash Strength Brew	2.9.3	f:gregtech:potion.strength.strong.splash
-chemicals/strong-splash-swiftness-brew	Strong Splash Swiftness Brew	2.9.3	f:gregtech:potion.speed.strong.splash
-chemicals/strong-strength-brew	Strong Strength Brew	2.9.3	f:gregtech:potion.strength.strong
-chemicals/strong-swiftness-brew	Strong Swiftness Brew	2.9.3	f:gregtech:potion.speed.strong
 chemicals/styrene	Styrene		f:gregtech:styrene
 chemicals/subatomically-perfect-water-grade-8	Subatomically Perfect Water (Grade 8)		f:gregtech:grade8purifiedwater
 chemicals/sugar-whine	Sugar Whine		f:cropsnh:cropsnh:swhine
@@ -2033,20 +1944,13 @@ chemicals/super-heavy-radox	Super Heavy Radox		f:gregtech:superheavyradox
 chemicals/super-light-radox	Super Light Radox		f:gregtech:superlightradox
 chemicals/supercritical-steam	Supercritical Steam		f:GoodGenerator:supercriticalsteam
 chemicals/superheated-steam	Superheated Steam		f:IC2:ic2superheatedsteam
-chemicals/sweet-coffee	Sweet Coffee	2.9.3	f:gregtech:potion.sweetcoffee
-chemicals/sweet-jesus-latte	Sweet Jesus Latte	2.9.3	f:gregtech:potion.sweetjesuslatte
-chemicals/sweet-latte	Sweet Latte	2.9.3	f:gregtech:potion.sweetlatte
-chemicals/sweet-tea	Sweet Tea	2.9.3	f:gregtech:potion.sweettea
-chemicals/swiftness-brew	Swiftness Brew	2.9.3	f:gregtech:potion.speed
 chemicals/tachyon-rich-temporal-fluid	Tachyon Rich Temporal Fluid		f:gregtech:temporalfluid
 chemicals/tcetieis-fucus-serratus-fluid	TCetiEis Fucus Serratus Fluid		f:bartworks:tcetieisfucusserratusfluid
-chemicals/tea	Tea	2.9.3	f:gregtech:potion.tea
 chemicals/terbium-chloride-concentrate	Terbium Chloride Concentrate		f:bartworks:terbium chloride concentrate
 chemicals/terbium-extracting-nano-resin	Terbium Extracting Nano Resin		f:bartworks:terbium extracting nano resin
 chemicals/terephthalic-acid	Terephthalic Acid		f:gregtech:terephthalicacid
 chemicals/tetrafluoroethylene	Tetrafluoroethylene		f:gregtech:tetrafluoroethylene
 chemicals/tetranitromethane	Tetranitromethane		f:gregtech:tetranitromethane
-chemicals/thick-brew	Thick Brew	2.9.3	f:gregtech:potion.thick
 chemicals/thionyl-chloride	Thionyl Chloride		f:gregtech:thionylchloride
 chemicals/thorium-232-tetrafluoride	Thorium-232 Tetrafluoride		f:bartworks:thorium-232 tetrafluoride
 chemicals/thorium-based-liquid-fuel	Thorium Based Liquid Fuel		f:bartworks:thorium based liquid fuel
@@ -2105,7 +2009,6 @@ chemicals/water-mixed-white-dye	Water Mixed White Dye		f:gregtech:dye.watermixed
 chemicals/water-mixed-yellow-dye	Water Mixed Yellow Dye		f:gregtech:dye.watermixed.dyeyellow
 chemicals/weakening-brew	Weakening Brew		f:gregtech:potion.weakness
 chemicals/weed-ex-9000	Weed-EX 9000		f:gregtech:weedex9000
-chemicals/wheaty-hops-juice	Wheaty Hops Juice	2.9.3	f:gregtech:potion.wheatyhopsjuice
 chemicals/wheaty-juice	Wheaty Juice		f:gregtech:potion.wheatyjuice
 chemicals/wine	Wine		f:gregtech:potion.wine
 chemicals/wine-yeast-fluid	Wine Yeast Fluid		f:bartworks:saccharomycescerevisiaevarbayanusfluid
@@ -2127,7 +2030,6 @@ components/4a-energy-hatch	4A Energy Hatch		i:gregtech:gt.blockmachines:15100	i:
 components/4a-wireless-energy-hatch	4A Wireless Energy Hatch		i:gregtech:gt.blockmachines:15065	i:gregtech:gt.blockmachines:15068	i:gregtech:gt.blockmachines:15071	i:gregtech:gt.blockmachines:15074	i:gregtech:gt.blockmachines:15077	i:gregtech:gt.blockmachines:15080	i:gregtech:gt.blockmachines:15083	i:gregtech:gt.blockmachines:15086
 components/64a-energy-hatch	64A Energy Hatch		i:gregtech:gt.blockmachines:15120	i:gregtech:gt.blockmachines:15121	i:gregtech:gt.blockmachines:15122	i:gregtech:gt.blockmachines:15123	i:gregtech:gt.blockmachines:15124	i:gregtech:gt.blockmachines:15125	i:gregtech:gt.blockmachines:15126	i:gregtech:gt.blockmachines:15127
 components/64k-me-storage-component	64k ME Storage Component		i:appliedenergistics2:item.ItemMultiMaterial:38
-components/acacia-sign	Acacia Sign	2.9.3	i:etfuturum:item_sign_acacia:0
 components/accelerated-processing-unit-apu	Accelerated Processing Unit (APU)		i:OpenComputers:item:101	i:OpenComputers:item:102	i:OpenComputers:item:103
 components/activity-detector-cover	Activity Detector Cover		i:gregtech:gt.metaitem.01:32731
 components/advanced-alloy	Advanced Alloy		i:IC2:itemPartAlloy:0
@@ -2174,7 +2076,6 @@ components/arcane-alembic	Arcane Alembic		i:Thaumcraft:blockMetalDevice:1
 components/arcane-shard	Arcane Shard		i:HardcoreEnderExpansion:arcane_shard:0
 components/arcane-stone-block	Arcane Stone Block		i:Thaumcraft:blockCosmeticSolid:6	i:chisel:arcane:0	i:chisel:arcane:1	i:chisel:arcane:2	i:chisel:arcane:3	i:chisel:arcane:4	i:chisel:arcane:5	i:chisel:arcane:6
 components/arcane-stone-bricks	Arcane Stone Bricks		i:Thaumcraft:blockCosmeticSolid:7
-components/ardite-tool-rod	Ardite Tool Rod	2.9.3	i:TConstruct:toolRod:11
 components/arithmetic-logic-unit-alu	Arithmetic Logic Unit (ALU)		i:OpenComputers:item:27
 components/arrow	Arrow		i:minecraft:arrow:0
 components/arrowhead-cast	Arrowhead Cast		i:TConstruct:metalPattern:25
@@ -2203,7 +2104,6 @@ components/beacon	Beacon		i:chisel:beacon:0	i:chisel:beacon:1	i:chisel:beacon:2	
 components/beam-input-hatch	Beam Input Hatch		i:gregtech:gt.blockmachines:10503
 components/beam-output-hatch	Beam Output Hatch		i:gregtech:gt.blockmachines:10504
 components/beans	Beans		i:harvestcraft:beanItem:0
-components/bedrockium-tool-rod	Bedrockium Tool Rod	2.9.3	i:TConstruct:toolRod:315
 components/beeswax	Beeswax		i:Forestry:beeswax:0	i:Forestry:beeswax:2	i:harvestcraft:beeswaxItem:0
 components/beet	Beet		i:harvestcraft:beetItem:0
 components/bellpepper	Bellpepper		i:harvestcraft:bellpepperItem:0
@@ -2216,7 +2116,6 @@ components/bioware-assembly	Bioware Assembly		i:gregtech:gt.metaitem.03:32098
 components/bioware-mainframe	Bioware Mainframe		i:gregtech:gt.metaitem.03:32120
 components/bioware-processor	Bioware Processor		i:gregtech:gt.metaitem.03:32097
 components/bioware-supercomputer	Bioware Supercomputer		i:gregtech:gt.metaitem.03:32099
-components/birch-sign	Birch Sign	2.9.3	i:etfuturum:item_sign_birch:0
 components/black-pepper	Black Pepper		i:harvestcraft:blackpepperItem:0
 components/black-plutonium-item-pipe-casing	Black Plutonium Item Pipe Casing		i:gregtech:gt.blockcasings11:7
 components/blackberry	Blackberry		i:ExtraTrees:food:43	i:Natura:berry:2	i:harvestcraft:blackberryItem:0
@@ -2225,7 +2124,6 @@ components/blank-environmental-module	Blank Environmental Module		i:cropsnh:envi
 components/blank-module	Blank Module		i:LogisticsPipes:item.itemModule:0
 components/blank-music-disc	Blank Music Disc		i:dreamcraft:BlankMusicDisc:0
 components/blank-pattern	Blank Pattern		i:TConstruct:blankPattern:0	i:appliedenergistics2:item.ItemMultiMaterial:52
-components/blank-seal	Blank Seal	2.9.3	i:ThaumicExploration:blankSeal:1	i:ThaumicExploration:blankSeal:2	i:ThaumicExploration:blankSeal:3	i:ThaumicExploration:blankSeal:4	i:ThaumicExploration:blankSeal:5	i:ThaumicExploration:blankSeal:6	i:ThaumicExploration:blankSeal:7	i:ThaumicExploration:blankSeal:8
 components/blank-slate	Blank Slate		i:AWWayofTime:blankSlate:0
 components/blank-upgrade	Blank Upgrade		i:LogisticsPipes:item.logisticsParts:4	i:StevesCarts:ModuleComponents:59
 components/blast-furnace	Blast Furnace		i:IC2:blockMachine3:1	i:etfuturum:blast_furnace:0
@@ -2260,7 +2158,6 @@ components/bronze-tool-rod	Bronze Tool Rod		i:TConstruct:toolRod:14
 components/bucket	Bucket		i:minecraft:bucket:0
 components/buggy-seat	Buggy Seat		i:GalacticraftCore:item.buggymat:1
 components/bulk-production-frame	Bulk Production Frame		i:miscutils:gtplusplus.blockcasings.2:12
-components/bundled-cable	Bundled Cable	2.9.3	i:ProjRed|Transmission:projectred.transmission.wire:17	i:ProjRed|Transmission:projectred.transmission.wire:18	i:ProjRed|Transmission:projectred.transmission.wire:19	i:ProjRed|Transmission:projectred.transmission.wire:20	i:ProjRed|Transmission:projectred.transmission.wire:21	i:ProjRed|Transmission:projectred.transmission.wire:22	i:ProjRed|Transmission:projectred.transmission.wire:23	i:ProjRed|Transmission:projectred.transmission.wire:24
 components/butter	Butter		i:harvestcraft:butterItem:0
 components/button	Button		i:Natura:NetherButton:0	i:minecraft:stone_button:0
 components/cable	Cable		i:OpenComputers:cable:0	i:OpenComputers:cable:11250603
@@ -2274,7 +2171,6 @@ components/carpenters-block	Carpenter's Block		i:CarpentersBlocks:blockCarpenter
 components/carpet	Carpet		i:chisel:carpet_block:0	i:chisel:carpet_block:1	i:chisel:carpet_block:2	i:chisel:carpet_block:3	i:chisel:carpet_block:4	i:chisel:carpet_block:5	i:chisel:carpet_block:6	i:chisel:carpet_block:7
 components/carrot	Carrot		i:minecraft:carrot:0	i:minecraft:carrot:32767
 components/cashew-butter	Cashew Butter		i:harvestcraft:cashewbutterItem:0
-components/catalyst-carrier	Catalyst Carrier	2.9.3	i:miscutils:item.BasicAgrichemItem:13
 components/cathode	Cathode		i:ProjRed|Core:projectred.core.part:5
 components/celery	Celery		i:harvestcraft:celeryItem:0
 components/celestial-matter-guidance-casing	Celestial Matter Guidance Casing		i:tectech:gt.godforgecasing:1
@@ -2286,7 +2182,6 @@ components/chaotic-core	Chaotic Core		i:DraconicEvolution:chaoticCore:0
 components/cheese	Cheese		i:gregtech:gt.metaitem.02:32558	i:harvestcraft:cheeseItem:0
 components/chemically-inert-machine-casing	Chemically Inert Machine Casing		i:gregtech:gt.blockcasings8:0
 components/cherry	Cherry		i:Forestry:fruits:0	i:harvestcraft:cherryItem:0	i:ExtraTrees:food:6
-components/cherry-sign	Cherry Sign	2.9.3	i:etfuturum:bop_cherry_sign:0	i:etfuturum:cherry_sign:0
 components/chest	Chest		i:minecraft:chest:0	i:witchery:refillingchest:0
 components/chest-buffer	Chest Buffer		i:gregtech:gt.blockmachines:9230	i:gregtech:gt.blockmachines:9231	i:gregtech:gt.blockmachines:9232	i:gregtech:gt.blockmachines:9233	i:gregtech:gt.blockmachines:9234	i:gregtech:gt.blockmachines:9235	i:gregtech:gt.blockmachines:9236	i:gregtech:gt.blockmachines:9237
 components/chestnut-butter	Chestnut Butter		i:harvestcraft:chestnutbutterItem:0
@@ -2308,7 +2203,6 @@ components/clear-glass-pane	Clear Glass Pane		i:TConstruct:GlassPane:0
 components/clock	Clock		i:minecraft:clock:0	i:BiblioWoodsForestry:BiblioWoodClock:10
 components/coagulated-blood	Coagulated Blood		i:TConstruct:strangeFood:1
 components/coal-coke	Coal Coke		i:Railcraft:fuel.coke:0
-components/cobalt-tool-rod	Cobalt Tool Rod	2.9.3	i:TConstruct:toolRod:10
 components/cobblestone	Cobblestone		i:chisel:cobblestone:1	i:chisel:cobblestone:2	i:chisel:cobblestone:3	i:chisel:cobblestone:4	i:chisel:cobblestone:5	i:chisel:cobblestone:6	i:chisel:cobblestone:7	i:chisel:cobblestone:8
 components/coconut	Coconut		i:ExtraTrees:food:50	i:harvestcraft:coconutItem:0
 components/coherence-preserving-plasma-conduit	Coherence-Preserving Plasma Conduit		i:gregtech:gt.blockcasings.bec:0
@@ -2334,7 +2228,6 @@ components/computer-casing	Computer Casing		i:tectech:gt.blockcasingsTT:1
 components/computer-heat-vent	Computer Heat Vent		i:tectech:gt.blockcasingsTT:2
 components/computer-monitor-cover	Computer Monitor Cover		i:gregtech:gt.metaitem.01:32740
 components/concrete	Concrete		i:chisel:concrete:0	i:chisel:concrete:1	i:chisel:concrete:2	i:chisel:concrete:3	i:chisel:concrete:4	i:chisel:concrete:5	i:chisel:concrete:6	i:chisel:concrete:7
-components/concrete-powder	Concrete Powder	2.9.3	i:etfuturum:concrete_powder:0	i:etfuturum:concrete_powder:1	i:etfuturum:concrete_powder:2	i:etfuturum:concrete_powder:3	i:etfuturum:concrete_powder:4	i:etfuturum:concrete_powder:5	i:etfuturum:concrete_powder:6	i:etfuturum:concrete_powder:7
 components/condensate-guidance-coil	Condensate Guidance Coil		i:gregtech:gt.blockcasings.bec:6
 components/condensate-transformative-coil	Condensate Transformative Coil		i:gregtech:gt.blockcasings.bec:5
 components/conductive-plate	Conductive Plate		i:ProjRed|Core:projectred.core.part:1
@@ -2349,7 +2242,6 @@ components/coolant-delivery-casing	Coolant Delivery Casing		i:gtnhlanth:casing.c
 components/coolant-duct	Coolant Duct		i:gregtech:gt.blockcasings10:9
 components/cooling-core	Cooling Core		i:GraviSuite:itemSimpleItem:2
 components/copper-chest	Copper Chest		i:IronChest:BlockIronChest:3
-components/copper-tool-rod	Copper Tool Rod	2.9.3	i:TConstruct:toolRod:13
 components/coppon-fiber	Coppon Fiber		i:cropsnh:materialLeaf:2
 components/corn	Corn		i:harvestcraft:cornItem:0
 components/cosmic-fabric-manipulator	Cosmic Fabric Manipulator		i:miscutils:gtplusplus.blockcasings.5:8
@@ -2375,7 +2267,6 @@ components/cut-random-access-memory-chips	Cut Random Access Memory Chips		i:greg
 components/cut-sandstone	Cut Sandstone		i:minecraft:sandstone:2	i:etfuturum:red_sandstone:2
 components/cutting-board	Cutting Board		i:harvestcraft:cuttingboardItem:0
 components/cutting-factory-frame	Cutting Factory Frame		i:miscutils:gtplusplus.blockcasings.2:13
-components/dark-oak-sign	Dark Oak Sign	2.9.3	i:etfuturum:item_sign_dark_oak:0
 components/data-access-hatch	Data Access Hatch		i:gregtech:gt.blockmachines:145
 components/data-orb	Data Orb		i:gregtech:gt.metaitem.01:32707
 components/data-stick	Data Stick		i:gregtech:gt.metaitem.01:32708
@@ -2433,7 +2324,6 @@ components/energy-hatch	Energy Hatch		i:gregtech:gt.blockmachines:40	i:gregtech:
 components/engine-intake-casing	Engine Intake Casing		i:gregtech:gt.blockcasings4:13
 components/engineering-processor	Engineering Processor		i:appliedenergistics2:item.ItemMultiMaterial:24
 components/engraved-lapotron-chip	Engraved Lapotron Chip		i:gregtech:gt.metaitem.01:32714
-components/engraved-quantum-chip	Engraved Quantum Chip	2.9.3	i:dreamcraft:EngravedQuantumChip:0
 components/entropy-crystal-cluster	Entropy Crystal Cluster		i:Thaumcraft:blockCrystal:5
 components/environmental-enhancement-unit	Environmental Enhancement Unit		i:cropsnh:cropsnh.environmentalEnhancementUnit:2	i:cropsnh:cropsnh.environmentalEnhancementUnit:3	i:cropsnh:cropsnh.environmentalEnhancementUnit:4	i:cropsnh:cropsnh.environmentalEnhancementUnit:5	i:cropsnh:cropsnh.environmentalEnhancementUnit:6	i:cropsnh:cropsnh.environmentalEnhancementUnit:7	i:cropsnh:cropsnh.environmentalEnhancementUnit:8	i:cropsnh:cropsnh.environmentalEnhancementUnit:9
 components/essentia-tube	Essentia Tube		i:Thaumcraft:blockTube:0
@@ -2490,9 +2380,7 @@ components/firebricks	Firebricks		i:gregtech:gt.blockcasings4:15
 components/firm-tofu	Firm Tofu		i:harvestcraft:firmtofuItem:0
 components/flint	Flint		i:minecraft:flint:0
 components/flint-and-steel	Flint and Steel		i:minecraft:flint_and_steel:0
-components/floppy-disk	Floppy Disk	2.9.3	i:OpenComputers:item:4	i:OpenComputers:item:47
 components/flotation-cell-casings	Flotation Cell Casings		i:miscutils:gtplusplus.blockspecialcasings.1:9
-components/flowerbed	Flowerbed	2.9.3	i:Botany:flowerbed:0	i:Botany:flowerbed:1	i:Botany:flowerbed:2	i:Botany:flowerbed:3	i:Botany:flowerbed:4	i:Botany:flowerbed:5	i:Botany:flowerbed:6	i:Botany:flowerbed:7
 components/fluid-processor	Fluid Processor		i:dreamcraft:EngineeringProcessorFluidDiamondCore:0	i:dreamcraft:EngineeringProcessorFluidEmeraldCore:0
 components/fluid-regulator	Fluid Regulator		i:gregtech:gt.metaitem.01:32660	i:gregtech:gt.metaitem.01:32661	i:gregtech:gt.metaitem.01:32662	i:gregtech:gt.metaitem.01:32663	i:gregtech:gt.metaitem.01:32664	i:gregtech:gt.metaitem.01:32665	i:gregtech:gt.metaitem.01:32666	i:gregtech:gt.metaitem.01:32667
 components/fluid-tank	Fluid Tank		i:EnderIO:blockTank:0	i:gregtech:gt.blockmachines:817	i:gregtech:gt.blockmachines:818	i:gregtech:gt.blockmachines:819	i:gregtech:gt.blockmachines:820
@@ -2607,14 +2495,12 @@ components/infinite-spray-can-solvent	Infinite Spray Can (Solvent)		i:gregtech:g
 components/infinity-catalyst	Infinity Catalyst		i:Avaritia:Resource:5
 components/infinity-cooled-casing	Infinity Cooled Casing		i:gregtech:gt.blockcasings8:14
 components/infinity-reinforced-borosilicate-glass-block	Infinity Reinforced Borosilicate Glass Block		i:bartworks:BW_TieredGlass:7
-components/infinity-tool-rod	Infinity Tool Rod	2.9.3	i:TConstruct:toolRod:501
 components/ingot-cast	Ingot Cast		i:TConstruct:metalPattern:0
 components/input-bus	Input Bus		i:gregtech:gt.blockmachines:70	i:gregtech:gt.blockmachines:71	i:gregtech:gt.blockmachines:72	i:gregtech:gt.blockmachines:73	i:gregtech:gt.blockmachines:74	i:gregtech:gt.blockmachines:75	i:gregtech:gt.blockmachines:76	i:gregtech:gt.blockmachines:77
 components/input-bus-steam	Input Bus (Steam)		i:gregtech:gt.blockmachines:31046
 components/input-hatch	Input Hatch		i:gregtech:gt.blockmachines:50	i:gregtech:gt.blockmachines:51	i:gregtech:gt.blockmachines:52	i:gregtech:gt.blockmachines:53	i:gregtech:gt.blockmachines:54	i:gregtech:gt.blockmachines:55	i:gregtech:gt.blockmachines:56	i:gregtech:gt.blockmachines:57
 components/instability-orb	Instability Orb		i:HardcoreEnderExpansion:instability_orb:0
 components/insulated-fluid-pipe-casing	Insulated Fluid Pipe Casing		i:gregtech:gt.blockcasings13:2
-components/insulated-wire	Insulated Wire	2.9.3	i:ProjRed|Transmission:projectred.transmission.wire:1	i:ProjRed|Transmission:projectred.transmission.wire:2	i:ProjRed|Transmission:projectred.transmission.wire:3	i:ProjRed|Transmission:projectred.transmission.wire:4	i:ProjRed|Transmission:projectred.transmission.wire:5	i:ProjRed|Transmission:projectred.transmission.wire:6	i:ProjRed|Transmission:projectred.transmission.wire:7	i:ProjRed|Transmission:projectred.transmission.wire:10
 components/integral-encasement	Integral Encasement		i:miscutils:gtplusplus.blocktieredcasings.1:0	i:miscutils:gtplusplus.blocktieredcasings.1:1	i:miscutils:gtplusplus.blocktieredcasings.1:2	i:miscutils:gtplusplus.blocktieredcasings.1:3	i:miscutils:gtplusplus.blocktieredcasings.1:4
 components/integrated-logic-circuit	Integrated Logic Circuit		i:gregtech:gt.metaitem.01:32701
 components/integrated-processor	Integrated Processor		i:gregtech:gt.metaitem.03:32080
@@ -2628,7 +2514,6 @@ components/iron-cap	Iron Cap		i:Thaumcraft:WandCap:0
 components/iron-chest	Iron Chest		i:IronChest:BlockIronChest:0
 components/iron-fence	Iron Fence		i:IC2:blockFenceIron:0	i:gregtech:gt.blockfencemetal:0
 components/iron-minecart-wheels	Iron Minecart Wheels		i:gregtech:gt.metaitem.01:32100
-components/iron-tool-rod	Iron Tool Rod	2.9.3	i:TConstruct:toolRod:2
 components/isamill-gearbox	IsaMill Gearbox		i:miscutils:gtplusplus.blockcasings.5:2
 components/item-extractor-chip	Item Extractor Chip		i:ProjRed|Transportation:projectred.transportation.routingchip:4
 components/item-filter	Item Filter		i:ExtraUtilities:nodeUpgrade:1	i:RandomThings:filter:1	i:gregtech:gt.metaitem.01:32729	i:gregtech:gt.blockmachines:9240	i:gregtech:gt.blockmachines:9241	i:gregtech:gt.blockmachines:9242	i:gregtech:gt.blockmachines:9243	i:gregtech:gt.blockmachines:9244
@@ -2639,7 +2524,6 @@ components/item-stock-keeper-chip	Item Stock Keeper Chip		i:ProjRed|Transportati
 components/jar-label	Jar Label		i:Thaumcraft:ItemResource:13
 components/jeweled-apple	Jeweled Apple		i:TConstruct:diamondApple:0
 components/juicer	Juicer		i:harvestcraft:juicerItem:0
-components/jungle-sign	Jungle Sign	2.9.3	i:etfuturum:item_sign_jungle:0
 components/keyboard	Keyboard		i:OpenComputers:keyboard:0
 components/lamp	Lamp		i:IC2NuclearControl:blockNuclearControlLight:0	i:IC2NuclearControl:blockNuclearControlLight:1	i:IC2NuclearControl:blockNuclearControlLight:2	i:IC2NuclearControl:blockNuclearControlLight:3	i:ProjRed|Illumination:projectred.illumination.lamp:0	i:ProjRed|Illumination:projectred.illumination.lamp:1	i:ProjRed|Illumination:projectred.illumination.lamp:2	i:ProjRed|Illumination:projectred.illumination.lamp:3
 components/lander	Lander		i:GalaxySpace:item.ModuleLander:0	i:GalaxySpace:item.ModuleLander2:0	i:GalaxySpace:item.ModuleLander3:0
@@ -2651,12 +2535,10 @@ components/large-battery-buffer	Large Battery Buffer		i:gregtech:gt.blockmachine
 components/large-cadmium-battery	Large Cadmium Battery		i:gregtech:gt.metaitem.01:32537
 components/large-fuel-canister	Large Fuel Canister		i:dreamcraft:LargeFuelCanister:0
 components/large-lithium-battery	Large Lithium Battery		i:gregtech:gt.metaitem.01:32538
-components/large-naquadria-battery	Large Naquadria Battery	2.9.3	i:gregtech:gt.metaitem.01:32560
 components/large-plate-cast	Large Plate Cast		i:TConstruct:metalPattern:16
 components/large-sieve-grate	Large Sieve Grate		i:miscutils:gtplusplus.blockcasings.2:6
 components/large-sodium-battery	Large Sodium Battery		i:gregtech:gt.metaitem.01:32539
 components/large-steel-fluid-cell	Large Steel Fluid Cell		i:gregtech:gt.metaitem.01:32405
-components/large-sunnarium-battery	Large Sunnarium Battery	2.9.3	i:gregtech:gt.metaitem.01:32550
 components/leather	Leather		i:minecraft:leather:0
 components/lemon	Lemon		i:Forestry:fruits:3	i:harvestcraft:lemonItem:0
 components/lettuce	Lettuce		i:harvestcraft:lettuceItem:0
@@ -2683,7 +2565,6 @@ components/machine-hull	Machine Hull		i:gregtech:gt.blockmachines:10	i:gregtech:
 components/magic-solid-super-fuel	Magic Solid Super Fuel		i:gregtech:gt.blockreinforced:7
 components/magic-super-fuel-binder	Magic Super Fuel Binder		i:gregtech:gt.metaitem.02:32271
 components/magical-wood	Magical Wood		i:ExtraUtilities:decorativeBlock1:8
-components/magical-wooden-tool-rod	Magical Wooden Tool Rod	2.9.3	i:TConstruct:toolRod:316
 components/magma-cream	Magma Cream		i:minecraft:magma_cream:0
 components/magnetic-flux-casing	Magnetic Flux Casing		i:GoodGenerator:magneticFluxCasing:0
 components/mainframe	Mainframe		i:gregtech:gt.metaitem.01:32705
@@ -2695,7 +2576,6 @@ components/mana-powder	Mana Powder		i:Botania:manaResource:23
 components/manaweave-cloth	Manaweave Cloth		i:Botania:manaResource:22
 components/mandrake-root	Mandrake Root		i:witchery:ingredient:22
 components/mango	Mango		i:ExtraTrees:food:57	i:harvestcraft:mangoItem:0
-components/manyullyn-tool-rod	Manyullyn Tool Rod	2.9.3	i:TConstruct:toolRod:12
 components/mask-crystal	Mask (Crystal)		i:gtnhlanth:item.photomask.cblank:0
 components/mask-t1-blank	Mask (T1 Blank)		i:gtnhlanth:item.photomask.blank1:0
 components/mask-t2-blank	Mask (T2 Blank)		i:gtnhlanth:item.photomask.blank2:0
@@ -2716,7 +2596,6 @@ components/me-terminal	ME Terminal		i:appliedenergistics2:item.ItemMultiPart:380
 components/medium-cadmium-battery	Medium Cadmium Battery		i:gregtech:gt.metaitem.01:32527
 components/medium-fuel-canister	Medium Fuel Canister		i:dreamcraft:MediumFuelCanister:0
 components/medium-lithium-battery	Medium Lithium Battery		i:gregtech:gt.metaitem.01:32528
-components/medium-naquadria-battery	Medium Naquadria Battery	2.9.3	i:gregtech:gt.metaitem.01:32555
 components/medium-sodium-battery	Medium Sodium Battery		i:gregtech:gt.metaitem.01:32529
 components/memory	Memory		i:OpenComputers:item:1	i:OpenComputers:item:2	i:OpenComputers:item:38
 components/metalworking-machine-casing	Metalworking Machine Casing		i:miscutils:miscutils.blockcasings:4
@@ -2810,11 +2689,9 @@ components/netherite-nanoparticles	Netherite Nanoparticles		i:gregtech:gt.metait
 components/netherite-scrap	Netherite Scrap		i:etfuturum:netherite_scrap:0
 components/netherite-scrap-seed	Netherite Scrap Seed		i:gregtech:gt.metaitem.03:32243
 components/netherrack	Netherrack		i:chisel:netherrack:1	i:chisel:netherrack:2	i:chisel:netherrack:3	i:chisel:netherrack:4	i:chisel:netherrack:5	i:chisel:netherrack:6	i:chisel:netherrack:7	i:chisel:netherrack:8
-components/netherrack-tool-rod	Netherrack Tool Rod	2.9.3	i:TConstruct:toolRod:7
 components/neutron-accelerator	Neutron Accelerator		i:gregtech:gt.blockmachines:32003	i:gregtech:gt.blockmachines:32004	i:gregtech:gt.blockmachines:32005	i:gregtech:gt.blockmachines:32006	i:gregtech:gt.blockmachines:32007	i:gregtech:gt.blockmachines:32008	i:gregtech:gt.blockmachines:32009	i:gregtech:gt.blockmachines:32010
 components/neutronium-reinforced-borosilicate-glass-block	Neutronium Reinforced Borosilicate Glass Block		i:bartworks:BW_TieredGlass:6
 components/neutronium-tank-valve	Neutronium Tank Valve		i:Railcraft:machine.eta:8
-components/neutronium-tool-rod	Neutronium Tool Rod	2.9.3	i:TConstruct:toolRod:500
 components/nichrome-coil-block	Nichrome Coil Block		i:gregtech:gt.blockcasings5:2
 components/nitor	Nitor		i:Thaumcraft:ItemResource:1
 components/node-transducer	Node Transducer		i:Thaumcraft:blockStoneDevice:11
@@ -2831,7 +2708,6 @@ components/oak-sapling	Oak Sapling		i:minecraft:sapling:0
 components/oak-sign	Oak Sign		i:minecraft:sign:0
 components/oak-trapdoor	Oak Trapdoor		i:minecraft:trapdoor:0
 components/obsidian-fragment	Obsidian Fragment		i:HardcoreEnderExpansion:obsidian_fragment:0
-components/obzinite-tool-rod	Obzinite Tool Rod	2.9.3	i:TConstruct:toolRod:15
 components/octadic-capacitor	Octadic Capacitor		i:EnderIO:itemBasicCapacitor:2
 components/odour-of-purity	Odour of Purity		i:witchery:ingredient:36
 components/oil-berry	Oil Berry		i:cropsnh:materialLeaf:10
@@ -2869,7 +2745,6 @@ components/paintbrush	Paintbrush		i:BuildCraft|Core:paintbrush:0	i:ExtraUtilitie
 components/painting-canvas	Painting Canvas		i:BiblioCraft:item.PaintingCanvas:0
 components/papaya	Papaya		i:Forestry:fruits:6	i:harvestcraft:papayaItem:0
 components/parachute	Parachute		i:GalacticraftCore:item.parachute:0	i:GalacticraftCore:item.parachute:1	i:GalacticraftCore:item.parachute:2	i:GalacticraftCore:item.parachute:3	i:GalacticraftCore:item.parachute:4	i:GalacticraftCore:item.parachute:5	i:GalacticraftCore:item.parachute:6	i:GalacticraftCore:item.parachute:7
-components/parasytic-louse	Parasytic Louse	2.9.3	i:witchery:louse:0	i:witchery:louse:8193	i:witchery:louse:8194	i:witchery:louse:8196	i:witchery:louse:8200	i:witchery:louse:8201	i:witchery:louse:8202	i:witchery:louse:8206
 components/particle-containment-casing	Particle Containment Casing		i:miscutils:gtplusplus.blockspecialcasings.1:13
 components/pbi-pipe-casing	PBI Pipe Casing		i:gregtech:gt.blockcasings9:0
 components/peace-enforcement-casing	Peace Enforcement Casing		i:gregtech:gt.blockcasings.bec:4
@@ -2894,7 +2769,6 @@ components/plascrete-block	Plascrete Block		i:gregtech:gt.blockreinforced:2
 components/plum	Plum		i:Forestry:fruits:4	i:harvestcraft:plumItem:0
 components/podzol	Podzol		i:minecraft:dirt:2
 components/poppy	Poppy		i:minecraft:red_flower:0
-components/portuguese-pavement	Portuguese Pavement	2.9.3	i:Botania:pavement:0	i:Botania:pavement:1	i:Botania:pavement:2	i:Botania:pavement:3	i:Botania:pavement:4	i:Botania:pavement:5
 components/pot	Pot		i:harvestcraft:potItem:0
 components/potato	Potato		i:minecraft:potato:0
 components/powderbarrel	Powderbarrel		i:gregtech:gt.blockreinforced:5
@@ -2995,7 +2869,6 @@ components/rocket-launch-pad	Rocket Launch Pad		i:GalacticraftCore:tile.landingP
 components/rotor-assembly	Rotor Assembly		i:gregtech:gt.blockmachines:30010
 components/rotten-flesh	Rotten Flesh		i:minecraft:rotten_flesh:0
 components/routed-interface-pipe	Routed Interface Pipe		i:ProjRed|Transportation:projectred.transportation.pipe:2
-components/rowan-planks	Rowan Planks	2.9.3	i:witchery:witchwood:0	i:witchery:witchwood:3	i:witchery:witchwood:4	i:witchery:witchwood:5	i:witchery:witchwood:6	i:witchery:witchwood:7	i:witchery:witchwood:8	i:witchery:witchwood:9
 components/royal-jelly	Royal Jelly		i:Forestry:royalJelly:0	i:harvestcraft:royaljellyItem:0
 components/rubber-boots	Rubber Boots		i:IC2:itemArmorRubBoots:0
 components/rugged-botmium-machine-casing	Rugged Botmium Machine Casing		i:miscutils:gtplusplus.blockspecialcasings.2:3
@@ -3044,11 +2917,9 @@ components/slicer-blade-flat	Slicer Blade (Flat)		i:gregtech:gt.metaitem.01:3239
 components/slimeball	Slimeball		i:minecraft:slime_ball:0	i:minecraft:slime_ball:32767
 components/small-battery-buffer	Small Battery Buffer		i:gregtech:gt.blockmachines:160	i:gregtech:gt.blockmachines:161	i:gregtech:gt.blockmachines:162	i:gregtech:gt.blockmachines:163	i:gregtech:gt.blockmachines:164	i:gregtech:gt.blockmachines:165	i:gregtech:gt.blockmachines:166	i:gregtech:gt.blockmachines:167
 components/small-battery-hull	Small Battery Hull		i:gregtech:gt.metaitem.01:32500
-components/small-cadmium-battery	Small Cadmium Battery	2.9.3	i:gregtech:gt.metaitem.01:32517
 components/small-coal-boiler	Small Coal Boiler		i:gregtech:gt.blockmachines:100
 components/small-fuel-canister	Small Fuel Canister		i:GalaxySpace:item.ModuleSmallFuelCanister:0
 components/small-lithium-battery	Small Lithium Battery		i:gregtech:gt.metaitem.01:32518
-components/small-neutronium-battery	Small Neutronium Battery	2.9.3	i:gregtech:gt.metaitem.01:32570
 components/small-sodium-battery	Small Sodium Battery		i:gregtech:gt.metaitem.01:32519
 components/small-sunnarium-battery	Small Sunnarium Battery		i:gregtech:gt.metaitem.01:32540
 components/smd-capacitor	SMD Capacitor		i:gregtech:gt.metaitem.03:32020
@@ -3084,7 +2955,6 @@ components/speeding-pipe-casing	Speeding Pipe Casing		i:GoodGenerator:speedingPi
 components/spice-leaf	Spice Leaf		i:harvestcraft:spiceleafItem:0
 components/spider-eye	Spider Eye		i:minecraft:spider_eye:0
 components/spinning-wheel	Spinning Wheel		i:WitchingGadgets:WG_WoodenDevice:0	i:witchery:spinningwheel:0
-components/spruce-sign	Spruce Sign	2.9.3	i:etfuturum:item_sign_spruce:0
 components/stable-titanium-machine-casing	Stable Titanium Machine Casing		i:gregtech:gt.blockcasings4:2
 components/stainless-steel-turbine-casing	Stainless Steel Turbine Casing		i:gregtech:gt.blockcasings4:10
 components/standard-rail	Standard Rail		i:Railcraft:part.rail:0
@@ -3104,7 +2974,6 @@ components/steel-firebox-casing	Steel Firebox Casing		i:gregtech:gt.blockcasings
 components/steel-gear-box-casing	Steel Gear Box Casing		i:gregtech:gt.blockcasings2:3
 components/steel-pipe-casing	Steel Pipe Casing		i:gregtech:gt.blockcasings2:13
 components/steel-pole	Steel Pole		i:GalacticraftCore:item.steelPole:0
-components/steel-tool-rod	Steel Tool Rod	2.9.3	i:TConstruct:toolRod:16
 components/stellar-energy-siphon-casing	Stellar Energy Siphon Casing		i:tectech:gt.godforgecasing:4
 components/stemcells	Stemcells		i:gregtech:gt.metaitem.03:32073
 components/sterile-farm-casing	Sterile Farm Casing		i:miscutils:gtplusplus.blockcasings.2:15
@@ -3133,13 +3002,11 @@ components/sword-blade-cast	Sword Blade Cast		i:TConstruct:metalPattern:5
 components/t-ceti-e-seaweed	T Ceti E Seaweed		i:GalaxySpace:tcetiedandelions:0	i:GalaxySpace:tcetiedandelions:1	i:GalaxySpace:tcetiedandelions:2	i:GalaxySpace:tcetiedandelions:3	i:GalaxySpace:tcetiedandelions:4	i:GalaxySpace:tcetiedandelions:5
 components/table	Table		i:Thaumcraft:blockTable:0	i:BiblioWoodsForestry:BiblioWoodFsttable:10
 components/taglock-kit	Taglock Kit		i:witchery:taglockkit:0
-components/tallow-candle	Tallow Candle	2.9.3	i:Thaumcraft:blockCandle:0	i:Thaumcraft:blockCandle:1	i:Thaumcraft:blockCandle:2	i:Thaumcraft:blockCandle:3	i:Thaumcraft:blockCandle:4	i:Thaumcraft:blockCandle:5	i:Thaumcraft:blockCandle:6	i:Thaumcraft:blockCandle:7
 components/tank	Tank		i:BuildCraft|Factory:tankBlock:0
 components/tanned-leather	Tanned Leather		i:Backpack:tannedLeather:0
 components/tcetie-seaweed-extract	TCetiE-Seaweed Extract		i:dreamcraft:TCetiESeaweedExtract:0
 components/tea-leaf	Tea Leaf		i:harvestcraft:tealeafItem:0	i:kubatech:kubaitems:23	i:kubatech:kubaitems:24	i:kubatech:kubaitems:27	i:kubatech:kubaitems:28
 components/terracotta	Terracotta		i:chisel:hardened_clay:0	i:chisel:hardened_clay:1	i:chisel:hardened_clay:2	i:chisel:hardened_clay:3	i:chisel:hardened_clay:4	i:chisel:hardened_clay:5	i:chisel:hardened_clay:6	i:chisel:hardened_clay:7
-components/tesla-coil-cover	Tesla Coil Cover	2.9.3	i:tectech:item.tm.teslaCover:0
 components/thaumometer	Thaumometer		i:Thaumcraft:ItemThaumometer:0
 components/thaumonomicon	Thaumonomicon		i:Thaumcraft:ItemThaumonomicon:0	i:Thaumcraft:ItemThaumonomicon:42
 components/thermal-cloth	Thermal Cloth		i:GalacticraftMars:item.itemBasicAsteroids:7	i:GalaxySpace:item.ThermalClothT2:0
@@ -3187,7 +3054,6 @@ components/ultra-high-strength-concrete-floor	Ultra High Strength Concrete Floor
 components/ultra-high-temperature-resistant-mesh	Ultra High Temperature Resistant Mesh		i:gtnhintergalactic:item.DysonSwarmParts:3
 components/ultra-low-power-ic	Ultra Low Power IC		i:gregtech:gt.metaitem.03:32063
 components/uncertainty-resolver	Uncertainty Resolver		i:gregtech:gt.blockmachines:15430	i:gregtech:gt.blockmachines:15431
-components/unstable-induced-tool-rod	Unstable Induced Tool Rod	2.9.3	i:TConstruct:toolRod:314
 components/upgrade-frame	Upgrade Frame		i:gendustry:UpgradeFrame:0	i:gregtech:gt.metaitem.03:32199
 components/vacuum-conveyor-input	Vacuum Conveyor Input		i:gregtech:gt.blockmachines:9501
 components/vacuum-conveyor-pipe	Vacuum Conveyor Pipe		i:gregtech:gt.blockmachines:9503
