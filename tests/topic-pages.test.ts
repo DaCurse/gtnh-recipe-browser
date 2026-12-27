@@ -21,7 +21,14 @@ import {
   slugPath,
   updateSlugs,
 } from '../tools/topic-pages/slugs';
-import { forwardToList, glossary, goneTopic, groupList, sitemap } from '../tools/topic-pages/lists';
+import {
+  forwardToItem,
+  forwardToList,
+  glossary,
+  goneTopic,
+  groupList,
+  sitemap,
+} from '../tools/topic-pages/lists';
 import { pageProblems } from '../tools/topic-pages/verify';
 import { pageBuilder, SHAPERS, type TopicPage } from '../tools/topic-pages/pages';
 import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
@@ -618,21 +625,24 @@ describe('lists', () => {
     expect(forwardToList('components', 'https://a.b/')).toContain('url=../glossary/components/');
   });
 
-  it('say which version last had a topic', () => {
+  it('forward from a topic that is gone, or say which version had it last', () => {
     const entry = {
       group: 'components' as const,
       slug: 'motor',
       name: 'Motor & Co',
       lastVersion: '1.0',
-      identity: ['i:gt:motor:1'],
+      identity: ['gt.motor', 'i:gt:motor:1'],
     };
-    const gone = goneTopic(entry, { names: new Map() });
+    const gone = goneTopic(entry);
     expect(gone).toMatchObject({ path: 'components/motor/', isGone: true });
     expect(gone.content.summary).toContain('1.0');
     expect(gone.content.links![0]!.href).toBe('./?page=items&search=Motor%20%26%20Co');
-    const still = goneTopic(entry, { names: new Map([['i:gt:motor:1', 'Motor & Co']]) });
-    expect(still.content.summary).toContain('no longer has a page');
-    expect(still.content.links![0]!.href).toBe('./?item=i:gt:motor:1');
+    // The first ID can be a recipe type, or an item that left the game.
+    const forward = (...ids: string[]) =>
+      forwardToItem(entry, { names: new Map(ids.map((id) => [id, 'Motor'])) });
+    expect(forward('i:gt:motor:1')).toContain('content="0; url=../../?item=i:gt:motor:1"');
+    expect(forward('i:gt:motor:1')).toMatch(/<title>Motor &#38; Co<.*noindex/s);
+    expect(forward()).toBeUndefined();
   });
 
   it('make the sitemap', () => {

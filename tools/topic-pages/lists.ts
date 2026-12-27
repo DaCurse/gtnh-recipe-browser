@@ -9,6 +9,7 @@ import {
 } from '../../src/lib/topics/topicGroups';
 import type { TopicDataset } from './dataset';
 import { itemAddress, type TopicPage } from './pages';
+import { escape } from './render';
 import { slugPath, type SlugEntry } from './slugs';
 
 export interface ListPage {
@@ -107,10 +108,28 @@ export const forwardToList = (group: TopicGroup, site: string) =>
 </html>
 `;
 
-/** Something can lose its page while the game still has it. The app shows it then. */
-export function goneTopic(entry: SlugEntry, { names }: Pick<TopicDataset, 'names'>): ListPage {
-  const { group, name, lastVersion, identity } = entry;
+/** Sends visitors of a topic that is gone to its item, if the game still has it. */
+export function forwardToItem(
+  { name, identity }: SlugEntry,
+  { names }: Pick<TopicDataset, 'names'>,
+): string | undefined {
   const item = identity.find((id) => names.has(id));
+  if (item === undefined) return undefined;
+  const address = `../../${itemAddress(item).replace('./', '')}`;
+  return `<!doctype html>
+<html lang="en">
+<meta charset="UTF-8" />
+<title>${escape(name)}</title>
+<meta name="robots" content="noindex" />
+<meta http-equiv="refresh" content="0; url=${address}" />
+<a href="${address}">${escape(name)}</a>
+</html>
+`;
+}
+
+/** The page of a topic that the game no longer has. */
+export function goneTopic(entry: SlugEntry): ListPage {
+  const { group, name, lastVersion } = entry;
   return {
     path: `${slugPath(entry)}/`,
     title: `${name} (${group}, GTNH ${lastVersion})`,
@@ -118,16 +137,12 @@ export function goneTopic(entry: SlugEntry, { names }: Pick<TopicDataset, 'names
     content: {
       group,
       heading: name,
-      summary: item
-        ? `${name} no longer has a page of its own. The app has its recipes and uses.`
-        : `GT New Horizons ${lastVersion} was the last version with a page for ${name}.`,
+      summary: `GT New Horizons ${lastVersion} was the last version with a page for ${name}.`,
       links: [
-        item
-          ? { name: 'Open it in the app', href: itemAddress(item) }
-          : {
-              name: 'Search for it in the app',
-              href: `./?page=items&search=${encodeURIComponent(name)}`,
-            },
+        {
+          name: 'Search for it in the app',
+          href: `./?page=items&search=${encodeURIComponent(name)}`,
+        },
       ],
     },
   };

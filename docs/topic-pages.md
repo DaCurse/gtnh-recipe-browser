@@ -21,8 +21,8 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 3. Look at some pages: `npm run build`, then `npm run topics:build -- dist materials/steel machines/assembler` and
    `npx vite preview`.
 
-What a page says is in `pages.ts`. A topic that is gone keeps a short page without search results. It opens the item in
-the app, or names the last version that had it.
+What a page says is in `pages.ts`. The address of a topic that is gone forwards to its item in the app. If the game no
+longer has the item, a short page names the last version that did. Search engines list neither.
 
 If the topic was online too briefly for anyone to link to it, delete its line from `slugs.tsv` instead. It then has no page
 at all.

@@ -9,7 +9,7 @@ import { roundStyle, shareSlotDrawings, shareStyles, SLOT_DRAWINGS } from './tri
 export const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
 const SITE_NAME = 'GTNH Recipe Browser';
 
-const escape = (text: string) =>
+export const escape = (text: string) =>
   text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** What the built `index.html` loads. */

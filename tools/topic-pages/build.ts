@@ -11,13 +11,21 @@ import { build } from 'vite';
 import { GLOSSARY, TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
 import { captureApp } from './capture';
 import { readPublishedDataset } from './dataset';
-import { forwardToList, glossary, goneTopic, groupList, sitemap } from './lists';
+import {
+  forwardToItem,
+  forwardToList,
+  glossary,
+  goneTopic,
+  groupList,
+  sitemap,
+  type ListPage,
+} from './lists';
 import { pageBuilder, PICTURE } from './pages';
 import { takePictures } from './pictures';
 import { drawnRecipes } from './recipeText';
 import { renderListPage, renderPage, SITE } from './render';
 import { writeReport } from './report';
-import { matchSlugs, parseSlugs } from './slugs';
+import { matchSlugs, parseSlugs, slugPath } from './slugs';
 import type * as Text from './text';
 import { chooseTopics, linkRecipes } from './topics';
 import { pageSizes, verifyPages } from './verify';
@@ -91,11 +99,14 @@ for (const written of [GLOSSARY, ...TOPIC_GROUPS])
   await rm(join(folder, written), { recursive: true, force: true });
 const { renderText, renderList } = await buildText();
 const lists = [glossary(all, data), ...TOPIC_GROUPS.map((group) => groupList(group, all, data))];
-const gone = entries
-  .filter(({ lastVersion }) => lastVersion)
-  .map((entry) => goneTopic(entry, data));
-for (const page of [...lists, ...gone])
-  await save(`${page.path}index.html`, renderListPage(page, renderList(page.content), index));
+const saveList = (page: ListPage) =>
+  save(`${page.path}index.html`, renderListPage(page, renderList(page.content), index));
+for (const page of lists) await saveList(page);
+for (const entry of entries.filter(({ lastVersion }) => lastVersion)) {
+  const forward = forwardToItem(entry, data);
+  if (forward) await save(`${slugPath(entry)}/index.html`, forward);
+  else await saveList(goneTopic(entry));
+}
 for (const group of TOPIC_GROUPS) await save(`${group}/index.html`, forwardToList(group, SITE));
 await save('sitemap.xml', sitemap(SITE, ['', ...lists, ...all]));
 
