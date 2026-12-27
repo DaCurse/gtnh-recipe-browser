@@ -21,6 +21,18 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 
 What a page says is in `pages.ts`. A topic that is gone keeps a short page that names its last version.
 
+### Models with one name
+
+The game has old and new models of many multiblocks with the same name, and mods have different things of one name. A
+page has them all, but its structure, first recipe, recipe types and address in the app are those of one, `mainItem`:
+
+1. One that is not deprecated. Tooltips say so, and `dataset.ts` reads them.
+2. One that something makes. The lowest tiers of the Hydro Pump have no recipe.
+3. The first tier of a multiblock. Of components with one name, the one with the most recipes.
+
+Old models are listed as deprecated, with the recipe that trades them in. A multiblock with only deprecated models keeps
+its page, which says what replaces it.
+
 ## Glossary
 
 `glossary/` links to a list of each group, such as `glossary/materials/`, and `materials/` forwards there. The lists have

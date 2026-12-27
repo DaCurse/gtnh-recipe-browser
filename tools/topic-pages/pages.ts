@@ -104,11 +104,15 @@ export function pageBuilder(
         for (const type of topic.recipeTypes ?? []) machineOf.set(type, topic);
       }
 
+  /** By the controller in the picture. An older model or another tier looks different. */
   const structureOf = new Map(
     topics
       .filter(({ group }) => group === 'multiblocks')
-      .flatMap((topic) => topic.items.map((id) => [id, topic] as const)),
+      .map((topic) => [topic.mainItem, topic] as const),
   );
+  /** Items of a page can have the same name. */
+  const variantName = (id: string) =>
+    `${names.get(id)!}${data.deprecated.has(id) ? ' (deprecated)' : ''}`;
 
   /** The topic of the page. It doesn't link to itself. */
   let current: Topic;
@@ -196,6 +200,9 @@ export function pageBuilder(
     !!recipes[index]!.gt?.metadata.some((entry) => entry.key === key);
   /** Taking things apart and burning them is not how anyone gets the rest. */
   const isLeftover = (index: number) => isRecycling(index) || has(index, 'fuel_value');
+
+  /** Trades something that the game is about to remove for what replaces it. */
+  const isConversion = (index: number) => data.deprecated.has(onlyInput(index) ?? '');
 
   /** Turns something back into what it was made of. */
   function isReturn(index: number): boolean {
@@ -328,13 +335,19 @@ export function pageBuilder(
       making.map((index) => {
         const { outputs, gt, recipeTypeId } = recipes[index]!;
         const product = outputs[0]!.goodsId;
+        const makesMain = outputs.some(({ goodsId }) => goodsId === topic.mainItem);
         const from = onlyInput(index) ?? '';
         const swaps = topic.group !== 'materials' && (items.has(from) || madeOfIt.has(from));
         return [
           index,
           [
+            // Its page has one structure, which is that of the main item.
+            Number(topic.group === 'multiblocks' && !makesMain),
             Number(isLeftover(index)),
+            Number(isConversion(index)),
             Number(!items.has(product)),
+            // The app opens this item, and not another one with its name.
+            Number(topic.group === 'components' && !makesMain),
             Number(swaps || isRoundabout(index)),
             Number(!isProduct(product)),
             Number(has(index, 'fusion_threshold')),
@@ -431,7 +444,7 @@ export function pageBuilder(
   }
 
   const itemCell = (id: string): TopicCell[] => [
-    { links: [{ name: names.get(id)!, href: appHref(id) }] },
+    { links: [{ name: variantName(id), href: appHref(id) }] },
     { symbol: id.slice(2) },
   ];
 
@@ -490,9 +503,8 @@ export function pageBuilder(
       }));
   }
 
-  /** The recipe types that any of the items run. */
-  const typesRunBy = (items: ReadonlySet<string>) =>
-    data.recipeTypes.filter((type) => recipeTypeCrafters(type).some(({ id }) => items.has(id)));
+  const typesRunBy = (machine: string) =>
+    data.recipeTypes.filter((type) => recipeTypeCrafters(type).some(({ id }) => id === machine));
   const recipeCounts = new Map<string, number>();
   for (const { recipeTypeId } of recipes)
     recipeCounts.set(recipeTypeId, (recipeCounts.get(recipeTypeId) ?? 0) + 1);
@@ -646,20 +658,26 @@ export function pageBuilder(
         {
           title: 'IDs',
           columns: ['Name', 'ID'],
-          rows: topic.items.map((id) => [{ text: names.get(id)! }, { symbol: id.slice(2) }]),
+          rows: topic.items.map(itemCell),
         },
       ];
-    const { showcase, rest } = showFirst(making, {
-      title: 'How to craft the controller',
-      others: own.length > 1 ? 'All controllers' : 'Other controller recipes',
-      amount: 1,
-    });
+    const others = own.length > 1 ? 'All controllers' : 'Other controller recipes';
+    const { showcase, rest } = links.makes.has(topic.mainItem)
+      ? showFirst(making, { title: 'How to craft the controller', others, amount: 1 })
+      : { rest: making ? [{ ...making, title: others }] : [] };
+    const replacements = byId([topic.mainItem], links.uses)
+      .filter(isConversion)
+      .map((index) => recipes[index]!.outputs[0]!.goodsId)
+      .map((id) => topicOf.get(id)?.name ?? names.get(id)!);
+    const status = data.deprecated.has(topic.mainItem)
+      ? ` It is deprecated${replacements.length ? `, and ${replacements.join(' and ')} ${replacements.length > 1 ? 'replace' : 'replaces'} it` : ''}.`
+      : '';
     return {
       tab: `nei-${main.handler}`,
       heading: `${topic.name} multiblock`,
       title: `${topic.name} multiblock in GTNH ${gtnhVersion}: blocks, hatches and recipe`,
-      summary: `The ${variations.length ? 'smallest ' : ''}${topic.name} in ${version} is ${size[2]}x${size[0]}x${size[1]} (LxWxH) and takes ${count(total, 'block')}.`,
-      runs: typesRunBy(new Set(topic.items)).map((type) => ({
+      summary: `The ${variations.length ? 'smallest ' : ''}${topic.name} in ${version} is ${size[2]}x${size[0]}x${size[1]} (LxWxH) and takes ${count(total, 'block')}.${status}`,
+      runs: typesRunBy(topic.mainItem).map((type) => ({
         ...linkToType(type),
         name: count(recipeCounts.get(type.id) ?? 0, `${type.name} recipe`),
       })),

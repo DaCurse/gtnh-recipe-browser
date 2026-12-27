@@ -39,6 +39,8 @@ export interface TopicDataset {
   /** Names without formatting, in the order of the dataset. */
   names: ReadonlyMap<string, string>;
   details: ReadonlyMap<string, PackedGoodsDetail>;
+  /** Items that the game is about to remove. Many have a replacement with the same name. */
+  deprecated: ReadonlySet<string>;
   groups: ReadonlyMap<string, Pick<PackedGroup, 'id' | 'itemIds'>>;
   recipeTypes: readonly PackedRecipeType[];
   recipes: readonly PackedRecipe[];
@@ -57,6 +59,11 @@ export interface TopicDataset {
   /** The number of quests that ask for an item or fluid. */
   quests: ReadonlyMap<string, number>;
 }
+
+/** A line of a tooltip such as `DEPRECATED - Controller will be removed in next major update!` */
+const DEPRECATED = /^\W*(?:this item is )?deprecated\b/im;
+
+export const isDeprecated = (tooltip: string | null | undefined) => DEPRECATED.test(tooltip ?? '');
 
 /** The quest book of a version. Its files lie next to the store. */
 async function readQuests(directory: string, gtnhVersion: string): Promise<Map<string, number>> {
@@ -118,6 +125,11 @@ async function readTopicDataset(directory: string, version: StoreVersion): Promi
         goods.map(({ id, name }) => [id, minecraftHtmlPlainText(String(name)).trim()]),
       ),
       details,
+      deprecated: new Set(
+        [...entries.values()]
+          .filter(({ rawTooltip }) => isDeprecated(rawTooltip))
+          .map(({ id }) => id),
+      ),
       groups,
       recipeTypes: metadata.flatMap(
         ({ recipeTypes }) => (recipeTypes as PackedRecipeType[] | undefined) ?? [],

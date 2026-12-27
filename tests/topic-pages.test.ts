@@ -7,7 +7,11 @@ import type {
   PackedRecipeType,
 } from '../src/lib/dataset/datasetSchema';
 import type { Component, Structure } from '../src/lib/multiblocks/structure';
-import { readPublishedDataset, type TopicDataset } from '../tools/topic-pages/dataset';
+import {
+  isDeprecated,
+  readPublishedDataset,
+  type TopicDataset,
+} from '../tools/topic-pages/dataset';
 import { materialForm } from '../tools/topic-pages/forms';
 import {
   formatSlugs,
@@ -19,8 +23,9 @@ import {
 } from '../tools/topic-pages/slugs';
 import { forwardToList, glossary, goneTopic, groupList, sitemap } from '../tools/topic-pages/lists';
 import { pageProblems } from '../tools/topic-pages/verify';
-import { pageBuilder, SHAPERS } from '../tools/topic-pages/pages';
+import { pageBuilder, SHAPERS, type TopicPage } from '../tools/topic-pages/pages';
 import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
+import { recipeTypeCrafters } from '../src/lib/recipes/recipePresentation';
 import { commonName, findTopics, linkRecipes, type Topic } from '../tools/topic-pages/topics';
 
 describe('names', () => {
@@ -58,6 +63,12 @@ describe('names', () => {
 const CRAFTING = 'recipeType:minecraft:Crafting';
 const ASSEMBLER = 'recipeType:gregtech:Assembler';
 const MACERATOR = 'recipeType:gregtech:Macerator';
+const GRID = Object.fromEntries(
+  ['itemInputs', 'fluidInputs', 'itemOutputs', 'fluidOutputs'].map((side) => [
+    side,
+    { columns: 3, rows: 3 },
+  ]),
+);
 
 function dataset(): TopicDataset {
   const names = new Map<string, string>();
@@ -83,6 +94,7 @@ function dataset(): TopicDataset {
     for (let count = 0; count < times; count++)
       recipes.push({
         recipeTypeId,
+        gt: null,
         inputs: inputs.map((goodsId) => ({ goodsId, kind: kindOf(goodsId) })),
         outputs: outputs.map((goodsId) => ({ goodsId, kind: kindOf(goodsId) })),
       } as unknown as PackedRecipe);
@@ -121,6 +133,7 @@ function dataset(): TopicDataset {
     ({
       id,
       name,
+      dimensions: GRID,
       multiblocks: [],
       singleblocks: crafter ? [{ id: crafter, name: names.get(crafter) }] : [],
       defaultCrafter: crafter ? { id: crafter, name: names.get(crafter) } : null,
@@ -152,6 +165,7 @@ function dataset(): TopicDataset {
       type(ASSEMBLER, 'Assembler', 'i:gt:machine:1'),
       type(MACERATOR, 'Macerator'),
     ],
+    deprecated: new Set(),
     multiblocks: [
       multiblock('Low Voltage Pump', 'i:gt:pump:1', [casing]),
       multiblock('Highly Ultimate Voltage Pump', 'i:gt:pump:2', [casing]),
@@ -165,6 +179,164 @@ function dataset(): TopicDataset {
     quests: new Map([['i:gt:quest:0', 3]]),
   };
 }
+
+/** The first recipe that a page shows. */
+function leadRecipe(data: TopicDataset, { content }: TopicPage): PackedRecipe | undefined {
+  const section = content.showcase ?? content.sections.find((found) => 'panels' in found);
+  const [panel] = section && 'panels' in section ? section.panels : [];
+  return panel && data.recipes[panel.recipe];
+}
+const makes = (recipe: PackedRecipe | undefined, id: string) =>
+  !!recipe?.outputs.some(({ goodsId }) => goodsId === id);
+
+describe('a page about one of several models', () => {
+  const OLD = 'i:gt:mill:1';
+  const NEW = 'i:gt:mill:2';
+  const RETIRED = 'i:gt:press:1';
+  const MILLING = 'recipeType:gregtech:Milling';
+
+  /** The old model has the lower ID, so it comes first in the dataset. */
+  function build() {
+    const base = dataset();
+    const names = new Map([
+      ...base.names,
+      [OLD, 'Mill'],
+      [NEW, 'Mill'],
+      [RETIRED, 'Press'],
+      ['i:gt:pump:1', 'Low Voltage Pump'],
+      ['i:gt:pump:2', 'Medium Voltage Pump'],
+      ['i:gt:pump:3', 'High Voltage Pump'],
+      ['i:old:gadget:0', 'Gadget'],
+      ['i:gt:gadget:0', 'Gadget'],
+    ]);
+    const recipe = (recipeTypeId: string, from: string, to: string) =>
+      ({
+        recipeTypeId,
+        gt: null,
+        inputs: [{ goodsId: from, kind: 'item', amount: 1 }],
+        outputs: [{ goodsId: to, kind: 'item', amount: 1 }],
+      }) as unknown as PackedRecipe;
+    const structure = (controller: string, casings: number) =>
+      ({
+        data: { controls: [], hints: [] },
+        defaults: () => [],
+        cells: () => new Uint16Array(),
+        bounds: () => ({ min: [0, 0, 0], max: [2, casings - 1, 2] }),
+        accepts: () => new Uint16Array(),
+        components: () => [
+          { goods: controller, name: names.get(controller), group: 'controller', amount: 1 },
+          { goods: 'i:gt:casing:0', name: 'Casing', group: 'block', amount: casings },
+        ],
+      }) as unknown as Structure;
+    const multiblock = (controller: string, casings: number) => ({
+      name: names.get(controller)!,
+      controller,
+      handler: `handler.${controller}`,
+      structure: structure(controller, casings),
+    });
+    const crafter = { id: NEW, name: 'Mill' };
+    const data: TopicDataset = {
+      ...base,
+      names,
+      deprecated: new Set([OLD, RETIRED, 'i:old:gadget:0']),
+      recipes: [
+        ...base.recipes,
+        // Conversions come first, also in the game.
+        recipe(CRAFTING, OLD, NEW),
+        recipe(CRAFTING, 'i:gt:machine:1', NEW),
+        recipe(CRAFTING, RETIRED, NEW),
+        recipe(CRAFTING, 'i:gt:meta:3', 'i:gt:pump:2'),
+        recipe(CRAFTING, 'i:gt:meta:3', 'i:gt:pump:3'),
+        recipe(CRAFTING, 'i:old:gadget:0', 'i:gt:gadget:0'),
+        ...Array.from({ length: 20 }, () => recipe(MILLING, 'i:gt:gadget:0', 'i:gt:meta:2')),
+      ],
+      recipeTypes: [
+        ...base.recipeTypes,
+        {
+          id: MILLING,
+          name: 'Milling',
+          dimensions: GRID,
+          singleblocks: [],
+          multiblocks: [crafter],
+          defaultCrafter: crafter,
+        } as unknown as PackedRecipeType,
+      ],
+      multiblocks: [
+        multiblock(OLD, 3),
+        multiblock(NEW, 5),
+        multiblock(RETIRED, 4),
+        multiblock('i:gt:pump:1', 1),
+        multiblock('i:gt:pump:2', 2),
+        multiblock('i:gt:pump:3', 6),
+      ],
+    };
+    const links = linkRecipes(data);
+    const topics = findTopics(data, links);
+    const slugs = matchSlugs(topics, updateSlugs(topics, '1.0').entries);
+    const pages = topics.map(pageBuilder(data, links, topics, slugs));
+    return { data, page: (path: string) => pages.find((page) => page.path === `${path}/`)! };
+  }
+  const { data, page } = build();
+
+  it('knows what is deprecated from its tooltip', () => {
+    expect(isDeprecated('Machine Type: Mill\nDEPRECATED - Controller will be removed!')).toBe(true);
+    expect(isDeprecated('[deprecated]')).toBe(true);
+    expect(isDeprecated('This item is deprecated, place it in the crafting grid')).toBe(true);
+    expect(isDeprecated('Replaces the deprecated Mill')).toBe(false);
+    expect(isDeprecated(null)).toBe(false);
+  });
+
+  it('has the structure, recipe, recipe types and app address of the current model', () => {
+    const mill = page('multiblocks/mill');
+    expect(mill.topic.mainItem).toBe(NEW);
+    expect(mill.structure!.controller).toBe(NEW);
+    expect(mill.content.summary).toContain('is 3x3x5 (LxWxH) and takes 6 blocks.');
+    expect(JSON.stringify(mill.content.sections[0])).toContain('"amount":"5"');
+    expect(leadRecipe(data, mill)!.inputs[0]!.goodsId).toBe('i:gt:machine:1');
+    expect(mill.content.runs).toMatchObject([{ name: '20 Milling recipes' }]);
+    const address = new URLSearchParams(mill.address.slice(3));
+    expect(address.get('item')).toBe(NEW);
+    expect(address.get('special')).toBe(`nei-handler.${NEW}`);
+  });
+
+  it('keeps the old model, with its ID and how to trade it in', () => {
+    const mill = page('multiblocks/mill');
+    expect(mill.topic.items).toEqual([NEW, OLD]);
+    expect(mill.topic.identity).toEqual([OLD, NEW]);
+    const controllers = mill.content.sections.find(({ title }) => title === 'All controllers')!;
+    const rows = controllers.extras!.flatMap((extra) => extra.rows);
+    expect(rows.map(([name]) => name!.links![0]!.name)).toEqual(['Mill', 'Mill (deprecated)']);
+    expect(JSON.stringify(controllers)).toContain('"name":"Mill"');
+  });
+
+  it('says what replaces a multiblock that is only deprecated', () => {
+    const press = page('multiblocks/press');
+    expect(press.topic.mainItem).toBe(RETIRED);
+    expect(press.content.summary).toMatch(/ It is deprecated, and Mill replaces it\.$/);
+    expect(press.content.showcase).toBeUndefined();
+  });
+
+  it('shows the same structure on the page of what it runs', () => {
+    const milling = page('machines/milling');
+    expect(milling.topic.mainItem).toBe(NEW);
+    expect(milling.structure).toEqual(page('multiblocks/mill').structure);
+  });
+
+  it('keeps tiers together, from the lowest that can be made', () => {
+    const pump = page('multiblocks/pump');
+    expect(pump.topic.items).toEqual(['i:gt:pump:1', 'i:gt:pump:2', 'i:gt:pump:3']);
+    expect(pump.topic.mainItem).toBe('i:gt:pump:2');
+    expect(pump.structure!.controller).toBe('i:gt:pump:2');
+    expect(pump.content.summary).toContain('is 3x3x2 ');
+    expect(makes(leadRecipe(data, pump), 'i:gt:pump:2')).toBe(true);
+  });
+
+  it('leads with the current one of components with the same name', () => {
+    const gadget = page('components/gadget');
+    expect(gadget.topic.items).toEqual(['i:gt:gadget:0', 'i:old:gadget:0']);
+    expect(gadget.topic.mainItem).toBe('i:gt:gadget:0');
+  });
+});
 
 describe('topic rules', () => {
   const topics = findTopics(dataset());
@@ -350,10 +522,15 @@ describe('the published version', () => {
   const file = parseSlugs(
     readFileSync(new URL('../tools/topic-pages/slugs.tsv', import.meta.url), 'utf8'),
   );
+  let pages: TopicPage[];
+  let made: ReadonlyMap<string, unknown>;
   beforeAll(async () => {
     data = await readPublishedDataset('public');
-    topics = findTopics(data);
-  }, 60_000);
+    const links = linkRecipes(data);
+    made = links.makes;
+    topics = findTopics(data, links);
+    pages = topics.map(pageBuilder(data, links, topics, matchSlugs(topics, file.entries)));
+  }, 90_000);
 
   it('has an address for every topic. If not, run "npm run topics"', () => {
     const current = file.entries.filter(({ lastVersion }) => !lastVersion);
@@ -383,6 +560,82 @@ describe('the published version', () => {
     expect(formatSlugs(updateSlugs(topics, data.gtnhVersion, file))).toBe(formatSlugs(file));
   });
 
+  describe('shows one model on each page', () => {
+    const inGroup = (group: Topic['group']) => pages.filter(({ topic }) => topic.group === group);
+
+    it.each([
+      ['mega-distillation-tower', '12738', '15516', '9x15x30'],
+      ['mega-oil-cracker', '13367', '15569', '9x13x8'],
+      ['industrial-centrifuge', '790', '15512', '5x5x5'],
+    ])('%s is the current one', (slug, before, now, size) => {
+      const id = (damage: string) => `i:gregtech:gt.blockmachines:${damage}`;
+      const page = pages.find(({ path }) => path === `multiblocks/${slug}/`)!;
+      expect(data.deprecated.has(id(before))).toBe(true);
+      expect(page.topic.items).toEqual([id(now), id(before)]);
+      expect(page.topic.mainItem).toBe(id(now));
+      expect(page.structure!.controller).toBe(id(now));
+      expect(page.content.summary).toContain(` is ${size} `);
+      expect(new URLSearchParams(page.address.slice(3)).get('item')).toBe(id(now));
+      expect(makes(leadRecipe(data, page), id(now))).toBe(true);
+      expect(page.content.runs!.length).toBeGreaterThan(0);
+    });
+
+    it('leads with something deprecated only where there is nothing else', () => {
+      const wrong = pages.filter(
+        ({ topic }) =>
+          data.deprecated.has(topic.mainItem) && topic.items.some((id) => !data.deprecated.has(id)),
+      );
+      expect(wrong.map(({ path }) => path)).toEqual([]);
+    });
+
+    it('has the picture, tab and recipe types of the item that the app opens', () => {
+      for (const { path, topic, address, structure, content } of pages) {
+        const query = new URLSearchParams(address.slice(3));
+        expect(query.get('item'), path).toBe(topic.mainItem);
+        if (structure) expect(structure.controller, path).toBe(topic.mainItem);
+        if (topic.group !== 'multiblocks') continue;
+        const main = data.multiblocks.find(({ controller }) => controller === topic.mainItem)!;
+        expect(query.get('special'), path).toBe(`nei-${main.handler}`);
+        const runs = data.recipeTypes.filter((type) =>
+          recipeTypeCrafters(type).some(({ id }) => id === topic.mainItem),
+        );
+        expect(content.runs?.length ?? 0, path).toBe(runs.length);
+      }
+    });
+
+    it('crafts the controller in the picture, and not from the one it replaces', () => {
+      const wrong = inGroup('multiblocks').filter((page) => {
+        const recipe = leadRecipe(data, page);
+        const { mainItem } = page.topic;
+        if (!recipe) return made.has(mainItem);
+        const consumed = recipe.inputs.filter(({ amount }) => amount);
+        const converts = consumed.length === 1 && data.deprecated.has(consumed[0]!.goodsId);
+        return !makes(recipe, mainItem) || converts;
+      });
+      expect(wrong.map(({ path }) => path)).toEqual([]);
+    });
+
+    it('groups only tiers and old models of multiblocks', () => {
+      for (const { path, topic } of inGroup('multiblocks')) {
+        const current = topic.items.filter((id) => !data.deprecated.has(id));
+        const names = current.map((id) => data.names.get(id));
+        expect(new Set(names).size, path).toBe(names.length);
+      }
+    });
+
+    it('makes the component that the app opens', () => {
+      const wrong = inGroup('components').filter((page) => {
+        const recipe = leadRecipe(data, page);
+        return recipe && !makes(recipe, page.topic.mainItem);
+      });
+      // Its recipes are those of trees, which make wood first.
+      expect(wrong.map(({ path }) => path)).toEqual(['components/apple/']);
+      const lead = (path: string) => pages.find((page) => page.path === path)!.topic.mainItem;
+      expect(lead('components/electric-motor/')).toBe('i:gregtech:gt.metaitem.01:32600');
+      expect(lead('components/upgrade-frame/')).toBe('i:gregtech:gt.metaitem.03:32199');
+    });
+  });
+
   it('has the machines that shape materials', () => {
     const types = new Set(data.recipeTypes.map(({ id }) => id));
     expect(SHAPERS.filter((id) => !types.has(id))).toEqual([]);
@@ -407,8 +660,6 @@ describe('the published version', () => {
   });
 
   it('gives every topic a page of its own that links to others', () => {
-    const build = pageBuilder(data, linkRecipes(data), topics, matchSlugs(topics, file.entries));
-    const pages = topics.map(build);
     const paths = new Set(pages.map(({ path }) => path));
     expect(paths.size).toBe(topics.length);
     expect(new Set(pages.map(({ title }) => title)).size).toBe(topics.length);

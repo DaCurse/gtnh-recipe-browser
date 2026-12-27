@@ -10,7 +10,10 @@ import { BASE_FORMS, isLooseForm, materialForm } from './forms';
 export interface Topic {
   group: TopicGroup;
   name: string;
-  /** Shown first and opened by the button into the app. */
+  /**
+   * Shown first and opened by the button into the app. The structure, the first recipe and what it
+   * runs are those of this item, not of another one with its name.
+   */
   mainItem: string;
   /** Tells the topic apart in other versions. No other topic of the group has any of these. */
   identity: string[];
@@ -118,6 +121,13 @@ function isRealRecipe(
   );
 }
 
+/**
+ * Items with one name can be an old and a new model, tiers, or things of different mods. A page is
+ * about one that stays in the game and can be made. A larger number is a worse choice.
+ */
+const unfitness = (id: string, { deprecated }: TopicDataset, { makes }: RecipeLinks) =>
+  Number(deprecated.has(id)) * 2 + Number(!makes.has(id));
+
 function multimap<K, V>() {
   const map = new Map<K, Set<V>>();
   return {
@@ -155,6 +165,10 @@ export function linkRecipes({ recipes, recipeTypes, groups }: TopicDataset): Rec
   return { makes: makes.map, uses: uses.map };
 }
 
+/** How many real recipes an item is in. */
+const activity = (id: string, { makes, uses }: RecipeLinks) =>
+  (makes.get(id)?.size ?? 0) + (uses.get(id)?.size ?? 0);
+
 const FORM_IN_NAME = /^(?:Molten|1x)\s+|\s+(?:Ingot|Dust|Plate|Wire|Cell)$/g;
 
 /** Materials and chemicals, from the ore dictionary names of solids and of filled cells. */
@@ -190,11 +204,10 @@ function substances(data: TopicDataset, links: RecipeLinks): Topic[] {
     formsOf.delete(other);
   }
 
-  const activity = (id: string) =>
-    (links.makes.get(id)?.size ?? 0) + (links.uses.get(id)?.size ?? 0);
   const busiestFirst = (ids: Iterable<string>) =>
     [...ids].sort(
-      (left, right) => activity(right) - activity(left) || byPublishedOrder(left, right),
+      (left, right) =>
+        activity(right, links) - activity(left, links) || byPublishedOrder(left, right),
     );
   const isMade = (ids: Iterable<string>) => [...ids].some((id) => links.makes.has(id));
 
@@ -304,7 +317,9 @@ function structureName({ name, controller, structure }: TopicDataset['multiblock
   return isPlainBlock ? name.replace(/ (?:Brick|Siding)$/, '') : withoutVoltage(name);
 }
 
-function multiblocks({ multiblocks: all }: TopicDataset): Topic[] {
+/** Tiers and old models of a multiblock share a page. */
+function multiblocks(data: TopicDataset, links: RecipeLinks): Topic[] {
+  const { multiblocks: all, deprecated } = data;
   const controllers = multimap<string, string>();
   const names = new Set(all.map(({ name }) => name));
   for (const multiblock of all) {
@@ -315,18 +330,26 @@ function multiblocks({ multiblocks: all }: TopicDataset): Topic[] {
     controllers.add(taken ? `${name} (${mod})` : name, multiblock.controller);
   }
   return [...controllers.map].map(([name, ids]) => {
-    const items = [...ids];
-    return { group: 'multiblocks', name, mainItem: items[0]!, identity: items, items };
+    const identity = [...ids];
+    const items = identity.toSorted(
+      (left, right) => Number(deprecated.has(left)) - Number(deprecated.has(right)),
+    );
+    // Not every tier can be made.
+    const [mainItem] = items.toSorted(
+      (left, right) => unfitness(left, data, links) - unfitness(right, data, links),
+    );
+    return { group: 'multiblocks', name, mainItem: mainItem!, identity, items };
   });
 }
 
 /** Everything else that many recipes, several quests or multiblocks need. */
 function components(
-  { names, details, groups, quests, recipes, multiblocks: structures }: TopicDataset,
+  data: TopicDataset,
   links: RecipeLinks,
   covered: ReadonlySet<string>,
   added: ReadonlySet<string>,
 ): Topic[] {
+  const { names, details, groups, quests, recipes, multiblocks: structures } = data;
   const structuresWith = new Map<string, number>();
   for (const { structure } of structures)
     for (const { goods } of structure.components(structure.cells(structure.defaults())))
@@ -364,12 +387,20 @@ function components(
       return names.get(id) === common ? -1 : tier < 0 ? TIER_NAMES.length : tier;
     };
     const ordered = items.sort((left, right) => place(left) - place(right));
+    const least = Math.min(...items.map((id) => unfitness(id, data, links)));
+    const fit = ordered.filter((id) => unfitness(id, data, links) === least);
+    // Mods have different things of one name. The one that most recipes have is meant, which can
+    // be the lowest tier: IC2 has an Electric Motor without one.
+    const lowestTier = fit.find((id) => tierOf(names.get(id)!) >= 0);
+    const [mainItem] = fit
+      .filter((id) => names.get(id) === names.get(fit[0]!) || id === lowestTier)
+      .sort((left, right) => activity(right, links) - activity(left, links));
     topics.push({
       group: 'components',
       name: items.length > 1 ? common : names.get(items[0]!)!,
-      mainItem: ordered[0]!,
+      mainItem: mainItem!,
       identity: ordered.slice(0, IDENTITY_ITEMS),
-      items: ordered,
+      items: [mainItem!, ...ordered.filter((id) => id !== mainItem)],
     });
   }
   return topics;
@@ -380,7 +411,7 @@ export function findTopics(
   links = linkRecipes(data),
   { skip, add } = EXCEPTIONS,
 ): Topic[] {
-  const ruled = [...substances(data, links), ...machines(data), ...multiblocks(data)];
+  const ruled = [...substances(data, links), ...machines(data), ...multiblocks(data, links)];
   const covered = new Set(ruled.flatMap(({ items }) => items));
   const topics = [...ruled, ...components(data, links, covered, new Set(add))];
   const nameOf = ({ group, name }: Topic) => `${group}/${name}`;
