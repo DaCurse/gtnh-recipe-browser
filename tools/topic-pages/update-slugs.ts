@@ -4,12 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { readPublishedDataset } from './dataset';
 import { formatSlugs, parseSlugs, slugPath, updateSlugs } from './slugs';
 import { TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
-import { findTopics } from './topics';
+import { writeReport } from './report';
+import { chooseTopics, linkRecipes } from './topics';
 
 const file = fileURLToPath(new URL('slugs.tsv', import.meta.url));
 const before = existsSync(file) ? parseSlugs(readFileSync(file, 'utf8')) : undefined;
 const data = await readPublishedDataset('public');
-const topics = findTopics(data);
+const { topics, leftOut } = chooseTopics(data, linkRecipes(data), before?.entries);
 const after = updateSlugs(topics, data.gtnhVersion, before);
 writeFileSync(file, formatSlugs(after));
 
@@ -20,3 +21,7 @@ console.log(`GTNH ${data.gtnhVersion}: ${topics.length} topics`);
 for (const group of TOPIC_GROUPS)
   console.log(`  ${group}: ${topics.filter((topic) => topic.group === group).length}`);
 console.log(`${added.length} new, ${gone.length} gone`);
+const { gtnhVersion } = data;
+console.log(
+  `What changed and why: ${await writeReport({ gtnhVersion, topics, leftOut, entries: after.entries })}`,
+);

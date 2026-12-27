@@ -26,7 +26,8 @@ import { pageProblems } from '../tools/topic-pages/verify';
 import { pageBuilder, SHAPERS, type TopicPage } from '../tools/topic-pages/pages';
 import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
 import { recipeTypeCrafters } from '../src/lib/recipes/recipePresentation';
-import { commonName, findTopics, linkRecipes, type Topic } from '../tools/topic-pages/topics';
+import { curationReport, curationTable } from '../tools/topic-pages/report';
+import { chooseTopics, commonName, linkRecipes, type Topic } from '../tools/topic-pages/topics';
 
 describe('names', () => {
   it('tells material and form from an ore dictionary name', () => {
@@ -69,6 +70,9 @@ const GRID = Object.fromEntries(
     { columns: 3, rows: 3 },
   ]),
 );
+
+/** Different things that motors are for. */
+const PARTS = [...'ABCDEFGHIJKLMNOP'].map((letter) => `Part${letter}`);
 
 function dataset(): TopicDataset {
   const names = new Map<string, string>();
@@ -116,6 +120,7 @@ function dataset(): TopicDataset {
   add('i:gt:quest:0', 'Quest Thing');
   add('i:gt:casing:0', 'Heat Proof Casing');
   add('i:gt:machine:1', 'Basic Assembler');
+  for (const [index, part] of PARTS.entries()) add(`i:gt:part:${index}`, part);
   for (let wood = 0; wood < 60; wood++)
     add(`i:wood:planks:${wood}`, `W${wood}x Planks`, ['o:plankWood']);
 
@@ -124,9 +129,9 @@ function dataset(): TopicDataset {
   make(MACERATOR, ['i:gt:meta:6'], ['i:gt:meta:7']);
   make(CRAFTING, ['i:gt:meta:3'], ['i:gt:motor:1', 'i:gt:motor:2', 'i:gt:rare:0']);
   make(CRAFTING, ['i:gt:meta:3'], ['i:gt:quest:0', 'i:gt:casing:0', 'i:wood:planks:0']);
-  make(ASSEMBLER, ['i:gt:motor:1'], ['i:gt:meta:3'], 10);
-  make(ASSEMBLER, ['i:gt:motor:2', 'i:wood:planks:0'], ['i:gt:meta:3'], 10);
-  make(ASSEMBLER, ['i:gt:rare:0'], ['i:gt:meta:3'], 19);
+  for (const index of PARTS.keys())
+    make(ASSEMBLER, [`i:gt:motor:${1 + (index % 2)}`, 'i:wood:planks:0'], [`i:gt:part:${index}`]);
+  make(ASSEMBLER, ['i:gt:rare:0'], ['i:gt:meta:3'], 60);
   make(ASSEMBLER, ['i:wood:planks:0'], ['i:gt:meta:3'], 20);
 
   const type = (id: string, name: string, crafter?: string) =>
@@ -169,14 +174,18 @@ function dataset(): TopicDataset {
     multiblocks: [
       multiblock('Low Voltage Pump', 'i:gt:pump:1', [casing]),
       multiblock('Highly Ultimate Voltage Pump', 'i:gt:pump:2', [casing]),
-      multiblock('Coke Oven', 'i:gt:oven:0', []),
+      multiblock('Coke Oven', 'i:gt:oven:0', [casing]),
       multiblock('Coke Oven Brick', 'i:Railcraft:brick:7', [
         { goods: 'i:Railcraft:brick:7', group: 'block' },
       ]),
       multiblock('Fusion Computer Mk-I', 'i:gt:fusion:1', []),
       multiblock('Fusion Computer Mk-II', 'i:gt:fusion:2', []),
     ],
-    quests: new Map([['i:gt:quest:0', 3]]),
+    quests: [
+      { asks: new Set(['i:gt:quest:0']), about: 'i:gt:quest:0' },
+      { asks: new Set(['i:gt:quest:0']) },
+      { asks: new Set(PARTS.map((_, index) => `i:gt:part:${index}`)) },
+    ],
   };
 }
 
@@ -239,6 +248,7 @@ describe('a page about one of several models', () => {
       ...base,
       names,
       deprecated: new Set([OLD, RETIRED, 'i:old:gadget:0']),
+      quests: Array.from({ length: 3 }, () => ({ asks: new Set(['i:gt:gadget:0']) })),
       recipes: [
         ...base.recipes,
         // Conversions come first, also in the game.
@@ -271,7 +281,7 @@ describe('a page about one of several models', () => {
       ],
     };
     const links = linkRecipes(data);
-    const topics = findTopics(data, links);
+    const { topics } = chooseTopics(data, links);
     const slugs = matchSlugs(topics, updateSlugs(topics, '1.0').entries);
     const pages = topics.map(pageBuilder(data, links, topics, slugs));
     return { data, page: (path: string) => pages.find((page) => page.path === `${path}/`)! };
@@ -339,7 +349,8 @@ describe('a page about one of several models', () => {
 });
 
 describe('topic rules', () => {
-  const topics = findTopics(dataset());
+  const data = dataset();
+  const { topics } = chooseTopics(data, linkRecipes(data));
   const named = (group: Topic['group']) =>
     topics.filter((topic) => topic.group === group).map(({ name }) => name);
 
@@ -376,13 +387,157 @@ describe('topic rules', () => {
   });
 
   it('follow the exceptions, and fail for those that do nothing', () => {
-    const data = dataset();
     const find = (skip: string[], add: string[] = []) =>
-      findTopics(data, linkRecipes(data), { skip, add }).map(({ name }) => name);
+      chooseTopics(data, linkRecipes(data), [], { skip, add }).topics.map(({ name }) => name);
     expect(find(['components/Quest Thing'])).not.toContain('Quest Thing');
     expect(find(['components/Quest Thing'])).toHaveLength(topics.length - 1);
     expect(() => find(['machines/Quest Thing'])).toThrow('machines/Quest Thing');
     expect(() => find([], ['i:gt:nothing:0'])).toThrow('i:gt:nothing:0');
+  });
+});
+
+describe('relevance', () => {
+  /** The test version with changes, and what is said about `Rare Thing`. */
+  function rare(change: Partial<TopicDataset> = {}, wasPublished = false) {
+    const data = { ...dataset(), ...change };
+    const entry = {
+      group: 'components' as const,
+      slug: 'rare-thing',
+      name: 'Rare Thing',
+      identity: ['i:gt:rare:0'],
+    };
+    const { topics, leftOut } = chooseTopics(
+      data,
+      linkRecipes(data),
+      wasPublished ? [entry] : [{ ...entry, lastVersion: '0.9' }],
+    );
+    const isRare = ({ name }: { name: string }) => name === 'Rare Thing';
+    const topic = topics.find(isRare);
+    return { reason: topic?.reason, ...(topic ?? leftOut.find(isRare))!.relevance };
+  }
+  const asks = (...ids: string[]) => ({ asks: new Set(ids) });
+  const { quests, multiblocks, names, recipes } = dataset();
+  const uses = (product: string, times = 1): PackedRecipe[] =>
+    Array.from({ length: times }, () => ({
+      ...recipes.at(-1)!,
+      inputs: [{ goodsId: 'i:gt:rare:0', kind: 'item' }] as PackedRecipe['inputs'],
+      outputs: [{ goodsId: product, kind: 'item' }] as PackedRecipe['outputs'],
+    }));
+
+  it('counts kinds of products, not recipes for one kind', () => {
+    expect(rare()).toMatchObject({ reason: undefined, kinds: 1, recipes: 60 });
+    const useful = PARTS.slice(0, 10).flatMap((_, index) => uses(`i:gt:part:${index}`));
+    expect(rare({ recipes: [...recipes, ...useful] })).toMatchObject({
+      reason: 'relevant',
+      kinds: 11,
+    });
+  });
+
+  it('counts products that nothing needs together, and leaves out blocks for building', () => {
+    const products = Array.from({ length: 40 }, (_, index) => `i:deco:block:${index}`);
+    const change = (mod: string) => {
+      const ids = products.map((id) => id.replace('deco', mod));
+      return {
+        names: new Map([...names, ...ids.map((id, index) => [id, `Block${index}x`] as const)]),
+        recipes: [...recipes, ...ids.flatMap((id) => uses(id))],
+      };
+    };
+    expect(rare(change('deco')).products).toBeCloseTo(rare().products + Math.log2(41));
+    expect(rare(change('Ztones')).products).toBe(rare().products);
+  });
+
+  it('adds up signals that are too weak alone', () => {
+    const asked = { quests: [...quests, asks('i:gt:rare:0')] };
+    const casing = multiblocks[0]!;
+    const built = {
+      multiblocks: multiblocks.map((multiblock) =>
+        multiblock === casing
+          ? {
+              ...casing,
+              structure: {
+                defaults: () => [],
+                cells: () => new Uint16Array(),
+                components: () => [{ goods: 'i:gt:rare:0', group: 'block' }],
+              } as unknown as Structure,
+            }
+          : multiblock,
+      ),
+    };
+    expect(rare(asked).reason).toBeUndefined();
+    expect(rare(built).reason).toBeUndefined();
+    expect(rare({ ...asked, ...built })).toMatchObject({ reason: 'relevant', quests: 1 });
+  });
+
+  it('counts a quest once for all variants, and a main quest about it twice', () => {
+    const topicOf = (change: Partial<TopicDataset>) => {
+      const data = { ...dataset(), ...change };
+      return chooseTopics(data, linkRecipes(data)).topics.find(
+        ({ name }) => name === 'Electric Motor',
+      )!.relevance;
+    };
+    const quest = asks('i:gt:motor:1', 'i:gt:motor:2');
+    const once = topicOf({ quests: [...quests, quest] });
+    expect(once).toMatchObject({ quests: 1, mainQuests: 0 });
+    const main = topicOf({ quests: [...quests, { ...quest, about: 'i:gt:motor:2' }] });
+    expect(main.score - once.score).toBeCloseTo(1 / 3);
+  });
+
+  it('counts an old model and its replacement as one multiblock', () => {
+    const data = dataset();
+    const { topics } = chooseTopics(data, linkRecipes(data));
+    // It is in both pumps and in the Coke Oven.
+    expect(topics.find(({ name }) => name === 'Heat Proof Casing')!.relevance.multiblocks).toBe(2);
+  });
+
+  it('keeps a page that is there, but brings back none', () => {
+    const asked = { quests: [...quests, asks('i:gt:rare:0')] };
+    expect(rare(asked, true).reason).toBe('kept');
+    expect(rare(asked).reason).toBeUndefined();
+    // Nothing needs what these recipes make.
+    expect(
+      rare(
+        { recipes: recipes.filter((recipe) => recipe.inputs[0]!.goodsId !== 'i:gt:rare:0') },
+        true,
+      ).reason,
+    ).toBeUndefined();
+  });
+});
+
+describe('the report', () => {
+  const data = dataset();
+  const { topics, leftOut } = chooseTopics(data, linkRecipes(data));
+  const { entries } = updateSlugs(topics, '1.0');
+  const removed = {
+    group: 'components' as const,
+    slug: 'rare-thing',
+    name: 'Rare Thing',
+    identity: ['i:gt:rare:0'],
+  };
+  const before = [...entries.filter(({ slug }) => slug !== 'steel'), removed];
+  const sizes = new Map(entries.map((entry) => [`${slugPath(entry)}/`, 1024 * 1024]));
+  const report = curationReport({ gtnhVersion: '1.0', topics, leftOut, entries, before, sizes });
+  const section = (title: string) => report.split(`\n## ${title}`)[1]!.split('\n## ')[0]!;
+
+  it('names new and removed topics with their signals', () => {
+    expect(section('New (1)')).toContain('materials/steel');
+    expect(section('Gone (1)')).toContain(
+      '| components/rare-thing | 0.40 | 1 kind of product in 60 recipes |',
+    );
+  });
+
+  it('shows the limits, the largest pages and what is close to them', () => {
+    expect(section('Budget')).toContain(`| Size | ${topics.length}.0 MB | 200.0 MB |`);
+    expect(section('Largest pages')).toContain('| components/electric-motor/ | 1024 KB |');
+    expect(section('Weakest with a page')).toContain('components/Quest Thing');
+    expect(section('Strongest without a page')).toContain('components/Rare Thing');
+  });
+
+  it('is the same every time, and has all candidates in the table', () => {
+    const again = curationReport({ gtnhVersion: '1.0', topics, leftOut, entries, before, sizes });
+    expect(again).toBe(report);
+    expect(curationTable({ topics, leftOut }).trimEnd().split('\n')).toHaveLength(
+      1 + topics.length + leftOut.length,
+    );
   });
 });
 
@@ -464,16 +619,20 @@ describe('lists', () => {
   });
 
   it('say which version last had a topic', () => {
-    const gone = goneTopic({
-      group: 'components',
+    const entry = {
+      group: 'components' as const,
       slug: 'motor',
       name: 'Motor & Co',
       lastVersion: '1.0',
-      identity: [],
-    });
+      identity: ['i:gt:motor:1'],
+    };
+    const gone = goneTopic(entry, { names: new Map() });
     expect(gone).toMatchObject({ path: 'components/motor/', isGone: true });
     expect(gone.content.summary).toContain('1.0');
     expect(gone.content.links![0]!.href).toBe('./?page=items&search=Motor%20%26%20Co');
+    const still = goneTopic(entry, { names: new Map([['i:gt:motor:1', 'Motor & Co']]) });
+    expect(still.content.summary).toContain('no longer has a page');
+    expect(still.content.links![0]!.href).toBe('./?item=i:gt:motor:1');
   });
 
   it('make the sitemap', () => {
@@ -528,7 +687,7 @@ describe('the published version', () => {
     data = await readPublishedDataset('public');
     const links = linkRecipes(data);
     made = links.makes;
-    topics = findTopics(data, links);
+    topics = chooseTopics(data, links, file.entries).topics;
     pages = topics.map(pageBuilder(data, links, topics, matchSlugs(topics, file.entries)));
   }, 90_000);
 

@@ -16,10 +16,11 @@ import { pageBuilder, PICTURE } from './pages';
 import { takePictures } from './pictures';
 import { drawnRecipes } from './recipeText';
 import { renderListPage, renderPage, SITE } from './render';
+import { writeReport } from './report';
 import { matchSlugs, parseSlugs } from './slugs';
 import type * as Text from './text';
-import { findTopics, linkRecipes } from './topics';
-import { verifyPages } from './verify';
+import { chooseTopics, linkRecipes } from './topics';
+import { pageSizes, verifyPages } from './verify';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -72,8 +73,8 @@ const save = async (file: string, content: string | Uint8Array) => {
 const index = await readFile(join(folder, 'index.html'), 'utf8');
 const data = await readPublishedDataset(join(root, 'public'));
 const links = linkRecipes(data);
-const topics = findTopics(data, links);
 const { entries } = parseSlugs(await readFile(new URL('slugs.tsv', import.meta.url), 'utf8'));
+const { topics, leftOut } = chooseTopics(data, links, entries);
 const slugs = matchSlugs(topics, entries);
 const unlisted = topics.filter((topic) => !slugs.has(topic));
 if (unlisted.length)
@@ -90,7 +91,9 @@ for (const written of [GLOSSARY, ...TOPIC_GROUPS])
   await rm(join(folder, written), { recursive: true, force: true });
 const { renderText, renderList } = await buildText();
 const lists = [glossary(all, data), ...TOPIC_GROUPS.map((group) => groupList(group, all, data))];
-const gone = entries.filter(({ lastVersion }) => lastVersion).map(goneTopic);
+const gone = entries
+  .filter(({ lastVersion }) => lastVersion)
+  .map((entry) => goneTopic(entry, data));
 for (const page of [...lists, ...gone])
   await save(`${page.path}index.html`, renderListPage(page, renderList(page.content), index));
 for (const group of TOPIC_GROUPS) await save(`${group}/index.html`, forwardToList(group, SITE));
@@ -113,6 +116,10 @@ await Promise.all([
 ]);
 if (only.length) log('Done. Links to other topics have no page');
 else {
+  // Before the check, as it is what explains pages that take too much.
+  const { gtnhVersion } = data;
+  const sizes = await pageSizes(folder);
+  log(`Report: ${await writeReport({ gtnhVersion, topics, leftOut, entries, sizes })}`);
   const result = await verifyPages(folder, SITE);
   log(`${result.pages} pages, ${result.megabytes} MB`);
 }

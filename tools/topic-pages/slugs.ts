@@ -7,7 +7,7 @@ import { TOPIC_GROUPS, type TopicGroup } from '../../src/lib/topics/topicGroups'
 import type { Topic } from './topics';
 
 /** More topics than this mean that a rule lets too much through. */
-const MOST_TOPICS = 4000;
+export const MOST_TOPICS = 4000;
 
 export interface SlugEntry {
   group: TopicGroup;

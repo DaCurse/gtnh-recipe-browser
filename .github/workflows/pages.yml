@@ -56,7 +56,19 @@ jobs:
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_FEEDBACK_WORKER_URL: ${{ vars.VITE_FEEDBACK_WORKER_URL }}
       # Opens every topic in the Chrome of the runner. See docs/topic-pages.md.
-      - run: npm run topics:build
+      - run: |
+          if [ -n "$TOPICS_BEFORE" ]; then git fetch --depth=1 origin "$TOPICS_BEFORE" || true; fi
+          npm run topics:build
+        env:
+          # The report lists the topics that are new or gone since this commit.
+          TOPICS_BEFORE: ${{ github.event.before }}
+      # Also after a failure, as it shows which pages take too much.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: topic-report
+          path: .export-work/topic-report
+          include-hidden-files: true
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

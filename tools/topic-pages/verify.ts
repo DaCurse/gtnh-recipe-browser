@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { GLOSSARY, TOPIC_GROUPS } from '../../src/lib/topics/topicGroups';
 
 /** GitHub Pages allows 1 GB for the whole site. */
-const MOST_BYTES = 200 * 1024 * 1024;
+export const MOST_BYTES = 200 * 1024 * 1024;
 const READ_AT_ONCE = 32;
 
 const decode = (text: string) =>
@@ -55,17 +55,32 @@ export function pageProblems(
   return problems;
 }
 
-/** Reads every page of the groups. Fails with everything that is wrong. */
-export async function verifyPages(folder: string, site: string) {
-  const files: string[] = [];
-  let bytes = 0;
+/** The files of all pages with their sizes. */
+async function pageFiles(folder: string): Promise<Map<string, number>> {
+  const files = new Map<string, number>();
   for (const group of [GLOSSARY.slice(0, -1), ...TOPIC_GROUPS])
     for (const file of await readdir(join(folder, group), { recursive: true })) {
-      const { size, ...entry } = await stat(join(folder, group, file));
-      if ((entry.mode & 0o170000) === 0o040000) continue;
-      bytes += size;
-      files.push(`${group}/${file.replaceAll('\\', '/')}`);
+      const entry = await stat(join(folder, group, file));
+      if (entry.isFile()) files.set(`${group}/${file.replaceAll('\\', '/')}`, entry.size);
     }
+  return files;
+}
+
+/** Bytes by the path of a page, with its picture. */
+export async function pageSizes(folder: string): Promise<Map<string, number>> {
+  const sizes = new Map<string, number>();
+  for (const [file, bytes] of await pageFiles(folder)) {
+    const path = file.slice(0, file.lastIndexOf('/') + 1);
+    sizes.set(path, (sizes.get(path) ?? 0) + bytes);
+  }
+  return sizes;
+}
+
+/** Reads every page of the groups. Fails with everything that is wrong. */
+export async function verifyPages(folder: string, site: string) {
+  const found = await pageFiles(folder);
+  const files = [...found.keys()];
+  const bytes = [...found.values()].reduce((sum, size) => sum + size, 0);
   const pages: CheckedPage[] = [];
   const documents = files.filter((file) => file.endsWith('/index.html'));
   for (let first = 0; first < documents.length; first += READ_AT_ONCE)

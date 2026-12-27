@@ -6,20 +6,58 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 | Part                            | Does                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------- |
 | `tools/topic-pages/`            | Chooses the topics (`topics.ts`), keeps their addresses and writes the pages |
+| `relevance.ts`                  | How much a topic matters, from what needs it                                 |
 | `slugs.tsv`                     | Every address that was ever given out. `npm run topics` updates it           |
 | `src/lib/topics/`               | The text of a topic, and the switch from the page to the app                 |
 | `exceptions.ts`                 | Topics to leave out or add by hand                                           |
+| `report.ts`                     | Explains the choice to developers. It isn't part of the site                 |
 | `npm run topics:build`          | Writes all pages, the glossary and the sitemap into `dist/`                  |
 | `tests/browser/topic-pages.mjs` | Checks the switch                                                            |
 
 ## Changing what gets a page
 
-1. Change a rule in `topics.ts`, or name a single topic or item in `exceptions.ts`.
-2. Run `npm run topics` and look at the changes of `slugs.tsv`. It is in Git, so that addresses never change.
+1. Change a rule in `topics.ts` or `relevance.ts`, or name a single topic or item in `exceptions.ts`.
+2. Run `npm run topics` and read the report. `slugs.tsv` changes too. It is in Git, so that addresses never change.
 3. Look at some pages: `npm run build`, then `npm run topics:build -- dist materials/steel machines/assembler` and
    `npx vite preview`.
 
-What a page says is in `pages.ts`. A topic that is gone keeps a short page that names its last version.
+What a page says is in `pages.ts`. A topic that is gone keeps a short page without search results. It opens the item in
+the app, or names the last version that had it.
+
+### Relevance
+
+Materials, multiblocks, chemicals and machines with at least 10 recipes get a page by the rule of their group. For
+components, and for the few others that the rules leave out, relevance decides. It adds up:
+
+| Signal      | Enough by itself | Counts                                                                                        |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| Products    | About 15 kinds   | Kinds of things made with it. More recipes for a kind add little: plates of 50 metals are one |
+| Quests      | 3 quests         | A quest counts once for all variants, and twice if it is a main quest about the item          |
+| Multiblocks | 2 multiblocks    | Those built with it. An old model and its replacement are one                                 |
+| Recipes     | 10 recipes       | Only for machines: what they run                                                              |
+
+- Products that nothing needs, such as signs and armor, count together for each mod. Building blocks of Ztones and
+  drinks don't count.
+- A new page needs a relevance of 1. A page that is already there stays with 0.3, so that pages don't come and go with
+  every version. Nothing is removed for its rank.
+- Drinks, and materials that are only dust, need a use. Other chemicals without one stay, because the export
+  doesn't have all uses: turbines, and the condensates of the Bose-Einstein condensate machines.
+
+### Report
+
+`npm run topics` and `npm run topics:build` write `.export-work/topic-report/`. The deploy keeps it as the artifact
+`topic-report`.
+
+- `report.md` has the use of both limits, each group, new and removed topics, the weakest topics with a page, the
+  strongest without one, and the largest pages. Only the build knows sizes.
+- `topics.tsv` has every topic and candidate with its signals.
+
+New and removed are compared with the last commit, or with the one in `TOPICS_BEFORE`.
+
+### Related topics
+
+A page links to the topics that share its recipes. Each counts less the more recipes it is in, so that oxygen and water
+don't take the place of something that is mostly used here.
 
 ### Models with one name
 

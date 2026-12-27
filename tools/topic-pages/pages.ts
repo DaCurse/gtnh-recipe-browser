@@ -76,7 +76,8 @@ const count = (amount: number, one: string, many = `${one}s`) =>
   `${amount.toLocaleString('en-US')} ${amount === 1 ? one : many}`;
 
 /** Colons need no escaping here, and pages have hundreds of these. */
-const appHref = (id: string) => `./?item=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
+export const itemAddress = (id: string) =>
+  `./?item=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
 
 export function pageBuilder(
   data: TopicDataset,
@@ -119,7 +120,7 @@ export function pageBuilder(
   const linkTo = (id: string): TopicLink => {
     const found = topicOf.get(id);
     const topic = found === current ? undefined : found;
-    return { name: names.get(id)!, href: topic ? pathOf(topic) : appHref(id) };
+    return { name: names.get(id)!, href: topic ? pathOf(topic) : itemAddress(id) };
   };
   const linkToTopic = (topic: Topic): TopicLink => ({ name: topic.name, href: pathOf(topic) });
   const linkToType = (type: PackedRecipeType): TopicLink => {
@@ -444,7 +445,7 @@ export function pageBuilder(
   }
 
   const itemCell = (id: string): TopicCell[] => [
-    { links: [{ name: variantName(id), href: appHref(id) }] },
+    { links: [{ name: variantName(id), href: itemAddress(id) }] },
     { symbol: id.slice(2) },
   ];
 
@@ -477,21 +478,36 @@ export function pageBuilder(
   }
 
   /** Topics that the page doesn't link to yet. */
+  function topicsIn(index: number): Set<Topic> {
+    const found = new Set<Topic>();
+    for (const { goodsId, amount } of [...recipes[index]!.inputs, ...recipes[index]!.outputs]) {
+      // Tools and batteries say little about a recipe.
+      const topic = amount ? topicOf.get(goodsId) : undefined;
+      if (topic) found.add(topic);
+    }
+    return found;
+  }
+
+  /** How many recipes a topic is in, whichever pages they are on. */
+  const breadths = new Map<Topic, number>();
+  for (const index of new Set([...links.makes.values()].flatMap((made) => [...made])))
+    for (const topic of topicsIn(index)) breadths.set(topic, (breadths.get(topic) ?? 0) + 1);
+  const breadth = (topic: Topic) => breadths.get(topic) ?? 1;
+
   function relatedTo(topic: Topic, content: unknown): TopicLink[] {
     const shown = JSON.stringify(content);
     const seen = new Map<Topic, number>();
     const related = [...byId(topic.items, links.makes), ...recipesWith(topic)];
     for (const index of related) {
-      const found = new Set<Topic>();
-      for (const { goodsId, amount } of [...recipes[index]!.inputs, ...recipes[index]!.outputs]) {
-        // Tools and batteries say little about a recipe.
-        const other = amount ? topicOf.get(goodsId) : undefined;
-        if (other && other !== topic) found.add(other);
-      }
-      for (const other of found) seen.set(other, (seen.get(other) ?? 0) + 1);
+      for (const other of topicsIn(index))
+        if (other !== topic) seen.set(other, (seen.get(other) ?? 0) + 1);
     }
+    // Oxygen is next to everything. Something that is mostly used here says more.
+    const closeness = ([other, together]: [Topic, number]) => together / Math.sqrt(breadth(other));
     const namesakes = topics.filter((other) => other !== topic && other.name === topic.name);
-    const often = [...seen].sort(([, left], [, right]) => right - left).map(([other]) => other);
+    const often = [...seen]
+      .sort((left, right) => closeness(right) - closeness(left))
+      .map(([other]) => other);
     return [...new Set([...namesakes, ...often])]
       .filter((other) => !shown.includes(`"${pathOf(other)}"`))
       .slice(0, MOST_RELATED)
@@ -574,7 +590,9 @@ export function pageBuilder(
                     : voltageTierName(tier),
             },
             {
-              links: [role === 'multiblock' ? linkTo(id) : { ...linkTo(id), href: appHref(id) }],
+              links: [
+                role === 'multiblock' ? linkTo(id) : { ...linkTo(id), href: itemAddress(id) },
+              ],
               symbol: id.slice(2),
             },
           ];

@@ -8,7 +8,7 @@ import {
   type TopicGroup,
 } from '../../src/lib/topics/topicGroups';
 import type { TopicDataset } from './dataset';
-import type { TopicPage } from './pages';
+import { itemAddress, type TopicPage } from './pages';
 import { slugPath, type SlugEntry } from './slugs';
 
 export interface ListPage {
@@ -36,7 +36,7 @@ const CONTENTS: Record<TopicGroup, string> = {
   materials: 'with parts such as ingots, dusts and plates',
   machines: 'and crafting methods, with what they make',
   multiblocks: 'with their blocks and size',
-  chemicals: 'and other fluids that can be made',
+  chemicals: 'and other fluids',
   components: 'used in many recipes, quests or multiblocks',
 };
 
@@ -107,8 +107,10 @@ export const forwardToList = (group: TopicGroup, site: string) =>
 </html>
 `;
 
-export function goneTopic(entry: SlugEntry): ListPage {
-  const { group, name, lastVersion } = entry;
+/** Something can lose its page while the game still has it. The app shows it then. */
+export function goneTopic(entry: SlugEntry, { names }: Pick<TopicDataset, 'names'>): ListPage {
+  const { group, name, lastVersion, identity } = entry;
+  const item = identity.find((id) => names.has(id));
   return {
     path: `${slugPath(entry)}/`,
     title: `${name} (${group}, GTNH ${lastVersion})`,
@@ -116,12 +118,16 @@ export function goneTopic(entry: SlugEntry): ListPage {
     content: {
       group,
       heading: name,
-      summary: `GT New Horizons ${lastVersion} was the last version with a page for ${name}.`,
+      summary: item
+        ? `${name} no longer has a page of its own. The app has its recipes and uses.`
+        : `GT New Horizons ${lastVersion} was the last version with a page for ${name}.`,
       links: [
-        {
-          name: 'Search for it in the app',
-          href: `./?page=items&search=${encodeURIComponent(name)}`,
-        },
+        item
+          ? { name: 'Open it in the app', href: itemAddress(item) }
+          : {
+              name: 'Search for it in the app',
+              href: `./?page=items&search=${encodeURIComponent(name)}`,
+            },
       ],
     },
   };

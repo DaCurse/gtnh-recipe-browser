@@ -31,6 +31,13 @@ import type { QuestPack, QuestVersions } from '../../src/lib/questbook/types';
 import { minecraftHtmlPlainText } from '../../src/lib/ui/minecraftText';
 import { openStore, storedVersions } from '../shared-store/storeFiles';
 
+/** A quest that asks for items or fluids. */
+export interface TopicQuest {
+  asks: ReadonlySet<string>;
+  /** What a main quest is about: it asks for its own icon. */
+  about?: string;
+}
+
 export interface TopicDataset {
   datasetId: string;
   gtnhVersion: string;
@@ -56,8 +63,7 @@ export interface TopicDataset {
     handler: string;
     structure: Structure;
   }>;
-  /** The number of quests that ask for an item or fluid. */
-  quests: ReadonlyMap<string, number>;
+  quests: readonly TopicQuest[];
 }
 
 /** A line of a tooltip such as `DEPRECATED - Controller will be removed in next major update!` */
@@ -66,7 +72,7 @@ const DEPRECATED = /^\W*(?:this item is )?deprecated\b/im;
 export const isDeprecated = (tooltip: string | null | undefined) => DEPRECATED.test(tooltip ?? '');
 
 /** The quest book of a version. Its files lie next to the store. */
-async function readQuests(directory: string, gtnhVersion: string): Promise<Map<string, number>> {
+async function readQuests(directory: string, gtnhVersion: string): Promise<TopicDataset['quests']> {
   const folder = join(directory, '../quests');
   const { versions } = JSON.parse(
     await readFile(join(folder, 'versions.json'), 'utf8'),
@@ -74,11 +80,12 @@ async function readQuests(directory: string, gtnhVersion: string): Promise<Map<s
   const found = versions.find(({ version }) => version === gtnhVersion);
   if (!found) throw new Error(`No quest book for ${gtnhVersion}`);
   const { quests } = decode(gunzipSync(await readFile(join(folder, found.url)))) as QuestPack;
-  const counts = new Map<string, number>();
-  for (const { tasks } of quests)
-    for (const id of new Set(tasks.flatMap(({ items }) => items.map(({ goodsId }) => goodsId))))
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-  return counts;
+  return quests.flatMap(({ main, icon, tasks }) => {
+    const asks = new Set(tasks.flatMap(({ items }) => items.map(({ goodsId }) => goodsId)));
+    return asks.size
+      ? [{ asks, ...(main && asks.has(icon.goodsId) && { about: icon.goodsId }) }]
+      : [];
+  });
 }
 
 async function readTopicDataset(directory: string, version: StoreVersion): Promise<TopicDataset> {

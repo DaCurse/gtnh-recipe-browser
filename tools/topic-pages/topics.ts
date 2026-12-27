@@ -6,6 +6,8 @@ import { recipeTypeCrafters } from '../../src/lib/recipes/recipePresentation';
 import type { TopicDataset } from './dataset';
 import { EXCEPTIONS } from './exceptions';
 import { BASE_FORMS, isLooseForm, materialForm } from './forms';
+import { isPastime, relevanceOf, type Relevance } from './relevance';
+import type { SlugEntry } from './slugs';
 
 export interface Topic {
   group: TopicGroup;
@@ -23,7 +25,18 @@ export interface Topic {
   forms?: ReadonlyMap<string, string[]>;
   /** What a machine runs. */
   recipeTypes?: string[];
+  relevance: Relevance;
+  reason: Reason;
 }
+
+/**
+ * Why there is a page: the rule of the group lets it in, its relevance does, it had one before, or
+ * `exceptions.ts` names it.
+ */
+export type Reason = 'rule' | 'relevant' | 'kept' | 'added';
+
+/** Something that could have a page, but has none. */
+export type LeftOut = Pick<Topic, 'group' | 'name' | 'mainItem' | 'identity' | 'relevance'>;
 
 /** Machines that take things apart or only move them. */
 const HANDLING = new Set([
@@ -40,18 +53,18 @@ const MATERIAL_FORMS = 3;
 const MACHINE_RECIPES = 10;
 /** Enough to recognize a component by, also when some of its many colors go. */
 const IDENTITY_ITEMS = 8;
-/** A mod of blocks for building, which are made from each other. Such a recipe isn't a use. */
-const DECORATION_MOD = 'Ztones';
-const COMPONENT_USES = 20;
-const COMPONENT_QUESTS = 3;
-const COMPONENT_MULTIBLOCKS = 2;
+/** A new page needs this relevance. See `relevance.ts`. */
+export const ENOUGH = 1;
+/**
+ * A page that is already there needs only this much, which is less than one quest. A topic close to
+ * the limit would otherwise come and go with every version.
+ */
+export const KEEP = 0.3;
 /**
  * A dictionary with more items than this stands for a whole kind of thing, such
  * as any plank. Its recipes don't make one of its items important.
  */
 const NARROW_DICTIONARY = 10;
-/** Any item of a dictionary this large will do, so none of them is important by itself. */
-const INTERCHANGEABLE = 50;
 
 const TIER_NAMES = [
   'ULV',
@@ -171,8 +184,16 @@ const activity = (id: string, { makes, uses }: RecipeLinks) =>
 
 const FORM_IN_NAME = /^(?:Molten|1x)\s+|\s+(?:Ingot|Dust|Plate|Wire|Cell)$/g;
 
+/** What the rules of all groups ask about a topic. */
+interface Judge {
+  rate(items: readonly string[]): Relevance;
+  /** Whether one of the items or recipe types has a page in the group. */
+  isPublished(group: TopicGroup, identity: readonly string[]): boolean;
+  leaveOut(candidate: LeftOut): void;
+}
+
 /** Materials and chemicals, from the ore dictionary names of solids and of filled cells. */
-function substances(data: TopicDataset, links: RecipeLinks): Topic[] {
+function substances(data: TopicDataset, links: RecipeLinks, judge: Judge): Topic[] {
   const { names, details } = data;
   const formsOf = new Map<string, Map<string, Set<string>>>();
   const materialsOf = multimap<string, string>();
@@ -228,8 +249,30 @@ function substances(data: TopicDataset, links: RecipeLinks): Topic[] {
     const base = BASE_FORMS.find((form) => sorted.has(form));
     if (!base) continue;
     const mainItem = sorted.get(base)![0]!;
-    if (forms.size >= MATERIAL_FORMS && [...forms.keys()].some((form) => !isLooseForm(form))) {
-      if (!isMade([...items, ...fluids.keys()])) continue;
+    const identity = [
+      ...new Set(BASE_FORMS.flatMap((form) => sorted.get(form)?.[0] ?? [])),
+      ...fluids.keys(),
+    ];
+    const hasForms =
+      forms.size >= MATERIAL_FORMS && [...forms.keys()].some((form) => !isLooseForm(form));
+    if (hasForms || judge.isPublished('materials', identity)) {
+      const all = [...items, ...fluids.keys()];
+      if (!isMade(all)) continue;
+      const relevance = judge.rate(all);
+      // Runoff and other waste is only dust, in three sizes.
+      if (
+        !relevance.score &&
+        [...forms.keys()].every((form) => /^dust(?:Small|Tiny)?$/.test(form))
+      ) {
+        judge.leaveOut({
+          group: 'materials',
+          name: names.get(mainItem)!.replace(FORM_IN_NAME, ''),
+          mainItem,
+          identity,
+          relevance,
+        });
+        continue;
+      }
       const name = names.get(mainItem)!.replace(FORM_IN_NAME, '');
       materialNames.add(name);
       for (const fluid of fluids.keys()) claimedFluids.add(fluid);
@@ -237,12 +280,11 @@ function substances(data: TopicDataset, links: RecipeLinks): Topic[] {
         group: 'materials',
         name,
         mainItem,
-        identity: [
-          ...new Set(BASE_FORMS.flatMap((form) => sorted.get(form)?.[0] ?? [])),
-          ...fluids.keys(),
-        ],
-        items: [...items, ...fluids.keys()],
+        identity,
+        items: all,
         forms: sorted,
+        relevance,
+        reason: hasForms ? 'rule' : 'kept',
       });
     } else if (fluids.size) {
       const [main] = fluids.keys();
@@ -270,44 +312,70 @@ function substances(data: TopicDataset, links: RecipeLinks): Topic[] {
     chemical.fluids.add(id);
   }
   for (const [name, { fluids, forms }] of chemicals) {
-    if (!isMade(fluids)) continue;
     const sorted = busiestFirst(fluids);
-    topics.push({
-      group: 'chemicals',
+    const items = [...new Set([...sorted, ...[...forms.values()].flat()])];
+    const chemical = {
+      group: 'chemicals' as const,
       name,
       mainItem: sorted[0]!,
       identity: sorted,
-      items: [...new Set([...sorted, ...[...forms.values()].flat()])],
-      forms,
-    });
+      items,
+      relevance: judge.rate(items),
+    };
+    // Fluids without a known use stay: the export doesn't say which condensate a recipe needs, or
+    // what a turbine burns. Lava and Air come from the world.
+    const isIdle = !chemical.relevance.score && isPastime(sorted[0]!);
+    const reason =
+      isMade(fluids) && !isIdle
+        ? 'rule'
+        : chemical.relevance.score >= ENOUGH
+          ? 'relevant'
+          : chemical.relevance.score >= KEEP && judge.isPublished('chemicals', sorted)
+            ? 'kept'
+            : undefined;
+    if (reason) topics.push({ ...chemical, forms, reason });
+    else judge.leaveOut(chemical);
   }
   return topics;
 }
 
 /** One topic for all recipe types of the same crafters, such as shaped and shapeless crafting. */
-function machines({ recipes, recipeTypes, names }: TopicDataset): Topic[] {
+function machines(
+  { recipes, recipeTypes, names, multiblocks: structures }: TopicDataset,
+  judge: Judge,
+): Topic[] {
   const counts = new Map<string, number>();
   for (const { recipeTypeId } of recipes)
     counts.set(recipeTypeId, (counts.get(recipeTypeId) ?? 0) + 1);
-  return recipeTypes
-    .filter(({ id }) => (counts.get(id) ?? 0) >= MACHINE_RECIPES)
-    .flatMap((type): Topic[] => {
-      const crafters = recipeTypeCrafters(type)
-        .map(({ id }) => id)
-        .filter((id) => names.has(id));
-      return crafters.length
-        ? [
-            {
-              group: 'machines',
-              name: type.name,
-              mainItem: type.defaultCrafter?.id ?? crafters[0]!,
-              identity: [type.id, ...type.singleblocks.map(({ id }) => id)],
-              items: crafters,
-              recipeTypes: [type.id],
-            },
-          ]
-        : [];
-    });
+  const controllers = new Set(structures.map(({ controller }) => controller));
+  return recipeTypes.flatMap((type): Topic[] => {
+    const crafters = recipeTypeCrafters(type)
+      .map(({ id }) => id)
+      .filter((id) => names.has(id));
+    const runs = counts.get(type.id) ?? 0;
+    if (!crafters.length || !runs) return [];
+    const rated = judge.rate(crafters);
+    const machine = {
+      group: 'machines' as const,
+      name: type.name,
+      mainItem: type.defaultCrafter?.id ?? crafters[0]!,
+      identity: [type.id, ...type.singleblocks.map(({ id }) => id)],
+      relevance: { ...rated, runs, score: rated.score + runs / MACHINE_RECIPES },
+    };
+    // The page of a multiblock already shows the few recipes that it runs.
+    const hasPage = crafters.some((id) => controllers.has(id));
+    const reason =
+      runs >= MACHINE_RECIPES
+        ? 'rule'
+        : machine.relevance.score >= ENOUGH && !hasPage
+          ? 'relevant'
+          : judge.isPublished('machines', machine.identity)
+            ? 'kept'
+            : undefined;
+    if (reason) return [{ ...machine, items: crafters, recipeTypes: [type.id], reason }];
+    if (!hasPage) judge.leaveOut(machine);
+    return [];
+  });
 }
 
 /** A structure can be named after the block it is made of: `Coke Oven Brick` builds a Coke Oven. */
@@ -318,8 +386,31 @@ function structureName({ name, controller, structure }: TopicDataset['multiblock
 }
 
 /** Tiers and old models of a multiblock share a page. */
-function multiblocks(data: TopicDataset, links: RecipeLinks): Topic[] {
-  const { multiblocks: all, deprecated } = data;
+function multiblocks(data: TopicDataset, links: RecipeLinks, judge: Judge): Topic[] {
+  const { deprecated } = data;
+  return [...multiblockNames(data)].map(([name, ids]) => {
+    const identity = [...ids];
+    const items = identity.toSorted(
+      (left, right) => Number(deprecated.has(left)) - Number(deprecated.has(right)),
+    );
+    // Not every tier can be made.
+    const [mainItem] = items.toSorted(
+      (left, right) => unfitness(left, data, links) - unfitness(right, data, links),
+    );
+    return {
+      group: 'multiblocks',
+      name,
+      mainItem: mainItem!,
+      identity,
+      items,
+      relevance: judge.rate(items),
+      reason: 'rule',
+    };
+  });
+}
+
+/** Controllers by the name of their page. */
+function multiblockNames({ multiblocks: all }: TopicDataset): ReadonlyMap<string, Set<string>> {
   const controllers = multimap<string, string>();
   const names = new Set(all.map(({ name }) => name));
   for (const multiblock of all) {
@@ -329,37 +420,18 @@ function multiblocks(data: TopicDataset, links: RecipeLinks): Topic[] {
     const taken = name !== multiblock.name && names.has(name);
     controllers.add(taken ? `${name} (${mod})` : name, multiblock.controller);
   }
-  return [...controllers.map].map(([name, ids]) => {
-    const identity = [...ids];
-    const items = identity.toSorted(
-      (left, right) => Number(deprecated.has(left)) - Number(deprecated.has(right)),
-    );
-    // Not every tier can be made.
-    const [mainItem] = items.toSorted(
-      (left, right) => unfitness(left, data, links) - unfitness(right, data, links),
-    );
-    return { group: 'multiblocks', name, mainItem: mainItem!, identity, items };
-  });
+  return controllers.map;
 }
 
-/** Everything else that many recipes, several quests or multiblocks need. */
+/** Everything else that recipes, quests and multiblocks need enough. */
 function components(
   data: TopicDataset,
   links: RecipeLinks,
   covered: ReadonlySet<string>,
   added: ReadonlySet<string>,
+  judge: Judge,
 ): Topic[] {
-  const { names, details, groups, quests, recipes, multiblocks: structures } = data;
-  const structuresWith = new Map<string, number>();
-  for (const { structure } of structures)
-    for (const { goods } of structure.components(structure.cells(structure.defaults())))
-      structuresWith.set(goods, (structuresWith.get(goods) ?? 0) + 1);
-  const isInterchangeable = (id: string) =>
-    details
-      .get(id)
-      ?.oreDictionaryIds.some((group) => groups.get(group)!.itemIds.length > INTERCHANGEABLE);
-  const isDecorating = (recipe: number) =>
-    recipes[recipe]!.outputs.every(({ goodsId }) => goodsId.split(':')[1] === DECORATION_MOD);
+  const { names, details } = data;
   const families = multimap<string, string>();
   for (const [id, name] of names)
     if (isPlainItem(id) && !covered.has(id) && !details.get(id)?.container)
@@ -367,20 +439,9 @@ function components(
   const topics: Topic[] = [];
   for (const [common, ids] of families.map) {
     const items = [...ids];
-    if (!items.some((id) => links.makes.has(id))) continue;
-    const special = items.filter((id) => !isInterchangeable(id));
-    const used = new Set(special.flatMap((id) => [...(links.uses.get(id) ?? [])]));
-    const uses = [...used].filter((recipe) => !isDecorating(recipe)).length;
-    const asked = items.reduce((count, id) => count + (quests.get(id) ?? 0), 0);
-    const built = Math.max(0, ...special.map((id) => structuresWith.get(id) ?? 0));
-    const isAdded = items.some((id) => added.has(id));
-    if (
-      !isAdded &&
-      uses < COMPONENT_USES &&
-      asked < COMPONENT_QUESTS &&
-      built < COMPONENT_MULTIBLOCKS
-    )
-      continue;
+    const relevance = judge.rate(items);
+    // Water in a multiblock and keys from chests have nothing that a page could show.
+    if (!relevance.recipes && !items.some((id) => links.makes.has(id))) continue;
     // `Clay` before `Light Blue Clay`, and the lowest tier of a motor before those of other mods.
     const place = (id: string) => {
       const tier = tierOf(names.get(id)!);
@@ -395,31 +456,88 @@ function components(
     const [mainItem] = fit
       .filter((id) => names.get(id) === names.get(fit[0]!) || id === lowestTier)
       .sort((left, right) => activity(right, links) - activity(left, links));
-    topics.push({
-      group: 'components',
+    const component = {
+      group: 'components' as const,
       name: items.length > 1 ? common : names.get(items[0]!)!,
       mainItem: mainItem!,
       identity: ordered.slice(0, IDENTITY_ITEMS),
-      items: [mainItem!, ...ordered.filter((id) => id !== mainItem)],
-    });
+      relevance,
+    };
+    const reason = items.some((id) => added.has(id))
+      ? 'added'
+      : relevance.score >= ENOUGH
+        ? 'relevant'
+        : relevance.score >= KEEP && judge.isPublished('components', component.identity)
+          ? 'kept'
+          : undefined;
+    if (reason)
+      topics.push({
+        ...component,
+        items: [mainItem!, ...ordered.filter((id) => id !== mainItem)],
+        reason,
+      });
+    else judge.leaveOut(component);
   }
   return topics;
 }
 
-export function findTopics(
-  data: TopicDataset,
-  links = linkRecipes(data),
-  { skip, add } = EXCEPTIONS,
-): Topic[] {
-  const ruled = [...substances(data, links), ...machines(data), ...multiblocks(data, links)];
-  const covered = new Set(ruled.flatMap(({ items }) => items));
-  const topics = [...ruled, ...components(data, links, covered, new Set(add))];
-  const nameOf = ({ group, name }: Topic) => `${group}/${name}`;
-  const names = new Set(topics.map(nameOf));
-  const known = new Set(
-    topics.filter(({ group }) => group === 'components').flatMap(({ items }) => items),
+/** The items of a multiblock, by the names of the multiblocks that need them. */
+function structuresByItem(data: TopicDataset): ReadonlyMap<string, ReadonlySet<string>> {
+  const nameOf = new Map(
+    [...multiblockNames(data)].flatMap(([name, ids]) => [...ids].map((id) => [id, name] as const)),
   );
-  const wrong = [...skip.filter((name) => !names.has(name)), ...add.filter((id) => !known.has(id))];
+  const found = multimap<string, string>();
+  for (const { controller, structure } of data.multiblocks)
+    for (const { goods } of structure.components(structure.cells(structure.defaults())))
+      if (goods !== controller) found.add(goods, nameOf.get(controller)!);
+  return found.map;
+}
+
+/**
+ * Finds the topics with a page, and what comes close. A topic of `published` stays more easily than
+ * a new one comes in.
+ */
+export function chooseTopics(
+  data: TopicDataset,
+  links: RecipeLinks,
+  published: readonly SlugEntry[] = [],
+  { skip, add } = EXCEPTIONS,
+): { topics: Topic[]; leftOut: LeftOut[] } {
+  const known = new Set(
+    published
+      .filter(({ lastVersion }) => !lastVersion)
+      .flatMap(({ group, identity }) => identity.map((id) => `${group}/${id}`)),
+  );
+  const leftOut: LeftOut[] = [];
+  const judge: Judge = {
+    rate: relevanceOf({
+      data,
+      links,
+      commonName,
+      structuresWith: structuresByItem(data),
+      crafters: new Set(
+        data.recipeTypes.flatMap((type) => recipeTypeCrafters(type).map(({ id }) => id)),
+      ),
+    }),
+    isPublished: (group, identity) => identity.some((id) => known.has(`${group}/${id}`)),
+    leaveOut: (candidate) => leftOut.push(candidate),
+  };
+  const ruled = [
+    ...substances(data, links, judge),
+    ...machines(data, judge),
+    ...multiblocks(data, links, judge),
+  ];
+  const covered = new Set(ruled.flatMap(({ items }) => items));
+  const all = [...ruled, ...components(data, links, covered, new Set(add), judge)];
+  const nameOf = ({ group, name }: LeftOut) => `${group}/${name}`;
+  const names = new Set(all.map(nameOf));
+  const inComponents = new Set(
+    all.filter(({ group }) => group === 'components').flatMap(({ items }) => items),
+  );
+  const wrong = [
+    ...skip.filter((name) => !names.has(name)),
+    ...add.filter((id) => !inComponents.has(id)),
+  ];
   if (wrong.length) throw new Error(`Exceptions for no topic: ${wrong.join(', ')}`);
-  return topics.filter((topic) => !skip.includes(nameOf(topic)));
+  return { topics: all.filter((topic) => !skip.includes(nameOf(topic))), leftOut };
 }
