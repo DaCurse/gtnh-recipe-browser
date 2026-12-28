@@ -98,12 +98,50 @@ try {
   if (screenshotDirectory)
     await page.screenshot({ path: `${screenshotDirectory}/finder-machines-mobile.png` });
   await page.setViewportSize({ width: 1280, height: 900 });
+  // All machines together show one recipe each, and what the others are made from.
+  const machines = Map.groupBy(outputRecipes, (recipe) => recipe.type);
+  const sections = page.locator('.machine-recipes');
+  assert.equal(await sections.count(), Math.min(20, machines.size));
+  assert.equal(await sections.locator('article').count(), await sections.count());
+  const label = await sections
+    .getByRole('group', { name: / makes it from$/ })
+    .filter({ has: page.getByRole('button', { name: /^[\d,]+ more$/ }) })
+    .first()
+    .getAttribute('aria-labelledby');
+  const choices = page.locator(`[aria-labelledby="${label}"]`);
+  const section = sections.filter({ has: page.locator(`[id="${label}"]`) });
+  const choice = choices.locator('[aria-pressed]');
+  assert.equal(await choice.count(), 4);
+  assert.equal(await choice.first().getAttribute('aria-pressed'), 'true');
+  const more = choices.getByRole('button', { name: /^[\d,]+ more$/ });
+  await more.click();
+  assert((await choice.count()) > 4);
+  const shown = await section.locator('article').innerHTML();
+  const last = choice.last();
+  await last.focus();
+  await page.keyboard.press('Space');
+  assert.equal(await last.getAttribute('aria-pressed'), 'true');
+  assert.equal(await choices.locator('[aria-pressed="true"]').count(), 1);
+  assert.equal(await section.locator('article').count(), 1);
+  assert.notEqual(await section.locator('article').innerHTML(), shown);
+  if (screenshotDirectory) {
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${screenshotDirectory}/finder-choices-desktop.png` });
+  }
+  // One machine lists all of its recipes.
+  const [largest, own] = [...machines].sort((one, other) => other[1].length - one[1].length)[0];
+  assert(own.length > 20, 'Need a machine with enough recipes to exercise pagination');
+  await ruler.getByRole('button', { name: largest, exact: true }).click();
+  assert.equal(await sections.count(), 0);
+  assert.equal(await count(), own.length);
   assert.equal(await page.locator('.finder-recipes article').count(), 20);
   await page
     .getByRole('navigation', { name: 'Finder result pages' })
     .getByRole('button', { name: 'Next page', exact: true })
     .click();
-  assert.match(await page.locator('.finder-pagination').innerText(), /21–40 of/);
+  assert.match(await page.locator('.finder-pagination').innerText(), /21–\d+ of/);
+  await ruler.getByRole('button', { name: /All machines/ }).click();
+  assert.equal(await sections.count(), Math.min(20, machines.size));
   const index = await fetch(new URL('versions-v8.json', appUrl)).then((response) =>
     response.json(),
   );
@@ -291,6 +329,7 @@ try {
       subsetBothSides: true,
       allMachines: true,
       machineFilter: true,
+      machineChoices: true,
       pagination: true,
       urlRefreshAndBack: true,
       mobilePickerKeyboard: true,

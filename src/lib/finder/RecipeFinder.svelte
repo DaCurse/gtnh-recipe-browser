@@ -13,6 +13,8 @@
   import { pageRange } from '../ui/pageRange';
   import { countFontSize } from '../recipes/countFontSize';
   import RecipeChain from './RecipeChain.svelte';
+  import RecipeChoices from './RecipeChoices.svelte';
+  import { choicesByMachine } from './recipeChoices';
   import { RecipeFinderState } from './recipeFinderState.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
   import type { RecipeConstraints } from './recipeFinder';
@@ -55,8 +57,18 @@
       ? finderState.recipes.filter((recipe) => recipe.type === finderState.machine)
       : finderState.recipes,
   );
-  const pageCount = $derived(Math.max(1, Math.ceil(filtered.length / 20)));
-  const visible = $derived(filtered.slice(finderState.page * 20, (finderState.page + 1) * 20));
+  /** One machine lists its recipes. All of them together show what each has to offer. */
+  const overview = $derived.by(() => {
+    if (finderState.machine) return undefined;
+    const machines = choicesByMachine(finderState.recipes, constraints);
+    // The last one can still grow and would push the others around.
+    return finderState.loading && machines.length > 1 ? machines.slice(0, -1) : machines;
+  });
+  const PAGE = 20;
+  const listed = $derived(overview?.length ?? filtered.length);
+  const pageCount = $derived(Math.max(1, Math.ceil(listed / PAGE)));
+  const onPage = <Item,>(items: readonly Item[]) =>
+    items.slice(finderState.page * PAGE, (finderState.page + 1) * PAGE);
   const hasConstraints = $derived(constraints.inputs.length + constraints.outputs.length > 0);
   const missing = $derived(
     [...constraints.inputs, ...constraints.outputs].filter((id) => !entries.has(id)).length,
@@ -299,12 +311,24 @@
           text="Remove an ingredient, or check which side it belongs on."
         />
       {/if}
-      <div class="recipe-list finder-recipes">
-        {#each visible as recipe (recipe.id)}<RecipeCard
-            {recipe}
-            {navigate}
-            resolve={(id) => entries.get(id)}
-          />{/each}
+      <div class="recipe-list finder-recipes" class:filling={finderState.loading}>
+        {#if overview}
+          {#key constraints}
+            {#each onPage(overview) as { machine, choices } (machine)}<RecipeChoices
+                {machine}
+                {choices}
+                wanted={constraints.outputs.length > 0}
+                {entries}
+                {navigate}
+              />{/each}
+          {/key}
+        {:else}
+          {#each onPage(filtered) as recipe (recipe.id)}<RecipeCard
+              {recipe}
+              {navigate}
+              resolve={(id) => entries.get(id)}
+            />{/each}
+        {/if}
       </div>
       {#if pageCount > 1}
         <div class="finder-pagination">
@@ -312,7 +336,7 @@
             page={finderState.page}
             pages={pageCount}
             label="Finder result pages"
-            text={pageRange(finderState.page, 20, filtered.length)}
+            text={`${pageRange(finderState.page, PAGE, listed)}${overview ? ' machines' : ''}`}
             change={(page) => (finderState.page = page)}
           />
         </div>
@@ -482,6 +506,10 @@
   }
   .finder-recipes {
     max-width: none;
+  }
+  /* The first card stays in its column when the second one arrives. */
+  .filling {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 550px), 1fr));
   }
   .finder-pagination {
     margin-top: 24px;
