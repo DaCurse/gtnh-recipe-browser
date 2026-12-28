@@ -291,20 +291,20 @@ try {
   await origin.getByRole('heading', { name: 'Find Raw Pollucite Ore' }).waitFor();
   await origin.getByText('Vein Stats').waitFor({ timeout: 120000 });
   await origin.getByText(/Raw Pollucite Ore\s+is found in\s+Overworld/).waitFor();
-  await origin.getByRole('button', { name: 'Overworld', exact: true }).waitFor();
+  await origin.getByText('Overworld', { exact: true }).waitFor();
   // Ores that only give rubidium in a late machine show that machine.
   assert.equal(
     await sources.getByRole('button', { name: 'Raw Pentlandite Ore' }).getAttribute('title'),
     'Fusion Reactor from Molten Cobalt',
   );
-  const more = sources.getByRole('button', { name: /^\d+ more$/ });
-  await more.click();
-  await sources.getByRole('button', { name: 'Raw Cobaltite Ore' }).waitFor();
-  assert.equal(await more.count(), 0);
   // Another output replaces the sources, and another source the routes.
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
   await lead.waitFor({ timeout: 120000 });
+  const more = sources.getByRole('button', { name: /^\d+ more$/ });
+  await more.click();
+  await sources.getByRole('button', { name: 'Raw Cerite Ore' }).waitFor();
+  assert.equal(await more.count(), 0);
   await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).click();
   await origin.getByText(/Raw Tellurium Ore\s+falls with a meteor that takes/).waitFor();
   await lead.click();
