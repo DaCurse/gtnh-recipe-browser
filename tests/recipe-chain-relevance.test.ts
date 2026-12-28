@@ -244,6 +244,29 @@ describe('recipe chain relevance', () => {
     expect(await routes(rows, 'wand', 'board')).toEqual([[3, 4]]);
   });
 
+  it('does not make a cell of steel to get at its tin or what is filled into it', async () => {
+    const fluids = ['f:air', 'f:water', 'f:oil'];
+    const rows: Row[] = [
+      ['steel', 'cell', 'Extruder'],
+      ['tin', 'cell', 'Extruder'],
+      ['cell', 'tin', 'Macerator'],
+      ['cell', 'universalCell', 'Crafting (Shapeless)'],
+      ['universalCell', 'cell', 'Crafting (Shapeless)'],
+      ['universalCell', 'tin', 'Fluid Extractor'],
+      ['tin', 'wire'],
+      ...fluids.flatMap((fluid): Row[] => [
+        [`cell ${fluid}`, `${fluid.slice(2)}Cell`],
+        [`${fluid.slice(2)}Cell`, `cell ${fluid}`],
+      ]),
+      ['cell', 'airCell', 'Compressor'],
+      ['airCell styrene', 'rubber'],
+    ];
+    expect(await routes(rows, 'steel', 'wire')).toEqual([]);
+    expect(await routes(rows, 'steel', 'rubber')).toEqual([]);
+    expect(await routes(rows, 'steel', 'waterCell')).toEqual([[0, 9]]);
+    expect((await routes(rows, 'cell', 'rubber')).length).toBeGreaterThan(0);
+  });
+
   it('grinds what a recipe other than assembling made', async () => {
     const rows: Row[] = [
       ['quartz carbon', 'silicon', 'Blast Furnace'],

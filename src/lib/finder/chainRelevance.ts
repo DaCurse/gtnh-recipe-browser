@@ -123,6 +123,8 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
   family: Uint32Array;
   /** What a recipe takes but doesn't put into its result: empty cells and hand tools. */
   containers: ReadonlySet<number>;
+  /** What gives back a container when it is emptied. */
+  filled: ReadonlySet<number>;
 } {
   const size = ids.length;
   const groups = new Map(list);
@@ -133,7 +135,7 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
   };
   const key = (from: number, to: number) => from * size + to;
   const turns = new Set<number>();
-  const filled: Array<[content: number, container: number, full: number]> = [];
+  const fillings: Array<[content: number, container: number, full: number]> = [];
   const emptied = new Map<number, Set<number>>();
   const each = (node: number, visit: (item: number) => void) => {
     const items = groups.get(node);
@@ -152,7 +154,7 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
       const fluid = ids[one!]!.startsWith('f:') ? one! : other!;
       if (!ids[fluid]!.startsWith('f:')) continue;
       const container = fluid === one ? other! : one!;
-      if (inputs.length === 2) filled.push([fluid, container, outputs[0]!]);
+      if (inputs.length === 2) fillings.push([fluid, container, outputs[0]!]);
       else
         each(inputs[0]!, (full) => {
           const contents = emptied.get(full);
@@ -161,6 +163,22 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
         });
     }
   }
+  // What gives back a fluid that went into it is no cell yet: hydrogen and chlorine make an acid
+  // that splits up again.
+  const cells = fillings.filter(([content, container, full]) =>
+    emptied.get(full)?.has(key(content, container)),
+  );
+  const held = new Map<number, Set<number>>();
+  for (const [content, container] of cells)
+    if (held.has(container)) held.get(container)!.add(content);
+    else held.set(container, new Set([content]));
+  const containers = new Set(list.flatMap(([group]) => (HAND_TOOL.test(ids[group]!) ? group : [])));
+  for (const [container, contents] of held)
+    if (!ids[container]!.startsWith('f:') && contents.size >= FLUIDS_HELD)
+      containers.add(container);
+  // An empty cell is no form of tin: other metals make it too.
+  for (const turn of turns)
+    if (containers.has(Math.floor(turn / size)) || containers.has(turn % size)) turns.delete(turn);
   for (const turn of turns) {
     const from = Math.floor(turn / size);
     const to = turn % size;
@@ -192,31 +210,22 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
     if (first === undefined) numbered.set(+form % 1000, node);
     else family[find(node)] = find(first);
   });
-  // A filled cell goes with the fluid in it, not with the empty cell. What gives back a fluid that
-  // went into it is no cell yet: hydrogen and chlorine make an acid that splits up again.
-  const cells = filled.filter(([content, container, full]) =>
-    emptied.get(full)?.has(key(content, container)),
-  );
-  const held = new Map<number, Set<number>>();
-  for (const [content, container] of cells)
-    if (held.has(container)) held.get(container)!.add(content);
-    else held.set(container, new Set([content]));
-  const containers = new Set(list.flatMap(([group]) => (HAND_TOOL.test(ids[group]!) ? group : [])));
+  // A filled cell goes with the fluid in it, not with the empty cell.
   for (const [content, container, full] of cells)
-    if (!ids[container]!.startsWith('f:') && held.get(container)!.size >= FLUIDS_HELD) {
-      family[find(content)] = find(full);
-      containers.add(container);
-    }
+    if (containers.has(container)) family[find(content)] = find(full);
   for (let node = 0; node < size; node++) family[node] = find(node);
   for (const [group, items] of list) {
     const first = items.length ? family[items[0]!]! : group;
     family[group] = items.every((item) => family[item] === first) ? first : group;
   }
-  return { family, containers };
+  const filled = new Set<number>();
+  for (const [full, contents] of emptied)
+    if ([...contents].some((content) => containers.has(content % size))) filled.add(full);
+  return { family, containers, filled };
 }
 
 /** What puts an item together from parts, and what takes it apart again. */
-const ASSEMBLES = /Assembl|Crafting%20|Crafter/;
+const ASSEMBLES = /Assembl|Crafting%20|Crafter|Extruder/;
 /** The last stage whose machines count as the usual ones. */
 const MIDGAME = 5;
 /** A container holds at least this many fluids. */
@@ -240,6 +249,7 @@ export class ChainRelevance {
   readonly hub: Float64Array;
   readonly family: Uint32Array;
   readonly containers: ReadonlySet<number>;
+  readonly filled: ReadonlySet<number>;
   readonly origins: Float64Array;
 
   constructor(
@@ -283,7 +293,11 @@ export class ChainRelevance {
     for (const [group, items] of graph.groups)
       this.uses[group] = items.reduce((most, item) => Math.max(most, this.uses[item]!), 0);
     this.effort = this.efforts();
-    ({ family: this.family, containers: this.containers } = materialFamilies(graph));
+    ({
+      family: this.family,
+      containers: this.containers,
+      filled: this.filled,
+    } = materialFamilies(graph));
     const family = this.family;
     // A cell of acid is as common as the acid, though few recipes take the cell.
     const most = new Float64Array(size);
@@ -365,11 +379,15 @@ export class ChainRelevance {
   }
 
   /**
-   * Whether a recipe recycles what the step before put together. That may give a material that never
-   * went in: a wand that takes only iron to make is ground to iron and wood.
+   * Whether a recipe recycles what the step before put together into something that never went in.
+   * A wand that takes only iron to make is ground to iron and wood.
    */
-  recycles(recipe: number, before: number): boolean {
-    return RECYCLES.test(this.machine(recipe)) && ASSEMBLES.test(this.machine(before));
+  invents(output: number, recipe: number, before: number): boolean {
+    return (
+      RECYCLES.test(this.machine(recipe)) &&
+      ASSEMBLES.test(this.machine(before)) &&
+      !this.graph.recipes[before]![2].some((slot) => this.family[slot] === this.family[output])
+    );
   }
 
   /** The cost of getting an output that a recipe gives only now and then. */

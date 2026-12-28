@@ -49,7 +49,7 @@ export async function searchWithExtras(
 ): Promise<ChainPath[]> {
   const { recipes } = graph;
   const { members, groupsOf, consumers, producers, processors } = relevance.links;
-  const { weight, burden, hub, family, uses, containers } = relevance;
+  const { weight, burden, hub, family, uses, containers, filled } = relevance;
   /** The materials of some ingredients. A cell only holds one. */
   const materials = (slots: readonly number[]) =>
     sorted(new Set(slots.filter((slot) => !containers.has(slot)).map((slot) => family[slot]!)));
@@ -290,7 +290,6 @@ export async function searchWithExtras(
             const [, , slots, made] = recipes[recipe]!;
             if (!made.some((output) => members(output).some((node) => ahead[node]! < Infinity)))
               continue;
-            const recycled = label.recipe !== undefined && relevance.recycles(recipe, label.recipe);
             let carried = 0;
             let heavy = 0;
             let loads = 0;
@@ -305,6 +304,10 @@ export async function searchWithExtras(
               }
             const plain = label.cost + relevance.step(recipe, carried, heavy, loads);
             const length = label.length + 1;
+            // A cell that the route made only carries what is filled into it.
+            const carries = slots.every(
+              (slot) => !known.has(slot) || (containers.has(slot) && !seeds.has(slot)),
+            );
             for (const output of made) {
               const loss = relevance.loss(recipe, output);
               for (const node of members(output)) {
@@ -316,8 +319,13 @@ export async function searchWithExtras(
                 )
                   continue;
                 if (length + hops[node]! > maxDepth) continue;
-                if (node !== target && relevance.dissolves(recipe)) continue;
-                if (recycled && family[node] !== family[label.node]) continue;
+                if (
+                  node !== target &&
+                  (relevance.dissolves(recipe) || (carries && filled.has(node)))
+                )
+                  continue;
+                if (label.recipe !== undefined && relevance.invents(node, recipe, label.recipe))
+                  continue;
                 const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
                 // Of two forms that cost the same, the one that more recipes take.
                 const cost = plain + loss + toll + 0.1 / (1 + uses[node]!);

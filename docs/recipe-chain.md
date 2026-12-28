@@ -86,6 +86,8 @@ every number from the graph:
   ones, so what follows has nothing to do with the start.
 - A route doesn't recycle something it has just assembled into another material. An iron wand takes only iron to make but
   is ground to iron and wood, which would turn iron into wood. Starting with the wand still gives the wood.
+- A cell that a route makes only carries what is filled into it, so the route doesn't go on with that. Steel makes cells,
+  but not the air in them.
 - When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
   far-fetched routes were found. It still shows them, because long crafting chains can cost as much.
 - A cell counts as the fluid in it, both for how common it is and for what a route goes through. A cell of sulfuric acid
