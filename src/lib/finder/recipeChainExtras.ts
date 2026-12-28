@@ -327,6 +327,14 @@ export async function searchWithExtras(
       line.cost = part.cost;
       part.cost += 0.5;
     }
+    // Beside a way that needs the start, one that could do without waits until more are asked for.
+    const needless = pool.filter(({ stops }) => relevance.needless(stops, startFamilies));
+    const needed = Math.min(
+      ...pool.filter((route) => !needless.includes(route)).map(({ cost }) => cost),
+    );
+    for (const route of needless)
+      if (needed <= route.cost + weights.terrain)
+        route.cost = Math.max(route.cost, needed) + weights.behind;
     const methods = new ChainMethods<(typeof pool)[number]>(
       graph.ids,
       (methodFamily ??= methodMaterials(graph.ids, family)),
@@ -396,7 +404,7 @@ export async function searchWithExtras(
       });
       if (pick < 0) break;
       first = Math.min(first, lowest);
-      if (lowest > first + weights.behind * share) break;
+      if (lowest >= first + weights.behind * share) break;
       const [route] = pool.splice(pick, 1);
       const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Map() }));
       methods.add(route!, routes.length);

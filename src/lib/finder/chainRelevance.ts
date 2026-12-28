@@ -1,3 +1,4 @@
+import { TERRAIN } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 
 /** Lists of numbers by node, packed into two arrays. */
@@ -94,6 +95,8 @@ export const weights = {
   uses: 0.35,
   /** Going on as something that many materials give, each time that number doubles after 8. */
   origins: 0.35,
+  /** How much a way that no longer needs its start must save to stand beside one that does. */
+  terrain: 4,
   /** What a step gives, each time it is half as much: a chance of 50%, or a pile of a dust. */
   loss: 1,
   /** Getting out of an item what never went into it: possible, but hardly what anyone means. */
@@ -256,6 +259,8 @@ export class ChainRelevance {
   readonly family: Uint32Array;
   readonly containers: ReadonlySet<number>;
   readonly filled: ReadonlySet<number>;
+  /** The materials that lie around everywhere. */
+  private readonly terrain: ReadonlySet<number>;
   readonly origins: Float64Array;
 
   constructor(
@@ -325,6 +330,7 @@ export class ChainRelevance {
         for (const output of outputs) makes.delete(family[output]! * size + family[input]!);
     this.origins = new Float64Array(size);
     for (const pair of makes) this.origins[pair % size]!++;
+    this.terrain = new Set(ids.flatMap((id, node) => (TERRAIN.includes(id) ? family[node]! : [])));
     this.hub = this.uses.map(
       (_, node) =>
         weights.uses * Math.max(0, Math.log2(1 + most[family[node]!]!) - 4) +
@@ -412,6 +418,13 @@ export class ChainRelevance {
     const [, , , outputs, , chances] = this.graph.recipes[recipe]!;
     const chance = chances?.[outputs.indexOf(output)] ?? 1;
     return chance < 1 ? weights.loss * -Math.log2(chance) : 0;
+  }
+
+  /** Whether a route goes on as something that lies around everywhere, so its start is needless. */
+  needless(materials: readonly number[], starts: ReadonlySet<number>): boolean {
+    return materials
+      .slice(1, -1)
+      .some((material) => this.terrain.has(material) && !starts.has(material));
   }
 
   /** The cost of a machine that comes late in the game. */

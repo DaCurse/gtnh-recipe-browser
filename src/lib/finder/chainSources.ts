@@ -71,22 +71,22 @@ const DROPS = [
 /** Each meteor takes an awakened crystal, a lot of LP and an item that is often a late machine. */
 const METEOR = 6;
 
-/** What there is everywhere, or grows. */
-const BASICS = [
+/** What whole landscapes are made of. Nobody needs anything else to get more of it. */
+export const TERRAIN = [
   'f:minecraft:water',
   'f:minecraft:lava',
   'f:gregtech:air',
+  ...['dirt', 'sand', 'gravel', 'cobblestone', 'stone', 'netherrack', 'soul_sand', 'end_stone'].map(
+    (name) => `i:minecraft:${name}:0`,
+  ),
+];
+
+/** What there is everywhere, or grows. */
+const BASICS = [
+  ...TERRAIN,
   'i:IC2:itemHarz:0',
   ...[
-    'dirt',
-    'sand',
-    'gravel',
     'clay_ball',
-    'cobblestone',
-    'stone',
-    'netherrack',
-    'soul_sand',
-    'end_stone',
     'log',
     'cactus',
     'reeds',

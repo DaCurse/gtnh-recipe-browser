@@ -401,6 +401,23 @@ describe('recipe chain relevance', () => {
       { through: undefined, machine: 'Quantum Force Transformer', routes: [1] },
     ]);
   });
+  it('leaves out ways through sand or water while another one needs the start', async () => {
+    const sand = 'i:minecraft:sand:0';
+    const through: Row[] = [
+      ['dirt', sand],
+      [sand, 'bauxite'],
+      ['bauxite', 'metal'],
+    ];
+    const clay: Row[] = [
+      ['dirt', 'mud'],
+      ['mud', 'clay'],
+      ['clay', 'alumina'],
+      ['alumina', 'metal'],
+    ];
+    expect(await routes([...through, ...clay], 'dirt', 'metal')).toEqual([[3, 4, 5, 6]]);
+    expect(await routes(through, 'dirt', 'metal')).toEqual([[0, 1, 2]]);
+    expect((await routes([...through, ...clay], sand, 'metal'))[0]).toEqual([1, 2]);
+  });
   it('leaves out ways that are far worse than the first until more are asked for', async () => {
     const rows: Row[] = [
       ['ore', 'product'],

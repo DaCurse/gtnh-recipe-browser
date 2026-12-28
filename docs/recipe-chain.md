@@ -112,6 +112,10 @@ every number from the graph:
   steel but always melts to two tin, and a wand of iron is ground to iron and wood. The other is to go on with what fills
   a cell that the route made. The recipes are real, so steel to tin does show the cell, but nobody who looks for a
   machine hull means that.
+- A route that goes on as something the ground is made of, such as sand, stone or water, no longer needs its start. Dirt
+  gives sand, sand gives stone dust and that gives bauxite, but nobody needs dirt for it. Such a route waits for
+  **Find more** while there is one that does need the start, unless it is simpler by a cost of more than 4. The search
+  itself doesn't count this, so it is still found when there is no other.
 - When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
   far-fetched routes were found. It still shows them, because long crafting chains can cost as much.
 - A cell counts as the fluid in it, both for how common it is and for what a route goes through. A cell of sulfuric acid
