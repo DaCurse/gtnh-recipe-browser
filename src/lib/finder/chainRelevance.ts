@@ -229,6 +229,7 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
 }
 
 /** What puts an item together from parts, and what takes it apart again. */
+const MINES = /:(Space%20Mining|Void%20Miner)$/;
 const ASSEMBLES = /Assembl|Crafting%20|Crafter|Extruder/;
 /** The last stage whose machines count as the usual ones. */
 const MIDGAME = 5;
@@ -240,6 +241,7 @@ const SMALL =
   /^i:(gregtech:gt\.metaitem\.01:1\d{3}$|bartworks:.*dustSmall:|miscutils:itemDustSmall)/;
 const TINY =
   /^i:(gregtech:gt\.metaitem\.01:(\d{1,3}|9\d{3})$|bartworks:.*dustTiny:|miscutils:itemDustTiny|IC2:itemDustSmall:)/;
+const SHAPES = /:(Lathe|Fluid%20Solidifier|Cutting%20Machine|Bending%20Machine|Forming%20Press)$/;
 const RECYCLES = /:gregtech:(Macerator|Arc%20Furnace|Fluid%20Extractor)$/;
 const ASPECTS = 'recipeType:thaumcraft:Item%20aspects';
 
@@ -384,12 +386,13 @@ export class ChainRelevance {
 
   /**
    * Whether a recipe recycles what the step before put together into something that never went in.
-   * A wand that takes only iron to make is ground to iron and wood.
+   * A wand that takes only iron to make is ground to iron and wood. With `shaped`, that counts for
+   * what a machine only gives another shape too.
    */
-  invents(output: number, recipe: number, before: number): boolean {
+  invents(output: number, recipe: number, before: number, shaped = false): boolean {
     return (
       RECYCLES.test(this.machine(recipe)) &&
-      ASSEMBLES.test(this.machine(before)) &&
+      (ASSEMBLES.test(this.machine(before)) || (shaped && SHAPES.test(this.machine(before)))) &&
       !this.graph.recipes[before]![2].some((slot) => this.family[slot] === this.family[output])
     );
   }
@@ -397,6 +400,11 @@ export class ChainRelevance {
   /** Whether a recipe puts parts together, none of which is more to the point than another. */
   assembles(recipe: number): boolean {
     return ASSEMBLES.test(this.machine(recipe));
+  }
+
+  /** Whether a recipe digs something up, whatever it takes to do so. */
+  mines(recipe: number): boolean {
+    return MINES.test(this.machine(recipe));
   }
 
   /** The cost of getting an output that a recipe gives only now and then. */

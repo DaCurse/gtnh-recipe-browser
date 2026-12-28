@@ -4,6 +4,7 @@ import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
 import type { ChainSource } from './chainSources';
 import type { ChainPath } from './recipeChain';
+import type { ChainWay } from './recipeChainSources';
 import type { Recipe } from '../types';
 
 export class RecipeChainState {
@@ -12,7 +13,7 @@ export class RecipeChainState {
   error = $state('');
   paths = $state.raw<Array<ChainPath & { recipes: Recipe[]; routes: Array<Recipe[] | null> }>>([]);
   /** What the output can be made from, if the person named nothing that they have. */
-  sources = $state.raw<ChainSource[]>([]);
+  ways = $state.raw<ChainWay[]>([]);
   /** Where the output is found, if there is no need to make it. */
   found = $state.raw<ChainSource>();
   /** The one of the sources that the routes start with. */
@@ -74,9 +75,9 @@ export class RecipeChainState {
           return;
         }
         if (message.type === 'sources') {
-          this.sources = message.sources;
+          this.ways = message.ways;
           this.found = message.found;
-          this.start = this.sources[0]?.id ?? '';
+          this.start = this.ways[0]?.sources[0]?.id ?? '';
           if (!this.start) this.loading = false;
           return;
         }
@@ -182,7 +183,7 @@ export class RecipeChainState {
       const maxDepth = this.maxDepth;
       const output = outputs[0];
       untrack(() => {
-        this.sources = [];
+        this.ways = [];
         this.found = undefined;
         this.start = '';
         if (inputs.length || !output) return;

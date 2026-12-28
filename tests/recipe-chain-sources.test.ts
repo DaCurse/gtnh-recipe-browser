@@ -32,6 +32,23 @@ describe('what the world gives', () => {
       productionGoodsIds: ['f:gregtech:liquid_light_oil'],
       usageGoodsIds: [place('TE')],
     }),
+    page({
+      category: 'meteor-ritual',
+      payload: {
+        focusGoodsId: 'i:test:common:0',
+        ores: [
+          { goodsId: 'i:gregtech:gt.blockores2:2070', estimatedAmount: 10 },
+          { goodsId: 'i:gregtech:gt.blockores2:2089', estimatedAmount: 10 },
+        ],
+      },
+    }),
+    page({
+      category: 'meteor-ritual',
+      payload: {
+        focusGoodsId: 'i:test:rich:0',
+        ores: [{ goodsId: 'i:gregtech:gt.blockores2:2070', estimatedAmount: 500 }],
+      },
+    }),
   ]);
   const source = (id: string) => sources.find((one) => one.id === id);
 
@@ -45,7 +62,15 @@ describe('what the world gives', () => {
 
   it('gives the crushed ore if there are only small ores', () => {
     expect(source('i:gregtech:gt.metaitem.03:5036')).toBeUndefined();
-    expect(source('i:gregtech:gt.metaitem.01:5036')?.stage).toBe(1);
+    expect(source('i:gregtech:gt.metaitem.01:5036')).toMatchObject({ stage: 1, small: true });
+  });
+
+  it('gives what only meteors bring, the richest meteor first', () => {
+    expect(source('i:gregtech:gt.metaitem.03:5070')).toMatchObject({
+      places: [],
+      meteors: ['i:test:rich:0', 'i:test:common:0'],
+    });
+    expect(source('i:gregtech:gt.metaitem.03:5089')?.meteors).toBeUndefined();
   });
 
   it('puts underground fluids at the rocket that reaches them', () => {
@@ -57,7 +82,8 @@ describe('what the world gives', () => {
   });
 
   it('reads only the pages about ores and fluids', () => {
-    expect(isSourcePage('special-gt-ore-vein-000')).toBe(true);
+    expect(isSourcePage('special-gt-ore-vein-root')).toBe(true);
+    expect(isSourcePage('special-meteor-ritual-root')).toBe(true);
     expect(isSourcePage('special-thaumcraft-aspect-000')).toBe(false);
   });
 });
@@ -94,7 +120,8 @@ async function sourcesOf(
     stage: late[id] ?? 0,
     places: [place('Ow')],
   }));
-  return (await graph.sources(all, output, 12)).map(({ id }) => id);
+  const ways = await graph.sources(all, output, 12);
+  return ways.map(({ through, sources }) => [through, sources.map(({ id }) => id)]);
 }
 
 describe('where something comes from', () => {
@@ -109,8 +136,31 @@ describe('where something comes from', () => {
       ['i:else', 'i:other'],
     ];
     expect(await sourcesOf(rows, ['i:far', 'i:near', 'i:else'], 'i:metal')).toEqual([
-      'i:near',
-      'i:far',
+      [undefined, ['i:near', 'i:far']],
+    ]);
+  });
+
+  it('puts sources together that meet in one material', async () => {
+    const rows: Array<[string, string]> = [
+      ['i:own', 'i:metal'],
+      ['i:one', 'i:between'],
+      ['i:two', 'i:between'],
+      ['i:between', 'i:metal'],
+    ];
+    expect(await sourcesOf(rows, ['i:own', 'i:one', 'i:two'], 'i:metal')).toEqual([
+      [undefined, ['i:own']],
+      ['i:between', ['i:one', 'i:two']],
+    ]);
+  });
+
+  it('names no material that every way goes through', async () => {
+    const rows: Array<[string, string]> = [
+      ['i:one', 'i:between'],
+      ['i:two', 'i:between'],
+      ['i:between', 'i:metal'],
+    ];
+    expect(await sourcesOf(rows, ['i:one', 'i:two'], 'i:metal')).toEqual([
+      [undefined, ['i:one', 'i:two']],
     ]);
   });
 
@@ -120,9 +170,9 @@ describe('where something comes from', () => {
       ['i:home', 'i:crushed'],
       ['i:crushed', 'i:metal'],
     ];
-    expect((await sourcesOf(rows, ['i:planet', 'i:home'], 'i:metal', { 'i:planet': 9 }))[0]).toBe(
-      'i:home',
-    );
+    expect(await sourcesOf(rows, ['i:planet', 'i:home'], 'i:metal', { 'i:planet': 9 })).toEqual([
+      [undefined, ['i:home', 'i:planet']],
+    ]);
   });
 
   it('leaves out what only helps the ore along', async () => {
@@ -133,7 +183,21 @@ describe('where something comes from', () => {
       ['i:purified', 'i:metal'],
       ['i:reed', 'f:wash'],
     ];
-    expect(await sourcesOf(rows, ['i:reed', 'i:ore'], 'i:metal')).toEqual(['i:ore']);
+    expect(await sourcesOf(rows, ['i:reed', 'i:ore'], 'i:metal')).toEqual([[undefined, ['i:ore']]]);
+  });
+
+  it('looks past a way that has the metal from a leaf that nobody can make', async () => {
+    const rows: Array<[string, string]> = [
+      ['i:ore', 'i:crushed'],
+      ['i:crushed i:leaf', 'i:metal'],
+      ['i:crushed', 'i:dust'],
+      ['i:dust', 'i:metal'],
+      ['i:cactus', 'f:acid'],
+      ['f:acid i:leaf', 'i:metal'],
+    ];
+    expect(await sourcesOf(rows, ['i:ore', 'i:cactus'], 'i:metal')).toEqual([
+      [undefined, ['i:ore']],
+    ]);
   });
 
   it('finds nothing for what nothing gives', async () => {

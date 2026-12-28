@@ -1,17 +1,32 @@
-import { listAt, weights, type ChainRelevance } from './chainRelevance';
-import type { ChainSource } from './chainSources';
+import { listAt, type ChainRelevance } from './chainRelevance';
+import { dugForms, type ChainSource } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
 
+/** Sources that lead to an output by the same material. */
+export interface ChainWay {
+  /** What they all become on the way, unless the output is in the sources themselves. */
+  through?: string;
+  sources: ChainSource[];
+}
+
 interface SourcesOptions {
   maxDepth: number;
-  /** How many to list. */
-  limit: number;
   signal?: AbortSignal;
 }
 
+/** How many ways to list, and how many sources of each. */
+const WAYS = 4;
+/** How much heavier a borrowed ingredient may be than what the way carries. */
+const MAIN = 1;
+const SOURCES = 12;
+/** How often to look for another way from an ore whose best one doesn't need it. */
+const ROUNDS = 4;
+
 /** How much worse than the best start others may be. */
 const SPREAD = 14;
+/** How much further to look for others that join a way. */
+const JOINS = 3;
 /** How many recipes take a fluid that is there in any factory. */
 const UTILITY = 150;
 /** How many materials give a byproduct that says nothing about where it came from. */
@@ -26,7 +41,10 @@ const GIVEN = 0.1;
 /** Ores as items. Those that no vein has can't be had at all. */
 const ORE = /^i:.*(blockores|metaitem\.03:5\d{3}$|oreRaw|RawOre|rawOre)/;
 const NEVER = 13;
-const isOre = ({ id, places }: ChainSource) => places.length > 0 && id.startsWith('i:');
+/** When to expect what the graph doesn't say the origin of, such as crops and combs. */
+const UNKNOWN = 4;
+const isOre = ({ id, places, meteors, asteroid }: ChainSource) =>
+  id.startsWith('i:') && (places.length > 0 || !!meteors || !!asteroid);
 
 /** The stage of the game that each item is within reach at, by the latest thing it can't avoid. */
 function stagesFrom(
@@ -50,7 +68,7 @@ function stagesFrom(
   ids.forEach((id, node) => {
     const source = sources.get(node);
     if (source) reach(node, source.stage);
-    else if (!made[node] && !ORE.test(id)) reach(node, 0);
+    else if (!made[node] && !ORE.test(id)) reach(node, UNKNOWN);
   });
   const finish = (recipe: number) => {
     const at = Math.min(NEVER - 1, Math.max(stage, Math.ceil(relevance.stageOf(recipe))));
@@ -70,18 +88,52 @@ function stagesFrom(
   return stages;
 }
 
-/** Finds what a player can gather to make something, the easiest first. */
-export async function findSources(
+/** What only ever comes out of an ore, such as the crushed and the washed form of it. */
+function oreForms(
+  { recipes, ids }: ChainGraph,
+  { links }: ChainRelevance,
+  foreign: (item: number) => boolean,
+): Uint8Array {
+  const { members, groupsOf, consumers } = links;
+  const forms = new Uint8Array(ids.length);
+  /** How many recipes make each item without an ore. */
+  const others = new Uint32Array(ids.length);
+  recipes.forEach(([, , inputs, outputs]) => {
+    if (inputs.some((slot) => members(slot).every(foreign))) return;
+    for (const item of new Set(outputs.flatMap(members))) others[item]!++;
+  });
+  const seen = new Uint8Array(recipes.length);
+  const queue: number[] = [];
+  const mark = (item: number) => {
+    if (forms[item]) return;
+    forms[item] = 1;
+    queue.push(item);
+  };
+  ids.forEach((id, item) => {
+    if (ORE.test(id)) mark(item);
+  });
+  for (let item = queue.pop(); item !== undefined; item = queue.pop())
+    for (const slot of [item, ...listAt(groupsOf, item)])
+      for (const recipe of listAt(consumers, slot)) {
+        if (seen[recipe] || !members(slot).every((member) => forms[member])) continue;
+        if (recipes[recipe]![2].some((input) => members(input).every(foreign))) continue;
+        seen[recipe] = 1;
+        for (const output of new Set(recipes[recipe]![3].flatMap(members)))
+          if (others[output]! && !--others[output]!) mark(output);
+      }
+  return forms;
+}
+
+/** What is the same for every output. */
+export function surveySources(
   graph: ChainGraph,
   relevance: ChainRelevance,
   lookup: ReadonlyMap<string, number>,
   sources: readonly ChainSource[],
-  target: number,
-  { maxDepth, limit, signal }: SourcesOptions,
-): Promise<ChainSource[]> {
-  const { recipes, ids, gains = [] } = graph;
+) {
+  const { recipes, ids } = graph;
   const { members } = relevance.links;
-  const { family, containers, filled, weight, origins, uses } = relevance;
+  const { family, containers, filled, uses } = relevance;
   const popular = new Float64Array(family.length);
   const fluids = new Set<number>();
   const solid = new Set<number>();
@@ -96,6 +148,44 @@ export async function findSources(
     if (node !== undefined) starts.set(node, source);
   }
   const stages = stagesFrom(graph, relevance, starts);
+  // A meteor is as late as what it takes.
+  for (const [node, source] of starts) {
+    if (!source.meteors) continue;
+    const takenAt = (focus: string) => stages[lookup.get(focus)!] ?? NEVER;
+    const focus = [...source.meteors].sort((one, other) => takenAt(one) - takenAt(other))[0]!;
+    const stage = Math.max(source.stage, takenAt(focus));
+    starts.set(node, { ...source, meteors: [focus], stage });
+  }
+  // Asteroids have ores that no planet has.
+  recipes.forEach(([, , inputs, outputs], recipe) => {
+    if (!inputs.length || !relevance.mines(recipe)) return;
+    for (const output of outputs) {
+      const forms = dugForms(ids[output]!).map((id) => lookup.get(id));
+      const raw = forms[0];
+      if (raw === undefined || forms.some((form) => form !== undefined && starts.has(form)))
+        continue;
+      const stage = Math.ceil(relevance.stageOf(recipe));
+      starts.set(raw, { id: ids[raw]!, stage, places: [], asteroid: true });
+    }
+  });
+  const made = new Set(recipes.flatMap(([, , , outputs]) => outputs.flatMap(members)));
+  /** Neither made nor found, such as the combs of bees and the leaves of crops. */
+  const foreign = (item: number) => !made.has(item) && !starts.has(item) && !ORE.test(ids[item]!);
+  const oreForm = oreForms(graph, relevance, foreign);
+  return { starts, stages, popular, fluids, solid, foreign, oreForm };
+}
+
+/** Finds what a player can gather to make something, the easiest first. */
+export async function findSources(
+  graph: ChainGraph,
+  relevance: ChainRelevance,
+  { starts, stages, popular, fluids, solid, foreign, oreForm }: ReturnType<typeof surveySources>,
+  target: number,
+  { maxDepth, signal }: SourcesOptions,
+): Promise<ChainWay[]> {
+  const { recipes, ids, gains = [] } = graph;
+  const { members } = relevance.links;
+  const { family, containers, weight, origins } = relevance;
   let paused = performance.now();
   const pause = async () => {
     signal?.throwIfAborted();
@@ -108,9 +198,16 @@ export async function findSources(
   const grows = new Set(
     gains.filter(([item]) => family[item] === family[target]).flatMap(([, ...steps]) => steps),
   );
-  const { ahead, via, onto } = await waysTo(relevance, recipes, target, {
+  /** What goes into a step, and the ingredient of it that could do without. */
+  const helped = new Set<string>();
+  const helpedSlots = new Set<number>();
+  const options = {
     // A cell only holds what it is filled with, and helium only cools hot osmiridium.
-    idle: (recipe, slot, output) =>
+    idle: (recipe: number, slot: number, output: number) =>
+      relevance.mines(recipe) ||
+      (helpedSlots.has(slot) &&
+        (helped.has(`${slot}>${output}`) ||
+          recipes[recipe]![2].some((other) => helped.has(`${slot}+${other}`)))) ||
       (containers.has(slot) && family[slot] !== family[output]) ||
       (!grows.has(recipe) &&
         recipes[recipe]![2].some(
@@ -120,10 +217,11 @@ export async function findSources(
             (family[other] === family[target] || family[other] === family[output]),
         )),
     ends: new Set(starts.keys()),
-    known: new Set(),
-    spread: SPREAD,
+    known: new Set<number>(),
+    spread: SPREAD + JOINS,
     pause,
-  });
+  };
+  let { ahead, via, onto } = await waysTo(relevance, recipes, target, options);
   /** Water, oxygen and other fluids that so much takes that they are never the point of a route. */
   const utility = (material: number) =>
     fluids.has(material) && !solid.has(material) && popular[material]! >= UTILITY;
@@ -143,8 +241,13 @@ export async function findSources(
     for (let node = start; node !== target; node = onto[node]!) own.add(family[node]!);
     const known = new Set([start]);
     const through = [family[start]!];
+    /** The last form that each of the materials takes. */
+    const forms = [start];
     const besides = new Set<number>();
     let main = true;
+    /** The first step that could do without it. */
+    let loose = '';
+    let blame: number | undefined;
     let { stage } = starts.get(start)!;
     let steps = 0;
     let before: number | undefined;
@@ -160,6 +263,14 @@ export async function findSources(
         else if (!containers.has(slot)) {
           heaviest = Math.max(heaviest, weight[slot]!);
           let extra = NEVER;
+          // What is in another ore comes from that ore, and what is in a comb from the bees.
+          if (
+            members(slot).every((item) => oreForm[item] && !own.has(family[item]!)) ||
+            (members(slot).every(foreign) && !relevance.assembles(recipe))
+          ) {
+            main = false;
+            blame ??= slot;
+          }
           for (const item of members(slot)) {
             besides.add(family[item]!);
             extra = Math.min(extra, stages[item]!);
@@ -168,13 +279,15 @@ export async function findSources(
               !relevance.assembles(recipe) &&
               ahead[item]! < ahead[node]! &&
               !needsAny(item, own)
-            )
+            ) {
               main = false;
+              blame ??= slot;
+            }
           }
           stage = Math.max(stage, extra);
         }
-      main &&= heaviest <= weights.main * carried || relevance.assembles(recipe);
-      if (before !== undefined && relevance.invents(next, recipe, before)) main = false;
+      main &&= heaviest <= MAIN * carried || relevance.assembles(recipe);
+      if (before !== undefined && relevance.invents(next, recipe, before, true)) main = false;
       const entered = family[next]!;
       if (entered !== through.at(-1)) {
         // Bone makes a tank gauge, but the steel that it is melted to came from elsewhere.
@@ -183,11 +296,16 @@ export async function findSources(
         if (next !== target && relevance.loss(recipe, next) && origins[entered]! >= COMMON)
           main = false;
         through.push(entered);
+        forms.push(next);
+      } else forms[forms.length - 1] = next;
+      if (!main) {
+        const slot = slots.find((slot) => members(slot).includes(node))!;
+        loose ||= blame === undefined ? `${slot}>${next}` : `${slot}+${blame}`;
       }
       for (const item of made.flatMap(members)) known.add(item);
       before = recipe;
     }
-    return { through, besides, main, stage };
+    return { through, forms, besides, main, loose, stage };
   };
   interface Found extends NonNullable<ReturnType<typeof follow>> {
     source: ChainSource;
@@ -196,32 +314,43 @@ export async function findSources(
   const found: Found[] = [];
   /** Those that only help something else along: water washes an ore, but gives no metal. */
   const helpers: Found[] = [];
-  const known = new Set<string>();
   let best = Infinity;
   const extraCost = (source: ChainSource, stage: number) =>
     relevance.lateAt(stage) + (isOre(source) || ids[target]!.startsWith('f:') ? 0 : UNLIKELY);
-  const candidates = [...starts]
-    .map(([node, source]) => ({
-      node,
-      source,
-      cost: ahead[node]! + extraCost(source, source.stage),
-    }))
-    .filter(({ node, cost }) => cost < Infinity && node !== target)
-    .sort((one, other) => one.cost - other.cost);
-  for (const { node, source, cost } of candidates) {
-    if (cost > best + SPREAD) break;
-    const way = follow(node);
-    if (!way) continue;
-    // Many ores hold the material itself, but those that only give stone dust are all one way.
-    const between = way.through.slice(1, -1).join();
-    if (between && known.has(between)) continue;
-    const helps = !way.main;
-    // What has to be brought along can come later than what it starts with.
-    const own = ahead[node]! + extraCost(source, way.stage);
-    (helps ? helpers : found).push({ ...way, source, cost: own });
-    if (helps) continue;
-    known.add(between);
-    best = Math.min(best, own);
+  const left = new Map(starts);
+  left.delete(target);
+  for (let round = 0; ; round++) {
+    const candidates = [...left]
+      .map(([node, source]) => ({
+        node,
+        source,
+        cost: ahead[node]! + extraCost(source, source.stage),
+      }))
+      .filter(({ cost }) => cost < Infinity)
+      .sort((one, other) => one.cost - other.cost);
+    let again = false;
+    for (const { node, source, cost } of candidates) {
+      if (cost > best + SPREAD + JOINS) break;
+      const way = follow(node);
+      if (!way) continue;
+      // What has to be brought along can come later than what it starts with.
+      const own = ahead[node]! + extraCost(source, way.stage);
+      if (way.main) {
+        found.push({ ...way, source, cost: own });
+        best = Math.min(best, own);
+        left.delete(node);
+      } else {
+        if (!round) helpers.push({ ...way, source, cost: own });
+        // Its best way may not need an ore that gives the output by the next one.
+        if (isOre(source)) {
+          helped.add(way.loose);
+          helpedSlots.add(parseInt(way.loose));
+          again = true;
+        }
+      }
+    }
+    if (!again || round + 1 >= ROUNDS) break;
+    ({ ahead, via, onto } = await waysTo(relevance, recipes, target, options));
   }
   // Coke and cactus charcoal make steel alike, but none without iron: it comes from the iron.
   const share = new Map<number, number>();
@@ -256,15 +385,30 @@ export async function findSources(
       through.slice(1, -1).some((material) => mined.has(material)) ||
       ![...besides].some((material) => mined.has(material)),
   );
-  // What becomes the same thing on the way is spread out.
-  const repeats = new Map<number, number>();
-  for (const one of own) {
-    if (one.through.length < 3) continue;
-    const last = one.through.at(-2)!;
-    const count = repeats.get(last) ?? 0;
-    repeats.set(last, count + 1);
-    one.cost += Math.min(count, 4) * weights.repeat;
+  const listed = (own.length ? own : helpers).sort((one, other) => one.cost - other.cost);
+  const passing = new Map<number, number>();
+  for (const { through } of listed)
+    for (const material of through.slice(0, -1))
+      passing.set(material, (passing.get(material) ?? 0) + 1);
+  /** The last material on the way that some of the others have too, but not all of them. */
+  const meeting = ({ through }: Found) => {
+    for (let at = through.length - 2; at > 0; at--) {
+      const count = passing.get(through[at]!)!;
+      if (count > 1 && count < listed.length) return at;
+    }
+  };
+  const ways = new Map<number | undefined, ChainWay>();
+  for (const one of listed) {
+    const at = meeting(one);
+    const key = at === undefined ? undefined : one.through[at];
+    const way = ways.get(key);
+    if (way) {
+      if (way.sources.length < SOURCES) way.sources.push(one.source);
+    } else if (ways.size < WAYS && one.cost <= listed[0]!.cost + SPREAD)
+      ways.set(key, {
+        through: at === undefined ? undefined : ids[one.forms[at]!],
+        sources: [one.source],
+      });
   }
-  own.sort((one, other) => one.cost - other.cost);
-  return (own.length ? own : helpers).slice(0, limit).map(({ source }) => source);
+  return [...ways.values()];
 }

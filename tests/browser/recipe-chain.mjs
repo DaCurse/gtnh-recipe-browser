@@ -278,13 +278,22 @@ try {
   assert.equal(await pollucite.getAttribute('aria-pressed'), 'true');
   await sources.getByText(/^Found in Overworld/).waitFor();
   await page.locator('.chain-steps').waitFor({ timeout: 120000 });
+  // Ores that give rubidium in the same way stand together, under what they all become.
+  await sources.getByRole('heading', { name: 'Through Molten Cobalt' }).waitFor();
+  const more = sources.getByRole('button', { name: /^\d+ more$/ });
+  await more.click();
+  await sources.getByRole('button', { name: 'Raw Cobaltite Ore' }).waitFor();
+  assert.equal(await more.count(), 0);
   // Another output replaces the sources, and another source the routes.
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
   await lead.waitFor({ timeout: 120000 });
+  await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).click();
+  await sources.getByText(/^Falls with a meteor that takes /).waitFor();
+  await lead.click();
   await finish();
   const fromLead = await page.locator('.chain-steps').innerText();
-  const second = sources.getByRole('button').nth(1);
+  const second = sources.getByRole('button', { name: 'Raw Miessiite Ore' });
   await second.click();
   await page.waitForFunction(
     (before) => {

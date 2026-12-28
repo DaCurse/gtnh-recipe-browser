@@ -7,6 +7,12 @@ export interface ChainSource {
   stage: number;
   /** The dimensions that it is found in, the nearest first. */
   places: string[];
+  /** Whether it is only there as small ores. */
+  small?: true;
+  /** What the meteors take that it comes with, the one with the most of it first. */
+  meteors?: string[];
+  /** Whether it comes from asteroids, if no place has it. */
+  asteroid?: true;
 }
 
 /** The rocket that each planet asks for, by the ending of its NEI item. */
@@ -53,6 +59,9 @@ const DROPS = [
   'wool',
 ].map((name) => `i:minecraft:${name}:0`);
 
+/** Each meteor takes an awakened crystal, 100,000 LP and an item that is often a late machine. */
+const METEOR = 6;
+
 /** What there is everywhere, or grows. */
 const BASICS = [
   'f:minecraft:water',
@@ -89,12 +98,25 @@ const RAW =
 const CRUSHED = /^i:(gregtech:gt\.metaitem\.01:5\d{3}|bartworks:gt\.bwMetaGeneratedcrushed:\d+)$/;
 
 export const isSourcePage = (logicalId: string) =>
-  /^special-(gt-ore-vein|gt-small-ore|nei-gtneioreplugin\..*UndergroundFluid)-/.test(logicalId);
+  /^special-(gt-ore-vein|gt-small-ore|meteor-ritual|nei-gtneioreplugin\..*UndergroundFluid)-/.test(
+    logicalId,
+  );
 
 interface OrePayload {
   dimensionGoodsIds?: Record<string, string>;
   layers?: Array<{ oreGoodsId?: string; goodsIds?: string[] }>;
   goodsIds?: string[];
+  /** A meteor's. */
+  focusGoodsId?: string;
+  ores?: Array<{ goodsId: string; estimatedAmount: number }>;
+}
+
+/** The raw form of an ore block, and the crushed one that small ores drop. */
+export function dugForms(block: string): string[] {
+  const meta = /^i:gregtech:gt\.blockores\d*:(\d+)$/.exec(block)?.[1];
+  if (!meta) return [];
+  const form = 5000 + (Number(meta) % 1000);
+  return [`i:gregtech:gt.metaitem.03:${form}`, `i:gregtech:gt.metaitem.01:${form}`];
 }
 
 /**
@@ -110,6 +132,7 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
     found.set(id, all);
   };
   const crushed: Array<[raw: string | undefined, id: string | undefined, places: string[]]> = [];
+  const fallen = new Map<string, Map<string, number>>();
   for (const { category, payload, productionGoodsIds, usageGoodsIds } of records) {
     const ore = (payload ?? {}) as OrePayload;
     const places = Object.values(ore.dimensionGoodsIds ?? {});
@@ -123,7 +146,15 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         forms.find((id) => CRUSHED.test(id)),
         places,
       ]);
-    } else
+    } else if (category === 'meteor-ritual')
+      for (const { goodsId, estimatedAmount } of ore.ores ?? []) {
+        const raw = dugForms(goodsId)[0];
+        if (!raw || !ore.focusGoodsId) continue;
+        const takes = fallen.get(raw) ?? new Map();
+        takes.set(ore.focusGoodsId, estimatedAmount);
+        fallen.set(raw, takes);
+      }
+    else
       for (const id of productionGoodsIds ?? [])
         add(
           id,
@@ -131,7 +162,12 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         );
   }
   // Of an ore that also comes in veins, the raw form stands for both.
-  for (const [raw, id, places] of crushed) add(raw && found.has(raw) ? raw : id, places);
+  const small = new Set<string>();
+  for (const [raw, id, places] of crushed) {
+    const vein = raw && found.has(raw);
+    if (id && !vein) small.add(id);
+    add(vein ? raw : id, places);
+  }
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
     ...DROPS.map((id) => ({ id, stage: MOB_FARM, places: [] })),
@@ -139,7 +175,20 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
       .filter(([id]) => !BASICS.includes(id))
       .map(([id, all]) => {
         const places = [...all].sort((one, other) => stageAt(one) - stageAt(other));
-        return { id, places, stage: places.length ? stageAt(places[0]!) : 9 };
+        return {
+          id,
+          places,
+          stage: places.length ? stageAt(places[0]!) : 9,
+          ...(small.has(id) && { small: true as const }),
+        };
       }),
+    ...[...fallen]
+      .filter(([raw]) => !found.has(raw) && !found.has(raw.replace('.03:', '.01:')))
+      .map(([id, takes]) => ({
+        id,
+        stage: METEOR,
+        places: [],
+        meteors: [...takes].sort((one, other) => other[1] - one[1]).map(([focus]) => focus),
+      })),
   ];
 }

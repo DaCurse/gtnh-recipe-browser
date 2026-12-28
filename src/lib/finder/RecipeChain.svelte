@@ -10,6 +10,7 @@
   import Select from '../ui/Select.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
   import type { ChainSource } from './chainSources';
+  import type { ChainWay } from './recipeChainSources';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
   let {
@@ -34,13 +35,34 @@
   const label = (id: string) => entries.get(id)?.name ?? id;
   const inputs = $derived(constraints.inputs.length ? constraints.inputs : [chain.start]);
   const PLACES = 4;
-  const placesOf = ({ places }: ChainSource) =>
-    !places.length
-      ? 'the world'
-      : places.length > PLACES + 1
-        ? `${places.slice(0, PLACES).map(label).join(', ')} and ${places.length - PLACES} more`
-        : places.map(label).join(', ');
-  const start = $derived(chain.sources.find(({ id }) => id === chain.start));
+  /** Where a player gets what the world gives, as a sentence. */
+  const whereabouts = ({ places, small, meteors, asteroid }: ChainSource) => {
+    if (meteors) return `Falls with a meteor that takes ${label(meteors[0]!)}.`;
+    if (asteroid) return 'Comes from asteroids, with Space Mining.';
+    if (!places.length) return 'Found in the world.';
+    const found = small ? 'Found only as small ore in' : 'Found in';
+    return places.length > PLACES + 1
+      ? `${found} ${places.slice(0, PLACES).map(label).join(', ')} and ${places.length - PLACES} more.`
+      : `${found} ${places.map(label).join(', ')}.`;
+  };
+  const start = $derived(
+    chain.ways.flatMap(({ sources }) => sources).find(({ id }) => id === chain.start),
+  );
+  const isOre = ({ id, places, meteors, asteroid }: ChainSource) =>
+    id.startsWith('i:') && (places.length > 0 || meteors || asteroid);
+  const wayTitle = ({ through, sources }: ChainWay) =>
+    through
+      ? `Through ${label(through)}`
+      : sources.every(isOre)
+        ? 'Straight from the ore'
+        : 'Directly';
+  /** How many sources of a way show before the rest is asked for. */
+  const SHOWN = 4;
+  let unfolded = $state.raw<readonly ChainWay[]>([]);
+  const shown = (way: ChainWay) =>
+    unfolded.includes(way) || way.sources.length <= SHOWN + 1
+      ? way.sources
+      : way.sources.filter(({ id }, index) => index < SHOWN || id === chain.start);
 </script>
 
 <section class="chain-view" aria-label="Recipe chain results">
@@ -56,33 +78,41 @@
     </div>
   </div>
   <p class="chain-note">Amounts and machine tiers aren’t checked.</p>
-  {#if chain.found && !chain.loading && !chain.sources.length}
-    <EmptyState title="No need to make this" text={`It’s found in ${placesOf(chain.found)}.`} />
-  {:else if !constraints.inputs.length && !chain.loading && !chain.error && !chain.sources.length}
+  {#if chain.found && !chain.loading && !chain.ways.length}
+    <EmptyState title="No need to make this" text={whereabouts(chain.found)} />
+  {:else if !constraints.inputs.length && !chain.loading && !chain.error && !chain.ways.length}
     <EmptyState title="No source found" text="Allow more steps, or add an input you have." />
   {/if}
-  {#if chain.sources.length}
+  {#if chain.ways.length}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
       <h2 id="chain-sources-title">Comes from</h2>
-      <div class="source-choices">
-        {#each chain.sources as source (source.id)}
-          {@const entry = entries.get(source.id)}
-          <button
-            class="mc-button small wrap"
-            aria-pressed={source.id === chain.start}
-            onclick={() => chain.startWith(source.id)}
-          >
-            {#if entry}<ItemIcon {entry} size={32} />{/if}
-            {label(source.id)}
-          </button>
-        {/each}
-      </div>
-      {#if start?.places.length}
-        <p class="chain-note">Found in {placesOf(start)}.</p>
-      {/if}
+      {#each chain.ways as way (way)}
+        {#if chain.ways.length > 1 || way.through}<h3>{wayTitle(way)}</h3>{/if}
+        <div class="source-choices">
+          {#each shown(way) as source (source.id)}
+            {@const entry = entries.get(source.id)}
+            <button
+              class="mc-button small wrap"
+              aria-pressed={source.id === chain.start}
+              onclick={() => chain.startWith(source.id)}
+            >
+              {#if entry}<ItemIcon {entry} size={32} />{/if}
+              {label(source.id)}
+            </button>
+          {/each}
+          {#if shown(way).length < way.sources.length}
+            <button class="mc-button small" onclick={() => (unfolded = [...unfolded, way])}>
+              {way.sources.length - shown(way).length} more
+            </button>
+          {/if}
+        </div>
+        {#if start && way.sources.includes(start) && (start.places.length || start.meteors || start.asteroid)}
+          <p class="chain-note">{whereabouts(start)}</p>
+        {/if}
+      {/each}
       {#if chain.found}
         <p class="chain-note">
-          {label(chain.found.id)} is also found in {placesOf(chain.found)}.
+          You can also get {label(chain.found.id)} as it is. {whereabouts(chain.found)}
         </p>
       {/if}
     </section>
@@ -232,11 +262,16 @@
   .chain-sources {
     margin-top: 22px;
   }
+  h3 {
+    margin: 14px 0 0;
+    color: var(--color-text-muted);
+    font: 400 var(--text-sm) / 16px var(--font-sans);
+  }
   .source-choices {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 6px;
   }
   @media (max-width: 520px) {
     .source-choices {

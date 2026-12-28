@@ -16,19 +16,25 @@ chance counts as possible, but surer ways come first.
 
 ## Without an input
 
-With one output and no input, the page works back to what the world gives. It lists up to eight sources under **Comes
-from**, selects the first, and searches for routes from it as if it were the input.
+With one output and no input, the page works back to what the world gives. It lists sources under **Comes from**,
+selects the first, and searches for routes from it as if it were the input.
 
-- **What counts as a source.** The ores and fluids on NEI's vein, small ore and underground fluid pages, and a short list
-  in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops from mobs. Many ores exist only as items.
-  Rubidium ore has no vein, so it is never offered.
+- **What counts as a source.** The ores and fluids on NEI's pages about veins, small ores, underground fluids and meteors,
+  the ores of Space Mining, and a short list in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops
+  from mobs. The page says where each one is found. Meteors and asteroids only add ores that no planet has.
+- **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
+  some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
-  Sources from later planets cost more, and so do ways that borrow an ingredient that comes late.
+  Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
+  the item that it takes.
+- **Ways.** Sources that become the same material are listed together, such as **Through Molten Cobalt** for rubidium. A
+  material that every way goes through names none.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
-  can't do without the iron. Ores that all go through the same material count once.
+  can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
+  a crop's leaf. If the best way from an ore is like that, the next best is tried, up to three times.
 - **What it does badly.** Assembled items such as circuits need many sources at once, so the first one says little.
 
-The three pages load only when this is used. Their parts are 49 KB together.
+The four pages load only when this is used.
 
 ## Limits
 
