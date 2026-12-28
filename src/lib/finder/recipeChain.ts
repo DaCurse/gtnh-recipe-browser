@@ -24,6 +24,8 @@ export interface ChainGraph {
   gains?: Array<[item: number, first: number, last: number]>;
   /** The recipes that take finished things apart, as NEI sorts them. */
   recycling?: number[];
+  /** The voltage tier of each recipe: 0 for LV and for recipes without power. */
+  tiers?: number[];
 }
 /** The graph of a format 7 dataset. */
 export interface ChainIndex extends ChainGraph {
@@ -66,7 +68,31 @@ export interface ChainSearchOptions {
   maxDepth: number;
   allowExtras: boolean;
   routeLimit?: number;
+  /** The recipe type whose method comes first, if one makes the output's material with it. */
+  machine?: string;
 }
+/** Puts the method first that uses a machine, with its routes. */
+function machineFirst(path: ChainPath, machine: string): ChainPath {
+  const { methods = [], steps, alternatives = [] } = path;
+  const chosen = methods.find((method) => method.machine === machine);
+  if (!chosen || chosen === methods[0]) return path;
+  const all = [steps, ...alternatives];
+  const order = [
+    ...chosen.routes,
+    ...[...all.keys()].filter((index) => !chosen.routes.includes(index)),
+  ];
+  const [first, ...others] = order.map((index) => all[index]!);
+  return {
+    ...path,
+    steps: first!,
+    alternatives: others,
+    methods: [chosen, ...methods.filter((method) => method !== chosen)].map((method) => ({
+      ...method,
+      routes: method.routes.map((index) => order.indexOf(index)),
+    })),
+  };
+}
+
 export interface ChainProgress {
   visited: number;
   recipes: number;
@@ -187,8 +213,8 @@ export class RecipeChainGraph {
   ): Promise<ChainPath[]> {
     const maxDepth = Math.max(1, Math.min(32, Math.floor(options.maxDepth) || 12));
     const routeLimit = Math.max(1, Math.min(50, Math.floor(options.routeLimit ?? 10)));
-    if (options.allowExtras)
-      return searchWithExtras(this.graph, this.ranking(), this.lookup, {
+    if (options.allowExtras) {
+      const paths = await searchWithExtras(this.graph, this.ranking(), this.lookup, {
         inputs,
         outputs,
         maxDepth,
@@ -196,6 +222,9 @@ export class RecipeChainGraph {
         signal,
         onProgress,
       });
+      const { machine } = options;
+      return machine ? paths.map((path) => machineFirst(path, machine)) : paths;
+    }
     const depth = new Int16Array(this.graph.ids.length).fill(-1);
     const via = new Int32Array(this.graph.ids.length).fill(-1);
     const representative = new Int32Array(this.graph.ids.length).fill(-1);

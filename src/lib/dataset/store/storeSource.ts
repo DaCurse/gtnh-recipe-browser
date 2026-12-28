@@ -21,6 +21,7 @@ import {
   CHANCES_PART,
   GAINS_PART,
   RECYCLING_PART,
+  VOLTAGES_PART,
   MOVING_PART,
   STORE_VERSION,
   type CatalogOrder,
@@ -28,6 +29,7 @@ import {
   type ChancesPart,
   type GainsPart,
   type RecyclingPart,
+  type VoltagesPart,
   type DetailsPart,
   type StartPart,
   type StorePart,
@@ -201,14 +203,15 @@ export class StoreDataset implements DatasetSource {
         console.warn(`Unable to read the ${key} of recipes`, error);
         return undefined;
       });
-    const [part, chances, gains, recycling] = await Promise.all([
+    const [part, chances, gains, recycling, voltages] = await Promise.all([
       this.read<ChainsPart>('chains'),
       optional<ChancesPart>(CHANCES_PART),
       optional<GainsPart>(GAINS_PART),
       optional<RecyclingPart>(RECYCLING_PART),
+      optional<VoltagesPart>(VOLTAGES_PART),
     ]);
     signal?.throwIfAborted();
-    return chainGraphOf(part, this.manifest, chances, gains, recycling);
+    return chainGraphOf(part, this.manifest, chances, gains, recycling, voltages);
   }
 
   async entry(

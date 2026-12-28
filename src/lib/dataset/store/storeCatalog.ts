@@ -24,6 +24,7 @@ import {
   type ChancesPart,
   type GainsPart,
   RecyclingPart,
+  VoltagesPart,
   type DetailsPart,
   type StartPart,
   type StoreVersion,
@@ -117,6 +118,7 @@ export function chainGraphOf(
   chances?: ChancesPart,
   gains?: GainsPart,
   recycling?: RecyclingPart,
+  voltages?: VoltagesPart,
 ): ChainGraph {
   const known = chances?.shards.map(
     (rows) => new Map(rows.map((row) => [row.record, row.chances])),
@@ -167,5 +169,8 @@ export function chainGraphOf(
       recipeAt(last),
     ]),
     recycling: recycled,
+    tiers: voltages?.shards.flatMap((runs) =>
+      runs.flatMap(({ tier, count }) => new Array<number>(count).fill(tier)),
+    ),
   };
 }

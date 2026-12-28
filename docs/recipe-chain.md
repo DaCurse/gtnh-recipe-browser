@@ -33,8 +33,9 @@ selects the first, and searches for routes from it as if it were the input.
   cobalt. The page shows six sources at first, and a few of each way come before many of one.
 - **What a way is about.** The last step that makes the output's material from another one says most about a way, as
   those after it only shape it. If its machine is not one of the first, the buttons of that way show the machine instead
-  of the ore, such as a fusion reactor for europium from neodymium. A source is left out if the route from it would take
-  another such machine than the buttons show.
+  of the ore, such as a fusion reactor for europium from neodymium. The route then starts with the method that has this
+  machine, even if the source has an easier one. A source is left out if that method costs too much to be listed or only
+  goes on from what the easier one makes.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
   can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
   a crop's leaf. If the best way from an ore is like that, the next best is tried, up to three times.
@@ -101,6 +102,7 @@ every number from the graph:
 | Cost               | What it means                                                                                                                                                                                             |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The machine        | One more step for each stage of the game that it is behind the first machines, three after stage 5. Only the latest machine of a route counts fully, the others half: who has a flotation cell has a mill |
+| The power          | Two more steps for each voltage tier of a recipe after LuV, as if its machine came that late. Lower tiers are free: they follow each other quickly, and no player goes through bricks to save one         |
 | Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen                                                                                                           |
 | The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more                                                                                                         |
 | Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                                                                                                                               |
@@ -120,7 +122,8 @@ every number from the graph:
   The other trick is to go on with what fills a cell that the route made. The recipes are real, so steel to tin does show
   the cell, but nobody who looks for a machine hull means that.
 - A route that goes on as something the ground is made of, such as sand, stone or water, no longer needs its start. Dirt
-  gives sand, sand gives stone dust and that gives bauxite, but nobody needs dirt for it. Such a route waits for
+  gives sand, sand gives stone dust and that gives bauxite, but nobody needs dirt for it. The dust of such ground counts
+  too for a start that isn't ground itself, because nearly every ore gives stone dust. Such a route waits for
   **Find more ways** while there is one that does need the start, unless it is simpler by a cost of more than 4. The search
   itself doesn't count this, so it is still found when there is no other.
 - When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
@@ -180,7 +183,8 @@ references, duplicate recipes, wrong amounts or chances, and missing recipes sto
 The `chances` part lists the recipes that give something only now and then. A copy downloaded before it existed works
 without it, and then every output counts fully. The `gains` part lists the pairs of recipes that multiply an ingredient
 and is just as optional, and so is `recycling`, the recipes that NEI lists as recycling. Without it, the macerator, the
-arc furnace and the fluid extractor count as recycling everything.
+arc furnace and the fluid extractor count as recycling everything. The optional `voltages` part has the voltage tier of
+every recipe. Without it, only the machines tell how late a recipe comes.
 
 ## In the browser
 

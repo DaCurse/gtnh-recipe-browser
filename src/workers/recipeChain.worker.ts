@@ -19,6 +19,7 @@ self.onmessage = (
         maxDepth: number;
         allowExtras: boolean;
         routeLimit?: number;
+        machine?: string;
       }
     | { type: 'sources'; id: number; output: string; maxDepth: number }
     | { type: 'cancel' }

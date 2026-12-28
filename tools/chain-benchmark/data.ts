@@ -4,10 +4,12 @@ import {
   CHANCES_PART,
   GAINS_PART,
   RECYCLING_PART,
+  VOLTAGES_PART,
   type ChainsPart,
   type ChancesPart,
   type GainsPart,
   type RecyclingPart,
+  type VoltagesPart,
   type StartPart,
 } from '../../src/lib/dataset/store/storeFormat';
 import { chainGraphOf } from '../../src/lib/dataset/store/storeCatalog';
@@ -29,12 +31,15 @@ export async function readChainData(folder: string): Promise<ChainData> {
   const { directory, version } = await publishedVersion(folder);
   const { reader, close } = openStore(directory, version);
   const { manifest } = version;
+  const optional = async <T>(key: string) =>
+    reader.has(key) ? ((await reader.part(key)) as T) : undefined;
   const graph = chainGraphOf(
     (await reader.part('chains')) as ChainsPart,
     manifest,
-    reader.has(CHANCES_PART) ? ((await reader.part(CHANCES_PART)) as ChancesPart) : undefined,
-    reader.has(GAINS_PART) ? ((await reader.part(GAINS_PART)) as GainsPart) : undefined,
-    reader.has(RECYCLING_PART) ? ((await reader.part(RECYCLING_PART)) as RecyclingPart) : undefined,
+    await optional<ChancesPart>(CHANCES_PART),
+    await optional<GainsPart>(GAINS_PART),
+    await optional<RecyclingPart>(RECYCLING_PART),
+    await optional<VoltagesPart>(VOLTAGES_PART),
   );
   const { goods } = (await reader.part('start')) as StartPart;
   await close();

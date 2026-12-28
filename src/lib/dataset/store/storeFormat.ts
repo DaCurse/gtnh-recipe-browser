@@ -99,6 +99,13 @@ export interface RecyclingPart {
 }
 export const RECYCLING_PART = 'recycling';
 
+/** The voltage tier of every recipe. Versions without it only know how late each machine comes. */
+export interface VoltagesPart {
+  /** For each shard, runs of recipes with one tier: 0 for LV and for recipes without power. */
+  shards: Array<Array<{ tier: number; count: number }>>;
+}
+export const VOLTAGES_PART = 'voltages';
+
 /** What decides the order of the item list: registry IDs, and the item types with metadata. */
 export interface CatalogOrder {
   registryIds: Array<[key: string, id: number]>;

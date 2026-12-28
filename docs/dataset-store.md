@@ -19,7 +19,8 @@ names the ones they used.
 
 - **Parts.** A part holds one logical shard: a group of recipes, the details of 640 items, and so on. `start` and
   `order` are what the item list needs. `chains` is the graph for Recipe Chain, `chances` lists the outputs
-  it can't count on, `gains` the recipes that multiply an ingredient, and `recycling` those that NEI lists as recycling.
+  it can't count on, `gains` the recipes that multiply an ingredient, `recycling` those that NEI lists as recycling, and `voltages` the
+  voltage tier of each.
   [Multiblocks](multiblocks.md#data) and the
   [mobs](mobs.md#data) have parts of their own, which some versions lack.
 - **Lines.** Versions with the same icon size form a line. It numbers every item once, and each version appends its new
@@ -62,7 +63,7 @@ This rebuilds every shard, compares its SHA-256 with the pack, and compares all 
 
 - A version is appended. Files of older versions stay as they are.
 - A change to `tools/shared-store/` applies to versions that are added after it. `--rebuild-store` applies it to all.
-- `addRecipeParts.ts` once gave the versions from before December 28, 2026 their `chances`, `gains` and `recycling`, read
+- `addRecipeParts.ts` once gave the versions from before December 28, 2026 their `chances`, `gains`, `recycling` and `voltages`, read
   from their own recipes.
 - Replacing a version appends the new one. Data of the old one stays while other versions build on it.
 

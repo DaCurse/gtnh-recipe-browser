@@ -393,7 +393,7 @@ export async function searchWithExtras(
     let first = Infinity;
     // A method that is clearly worse than the first one waits until more are asked for.
     const tooFar = (route: (typeof pool)[number], score: number) =>
-      share <= 1 && score > first + 1 + first * weights.method && !methods.of(route);
+      share <= 1 && score > relevance.methodLimit(first) && !methods.of(route);
     while (pool.length) {
       let pick = -1;
       let lowest = Infinity;

@@ -234,6 +234,7 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
 }
 
 /** What puts an item together from parts, and what takes it apart again. */
+const GRINDS = /:Macerator$/;
 const MINES = /:(Space%20Mining|Void%20Miner)$/;
 const ASSEMBLES = /Assembl|Crafting%20|Crafter|Extruder/;
 /** The last stage whose machines count as the usual ones. */
@@ -266,6 +267,8 @@ export class ChainRelevance {
   readonly filled: ReadonlySet<number>;
   /** The materials that lie around everywhere. */
   private readonly terrain: ReadonlySet<number>;
+  /** What they are ground to, such as stone dust. Nearly every ore gives that too. */
+  private readonly ground: ReadonlySet<number>;
   readonly origins: Float64Array;
 
   constructor(
@@ -299,7 +302,12 @@ export class ChainRelevance {
       ),
     };
     this.recycling = new Set(graph.recycling);
-    this.stage = Float64Array.from(graph.machines ?? [], (machine) => stages[machine] ?? 0);
+    this.machineStages = (graph.machines ?? []).map((machine) => stages[machine] ?? 0);
+    // Up to there the tiers follow each other quickly, and saving one is not worth a longer way.
+    const late = (tier: number) => (tier > MIDGAME ? tier : 0);
+    this.stage = Uint8Array.from(recipes, ([shard], recipe) =>
+      Math.max(this.machineStages[shard] ?? 0, late(graph.tiers?.[recipe] ?? 0)),
+    );
     this.uses = new Float64Array(size);
     const { consumers, groupsOf } = this.links;
     const direct = (node: number) => consumers.start[node + 1]! - consumers.start[node]!;
@@ -337,6 +345,15 @@ export class ChainRelevance {
     this.origins = new Float64Array(size);
     for (const pair of makes) this.origins[pair % size]!++;
     this.terrain = new Set(ids.flatMap((id, node) => (TERRAIN.includes(id) ? family[node]! : [])));
+    this.ground = new Set(
+      recipes.flatMap(([, , inputs, outputs], recipe) =>
+        GRINDS.test(this.machine(recipe)) &&
+        inputs.length === 1 &&
+        members(inputs[0]!).some((item) => TERRAIN.includes(ids[item]!))
+          ? members(outputs[0]!).map((item) => family[item]!)
+          : [],
+      ),
+    );
     this.hub = this.uses.map(
       (_, node) =>
         weights.uses * Math.max(0, Math.log2(1 + most[family[node]!]!) - 4) +
@@ -348,7 +365,10 @@ export class ChainRelevance {
     );
   }
 
-  private readonly stage: Float64Array;
+  /** When a player can run each recipe: once the machine is there, and the power that it takes. */
+  private readonly stage: Uint8Array;
+  /** When a player has the machine of each shard. */
+  private readonly machineStages: readonly number[];
   private readonly recycling: ReadonlySet<number>;
 
   /** What it takes to make each item: the cheapest recipe, with everything it needs. */
@@ -367,8 +387,8 @@ export class ChainRelevance {
       if (value < effort[node]!) queue.push(node, (effort[node] = value));
     };
     const finish = (recipe: number) => {
-      const [shard, , inputs, outputs] = recipes[recipe]!;
-      const value = total[recipe]! + 1.6 ** (this.stage[shard] ?? 0) + (inputs.length ? 0 : 3);
+      const [, , inputs, outputs] = recipes[recipe]!;
+      const value = total[recipe]! + 1.6 ** this.machineStageOf(recipe) + (inputs.length ? 0 : 3);
       for (const output of outputs) for (const item of members(output)) reach(item, value);
     };
     for (let node = 0; node < ids.length; node++) if (!made[node]) reach(node, 2);
@@ -434,14 +454,22 @@ export class ChainRelevance {
 
   /** Whether a route goes on as something that lies around everywhere, so its start is needless. */
   needless(materials: readonly number[], starts: ReadonlySet<number>): boolean {
+    const common = [...starts].some((material) => this.terrain.has(material));
     return materials
       .slice(1, -1)
-      .some((material) => this.terrain.has(material) && !starts.has(material));
+      .some(
+        (material) =>
+          !starts.has(material) &&
+          (this.terrain.has(material) || (!common && this.ground.has(material))),
+      );
   }
 
-  /** The cost of a machine that comes late in the game. */
+  /** The cost of a machine that comes late in the game, or of the power that a recipe takes. */
   behind(recipe: number): number {
-    return this.lateAt(this.stageOf(recipe));
+    return (
+      weights.stage * this.machineStageOf(recipe) +
+      weights.late * Math.max(0, this.stageOf(recipe) - MIDGAME)
+    );
   }
 
   /** The cost of a stage of the game. */
@@ -461,6 +489,11 @@ export class ChainRelevance {
     return most + weights.again * (all - most);
   }
 
+  /** How much a method may cost to be shown beside one that costs `first`. */
+  methodLimit(first: number): number {
+    return first + 1 + first * weights.method;
+  }
+
   /** Whether a stage of the game comes after the usual ones. */
   isLate(stage: number): boolean {
     return stage > MIDGAME;
@@ -472,7 +505,12 @@ export class ChainRelevance {
   }
 
   stageOf(recipe: number): number {
-    return this.stage[this.graph.recipes[recipe]![0]] ?? 0;
+    return this.stage[recipe]!;
+  }
+
+  /** When a player has the machine, whatever power the recipe takes. */
+  machineStageOf(recipe: number): number {
+    return this.machineStages[this.graph.recipes[recipe]![0]] ?? 0;
   }
 
   machine(recipe: number): string {

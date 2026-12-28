@@ -267,6 +267,11 @@ export class RecipeChainState {
             maxDepth,
             allowExtras,
             routeLimit: this.routeLimit,
+            // A source is listed for a way that may not be its easiest one.
+            machine: inputs.length
+              ? undefined
+              : this.ways.find(({ sources }) => sources.some(({ id }) => id === this.start))
+                  ?.machine,
           });
         } catch (error) {
           this.error = error instanceof Error ? error.message : String(error);

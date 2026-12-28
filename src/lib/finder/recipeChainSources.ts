@@ -1,5 +1,5 @@
-import { listAt, type ChainRelevance } from './chainRelevance';
-import { dugForms, type ChainSource } from './chainSources';
+import { listAt, weights, type ChainRelevance } from './chainRelevance';
+import { dugForms, TERRAIN, type ChainSource } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
 
@@ -27,8 +27,8 @@ const NOTABLE = 2;
 /** How often to look for another way from an ore whose best one doesn't need it. */
 const ROUNDS = 4;
 
-/** How much worse than the best start others may be. */
-const SPREAD = 14;
+/** How much worse than the best start others may be. A tier of power more is no reason to hide one. */
+const SPREAD = 16;
 /** How much further to look for others that join a way. */
 const JOINS = 3;
 /** How many recipes take a fluid that is there in any factory. */
@@ -309,6 +309,12 @@ export async function findSources(
         // Nearly every ore gives a little stone dust.
         if (next !== target && relevance.loss(recipe, next) && origins[entered]! >= COMMON)
           main = false;
+        // Naquadah is not in the stone around its ore. Dirt gives sand, which is just as common.
+        if (
+          !TERRAIN.includes(ids[start]!) &&
+          relevance.needless([family[start]!, entered, family[target]!], new Set([family[start]!]))
+        )
+          main = false;
         through.push(entered);
         if (entered === family[target]) turn = recipe;
         forms.push(next);
@@ -369,18 +375,20 @@ export async function findSources(
     ({ ahead, via, onto } = await waysTo(relevance, recipes, target, options));
   }
   // Coke and cactus charcoal make steel alike, but none without iron: it comes from the iron.
+  // Far worse ways don't count for that, however many there are.
+  const close = found.filter(({ cost }) => cost <= best + weights.behind);
   const share = new Map<number, number>();
-  for (const { through, besides } of found)
+  for (const { through, besides } of close)
     for (const material of new Set([...through.slice(0, -1), ...besides]))
       share.set(material, (share.get(material) ?? 0) + 1);
   const gives = (material: number) =>
-    found.filter(({ through }) => through.slice(0, -1).includes(material)).length;
+    close.filter(({ through }) => through.slice(0, -1).includes(material)).length;
   const essential = [...share]
     .filter(
       ([material, count]) =>
-        count >= ESSENTIAL * found.length &&
+        count >= ESSENTIAL * close.length &&
         !utility(material) &&
-        gives(material) >= GIVEN * found.length,
+        gives(material) >= GIVEN * close.length,
     )
     .map(([material]) => material);
   const whole = essential.length
@@ -402,12 +410,22 @@ export async function findSources(
       ![...besides].some((material) => mined.has(material)),
   );
   const notable = ({ turn }: { turn?: number }) =>
-    turn !== undefined && relevance.stageOf(turn) >= NOTABLE ? relevance.machine(turn) : undefined;
-  // The route from a source takes its easiest way, even if a longer one tells that it is of use.
-  // Where the two need different machines, the list would promise what the route doesn't show.
+    turn !== undefined && relevance.machineStageOf(turn) >= NOTABLE
+      ? relevance.machine(turn)
+      : undefined;
+  // The route from a source takes its easiest way, unless the list names the machine of another one.
   const easiest = new Map(helpers.map((one) => [one.source, one]));
   const listed = (own.length ? own : helpers)
-    .filter((one) => notable(one) === notable(easiest.get(one.source) ?? one))
+    .filter((one) => {
+      const first = easiest.get(one.source) ?? one;
+      if (notable(one) === notable(first)) return true;
+      // One that goes on from what the easiest one ends with is a variation of it, and not listed.
+      return (
+        !!notable(one) &&
+        one.cost <= relevance.methodLimit(first.cost) &&
+        !one.through.includes(first.through.at(-2)!)
+      );
+    })
     // A short way from a far planet is of no use to who can take a longer one long before.
     .sort((one, other) => +one.late - +other.late || one.cost - other.cost);
   const passing = new Map<number, number>();
@@ -421,7 +439,6 @@ export async function findSources(
       if (count > 1 && count < listed.length) return at;
     }
   };
-  const cheapest = Math.min(...listed.map(({ cost }) => cost));
   interface Way {
     /** What each source becomes last, before the output. */
     through: Array<{ material: number; id: string } | undefined>;
@@ -438,7 +455,7 @@ export async function findSources(
     if (!ways.has(key) && ways.size >= WAYS && at === undefined) key = undefined;
     let way = ways.get(key);
     if (!way) {
-      if (ways.size >= WAYS || one.cost > cheapest + SPREAD) continue;
+      if (ways.size >= WAYS || one.cost > listed[0]!.cost + SPREAD) continue;
       ways.set(key, (way = { through: [], machines: [], sources: [] }));
     }
     if (way.sources.length >= SOURCES) continue;

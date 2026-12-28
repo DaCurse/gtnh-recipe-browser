@@ -10,11 +10,13 @@ import {
   CHANCES_PART,
   GAINS_PART,
   RECYCLING_PART,
+  VOLTAGES_PART,
   DETAILS_PER_PART,
   type CatalogOrder,
   type ChainsPart,
   type ChancesPart,
   type RecyclingPart,
+  type VoltagesPart,
 } from '../../src/lib/dataset/store/storeFormat';
 import { isRecycling } from '../../src/lib/recipes/recycling';
 import { chainGraph } from './chainGraph';
@@ -185,6 +187,25 @@ export async function recyclingPart<Asset>(
   return { shards };
 }
 
+export async function voltagesPart<Asset>(
+  assets: readonly Asset[],
+  read: (asset: Asset) => Promise<unknown>,
+): Promise<VoltagesPart> {
+  const shards: VoltagesPart['shards'] = [];
+  for (const asset of assets) {
+    const { recipes } = (await read(asset)) as { recipes: PackedRecipe[] };
+    const runs: VoltagesPart['shards'][number] = [];
+    for (const { gt } of recipes) {
+      const tier = gt?.voltageTier ?? 0;
+      const last = runs.at(-1);
+      if (last?.tier === tier) last.count++;
+      else runs.push({ tier, count: 1 });
+    }
+    shards.push(runs);
+  }
+  return { shards };
+}
+
 interface PartOptions {
   goods: GoodsTable;
   iconNumber: (place: IconPlace, goodsId: string | undefined) => number;
@@ -297,5 +318,6 @@ export async function* partValues(
     RECYCLING_PART,
     await recyclingPart(manifest.recipeShards, (asset) => dataset.shard(asset)),
   ];
+  yield [VOLTAGES_PART, await voltagesPart(manifest.recipeShards, (asset) => dataset.shard(asset))];
   yield* await dataset.readyParts();
 }

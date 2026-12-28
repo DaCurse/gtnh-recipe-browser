@@ -410,6 +410,67 @@ describe('recipe chain relevance', () => {
       'Large Chemical Reactor',
     ]);
   });
+  it('charges for power only when it comes after the usual stages', async () => {
+    const rows: Row[] = [
+      ['ore', 'milled', 'Mill'],
+      ['milled', 'metal', 'Furnace'],
+      ['ore', 'a'],
+      ['a', 'b'],
+      ['b', 'c'],
+      ['c', 'metal'],
+    ];
+    const graph = graphOf(rows);
+    const first = async (...tiers: number[]) => {
+      const [path] = await new RecipeChainGraph({ ...graph, tiers }).search(['ore'], ['metal'], {
+        maxDepth: 12,
+        allowExtras: true,
+      });
+      return path!.steps.map(({ record }) => record);
+    };
+    expect(await first(4, 5, 0, 0, 0, 0)).toEqual([0, 1]);
+    expect(await first(6, 7, 0, 0, 0, 0)).toEqual([2, 3, 4, 5]);
+    const relevance = new ChainRelevance({ ...graph, tiers: [5, 7, 0, 0, 0, 0] }, {});
+    expect([0, 1, 2].map((recipe) => relevance.behind(recipe))).toEqual([0, 4, 0]);
+  });
+
+  it('puts the method first whose machine was asked for', async () => {
+    const rows: Row[] = [
+      ['ore', 'dust', 'Macerator'],
+      ['dust f:acid', 'solution', 'Chemical Reactor'],
+      ['solution', 'metal', 'Electrolyzer'],
+      ['ore', 'metal', 'Quantum Force Transformer'],
+    ];
+    const graph = new RecipeChainGraph(graphOf(rows));
+    const search = async (machine: string) => {
+      const [path] = await graph.search(['ore'], ['metal'], {
+        maxDepth: 12,
+        allowExtras: true,
+        routeLimit: 50,
+        machine: `recipeType:gregtech:${machine}`,
+      });
+      return {
+        routes: [path!.steps, ...path!.alternatives!].map((steps) => steps.length),
+        methods: path!.methods!.map(({ through, routes }) => [through, routes]),
+      };
+    };
+    const usual = {
+      routes: [3, 1],
+      methods: [
+        ['solution', [0]],
+        [undefined, [1]],
+      ],
+    };
+    expect(await search('Electrolyzer')).toEqual(usual);
+    expect(await search('Mixer')).toEqual(usual);
+    expect(await search('Quantum%20Force%20Transformer')).toEqual({
+      routes: [1, 3],
+      methods: [
+        [undefined, [0]],
+        ['solution', [1]],
+      ],
+    });
+  });
+
   it('sorts the routes into methods and names the machine that makes the metal in each', async () => {
     const rows: Row[] = [
       ['ore', 'dust', 'Macerator'],
@@ -448,6 +509,19 @@ describe('recipe chain relevance', () => {
     expect(await routes([...through, ...clay], 'dirt', 'metal')).toEqual([[3, 4, 5, 6]]);
     expect(await routes(through, 'dirt', 'metal')).toEqual([[0, 1, 2]]);
     expect((await routes([...through, ...clay], sand, 'metal'))[0]).toEqual([1, 2]);
+  });
+  it('takes the stone around an ore for as common as the ground', async () => {
+    const stone = 'i:minecraft:stone:0';
+    const rows: Row[] = [
+      ['ore', 'crushed stoneDust', 'Macerator'],
+      [stone, 'stoneDust', 'Macerator'],
+      ['stoneDust', 'metal'],
+      ['crushed', 'dust'],
+      ['dust', 'oxide'],
+      ['oxide', 'metal'],
+    ];
+    expect(await routes(rows, 'ore', 'metal')).toEqual([[0, 3, 4, 5]]);
+    expect((await routes(rows, stone, 'metal'))[0]).toEqual([1, 2]);
   });
   it('leaves out other methods sooner than variations until more are asked for', async () => {
     const rows: Row[] = [

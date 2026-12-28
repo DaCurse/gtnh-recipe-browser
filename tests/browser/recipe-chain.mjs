@@ -297,6 +297,21 @@ try {
     await sources.getByRole('button', { name: 'Raw Pentlandite Ore' }).getAttribute('title'),
     'Fusion Reactor from Molten Cobalt',
   );
+  // Fusion takes less power than the furnace that gives europium from monazite, so it comes first.
+  await open([['output', 'i:gregtech:gt.metaitem.01:2070']]);
+  const monazite = sources.getByRole('button', { name: 'Raw Monazite Ore' });
+  await monazite.waitFor({ timeout: 120000 });
+  const neodymium = sources.getByRole('button', { name: 'Raw Neodymium Ore' });
+  assert.equal(await neodymium.getAttribute('aria-pressed'), 'true');
+  // Fusion is easier from monazite too, but this button is for the furnace.
+  assert.match(await monazite.getAttribute('title'), /^Vacuum Furnace/);
+  await monazite.click();
+  await page
+    .locator('.chain-steps > li')
+    .last()
+    .getByText('Vacuum Furnace', { exact: true })
+    .first()
+    .waitFor({ timeout: 120000 });
   // Another output replaces the sources, and another source the routes.
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });

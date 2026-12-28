@@ -221,6 +221,20 @@ describe('where something comes from', () => {
     ]);
   });
 
+  it('names the machine of a way that a source needs, though an easier one needs another', async () => {
+    const rows: Array<[string, string, string?]> = [
+      // The metal may be in the leaf, which nobody can make.
+      ['i:ore i:leaf', 'f:hot'],
+      ['f:hot', 'i:metal', 'Fusion%20Reactor'],
+      ['i:ore', 'i:milled'],
+      ['i:milled', 'f:froth'],
+      ['f:froth', 'i:metal', 'Vacuum%20Furnace'],
+    ];
+    expect(await sourcesOf(rows, ['i:ore'], 'i:metal')).toEqual([
+      ['recipeType:gregtech:Vacuum%20Furnace', 'f:froth', ['i:ore']],
+    ]);
+  });
+
   it('leaves out what only helps the ore along', async () => {
     const rows: Array<[string, string]> = [
       ['i:ore', 'i:crushed'],

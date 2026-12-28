@@ -14,6 +14,7 @@ import {
   CHANCES_PART,
   GAINS_PART,
   RECYCLING_PART,
+  VOLTAGES_PART,
   MOVING_PART,
   type DetailsPart,
   type MovingItem,
@@ -29,6 +30,7 @@ import {
   chainsPart,
   chancesPart,
   recyclingPart,
+  voltagesPart,
   goodsMasks,
   groupMask,
   recipeMask,
@@ -188,6 +190,9 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
   const recycling = await recyclingPart(manifest.recipeShards, (asset) => dataset.shard(asset));
   if (!isDeepStrictEqual(await reader.part(RECYCLING_PART), recycling))
     throw new Error('The recipes that recycle differ');
+  const voltages = await voltagesPart(manifest.recipeShards, (asset) => dataset.shard(asset));
+  if (!isDeepStrictEqual(await reader.part(VOLTAGES_PART), voltages))
+    throw new Error('The voltages of recipes differ');
   for (const [key, value] of await dataset.readyParts())
     if (!isDeepStrictEqual(await reader.part(key), value)) throw new Error(`${key} differs`);
   if (JSON.stringify(reader.version.manifest) !== JSON.stringify(await storedManifest(dataset)))
