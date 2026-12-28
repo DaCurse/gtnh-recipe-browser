@@ -78,7 +78,7 @@ export interface ChainLinks {
 
 /**
  * A route that costs this much is far-fetched, whatever its machines. Of the benchmark's questions
- * one in 50 has no cheaper route, and of pairs that have nothing to do with each other two in three.
+ * one in 40 has no cheaper route, and of pairs that have nothing to do with each other four in five.
  */
 export const FAR_FETCHED = 19;
 

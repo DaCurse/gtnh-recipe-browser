@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
-  import type { ChainReference } from './recipeChain';
+  import type { ChainReference, ChainReplacement } from './recipeChain';
   import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
   let {
     recipes,
@@ -13,6 +13,7 @@
     entries,
     header,
     navigate,
+    load,
   }: {
     recipes: Recipe[];
     /** Where each recipe came from in the search, with what can take its place. */
@@ -23,33 +24,54 @@
     entries: ReadonlyMap<string, CatalogEntry>;
     header: Snippet;
     navigate: (id: string, view: RecipeView) => void;
+    load: (reference: ChainReplacement) => Promise<Recipe>;
   } = $props();
   const uid = $props.id();
   const accepts = (ingredient: Ingredient, id: string) =>
     ingredient.id === id || Boolean(ingredient.alternatives?.includes(id));
+  /** Steps that the person switched to another machine. */
+  const chosen = new SvelteMap<number, { machine: string; recipe: Recipe }>();
+  const failed = new SvelteSet<number>();
+  /** The last switch of each step, so that a slow one doesn't undo it. */
+  const wanted = new Map<number, ChainReplacement | undefined>();
+  async function use(index: number, replacement?: ChainReplacement) {
+    wanted.set(index, replacement);
+    failed.delete(index);
+    if (!replacement) {
+      chosen.delete(index);
+      return;
+    }
+    try {
+      const recipe = await load(replacement);
+      if (wanted.get(index) === replacement)
+        chosen.set(index, { machine: replacement.machine, recipe });
+    } catch {
+      if (wanted.get(index) === replacement) failed.add(index);
+    }
+  }
   const steps = $derived.by(() => {
     const available = new Set(inputs);
-    return recipes.map((recipe, index) => {
+    return recipes.map((own, index) => {
+      const recipe = chosen.get(index)?.recipe ?? own;
       const extras = new Map<string, Ingredient>();
       for (const input of recipe.inputs)
         if (!available.has(input.id) && !input.alternatives?.some((id) => available.has(id)))
           if (!extras.get(input.id)?.amount) extras.set(input.id, input);
-      for (const output of recipe.outputs)
+      // Another machine gives whatever the route goes on with, and sometimes different leftovers.
+      for (const output of new Set([...own.outputs, ...recipe.outputs]))
         if ((output.chance ?? 1) > 0) {
           available.add(output.id);
           for (const id of output.alternatives ?? []) available.add(id);
         }
       // What this step is for: the result, or what a later step takes from it.
       const later = recipes.slice(index + 1).flatMap((next) => next.inputs);
-      const used = recipe.outputs.filter((output) =>
-        later.some((input) => accepts(input, output.id)),
-      );
+      const used = own.outputs.filter((output) => later.some((input) => accepts(input, output.id)));
       const product =
-        recipe.outputs.find((output) => accepts(output, targetId)) ??
+        own.outputs.find((output) => accepts(output, targetId)) ??
         // An emptied cell often comes back beside the fluid that was made.
         used.find((output) => entries.get(output.id)?.kind === 'fluid') ??
         used[0] ??
-        recipe.outputs[0];
+        own.outputs[0];
       return { recipe, extras: [...extras.values()], product: product && entries.get(product.id) };
     });
   });
@@ -126,7 +148,22 @@
       <li>
         <h3>Step {index + 1}</h3>
         {#if references[index]?.alsoIn}
-          <p class="also">Or use: {references[index].alsoIn.join(', ')}</p>
+          {@const machine = chosen.get(index)?.machine}
+          <div class="machines" role="group" aria-label={`Machine for step ${index + 1}`}>
+            <button class="mc-button small wrap" aria-pressed={!machine} onclick={() => use(index)}
+              >{recipes[index]!.type}</button
+            >
+            {#each references[index].alsoIn as other (other.machine)}
+              <button
+                class="mc-button small wrap"
+                aria-pressed={machine === other.machine}
+                onclick={() => use(index, other)}>{other.machine}</button
+              >
+            {/each}
+          </div>
+          {#if failed.has(index)}
+            <p class="failed" role="status">That recipe didn’t load. Try again.</p>
+          {/if}
         {/if}
         {#if step.extras.length}
           <div class="chain-extras">
@@ -223,9 +260,15 @@
     max-width: 548px;
     margin-bottom: 16px;
   }
-  .also {
-    margin: -6px 0 10px;
-    color: var(--color-text-subtle);
+  .machines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .failed {
+    margin: -4px 0 12px;
+    color: var(--color-danger);
     font-size: var(--text-sm);
   }
   h4 {

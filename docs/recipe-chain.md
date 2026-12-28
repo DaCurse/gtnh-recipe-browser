@@ -97,7 +97,7 @@ every number from the graph:
 ### Which routes are listed
 
 - One route stands for each way: the materials it goes through and the ingredients it takes. The machines that do the same
-  step are named above it as **Or use**. Machines after stage 5 are left out there when the step has an earlier one. A
+  step are buttons above its recipe, and one switches the step to that machine's recipe. Each one gives all that the later steps take from it. Machines after stage 5 are left out when the step has an earlier one. A
   detour through a rod or a block isn't another way either.
 - Each further route is chosen for its cost and for how little its materials overlap with the routes before it. One that
   differs in a single material, or goes through all materials of a shown route, counts as a repeat, and every further

@@ -193,6 +193,25 @@ try {
       .then((items) => items.join(' ')),
     /Diesel/,
   );
+  // A step switches to the recipe of another machine that does the same, and back.
+  const switched = page
+    .locator('.chain-steps > li')
+    .filter({ has: page.getByRole('group', { name: /^Machine for step/ }) })
+    .first();
+  const switchedTitle = switched.locator('.card-head strong');
+  const [own, other] = await switched.getByRole('group').getByRole('button').all();
+  const ownTitle = await switchedTitle.innerText();
+  assert.equal(await own.getAttribute('aria-pressed'), 'true');
+  await other.click();
+  await switched.locator('[aria-pressed="false"]').first().waitFor();
+  await page.waitForFunction(
+    ([title, before]) => title.textContent !== before,
+    [await switchedTitle.elementHandle(), ownTitle],
+  );
+  assert.equal(await own.getAttribute('aria-pressed'), 'false');
+  assert.equal(await other.getAttribute('aria-pressed'), 'true');
+  await own.click();
+  assert.equal(await switchedTitle.innerText(), ownTitle);
   const oilChoices = page.getByRole('navigation', {
     name: 'Alternative routes to Cetane-Boosted Diesel',
     exact: true,

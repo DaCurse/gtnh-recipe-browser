@@ -28,8 +28,8 @@ interface Label {
 
 interface ShownStep {
   recipe: number;
-  /** The recipe types that can take its place. */
-  machines: Set<string>;
+  /** The recipe that can take its place in each other machine. */
+  machines: Map<string, number>;
 }
 
 export interface ExtrasOptions {
@@ -429,7 +429,7 @@ export async function searchWithExtras(
       first = Math.min(first, lowest);
       if (lowest > first + (weights.behind * routeLimit) / 10) break;
       const [route] = pool.splice(pick, 1);
-      const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Set() }));
+      const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Map() }));
       routes.push(shown);
       const own = method(route!.steps, target);
       let way = repeated(route!);
@@ -443,8 +443,14 @@ export async function searchWithExtras(
         if (other === own)
           steps.forEach((recipe, index) => {
             const step = shown[index]!;
-            if (!relevance.outgrown(recipe, step.recipe))
-              step.machines.add(relevance.machine(recipe));
+            const machine = relevance.machine(recipe);
+            if (
+              machine &&
+              machine !== relevance.machine(step.recipe) &&
+              !step.machines.has(machine) &&
+              !relevance.outgrown(recipe, step.recipe)
+            )
+              step.machines.set(machine, recipe);
           });
         if (ways.has(other)) continue;
         ways.add(other);
@@ -784,17 +790,17 @@ export async function searchWithExtras(
     const { routes, limited, farFetched } = await solve(target);
     const references = routes.map((route) =>
       route.map(({ recipe, machines }) => {
-        const [shard, record] = recipes[recipe]!;
-        machines.delete(relevance.machine(recipe));
-        machines.delete('');
-        const alsoIn = [...machines].map((machine) =>
-          decodeURIComponent(machine.slice(machine.lastIndexOf(':') + 1)),
-        );
-        return {
-          shardId: graph.shards[shard]!,
-          record,
-          ...(alsoIn.length ? { alsoIn: alsoIn.sort() } : {}),
+        const at = (index: number) => {
+          const [shard, record] = recipes[index]!;
+          return { shardId: graph.shards[shard]!, record };
         };
+        const alsoIn = [...machines]
+          .map(([machine, index]) => ({
+            machine: decodeURIComponent(machine.slice(machine.lastIndexOf(':') + 1)),
+            ...at(index),
+          }))
+          .sort((one, other) => (one.machine < other.machine ? -1 : 1));
+        return { ...at(recipe), ...(alsoIn.length ? { alsoIn } : {}) };
       }),
     );
     paths.push(

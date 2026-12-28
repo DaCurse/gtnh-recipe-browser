@@ -30,8 +30,13 @@ export interface ChainIndex extends ChainGraph {
 export interface ChainReference {
   shardId: string;
   record: number;
-  /** Other machines that do the same with the same ingredients. */
-  alsoIn?: string[];
+  /** The same step in other machines. */
+  alsoIn?: ChainReplacement[];
+}
+export interface ChainReplacement {
+  machine: string;
+  shardId: string;
+  record: number;
 }
 export interface ChainPath {
   targetId: string;

@@ -125,6 +125,7 @@
             targetId={path.targetId}
             {entries}
             {navigate}
+            load={async (reference) => (await repository.chainRecipes([reference]))[0]!}
           />
         {/key}
       {:else}

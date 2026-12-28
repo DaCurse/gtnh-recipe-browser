@@ -320,12 +320,12 @@ describe('recipe chain relevance', () => {
     const found = [path!.steps, ...(path!.alternatives ?? [])];
     expect(found).toHaveLength(2);
     const [grind, react] = found.find((route) => route[1]!.record !== 6)!;
-    expect([grind!.shardId, ...grind!.alsoIn!].sort()).toEqual([
+    expect([grind!.shardId, ...grind!.alsoIn!.map(({ machine }) => machine)].sort()).toEqual([
       'Crafting (Shaped)',
       'Forge Hammer',
       'Macerator',
     ]);
-    expect([react!.shardId, ...react!.alsoIn!].sort()).toEqual([
+    expect([react!.shardId, ...react!.alsoIn!.map(({ machine }) => machine)].sort()).toEqual([
       'Chemical Reactor',
       'Large Chemical Reactor',
     ]);
