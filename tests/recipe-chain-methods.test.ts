@@ -95,4 +95,12 @@ describe('methods of a chain', () => {
       methodsOf({ way: 'a b c' }, { way: 'a b d' }, { way: 'x y b' }).map(([name]) => name),
     ).toEqual(['a', 'y']);
   });
+
+  it('names a method by what gives an ore, not by how far the ore was taken', () => {
+    expect(
+      methodsOf({ way: 'a' }, { way: 'b plasma i:gregtech:gt.metaitem.01:6070' }).map(
+        ([name]) => name,
+      ),
+    ).toEqual(['a', 'plasma']);
+  });
 });

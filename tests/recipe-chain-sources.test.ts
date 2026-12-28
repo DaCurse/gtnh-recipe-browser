@@ -103,7 +103,7 @@ describe('what the world gives', () => {
 
 /** Recipes as text: items are separated by spaces, fluids start with `f:`. */
 async function sourcesOf(
-  rows: Array<[inputs: string, outputs: string]>,
+  rows: Array<[inputs: string, outputs: string, machine?: string]>,
   sources: string[],
   output: string,
   late: Record<string, number> = {},
@@ -114,8 +114,9 @@ async function sourcesOf(
       if (!ids.includes(id)) ids.push(id);
       return ids.indexOf(id);
     });
-  const recipes: ChainGraph['recipes'] = rows.map(([inputs, outputs], index) => [
-    0,
+  const machines = ['Press'];
+  const recipes: ChainGraph['recipes'] = rows.map(([inputs, outputs, machine = 'Press'], index) => [
+    machines.includes(machine) ? machines.indexOf(machine) : machines.push(machine) - 1,
     index,
     nodes(inputs),
     nodes(outputs),
@@ -125,8 +126,8 @@ async function sourcesOf(
     recipes,
     groups: [],
     ids,
-    shards: ['press'],
-    machines: ['recipeType:gregtech:Press'],
+    shards: machines.map((machine) => machine.toLowerCase()),
+    machines: machines.map((machine) => `recipeType:gregtech:${machine}`),
   });
   const all = sources.map((id): ChainSource => ({
     id,
@@ -134,7 +135,11 @@ async function sourcesOf(
     places: [place('Ow')],
   }));
   const ways = await graph.sources(all, output, 12);
-  return ways.map(({ through, sources }) => [through, sources.map(({ id }) => id)]);
+  return ways.map(({ through, machine, sources }) => [
+    ...(machine ? [machine] : []),
+    through,
+    sources.map(({ id }) => id),
+  ]);
 }
 
 describe('where something comes from', () => {
@@ -185,6 +190,34 @@ describe('where something comes from', () => {
     ];
     expect(await sourcesOf(rows, ['i:planet', 'i:home'], 'i:metal', { 'i:planet': 9 })).toEqual([
       [undefined, ['i:home', 'i:planet']],
+    ]);
+  });
+
+  it('names the late machine that makes the metal, not the one that shapes it', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:own', 'i:metal'],
+      ['i:other', 'f:other'],
+      ['f:other', 'f:metal', 'Fusion%20Reactor'],
+      ['f:metal', 'i:metal', 'Vacuum%20Freezer'],
+      ['i:metal', 'f:metal'],
+    ];
+    expect(await sourcesOf(rows, ['i:own', 'i:other'], 'i:metal')).toEqual([
+      [undefined, ['i:own']],
+      ['Fusion Reactor', 'f:other', ['i:other']],
+    ]);
+  });
+
+  it('puts a short way that comes late behind a longer one that comes sooner', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:meteor', 'i:metal'],
+      ['i:other', 'f:a'],
+      ['f:a', 'f:b'],
+      ['f:b', 'f:c'],
+      ['f:c', 'i:metal', 'Fusion%20Reactor'],
+    ];
+    expect(await sourcesOf(rows, ['i:meteor', 'i:other'], 'i:metal', { 'i:meteor': 6 })).toEqual([
+      ['Fusion Reactor', 'f:c', ['i:other']],
+      [undefined, ['i:meteor']],
     ]);
   });
 

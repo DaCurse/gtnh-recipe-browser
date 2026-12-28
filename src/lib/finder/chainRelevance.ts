@@ -238,6 +238,9 @@ const MINES = /:(Space%20Mining|Void%20Miner)$/;
 const ASSEMBLES = /Assembl|Crafting%20|Crafter|Extruder/;
 /** The last stage whose machines count as the usual ones. */
 const MIDGAME = 5;
+
+/** A recipe type as NEI names it. */
+export const machineName = (id: string) => decodeURIComponent(id.slice(id.lastIndexOf(':') + 1));
 /** A container holds at least this many fluids. */
 const FLUIDS_HELD = 3;
 const HAND_TOOL = /^o:craftingTool/;
@@ -456,6 +459,11 @@ export class ChainRelevance {
       all += behind;
     }
     return most + weights.again * (all - most);
+  }
+
+  /** Whether a stage of the game comes after the usual ones. */
+  isLate(stage: number): boolean {
+    return stage > MIDGAME;
   }
 
   /** Whether a machine only comes when a player has long had the other one. */

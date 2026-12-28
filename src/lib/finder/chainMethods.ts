@@ -6,21 +6,25 @@ const ALIKE = 2 / 3;
 const WITHIN = 1 / 2;
 const SEVERAL = 2;
 
+/** Ores until they are dusts. */
+const ORES = [
+  /^i:(gregtech):gt\.metaitem\.0(?:1:[3-7]|3:5)(\d{3})$/,
+  /^i:(bartworks):gt\.bwMetaGenerated(?:crushed\w*|dustImpure|dustPure|rawOre):(\d+)$/,
+  /^i:(miscutils):(?:crushedPurified|crushedCentrifuged|crushed|dustImpure|dustPure|oreRaw)(\w+)/,
+];
 /**
  * Items that differ only in how far something was taken: ores until they are dusts, and cracked
  * fuels. The numbered parts of a material are one thing too, whatever their shape.
  */
 const STAGES = [
-  /^i:(gregtech):gt\.metaitem\.0(?:1:[3-7]|3:5)(\d{3})$/,
-  /^i:(bartworks):gt\.bwMetaGenerated(?:crushed\w*|dustImpure|dustPure|rawOre):(\d+)$/,
-  /^i:(miscutils):(?:crushedPurified|crushedCentrifuged|crushed|dustImpure|dustPure|oreRaw)(\w+)/,
+  ...ORES,
   /^i:(gregtech:gt)\.metaitem\.0(?:1:(?:[0-289]|1\d|2\d|3[01])?|2:\d{0,2})(\d{3})$/,
   /^i:(bartworks:gt)\.bwMetaGenerated[a-z]\w*:(\d+)$/,
   /^f:(gregtech):(?:lightly|moderately|severely)(\w+cracked\.\w+)$/,
 ];
 
 /** A stage says less about a method than what it was made from: variations take it further or less. */
-const PASSING = /^f:gregtech:(?:lightly|moderately|severely)\w+cracked\./;
+const PASSING = [...ORES, /^f:gregtech:(?:lightly|moderately|severely)\w+cracked\./];
 
 /** The material of each item, with all stages of an ore or of a cracked fuel as one. */
 export function methodMaterials(ids: readonly string[], family: Uint32Array): Uint32Array {
@@ -156,7 +160,7 @@ export class ChainMethods<Route extends object> {
         .map(([material, node]) => ({
           material,
           node,
-          rank: others(material) + (PASSING.test(this.ids[node]!) ? 0.5 : 0),
+          rank: others(material) + (PASSING.some((stage) => stage.test(this.ids[node]!)) ? 0.5 : 0),
         }))
         .sort((one, other) => one.rank - other.rank);
       const option = options.find(({ material }) => !taken.has(material)) ?? options[0];

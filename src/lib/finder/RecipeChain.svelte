@@ -56,7 +56,10 @@
   );
   const uid = $props.id();
   const methodTitle = ({ through }: ChainMethod) => (through ? label(through) : 'Directly');
-  const wayTitle = ({ through }: ChainWay) => (through ? `Through ${label(through)}` : 'Directly');
+  const wayTitle = ({ through, machine }: ChainWay) =>
+    [machine, through && `${machine ? 'from' : 'Through'} ${label(through)}`]
+      .filter(Boolean)
+      .join(', ') || 'Directly';
   /** How many sources of a way show before the rest is asked for. */
   const SHOWN = 4;
   let unfolded = $state.raw<readonly ChainWay[]>([]);
@@ -120,11 +123,12 @@
       {#each chain.ways as way, index (way)}
         {#if way.through}
           <h3>
-            Through <button class="link" onclick={() => navigate(way.through!, 'recipes')}
+            {way.machine ? `${way.machine}, from` : 'Through'}
+            <button class="link" onclick={() => navigate(way.through!, 'recipes')}
               >{label(way.through)}</button
             >
           </h3>
-        {:else if index || chain.found}<h3>{wayTitle(way)}</h3>{/if}
+        {:else if way.machine || index || chain.found}<h3>{wayTitle(way)}</h3>{/if}
         <ChoiceRow label={wayTitle(way)}>
           {#each shown(way) as source (source.id)}
             {@const entry = entries.get(source.id)}

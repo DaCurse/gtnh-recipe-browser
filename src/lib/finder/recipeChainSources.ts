@@ -1,4 +1,4 @@
-import { listAt, type ChainRelevance } from './chainRelevance';
+import { listAt, machineName, type ChainRelevance } from './chainRelevance';
 import { dugForms, type ChainSource } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
@@ -7,6 +7,8 @@ import { waysTo } from './recipeChainAhead';
 export interface ChainWay {
   /** What they all become on the way, unless the output is in the sources themselves. */
   through?: string;
+  /** The machine that turns that into the output's material, if few players have it early on. */
+  machine?: string;
   sources: ChainSource[];
 }
 
@@ -20,6 +22,8 @@ const WAYS = 4;
 /** How much heavier a borrowed ingredient may be than what the way carries. */
 const MAIN = 1;
 const SOURCES = 12;
+/** From which stage of the game a machine says more about a way than what goes into it. */
+const NOTABLE = 2;
 /** How often to look for another way from an ore whose best one doesn't need it. */
 const ROUNDS = 4;
 
@@ -255,12 +259,16 @@ export async function findSources(
     let loose = '';
     let blame: number | undefined;
     let { stage } = starts.get(start)!;
+    let machines = 0;
     let steps = 0;
     let before: number | undefined;
+    /** The last step that makes the output's material from another one. Later ones only shape it. */
+    let turn: number | undefined;
     for (let node = start; node !== target; node = onto[node]!) {
       if (++steps > maxDepth) return;
       const recipe = via[node]!;
       const next = onto[node]!;
+      machines = Math.max(machines, relevance.stageOf(recipe));
       const [, , slots, made] = recipes[recipe]!;
       let carried = 0;
       let heaviest = 0;
@@ -302,6 +310,7 @@ export async function findSources(
         if (next !== target && relevance.loss(recipe, next) && origins[entered]! >= COMMON)
           main = false;
         through.push(entered);
+        if (entered === family[target]) turn = recipe;
         forms.push(next);
       } else forms[forms.length - 1] = next;
       if (!main) {
@@ -311,7 +320,8 @@ export async function findSources(
       for (const item of made.flatMap(members)) known.add(item);
       before = recipe;
     }
-    return { through, forms, besides, main, loose, stage };
+    const late = relevance.isLate(Math.max(stage, machines));
+    return { through, forms, besides, main, loose, stage, turn, late };
   };
   interface Found extends NonNullable<ReturnType<typeof follow>> {
     source: ChainSource;
@@ -391,7 +401,15 @@ export async function findSources(
       through.slice(1, -1).some((material) => mined.has(material)) ||
       ![...besides].some((material) => mined.has(material)),
   );
-  const listed = (own.length ? own : helpers).sort((one, other) => one.cost - other.cost);
+  const notable = ({ turn }: { turn?: number }) =>
+    turn !== undefined && relevance.stageOf(turn) >= NOTABLE ? relevance.machine(turn) : undefined;
+  // The route from a source takes its easiest way, even if a longer one tells that it is of use.
+  // Where the two need different machines, the list would promise what the route doesn't show.
+  const easiest = new Map(helpers.map((one) => [one.source, one]));
+  const listed = (own.length ? own : helpers)
+    .filter((one) => notable(one) === notable(easiest.get(one.source) ?? one))
+    // A short way from a far planet is of no use to who can take a longer one long before.
+    .sort((one, other) => +one.late - +other.late || one.cost - other.cost);
   const passing = new Map<number, number>();
   for (const { through } of listed)
     for (const material of through.slice(0, -1))
@@ -403,18 +421,46 @@ export async function findSources(
       if (count > 1 && count < listed.length) return at;
     }
   };
-  const ways = new Map<number | undefined, ChainWay>();
-  for (const one of listed) {
-    const at = meeting(one);
-    const key = at === undefined ? undefined : one.through[at];
-    const way = ways.get(key);
-    if (way) {
-      if (way.sources.length < SOURCES) way.sources.push(one.source);
-    } else if (ways.size < WAYS && one.cost <= listed[0]!.cost + SPREAD)
-      ways.set(key, {
-        through: at === undefined ? undefined : ids[one.forms[at]!],
-        sources: [one.source],
-      });
+  const cheapest = Math.min(...listed.map(({ cost }) => cost));
+  interface Way {
+    /** What each source becomes last, before the output. */
+    through: Array<{ material: number; id: string } | undefined>;
+    machines: Array<string | undefined>;
+    sources: ChainSource[];
   }
-  return [...ways.values()];
+  const ways = new Map<number | string | undefined, Way>();
+  for (const one of listed) {
+    const last = one.through.length - 2;
+    const at = meeting(one);
+    const machine = at === undefined || at === last ? notable(one) : undefined;
+    // Without a material to meet at, those that need the same late machine stand together.
+    let key = at === undefined ? machine : one.through[at];
+    if (!ways.has(key) && ways.size >= WAYS && at === undefined) key = undefined;
+    let way = ways.get(key);
+    if (!way) {
+      if (ways.size >= WAYS || one.cost > cheapest + SPREAD) continue;
+      ways.set(key, (way = { through: [], machines: [], sources: [] }));
+    }
+    if (way.sources.length >= SOURCES) continue;
+    // The washed form of an ore says no more than the ore.
+    const place = at ?? (machine && last > 0 && !oreForm[one.forms[last]!] ? last : undefined);
+    way.through.push(
+      place === undefined
+        ? undefined
+        : { material: one.through[place]!, id: ids[one.forms[place]!]! },
+    );
+    way.machines.push(machine);
+    way.sources.push(one.source);
+  }
+  return [...ways].map(([key, { through, machines, sources }]) => ({
+    through:
+      key !== undefined && through.every((other) => other?.material === through[0]?.material)
+        ? through[0]?.id
+        : undefined,
+    machine:
+      key !== undefined && machines[0] && machines.every((other) => other === machines[0])
+        ? machineName(machines[0])
+        : undefined,
+    sources,
+  }));
 }

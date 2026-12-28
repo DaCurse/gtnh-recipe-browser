@@ -1,10 +1,14 @@
 import { hopsTo, slack, waits, waysTo } from './recipeChainAhead';
 import { ChainMethods, methodMaterials } from './chainMethods';
-import { FAR_FETCHED, listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
+import {
+  FAR_FETCHED,
+  listAt,
+  machineName,
+  Queue,
+  weights,
+  type ChainRelevance,
+} from './chainRelevance';
 import type { ChainGraph, ChainMethod, ChainPath, ChainProgress } from './recipeChain';
-
-/** A recipe type as NEI names it. */
-const machineName = (id: string) => decodeURIComponent(id.slice(id.lastIndexOf(':') + 1));
 
 const sorted = (nodes: ReadonlySet<number>) =>
   [...nodes].sort((one, other) => one - other).join('+');
