@@ -4,7 +4,10 @@ The site is at https://dacurse.github.io/gtnh-recipe-browser/.
 
 ## Publishing
 
-- The `Publish GitHub Pages` workflow builds and deploys every push to `master`. You can also run it from Actions.
+- The `Publish GitHub Pages` workflow checks every push to `master`, then builds and deploys the site. You can also run it
+  from Actions.
+- It deploys nothing if only `docs/`, `tests/` or the root's Markdown files differ from the commit that is live.
+  `tests/browser/harness.mjs` counts as part of the site, as it opens the topics for their pages.
 - Repository Settings > Pages must use **GitHub Actions** as its source.
 - [Analytics and feedback](analytics-and-feedback.md) are off unless the repository sets their Actions variables.
 
