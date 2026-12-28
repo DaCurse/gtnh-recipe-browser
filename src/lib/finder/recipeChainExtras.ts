@@ -319,16 +319,14 @@ export async function searchWithExtras(
                 )
                   continue;
                 if (length + hops[node]! > maxDepth) continue;
-                if (
-                  node !== target &&
-                  (relevance.dissolves(recipe) || (carries && filled.has(node)))
-                )
-                  continue;
-                if (label.recipe !== undefined && relevance.invents(node, recipe, label.recipe))
-                  continue;
+                if (node !== target && relevance.dissolves(recipe)) continue;
+                const trick =
+                  (carries && node !== target && filled.has(node)) ||
+                  (label.recipe !== undefined && relevance.invents(node, recipe, label.recipe));
                 const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
                 // Of two forms that cost the same, the one that more recipes take.
-                const cost = plain + loss + toll + 0.1 / (1 + uses[node]!);
+                const cost =
+                  plain + loss + toll + (trick ? weights.trick : 0) + 0.1 / (1 + uses[node]!);
                 const needs = materials(extras);
                 // The cell is told apart here: what it holds next can rule out one of the two.
                 const key = `${node}:${needs}:${extras.some((slot) => containers.has(slot))}`;

@@ -84,10 +84,10 @@ every number from the graph:
   within the step limit and guides the search.
 - Taking an item apart into Thaumcraft aspects can end a route but not carry it on. Nearly every item has the common
   ones, so what follows has nothing to do with the start.
-- A route doesn't recycle something it has just assembled into another material. An iron wand takes only iron to make but
-  is ground to iron and wood, which would turn iron into wood. Starting with the wand still gives the wood.
-- A cell that a route makes only carries what is filled into it, so the route doesn't go on with that. Steel makes cells,
-  but not the air in them.
+- Tricks cost 4 more steps. One is to recycle something just made into a material that never went into it: a cell takes one
+  steel but always melts to two tin, and a wand of iron is ground to iron and wood. The other is to go on with what fills
+  a cell that the route made. The recipes are real, so steel to tin does show the cell, but nobody who looks for a
+  machine hull means that.
 - When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
   far-fetched routes were found. It still shows them, because long crafting chains can cost as much.
 - A cell counts as the fluid in it, both for how common it is and for what a route goes through. A cell of sulfuric acid

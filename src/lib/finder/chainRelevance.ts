@@ -78,7 +78,7 @@ export interface ChainLinks {
 
 /**
  * A route that costs this much is far-fetched, whatever its machines. Of the benchmark's questions
- * one in 40 has no cheaper route, and of pairs that have nothing to do with each other four in five.
+ * one in 40 has no cheaper route, and of pairs that have nothing to do with each other three in four.
  */
 export const FAR_FETCHED = 19;
 
@@ -94,6 +94,8 @@ export const weights = {
   origins: 0.35,
   /** What a step gives, each time it is half as much: a chance of 50%, or a pile of a dust. */
   loss: 1,
+  /** Getting out of an item what never went into it: possible, but hardly what anyone means. */
+  trick: 4,
   /** Ingredients from outside, each time they outweigh what the route carries. */
   share: 1,
   /** Each ingredient from outside, and each time the effort to make it doubles. */

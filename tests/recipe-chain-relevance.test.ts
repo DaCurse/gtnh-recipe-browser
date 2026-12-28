@@ -232,7 +232,7 @@ describe('recipe chain relevance', () => {
     ]);
   });
 
-  it('does not recycle an item it made into something that never went in', async () => {
+  it('recycles an item it made into something that never went in only as a last resort', async () => {
     const rows: Row[] = [
       ['iron', 'rod', 'Extruder'],
       ['rod', 'iron', 'Macerator'],
@@ -240,11 +240,20 @@ describe('recipe chain relevance', () => {
       ['wand', 'iron wood', 'Macerator'],
       ['wood resin', 'board'],
     ];
-    expect(await routes(rows, 'iron', 'board')).toEqual([]);
+    expect(await routes(rows, 'iron', 'board')).toEqual([[0, 2, 3, 4]]);
+    const longer: Row[] = [
+      ...rows,
+      ['iron', 'nail'],
+      ['nail', 'tool'],
+      ['tool', 'saw'],
+      ['saw', 'plank'],
+      ['plank', 'board'],
+    ];
+    expect((await routes(longer, 'iron', 'board'))[0]).toEqual([5, 6, 7, 8, 9]);
     expect(await routes(rows, 'wand', 'board')).toEqual([[3, 4]]);
   });
 
-  it('does not make a cell of steel to get at its tin or what is filled into it', async () => {
+  it('gets tin out of a steel cell, or goes on with what fills it, only as a last resort', async () => {
     const fluids = ['f:air', 'f:water', 'f:oil'];
     const rows: Row[] = [
       ['steel', 'cell', 'Extruder'],
@@ -261,8 +270,21 @@ describe('recipe chain relevance', () => {
       ['cell', 'airCell', 'Compressor'],
       ['airCell styrene', 'rubber'],
     ];
-    expect(await routes(rows, 'steel', 'wire')).toEqual([]);
-    expect(await routes(rows, 'steel', 'rubber')).toEqual([]);
+    const steps = rows.length;
+    const longer: Row[] = [
+      ...rows,
+      ['steel', 'plate'],
+      ['plate', 'gear'],
+      ['gear', 'frame'],
+      ['frame', 'wire'],
+      ['frame', 'rubber'],
+    ];
+    expect((await routes(rows, 'steel', 'wire'))[0]).toEqual([0, 2, 6]);
+    expect((await routes(rows, 'steel', 'rubber'))[0]).toEqual([0, 13, 14]);
+    expect((await routes(longer, 'steel', 'wire'))[0]).toEqual([0, 1, 2, 3].map((n) => steps + n));
+    expect((await routes(longer, 'steel', 'rubber'))[0]).toEqual(
+      [0, 1, 2, 4].map((n) => steps + n),
+    );
     expect(await routes(rows, 'steel', 'waterCell')).toEqual([[0, 9]]);
     expect((await routes(rows, 'cell', 'rubber')).length).toBeGreaterThan(0);
   });
