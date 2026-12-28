@@ -396,7 +396,13 @@
     const refreshVisible = () => {
       if (document.visibilityState === 'visible') void datasetManager.refreshAvailability();
     };
+    const reconnectVisible = () => {
+      if (document.visibilityState === 'visible') session.reconnect();
+    };
+    const reconnect = () => session.reconnect();
     document.addEventListener('visibilitychange', refreshVisible);
+    document.addEventListener('visibilitychange', reconnectVisible);
+    window.addEventListener('online', reconnect);
     // A hidden page looks again once the visitor is back.
     const availabilityTimer = window.setInterval(refreshVisible, 15 * 60 * 1_000);
     let disposed = false;
@@ -408,6 +414,8 @@
     return () => {
       disposed = true;
       document.removeEventListener('visibilitychange', refreshVisible);
+      document.removeEventListener('visibilitychange', reconnectVisible);
+      window.removeEventListener('online', reconnect);
       window.clearInterval(availabilityTimer);
     };
   });

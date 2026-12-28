@@ -30,8 +30,8 @@ export function classifyDatasetLoadError(error: unknown, online = true): Dataset
   if (STORAGE_ERROR_NAMES.has(name) || /indexeddb|quota|browser storage/i.test(message))
     return 'storage';
   if (/\bHTTP \d{3}\b/.test(message)) return 'http';
-  // Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError…" / "Error in body stream".
-  if (name === 'TypeError' && /fetch|network|load failed|body stream/i.test(message)) {
+  // Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError…" / "Error in input stream".
+  if (name === 'TypeError' && /fetch|network|load failed|(?:body|input) stream/i.test(message)) {
     return 'network';
   }
   if (/integrity check failed|size mismatch/i.test(message)) return 'integrity';
@@ -40,6 +40,17 @@ export function classifyDatasetLoadError(error: unknown, online = true): Dataset
     return 'invalid_data';
   }
   return 'other';
+}
+
+/**
+ * Whether a load may have failed because of the connection, so that trying again later can help.
+ * Browsers word a broken connection in many ways and languages, but always as a TypeError.
+ */
+export function mayBeConnection(error: unknown, online = true): boolean {
+  return (
+    datasetLoadErrorName(error) === 'TypeError' ||
+    ['offline', 'network', 'timeout'].includes(classifyDatasetLoadError(error, online))
+  );
 }
 
 /** What every event about a failed load says. */

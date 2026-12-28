@@ -4,7 +4,7 @@ import { appAddress } from '../topics/topicPage';
 import { DatasetRepository } from './dataset';
 import type { DatasetManifest } from './datasetSchema';
 import { UnpublishedVersionError } from './datasetVersions';
-import { datasetLoadStage, errorDetails, loadFailure } from './loadDiagnostics';
+import { datasetLoadStage, errorDetails, loadFailure, mayBeConnection } from './loadDiagnostics';
 
 interface DatasetSessionCallbacks {
   /**
@@ -33,6 +33,8 @@ export class DatasetSession {
   unpublished = $state.raw<UnpublishedVersionError>();
   progress = $state(0);
   stage = $state('Starting');
+  /** Whether the last load failed, probably because of the connection. */
+  private disconnected = false;
   private latest: Promise<boolean> = Promise.resolve(false);
   private sequence = 0;
   private lastRequest: Parameters<DatasetSession['load']> = [];
@@ -48,6 +50,11 @@ export class DatasetSession {
 
   retry(): Promise<boolean> {
     return this.load(...this.lastRequest);
+  }
+
+  /** Try again without being asked, if the connection may be what the last load failed for. */
+  reconnect(): void {
+    if (this.status === 'error' && this.disconnected) void this.retry();
   }
 
   /** Open the first dataset, then follow a rollout or new data unless the visitor chose a version. */
@@ -86,6 +93,7 @@ export class DatasetSession {
     this.version = gtnhVersion;
     this.totals = undefined;
     this.error = '';
+    this.disconnected = false;
     this.unpublished = undefined;
     this.progress = 0;
     this.stage = 'Starting';
@@ -129,6 +137,7 @@ export class DatasetSession {
       });
       console.error('Unable to load the GTNH dataset', error);
       this.error = errorDetails(error);
+      this.disconnected = mayBeConnection(error, navigator.onLine !== false);
       this.unpublished = error instanceof UnpublishedVersionError ? error : undefined;
       this.status = 'error';
       return false;

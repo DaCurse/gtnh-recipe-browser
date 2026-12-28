@@ -4,6 +4,7 @@ import {
   datasetLoadErrorName,
   datasetLoadStage,
   errorDetail,
+  mayBeConnection,
 } from '../src/lib/dataset/loadDiagnostics';
 
 describe('dataset load diagnostics', () => {
@@ -11,6 +12,7 @@ describe('dataset load diagnostics', () => {
     [new TypeError('Failed to fetch'), 'network'],
     [new TypeError('Load failed'), 'network'],
     [new TypeError('Error in body stream'), 'network'],
+    [new TypeError('Error in input stream'), 'network'],
     // The bootstrap worker sends the message and name; the page rebuilds a plain Error.
     [Object.assign(new Error('Failed to fetch'), { name: 'TypeError' }), 'network'],
     [Object.assign(new Error('quota'), { name: 'QuotaExceededError' }), 'storage'],
@@ -32,6 +34,14 @@ describe('dataset load diagnostics', () => {
 
   it('reports offline before inspecting the error', () => {
     expect(classifyDatasetLoadError(new TypeError('Failed to fetch'), false)).toBe('offline');
+  });
+
+  it('tells failures that a better connection can end', () => {
+    // Safari words some of them in the language of the device.
+    expect(mayBeConnection(new TypeError('Die Verbindung wurde unterbrochen.'))).toBe(true);
+    expect(mayBeConnection(new Error('anything'), false)).toBe(true);
+    expect(mayBeConnection(new Error('page-7: integrity check failed'))).toBe(false);
+    expect(mayBeConnection(new DOMException('quota', 'QuotaExceededError'))).toBe(false);
   });
 
   it('reports error names without messages', () => {

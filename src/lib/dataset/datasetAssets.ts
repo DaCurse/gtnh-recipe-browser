@@ -31,6 +31,28 @@ function abortIfNeeded(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException('Operation was cancelled', 'AbortError');
 }
 
+/** How long to wait before asking again after a connection broke. */
+const RETRY_PAUSES_MS = [1_000, 3_000];
+
+/**
+ * Asks again when the connection breaks, which browsers report as a TypeError. Answers with an
+ * error status and wrong data are final, and so is a break while the device is offline.
+ */
+async function withRetries<T>(request: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  for (const pause of RETRY_PAUSES_MS) {
+    try {
+      return await request();
+    } catch (error) {
+      if (!(error instanceof TypeError) || navigator.onLine === false) throw error;
+      abortIfNeeded(signal);
+      console.warn('The connection broke, trying again', error);
+      await new Promise((resolve) => setTimeout(resolve, pause));
+      abortIfNeeded(signal);
+    }
+  }
+  return request();
+}
+
 async function readResponseBytes(
   response: Response,
   asset: DatasetAsset,
@@ -70,6 +92,31 @@ async function readResponseBytes(
   return bytes;
 }
 
+async function download(
+  asset: DatasetAsset,
+  url: URL,
+  onProgress?: AssetProgressHandler,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
+  const { offset } = asset;
+  // Browsers handle ranges of one file one at a time if they may keep them, so they may not.
+  const response = await fetch(
+    url,
+    offset === undefined
+      ? { signal }
+      : {
+          signal,
+          cache: 'no-store',
+          headers: { Range: `bytes=${offset}-${offset + asset.bytes - 1}` },
+        },
+  );
+  if (!response.ok) throw new Error(`Unable to download ${asset.id}: HTTP ${response.status}`);
+  // A server without support for ranges sends the whole file.
+  return offset !== undefined && response.status !== 206
+    ? new Uint8Array(await response.arrayBuffer()).slice(offset, offset + asset.bytes)
+    : readResponseBytes(response, asset, onProgress, signal);
+}
+
 async function downloadVerified(
   asset: DatasetAsset,
   manifestUrl: string,
@@ -95,24 +142,7 @@ async function downloadVerified(
   abortIfNeeded(signal);
   if (!asset.url) throw new Error(`${asset.id}: the asset has no URL`);
   const url = new URL(asset.url, manifestUrl);
-  const { offset } = asset;
-  // Browsers handle ranges of one file one at a time if they may keep them, so they may not.
-  const response = await fetch(
-    url,
-    offset === undefined
-      ? { signal }
-      : {
-          signal,
-          cache: 'no-store',
-          headers: { Range: `bytes=${offset}-${offset + asset.bytes - 1}` },
-        },
-  );
-  if (!response.ok) throw new Error(`Unable to download ${asset.id}: HTTP ${response.status}`);
-  // A server without support for ranges sends the whole file.
-  const bytes =
-    offset !== undefined && response.status !== 206
-      ? new Uint8Array(await response.arrayBuffer()).slice(offset, offset + asset.bytes)
-      : await readResponseBytes(response, asset, onProgress, signal);
+  const bytes = await withRetries(() => download(asset, url, onProgress, signal), signal);
   await verifyAssetBytesAsync(asset, bytes);
   abortIfNeeded(signal);
   try {
@@ -192,20 +222,24 @@ export async function fetchJsonNetworkFirst<T>(
   cachedWaitMs?: number,
 ): Promise<{ url: string; value: T }> {
   const cached = cachedWaitMs === undefined ? null : await getCachedMetadata<T>(cacheKey);
-  const network = (async () => {
+  const request = async () => {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const value = (await response.json()) as T;
+    const result = { url: response.url || url, value };
+    await cacheMetadata(cacheKey, result.url, value);
+    return result;
+  };
+  const network = withRetries(async () => {
     try {
-      const response = await fetch(url, { cache: 'no-cache' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const value = (await response.json()) as T;
-      const result = { url: response.url || url, value };
-      await cacheMetadata(cacheKey, result.url, value);
-      return result;
+      return await request();
     } catch (networkError) {
+      // A saved copy is better than waiting for another try.
       const fallback = cached ?? (await getCachedMetadata<T>(cacheKey));
       if (fallback) return fallback;
       throw networkError;
     }
-  })();
+  });
   if (!cached || cachedWaitMs === undefined) return network;
   // Continue revalidation in the background; a stalled server cannot delay a cached startup.
   let timer: ReturnType<typeof setTimeout> | undefined;

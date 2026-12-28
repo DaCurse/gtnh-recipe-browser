@@ -139,6 +139,12 @@ Recipes are split within their recipe type. Goods and special records use the sa
 - The stored manifest is checked again in the background.
 - Offline, the stored selection opens at once.
 
+### Broken connections
+
+- `datasetAssets.ts` asks twice more, after 1 and 3 seconds, when a download breaks. It doesn't when the device is
+  offline, when the server answers with an error or when a saved copy will do.
+- If the items still didn't load, the app tries again when the connection returns or the visitor comes back to the tab.
+
 ### Updating the app
 
 - The generated service worker contains a takeover hook. It moves windows of old app versions to the new one with their
