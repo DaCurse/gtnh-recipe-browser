@@ -1181,6 +1181,24 @@ export class DatasetRepository {
     );
   }
 
+  /** Some of NEI's pages of one kind, in the order asked for. */
+  async specialPages(
+    viewType: string,
+    ids: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<SpecialRecord[]> {
+    const wanted = new Set(ids);
+    const records = await this.specialFromShards(
+      this.specialShardIdsForViewType(viewType),
+      'recipes',
+      viewType,
+      ({ id }) => wanted.has(id),
+      undefined,
+      signal,
+    );
+    return records.sort((one, other) => ids.indexOf(one.id) - ids.indexOf(other.id));
+  }
+
   async chainRecipes(references: ChainReference[], signal?: AbortSignal): Promise<Recipe[]> {
     return mapProgressively(
       references,

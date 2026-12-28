@@ -9,6 +9,7 @@ const page = (record: Partial<PackedSpecialRecord>) => record as PackedSpecialRe
 describe('what the world gives', () => {
   const sources = chainSources([
     page({
+      id: 'vein',
       category: 'gt-ore-vein',
       payload: {
         dimensionGoodsIds: { Mars: place('Ma'), Overworld: place('Ow') },
@@ -21,6 +22,7 @@ describe('what the world gives', () => {
       },
     }),
     page({
+      id: 'small',
       category: 'gt-small-ore',
       payload: {
         dimensionGoodsIds: { Nether: place('Ne') },
@@ -33,6 +35,7 @@ describe('what the world gives', () => {
       usageGoodsIds: [place('TE')],
     }),
     page({
+      id: 'common',
       category: 'meteor-ritual',
       payload: {
         focusGoodsId: 'i:test:common:0',
@@ -43,6 +46,7 @@ describe('what the world gives', () => {
       },
     }),
     page({
+      id: 'rich',
       category: 'meteor-ritual',
       payload: {
         focusGoodsId: 'i:test:rich:0',
@@ -57,18 +61,27 @@ describe('what the world gives', () => {
       id: 'i:gregtech:gt.metaitem.03:5089',
       stage: 0,
       places: [place('Ow'), place('Ma')],
+      pages: [{ viewType: 'gt-ore-vein', id: 'vein' }],
     });
   });
 
   it('gives the crushed ore if there are only small ores', () => {
     expect(source('i:gregtech:gt.metaitem.03:5036')).toBeUndefined();
-    expect(source('i:gregtech:gt.metaitem.01:5036')).toMatchObject({ stage: 1, small: true });
+    expect(source('i:gregtech:gt.metaitem.01:5036')).toMatchObject({
+      stage: 1,
+      small: true,
+      pages: [{ viewType: 'gt-small-ore', id: 'small' }],
+    });
   });
 
   it('gives what only meteors bring, the richest meteor first', () => {
     expect(source('i:gregtech:gt.metaitem.03:5070')).toMatchObject({
       places: [],
       meteors: ['i:test:rich:0', 'i:test:common:0'],
+      pages: [
+        { viewType: 'meteor-ritual', id: 'rich' },
+        { viewType: 'meteor-ritual', id: 'common' },
+      ],
     });
     expect(source('i:gregtech:gt.metaitem.03:5089')?.meteors).toBeUndefined();
   });

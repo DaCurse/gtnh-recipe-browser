@@ -383,6 +383,24 @@ describe('recipe chain relevance', () => {
       'Large Chemical Reactor',
     ]);
   });
+  it('sorts the routes into methods and names the latest machine of each', async () => {
+    const rows: Row[] = [
+      ['ore', 'dust', 'Macerator'],
+      ['dust f:acid', 'solution', 'Chemical Reactor'],
+      ['solution', 'metal', 'Electrolyzer'],
+      ['ore', 'metal', 'Quantum Force Transformer'],
+    ];
+    const graph = new RecipeChainGraph(graphOf(rows));
+    const [path] = await graph.search(['ore'], ['metal'], {
+      maxDepth: 12,
+      allowExtras: true,
+      routeLimit: 50,
+    });
+    expect(path!.methods).toEqual([
+      { through: 'solution', machine: undefined, routes: [0] },
+      { through: undefined, machine: 'Quantum Force Transformer', routes: [1] },
+    ]);
+  });
   it('leaves out ways that are far worse than the first until more are asked for', async () => {
     const rows: Row[] = [
       ['ore', 'product'],

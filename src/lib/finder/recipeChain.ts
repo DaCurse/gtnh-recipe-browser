@@ -40,11 +40,22 @@ export interface ChainReplacement {
   shardId: string;
   record: number;
 }
+/** Routes that go about it in the same way. */
+export interface ChainMethod {
+  /** What tells it from the other methods, if anything on the way does. */
+  through?: string;
+  /** The machine of its first route that comes latest in the game, unless all are first ones. */
+  machine?: string;
+  /** Its routes among all of a path, the best first. */
+  routes: number[];
+}
 export interface ChainPath {
   targetId: string;
   status: 'found' | 'not-found' | 'proof-limit' | 'search-limit';
   steps: ChainReference[];
   alternatives?: ChainReference[][];
+  /** The routes by method, the best first. Only the search with extras tells them apart. */
+  methods?: ChainMethod[];
   limited?: boolean;
   /** Even the best route is a stretch, so there may be no sensible one. */
   farFetched?: boolean;

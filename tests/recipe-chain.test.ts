@@ -244,11 +244,15 @@ describe('recipe chain reachability', () => {
       ]),
     );
     const first = (await graph.search(['source'], ['target'], { ...options, routeLimit: 10 }))[0]!;
-    const wider = (await graph.search(['source'], ['target'], { ...options, routeLimit: 25 }))[0]!;
+    const wide = (await graph.search(['source'], ['target'], { ...options, routeLimit: 25 }))[0]!;
+    const wider = (await graph.search(['source'], ['target'], { ...options, routeLimit: 50 }))[0]!;
     const count = (path: typeof first) =>
       path.status === 'found' ? 1 + (path.alternatives?.length ?? 0) : 0;
     expect(count(first)).toBeGreaterThan(5);
-    expect(count(wider)).toBeGreaterThan(count(first));
+    // Each goes through something else, so the number of methods is the limit until all are there.
+    expect(count(wide)).toBeGreaterThan(count(first));
+    expect(wide.limited).toBe(true);
+    expect(wide.methods).toHaveLength(count(wide));
     expect(count(wider)).toBe(18);
     expect(
       new Set([wider.steps, ...(wider.alternatives ?? [])].map((route) => JSON.stringify(route)))

@@ -1,6 +1,10 @@
 import { hopsTo, slack, waits, waysTo } from './recipeChainAhead';
+import { ChainMethods, methodMaterials } from './chainMethods';
 import { FAR_FETCHED, listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
-import type { ChainGraph, ChainPath, ChainProgress } from './recipeChain';
+import type { ChainGraph, ChainMethod, ChainPath, ChainProgress } from './recipeChain';
+
+/** A recipe type as NEI names it. */
+const machineName = (id: string) => decodeURIComponent(id.slice(id.lastIndexOf(':') + 1));
 
 const sorted = (nodes: ReadonlySet<number>) =>
   [...nodes].sort((one, other) => one - other).join('+');
@@ -12,6 +16,9 @@ const ENDS = 2;
 const PURPOSE_MADE = 6;
 /** How many of the lines that keep to such items a search looks for. */
 const LINES = 5;
+/** How many methods are shown for each ten routes asked for, and how many variations of one. */
+const METHODS = 6;
+const VARIATIONS = 10;
 interface Label {
   node: number;
   before?: Label;
@@ -83,6 +90,7 @@ export async function searchWithExtras(
     const node = lookup.get(id);
     if (node !== undefined) for (const item of members(node)) add(seeds, item);
   }
+  let methodFamily: Uint32Array | undefined;
   const starts = inputs.length;
   const startFamilies = new Set([...seeds].map((item) => family[item]!));
   let work = 0;
@@ -97,11 +105,20 @@ export async function searchWithExtras(
     if (signal?.aborted) throw new DOMException('Search cancelled', 'AbortError');
   };
 
-  async function solve(
-    target: number,
-  ): Promise<{ routes: ShownStep[][]; limited: boolean; farFetched: boolean }> {
+  async function solve(target: number): Promise<{
+    routes: ShownStep[][];
+    methods: ChainMethod[];
+    limited: boolean;
+    farFetched: boolean;
+  }> {
     const hops = await hopsTo(relevance, recipes, target, maxDepth, pause);
-    const found: Array<{ steps: number[]; stops: number[]; cost: number; line: boolean }> = [];
+    const found: Array<{
+      steps: number[];
+      nodes: number[];
+      stops: number[];
+      cost: number;
+      line: boolean;
+    }> = [];
     const seen = new Set<string>();
     const ways = new Set<string>();
     let limited = false;
@@ -189,6 +206,7 @@ export async function searchWithExtras(
           const materials = stops.map((stop) => family[stop]!);
           found.push({
             ...route,
+            nodes: stops,
             stops: materials,
             line: new Set(materials).size > ENDS + 2 && stops.every(purposeMade),
           });
@@ -309,6 +327,27 @@ export async function searchWithExtras(
       line.cost = part.cost;
       part.cost += 0.5;
     }
+    const methods = new ChainMethods<(typeof pool)[number]>(
+      graph.ids,
+      (methodFamily ??= methodMaterials(graph.ids, family)),
+      ({ nodes, steps }) => {
+        const taken = new Set(steps.flatMap(inputsOf));
+        const made = steps.flatMap((step) => recipes[step]![3].flatMap(members));
+        return {
+          nodes,
+          uses: made.filter((item) => taken.has(item)),
+          mains: borrowedMains(steps),
+        };
+      },
+    );
+    const share = routeLimit / 10;
+    /** Whether a method has all the variations that it gets, or no other method gets in. */
+    const full = (route: (typeof pool)[number]) => {
+      const method = methods.of(route);
+      return method
+        ? method.routes.length >= VARIATIONS * share
+        : methods.found.length >= METHODS * share;
+    };
     const chosen: Array<ReadonlySet<number>> = [];
     /** How many variants of each chosen way were shown. */
     const repeats: number[] = [];
@@ -339,10 +378,11 @@ export async function searchWithExtras(
       return most;
     };
     let first = Infinity;
-    while (pool.length && routes.length < routeLimit) {
-      let pick = 0;
+    while (pool.length) {
+      let pick = -1;
       let lowest = Infinity;
       pool.forEach((route, index) => {
+        if (full(route)) return;
         const way = repeated(route);
         const score =
           route.cost +
@@ -354,10 +394,12 @@ export async function searchWithExtras(
           pick = index;
         }
       });
+      if (pick < 0) break;
       first = Math.min(first, lowest);
-      if (lowest > first + (weights.behind * routeLimit) / 10) break;
+      if (lowest > first + weights.behind * share) break;
       const [route] = pool.splice(pick, 1);
       const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Map() }));
+      methods.add(route!, routes.length);
       routes.push(shown);
       const own = method(route!.steps, target);
       let way = repeated(route!);
@@ -382,11 +424,28 @@ export async function searchWithExtras(
           });
         if (ways.has(other)) continue;
         ways.add(other);
-        pool.push({ steps, cost, stops: route!.stops, line: false, variantOf: way });
+        pool.push({ ...route!, steps, cost, line: false, variantOf: way });
       }
     }
     limited ||= pool.length > 0;
-    return { routes, limited, farFetched };
+    const names = methods.names();
+    return {
+      routes,
+      methods: methods.found.map(({ routes: own }, index) => {
+        const name = names[index];
+        const steps = routes[own[0]!]!.map(({ recipe }) => recipe);
+        const latest = steps.reduce((one, other) =>
+          relevance.stageOf(other) > relevance.stageOf(one) ? other : one,
+        );
+        return {
+          through: name === undefined ? undefined : graph.ids[name],
+          machine: relevance.stageOf(latest) ? machineName(relevance.machine(latest)) : undefined,
+          routes: own,
+        };
+      }),
+      limited,
+      farFetched,
+    };
   }
 
   /**
@@ -726,7 +785,7 @@ export async function searchWithExtras(
       continue;
     }
     visited = 0;
-    const { routes, limited, farFetched } = await solve(target);
+    const { routes, methods, limited, farFetched } = await solve(target);
     const references = routes.map((route) =>
       route.map(({ recipe, machines }) => {
         const at = (index: number) => {
@@ -735,7 +794,7 @@ export async function searchWithExtras(
         };
         const alsoIn = [...machines]
           .map(([machine, index]) => ({
-            machine: decodeURIComponent(machine.slice(machine.lastIndexOf(':') + 1)),
+            machine: machineName(machine),
             ...at(index),
           }))
           .sort((one, other) => (one.machine < other.machine ? -1 : 1));
@@ -749,6 +808,7 @@ export async function searchWithExtras(
             status: 'found',
             steps: references[0]!,
             alternatives: references.slice(1),
+            methods,
             limited,
             farFetched,
           }

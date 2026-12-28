@@ -37,7 +37,8 @@
     viewType?: SpecialViewType;
     resolve: SpecialResolver;
     navigate: (id: string, view: RecipeView) => void;
-    showAll: () => void;
+    /** Opens all pages of this kind. Left out where the page only explains something else. */
+    showAll?: () => void;
     showingGlobal?: boolean;
     questLinks?: QuestLinksRepository;
     openQuest?: (id: string) => void;
@@ -61,6 +62,7 @@
   const iconLabel = $derived(
     parseMinecraftCodes(handler?.name ?? viewType?.label ?? record.category).plainText,
   );
+  const markLabel = $derived(showingGlobal ? 'Back to this item' : `All ${iconLabel}`);
 </script>
 
 <article
@@ -76,8 +78,9 @@
       class="special-mark"
       type="button"
       onclick={showAll}
-      title={showingGlobal ? 'Back to this item' : `All ${iconLabel}`}
-      aria-label={showingGlobal ? 'Back to this item' : `All ${iconLabel}`}
+      disabled={!showAll}
+      title={showAll ? markLabel : undefined}
+      aria-label={showAll ? markLabel : iconLabel}
     >
       {#if texture}
         <img src={texture} width="40" height="40" alt="" />

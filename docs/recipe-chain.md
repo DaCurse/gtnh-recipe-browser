@@ -21,7 +21,8 @@ selects the first, and searches for routes from it as if it were the input.
 
 - **What counts as a source.** The ores and fluids on NEI's pages about veins, small ores, underground fluids and meteors,
   the ores of Space Mining, and a short list in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops
-  from mobs. The page says where each one is found. Meteors and asteroids only add ores that no planet has.
+  from mobs. The page links to where each one is found, and the route begins with NEI's own page about
+  it, such as its vein, the nearest first. Meteors and asteroids only add ores that no planet has.
 - **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
   some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
@@ -40,7 +41,8 @@ The four pages load only when this is used.
 
 | Limit                      | Value                                            |
 | -------------------------- | ------------------------------------------------ |
-| Routes per target          | 10, then 25 and 50 with **Find more**            |
+| Methods per target         | 6, then 15 and 30 with **Find more**             |
+| Variations of a method     | 10, then 25 and 50                               |
 | Steps (**Up to**)          | 6, 12, 24 (default) or 32                        |
 | Recipes in one route       | 128. Larger ones show a message                  |
 | First search with extras   | 4,000 intermediates followed, or 60 ways found   |
@@ -53,7 +55,7 @@ The four pages load only when this is used.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
   offers to keep looking.
 - A route's recipes load when it is selected.
-- From 1,000px width the steps run left to right in their own scroll area. Smaller screens list them downward.
+- The steps read downward. From 1,000px width an overview of the route stays beside them.
 
 ## What counts as a route
 
@@ -129,6 +131,13 @@ every number from the graph:
 - A second search goes only through purpose-made materials, those with at most 6 uses. What it finds are the lines that
   the pack was built around, such as monazite to europium in 16 steps. The best one is second at worst, unless it costs
   over twice as much as the first route.
+- Routes are sorted into methods, and the page lets the player pick a method first. Its other routes are variations that
+  the arrows go through. `src/lib/finder/chainMethods.ts` takes a route for a variation of a shown one when it shares two
+  thirds of the longer way, when one goes through all that the other does (at least two materials or half the way), or
+  when it borrows what the other makes. All stages of an ore count as one material here, and so do those of a cracked
+  fuel.
+- A method is named by the last material that all its variations go through and the fewest other methods do. Below it
+  stands the latest machine of its first route, unless every method needs the same one.
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
   a line in the game mostly has one way that anyone uses. **Find more** goes further.
 
@@ -166,6 +175,6 @@ and is just as optional.
 - Every step shown is read from its original recipe record.
 
 Unit tests cover form changes, exact items, alternatives, cycles, branches, step limits, cancelling, index checks, a
-graph with 18 routes that must all be found with 25 requested, strict search beyond five alternatives, and each cost
+graph with 18 routes that must all be found with 50 requested, how routes sort into methods, strict search beyond five alternatives, and each cost
 above on a small graph. Browser tests
 cover the iron route, strict mode, graph reuse, refresh, shared links, phones and clearing.

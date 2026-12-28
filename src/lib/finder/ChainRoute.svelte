@@ -12,6 +12,7 @@
     targetId,
     entries,
     header,
+    origin,
     navigate,
     load,
   }: {
@@ -23,6 +24,8 @@
     targetId: string;
     entries: ReadonlyMap<string, CatalogEntry>;
     header: Snippet;
+    /** Where the start is found, if the route is to begin with that. */
+    origin?: { entry?: CatalogEntry; page: Snippet };
     navigate: (id: string, view: RecipeView) => void;
     load: (reference: ChainReplacement) => Promise<Recipe>;
   } = $props();
@@ -114,6 +117,8 @@
     else if (row.offsetTop + row.offsetHeight > overview.scrollTop + overview.clientHeight)
       overview.scrollTop = row.offsetTop + row.offsetHeight - overview.clientHeight;
   });
+  /** Finding the start comes before the first step. */
+  const offset = $derived(origin ? 1 : 0);
   function show(index: number) {
     stepList.children[index]!.scrollIntoView({
       block: 'start',
@@ -127,13 +132,27 @@
     {@render header()}
     <!-- On phones the steps already read top to bottom, so this shows only beside them. -->
     <ol class="chain-overview" aria-label="Steps in this route" bind:this={overview}>
+      {#if origin}
+        <li>
+          <button
+            class="row"
+            class:current={visible.has(0)}
+            aria-current={visible.has(0) ? 'step' : undefined}
+            onclick={() => show(0)}
+          >
+            <span class="number"></span>
+            {#if origin.entry}<ItemIcon entry={origin.entry} size={32} frame={false} />{/if}
+            <span class="made">{origin.entry?.name}<small>Where to find it</small></span>
+          </button>
+        </li>
+      {/if}
       {#each steps as { recipe, product }, index (index)}
         <li>
           <button
             class="row"
-            class:current={visible.has(index)}
-            aria-current={visible.has(index) ? 'step' : undefined}
-            onclick={() => show(index)}
+            class:current={visible.has(index + offset)}
+            aria-current={visible.has(index + offset) ? 'step' : undefined}
+            onclick={() => show(index + offset)}
           >
             <span class="number">{index + 1}</span>
             {#if product}<ItemIcon entry={product} size={32} frame={false} />{/if}
@@ -144,6 +163,12 @@
     </ol>
   </div>
   <ol class="chain-steps" bind:this={stepList}>
+    {#if origin}
+      <li class="origin">
+        <h3>Find {origin.entry?.name}</h3>
+        {@render origin.page()}
+      </li>
+    {/if}
     {#each steps as step, index (index)}
       <li>
         <h3>Step {index + 1}</h3>

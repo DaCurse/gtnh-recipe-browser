@@ -70,16 +70,15 @@ try {
   readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
-  const alternatives = page.getByRole('navigation', {
-    name: 'Alternative routes to Iron Dust',
-    exact: true,
-  });
-  assert.match(await alternatives.innerText(), /Route 1 of ([2-9]|\d\d)/);
-  const firstRouteCount = Number((await alternatives.innerText()).match(/of (\d+)/)?.[1]);
-  await alternatives.getByRole('button', { name: 'Next route', exact: true }).click();
-  await alternatives
-    .getByText(`Route 2 of ${firstRouteCount}`, { exact: true })
-    .waitFor({ timeout: 120000 });
+  const methods = page.getByRole('group', { name: 'Methods', exact: true });
+  const direct = methods.getByRole('button', { name: 'Directly', exact: true });
+  const detour = methods.getByRole('button', { name: /^Through / }).first();
+  assert.equal(await direct.getAttribute('aria-pressed'), 'true');
+  await detour.click();
+  await page.waitForFunction(
+    (button) => button.ariaPressed === 'true',
+    await detour.elementHandle(),
+  );
   // The same way in other machines is no route of its own.
   await page.waitForFunction(
     (before) =>
@@ -88,8 +87,11 @@ try {
         .join() !== before,
     machines.join(),
   );
-  await alternatives.getByRole('button', { name: 'Previous route', exact: true }).click();
-  await alternatives.getByText(`Route 1 of ${firstRouteCount}`, { exact: true }).waitFor();
+  await direct.click();
+  await page.waitForFunction(
+    (button) => button.ariaPressed === 'true',
+    await direct.elementHandle(),
+  );
   readOnce();
   await page.setViewportSize({ width: 1100, height: 900 });
   // Steps read downward, with the whole route staying beside them.
@@ -213,11 +215,13 @@ try {
   await own.click();
   assert.equal(await switchedTitle.innerText(), ownTitle);
   const oilChoices = page.getByRole('navigation', {
-    name: 'Alternative routes to Cetane-Boosted Diesel',
+    name: 'Variations of the route to Cetane-Boosted Diesel',
     exact: true,
   });
-  const routeCount = async () => Number((await oilChoices.innerText()).match(/of (\d+)/)?.[1]);
-  const beforeMore = await routeCount();
+  const methodCount = () => methods.getByRole('button', { name: /^(Through |Directly)/ }).count();
+  const variations = async () => Number((await oilChoices.innerText()).match(/of (\d+)/)?.[1]);
+  const beforeMore = await methodCount();
+  const beforeVariations = await variations();
   const beforeSteps = await page.locator('.chain-steps > li').count();
   await page.getByRole('button', { name: 'Find more', exact: true }).click();
   await page.getByRole('button', { name: 'Stop looking', exact: true }).waitFor();
@@ -228,16 +232,16 @@ try {
   );
   await page.getByRole('button', { name: 'Stop looking', exact: true }).click();
   await finish();
-  assert.equal(await routeCount(), beforeMore);
-  await oilChoices.getByRole('button', { name: 'Next route', exact: true }).click();
+  assert.equal(await methodCount(), beforeMore);
+  await oilChoices.getByRole('button', { name: 'Next variation', exact: true }).click();
   await oilChoices
-    .getByText(`Route 2 of ${beforeMore}`, { exact: true })
+    .getByText(`Variation 2 of ${beforeVariations}`, { exact: true })
     .waitFor({ timeout: 120000 });
   await page.getByRole('button', { name: 'Find more', exact: true }).click();
   await finish();
-  const afterMore = await routeCount();
-  assert(afterMore > beforeMore, 'Broader oil search must reveal additional routes');
-  await oilChoices.getByText(`Route 2 of ${afterMore}`, { exact: true }).waitFor();
+  const afterMore = await methodCount();
+  assert(afterMore > beforeMore, 'Broader oil search must reveal additional methods');
+  await oilChoices.getByText(`Variation 2 of ${await variations()}`, { exact: true }).waitFor();
   readOnce();
   if (screenshotDirectory)
     await page.screenshot({ path: `${screenshotDirectory}/expanded-oil-routes-mobile.png` });
@@ -278,6 +282,11 @@ try {
   assert.equal(await pollucite.getAttribute('aria-pressed'), 'true');
   await sources.getByText(/^Found in Overworld/).waitFor();
   await page.locator('.chain-steps').waitFor({ timeout: 120000 });
+  // The route begins with NEI's own page about the ore.
+  const origin = page.locator('.chain-steps > li').first();
+  await origin.getByRole('heading', { name: 'Find Raw Pollucite Ore' }).waitFor();
+  await origin.getByText('Vein Stats').waitFor({ timeout: 120000 });
+  await sources.getByRole('button', { name: 'Overworld', exact: true }).waitFor();
   // Ores that give rubidium in the same way stand together, under what they all become.
   await sources.getByRole('heading', { name: 'Through Molten Cobalt' }).waitFor();
   const more = sources.getByRole('button', { name: /^\d+ more$/ });
@@ -338,8 +347,8 @@ try {
       sourcesWithoutInput: true,
       borrowedTungstenRejected: true,
       realOilRefinery: true,
-      initialOilRoutes: beforeMore,
-      expandedOilRoutes: afterMore,
+      initialOilMethods: beforeMore,
+      expandedOilMethods: afterMore,
       cancellableExpansion: true,
       retainedSelectedRoute: true,
       borrowedDieselContainerDetourRejected: true,

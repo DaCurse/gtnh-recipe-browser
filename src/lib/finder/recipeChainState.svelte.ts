@@ -3,9 +3,37 @@ import { trackEvent } from '../analytics';
 import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
 import type { ChainSource } from './chainSources';
-import type { ChainPath } from './recipeChain';
+import type { ChainMethod, ChainPath } from './recipeChain';
 import type { ChainWay } from './recipeChainSources';
 import type { Recipe } from '../types';
+
+/** The methods of a wider search, added to those shown so that nothing moves. */
+function joinMethods(
+  routes: ReadonlyMap<string, number>,
+  paths: ReadonlyArray<ChainPath | undefined>,
+): ChainMethod[] {
+  const joined: ChainMethod[] = [];
+  const placed = new Map<number, ChainMethod>();
+  for (const path of paths) {
+    if (path?.status !== 'found') continue;
+    const all = [path.steps, ...(path.alternatives ?? [])];
+    for (const method of path.methods ?? []) {
+      const own = method.routes.map((index) => routes.get(JSON.stringify(all[index]))!);
+      const known = own.find((index) => placed.has(index));
+      let target =
+        known === undefined
+          ? joined.find(({ through }) => through && through === method.through)
+          : placed.get(known);
+      if (!target) joined.push((target = { ...method, routes: [] }));
+      for (const index of own)
+        if (!placed.has(index)) {
+          placed.set(index, target);
+          target.routes.push(index);
+        }
+    }
+  }
+  return joined;
+}
 
 export class RecipeChainState {
   ready = $state(false);
@@ -109,6 +137,10 @@ export class RecipeChainState {
               status: unique.length ? ('found' as const) : path.status,
               steps: first,
               alternatives: unique.slice(1),
+              methods: joinMethods(
+                new Map(unique.map((route, index) => [JSON.stringify(route), index])),
+                [old, path],
+              ),
               limited: path.limited || old?.limited,
               farFetched: path.farFetched ?? old?.farFetched,
               recipes,

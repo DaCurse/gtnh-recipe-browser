@@ -1,5 +1,6 @@
 <script lang="ts">
   import { RecipeChainState } from './recipeChainState.svelte';
+  import ChainOrigin from './ChainOrigin.svelte';
   import ChainRoute from './ChainRoute.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
   import Checkbox from '../ui/Checkbox.svelte';
@@ -10,6 +11,7 @@
   import Select from '../ui/Select.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
   import type { ChainSource } from './chainSources';
+  import type { ChainMethod } from './recipeChain';
   import type { ChainWay } from './recipeChainSources';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
@@ -35,27 +37,28 @@
   const label = (id: string) => entries.get(id)?.name ?? id;
   const inputs = $derived(constraints.inputs.length ? constraints.inputs : [chain.start]);
   const PLACES = 4;
-  /** Where a player gets what the world gives, as a sentence. */
-  const whereabouts = ({ places, small, meteors, asteroid }: ChainSource) => {
-    if (meteors) return `Falls with a meteor that takes ${label(meteors[0]!)}.`;
-    if (asteroid) return 'Comes from asteroids, with Space Mining.';
-    if (!places.length) return 'Found in the world.';
-    const found = small ? 'Found only as small ore in' : 'Found in';
-    return places.length > PLACES + 1
-      ? `${found} ${places.slice(0, PLACES).map(label).join(', ')} and ${places.length - PLACES} more.`
-      : `${found} ${places.map(label).join(', ')}.`;
+  /** What the note about a source says before the names in it, and those names. */
+  const whereabouts = ({ id, places, small, meteors, asteroid, drop }: ChainSource) => {
+    if (meteors) return { text: 'Falls with a meteor that takes', links: meteors.slice(0, 1) };
+    if (asteroid) return { text: 'Comes from asteroids. See how to get', links: [id] };
+    if (drop) return { text: 'Mobs drop it. See which with', links: [id] };
+    if (!places.length) return;
+    const all = places.length <= PLACES + 1;
+    return {
+      text: small ? 'Found only as small ore in' : 'Found in',
+      links: all ? places : places.slice(0, PLACES),
+      more: all ? 0 : places.length - PLACES,
+    };
   };
   const start = $derived(
     chain.ways.flatMap(({ sources }) => sources).find(({ id }) => id === chain.start),
   );
+  const methodTitle = ({ through }: ChainMethod) =>
+    through ? `Through ${label(through)}` : 'Directly';
   const isOre = ({ id, places, meteors, asteroid }: ChainSource) =>
     id.startsWith('i:') && (places.length > 0 || meteors || asteroid);
-  const wayTitle = ({ through, sources }: ChainWay) =>
-    through
-      ? `Through ${label(through)}`
-      : sources.every(isOre)
-        ? 'Straight from the ore'
-        : 'Directly';
+  const wayTitle = ({ sources }: ChainWay) =>
+    sources.every(isOre) ? 'Straight from the ore' : 'Directly';
   /** How many sources of a way show before the rest is asked for. */
   const SHOWN = 4;
   let unfolded = $state.raw<readonly ChainWay[]>([]);
@@ -64,6 +67,24 @@
       ? way.sources
       : way.sources.filter(({ id }, index) => index < SHOWN || id === chain.start);
 </script>
+
+{#snippet where(source: ChainSource)}
+  {@const place = whereabouts(source)}
+  {#if place}
+    <p class="chain-note">
+      {place.text}
+      {#each place.links as id, index (id)}{index ? ', ' : ''}<button
+          class="link"
+          onclick={() => navigate(id, 'recipes')}>{label(id)}</button
+        >{/each}{#if place.more}{` and ${place.more} more`}{/if}.
+    </p>
+  {/if}
+{/snippet}
+{#snippet page(source: ChainSource)}
+  {#key source.id}
+    <ChainOrigin {repository} pages={source.pages!} name={label(source.id)} {entries} {navigate} />
+  {/key}
+{/snippet}
 
 <section class="chain-view" aria-label="Recipe chain results">
   <div class="chain-options">
@@ -79,15 +100,29 @@
   </div>
   <p class="chain-note">Amounts and machine tiers aren’t checked.</p>
   {#if chain.found && !chain.loading && !chain.ways.length}
-    <EmptyState title="No need to make this" text={whereabouts(chain.found)} />
+    <EmptyState title="No need to make this" />
+    <div class="found">{@render where(chain.found)}</div>
+    {#if chain.found.pages?.length}
+      <div class="found-page">{@render page(chain.found)}</div>
+    {/if}
   {:else if !constraints.inputs.length && !chain.loading && !chain.error && !chain.ways.length}
     <EmptyState title="No source found" text="Allow more steps, or add an input you have." />
   {/if}
   {#if chain.ways.length}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
       <h2 id="chain-sources-title">Comes from</h2>
+      {#if chain.found}
+        <h3>As it is</h3>
+        {@render where(chain.found)}
+      {/if}
       {#each chain.ways as way (way)}
-        {#if chain.ways.length > 1 || way.through}<h3>{wayTitle(way)}</h3>{/if}
+        {#if way.through}
+          <h3>
+            Through <button class="link" onclick={() => navigate(way.through!, 'recipes')}
+              >{label(way.through)}</button
+            >
+          </h3>
+        {:else if chain.ways.length > 1}<h3>{wayTitle(way)}</h3>{/if}
         <div class="source-choices">
           {#each shown(way) as source (source.id)}
             {@const entry = entries.get(source.id)}
@@ -106,15 +141,8 @@
             </button>
           {/if}
         </div>
-        {#if start && way.sources.includes(start) && (start.places.length || start.meteors || start.asteroid)}
-          <p class="chain-note">{whereabouts(start)}</p>
-        {/if}
+        {#if start && way.sources.includes(start)}{@render where(start)}{/if}
       {/each}
-      {#if chain.found}
-        <p class="chain-note">
-          You can also get {label(chain.found.id)} as it is. {whereabouts(chain.found)}
-        </p>
-      {/if}
     </section>
   {/if}
   {#if chain.loading && !chain.expanding}
@@ -141,59 +169,91 @@
     )}
     {@const route = path.routes[routeIndex] ?? path.recipes}
     {@const found = path.status === 'found' && route.length > 0}
+    {@const methods = path.methods ?? []}
+    {@const method = methods.find(({ routes }) => routes.includes(routeIndex))}
+    {@const variations = method?.routes ?? path.routes.map((_, index) => index)}
+    {@const variation = variations.indexOf(routeIndex)}
+    {@const open = async (next: number) => {
+      if (await chain.loadRoute(repository, path.targetId, next))
+        selectedRoutes[path.targetId] = next;
+    }}
+    <!-- While looking for more, only routes whose recipes are here can open. -->
+    {@const closed = (index: number | undefined) =>
+      index === undefined || chain.routeLoading || (chain.expanding && !path.routes[index])}
     <section class="chain-route" aria-label={`Route to ${label(path.targetId)}`}>
-      {#snippet header()}
-        <h2>
-          {#if target}<ItemIcon entry={target} size={40} />{/if}
-          <span
-            >{label(path.targetId)}{#if found}<small
-                >{route.length} {route.length === 1 ? 'step' : 'steps'}</small
-              >{/if}</span
-          >
-        </h2>
-        {#if found}
-          {#if path.farFetched}
-            <p class="chain-note">
-              Only far-fetched routes found. There may be no sensible way to do this.
-            </p>
-          {/if}
-          <div class="route-choices">
-            <!-- While looking for more, only routes whose recipes are here can open. -->
-            <Pager
-              page={routeIndex}
-              pages={path.routes.length}
-              label={`Alternative routes to ${label(path.targetId)}`}
-              text={`Route ${routeIndex + 1} of ${path.routes.length}`}
-              noun="route"
-              previousDisabled={chain.routeLoading ||
-                (chain.expanding && !path.routes[routeIndex - 1])}
-              nextDisabled={chain.routeLoading || (chain.expanding && !path.routes[routeIndex + 1])}
-              change={async (next) => {
-                if (await chain.loadRoute(repository, path.targetId, next))
-                  selectedRoutes[path.targetId] = next;
-              }}
-            />
-            {#if chain.expanding}
-              <button class="mc-button small" onclick={() => chain.cancelMore()}
-                >Stop looking</button
-              >
-            {:else if path.limited && chain.routeLimit < 50}
+      <h2>
+        {#if target}<ItemIcon entry={target} size={40} />{/if}
+        <span
+          >{label(path.targetId)}{#if found}<small
+              >{route.length} {route.length === 1 ? 'step' : 'steps'}</small
+            >{/if}</span
+        >
+      </h2>
+      {#if found}
+        {#if path.farFetched}
+          <p class="chain-note">
+            Only far-fetched routes found. There may be no sensible way to do this.
+          </p>
+        {/if}
+        <div class="source-choices methods" role="group" aria-label="Methods">
+          {#if methods.length > 1}
+            {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
+            {#each methods as other (other.routes[0])}
+              {@const entry = entries.get(other.through ?? '')}
               <button
-                class="mc-button small"
-                disabled={chain.loading}
-                onclick={() => chain.searchMore()}>Find more</button
+                class="mc-button small wrap"
+                aria-pressed={other === method}
+                disabled={other !== method && closed(other.routes[0])}
+                onclick={() => other !== method && open(other.routes[0]!)}
               >
-            {/if}
-          </div>
-          <div class="chain-expanding" role="status">
-            {#if chain.expanding}<ProgressBar thin label="Looking for more routes" />{/if}
+                {#if entry}<ItemIcon {entry} size={32} />{/if}
+                <span
+                  >{methodTitle(other)}{#if other.machine && !alike}<small
+                      >Needs {other.machine}</small
+                    >{/if}</span
+                >
+              </button>
+            {/each}
+          {/if}
+          {#if chain.expanding}
+            <button class="mc-button small" onclick={() => chain.cancelMore()}>Stop looking</button>
+          {:else if path.limited && chain.routeLimit < 50}
+            <button
+              class="mc-button small"
+              disabled={chain.loading}
+              onclick={() => chain.searchMore()}>Find more</button
+            >
+          {/if}
+        </div>
+        <div class="chain-expanding" role="status">
+          {#if chain.expanding}<ProgressBar thin label="Looking for more ways" />{/if}
+        </div>
+      {/if}
+      {#snippet header()}
+        {#if variations.length > 1}
+          <div class="variations">
+            <Pager
+              page={variation}
+              pages={variations.length}
+              label={`Variations of the route to ${label(path.targetId)}`}
+              text={`Variation ${variation + 1} of ${variations.length}`}
+              noun="variation"
+              previousDisabled={closed(variations[variation - 1])}
+              nextDisabled={closed(variations[variation + 1])}
+              change={(next) => open(variations[next]!)}
+            />
           </div>
         {/if}
       {/snippet}
       {#if found}
+        {#snippet place()}{@render page(start!)}{/snippet}
+        {@const origin = start?.pages?.length
+          ? { entry: entries.get(start.id), page: place }
+          : undefined}
         {#key route}
           <ChainRoute
             {header}
+            {origin}
             recipes={route}
             references={[path.steps, ...(path.alternatives ?? [])][routeIndex]}
             {inputs}
@@ -204,7 +264,6 @@
           />
         {/key}
       {:else}
-        {@render header()}
         <div class="chain-empty">
           {#if path.status === 'found'}
             <EmptyState title="You already have this" text="It’s one of your inputs." />
@@ -303,16 +362,40 @@
     font: 400 var(--text-sm) / 16px var(--font-sans);
     text-shadow: none;
   }
-  .route-choices {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  .methods {
     margin-top: 16px;
+  }
+  .variations {
+    display: flex;
+  }
+  .methods small {
+    display: block;
+    font: 400 var(--text-sm) / 16px var(--font-sans);
+    text-shadow: none;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    text-align: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .link:hover {
+    color: var(--color-selected);
+  }
+  .found {
+    text-align: center;
+  }
+  .found-page {
+    max-width: 550px;
+    margin: 16px auto 0;
   }
   .chain-expanding {
     height: 6px;
-    margin-top: 8px;
+    margin: 8px 0;
   }
 </style>

@@ -152,9 +152,15 @@ export function surveySources(
   for (const [node, source] of starts) {
     if (!source.meteors) continue;
     const takenAt = (focus: string) => stages[lookup.get(focus)!] ?? NEVER;
-    const focus = [...source.meteors].sort((one, other) => takenAt(one) - takenAt(other))[0]!;
-    const stage = Math.max(source.stage, takenAt(focus));
-    starts.set(node, { ...source, meteors: [focus], stage });
+    const order = source.meteors
+      .map((focus, index) => ({ focus, page: source.pages![index]! }))
+      .sort((one, other) => takenAt(one.focus) - takenAt(other.focus));
+    starts.set(node, {
+      ...source,
+      meteors: order.map(({ focus }) => focus),
+      pages: order.map(({ page }) => page),
+      stage: Math.max(source.stage, takenAt(order[0]!.focus)),
+    });
   }
   // Asteroids have ores that no planet has.
   recipes.forEach(([, , inputs, outputs], recipe) => {

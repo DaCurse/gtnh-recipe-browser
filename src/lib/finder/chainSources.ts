@@ -1,5 +1,10 @@
 import type { PackedSpecialRecord } from '../dataset/datasetSchema';
 
+export interface SourcePage {
+  viewType: string;
+  id: string;
+}
+
 /** Something that a player gathers in the world rather than makes. */
 export interface ChainSource {
   id: string;
@@ -13,6 +18,10 @@ export interface ChainSource {
   meteors?: string[];
   /** Whether it comes from asteroids, if no place has it. */
   asteroid?: true;
+  /** Whether mobs drop it. */
+  drop?: true;
+  /** NEI's pages about finding it, the nearest first. Those of meteors go with `meteors`. */
+  pages?: SourcePage[];
 }
 
 /** The rocket that each planet asks for, by the ending of its NEI item. */
@@ -59,7 +68,7 @@ const DROPS = [
   'wool',
 ].map((name) => `i:minecraft:${name}:0`);
 
-/** Each meteor takes an awakened crystal, 100,000 LP and an item that is often a late machine. */
+/** Each meteor takes an awakened crystal, a lot of LP and an item that is often a late machine. */
 const METEOR = 6;
 
 /** What there is everywhere, or grows. */
@@ -125,33 +134,43 @@ export function dugForms(block: string): string[] {
  */
 export function chainSources(records: readonly PackedSpecialRecord[]): ChainSource[] {
   const found = new Map<string, Set<string>>();
-  const add = (id: string | undefined, places: readonly string[]) => {
+  const pages = new Map<string, Array<SourcePage & { stage: number }>>();
+  const add = (id: string | undefined, places: readonly string[], page?: SourcePage) => {
     if (!id) return;
+    if (page) {
+      const own = pages.get(id) ?? [];
+      own.push({ ...page, stage: Math.min(9, ...places.map(stageAt)) });
+      pages.set(id, own);
+    }
     const all = found.get(id) ?? new Set();
     for (const place of places) all.add(place);
     found.set(id, all);
   };
-  const crushed: Array<[raw: string | undefined, id: string | undefined, places: string[]]> = [];
-  const fallen = new Map<string, Map<string, number>>();
-  for (const { category, payload, productionGoodsIds, usageGoodsIds } of records) {
+  const crushed: Array<
+    [raw: string | undefined, id: string | undefined, places: string[], page: SourcePage]
+  > = [];
+  const fallen = new Map<string, Array<{ focus: string; amount: number; page: SourcePage }>>();
+  for (const { id: record, category, payload, productionGoodsIds, usageGoodsIds } of records) {
+    const page = { viewType: category, id: record };
     const ore = (payload ?? {}) as OrePayload;
     const places = Object.values(ore.dimensionGoodsIds ?? {});
     if (category === 'gt-ore-vein')
       for (const { goodsIds = [], oreGoodsId } of ore.layers ?? [])
-        add(goodsIds.find((id) => RAW.test(id)) ?? oreGoodsId, places);
+        add(goodsIds.find((id) => RAW.test(id)) ?? oreGoodsId, places, page);
     else if (category === 'gt-small-ore') {
       const forms = ore.goodsIds ?? [];
       crushed.push([
         forms.find((id) => RAW.test(id)),
         forms.find((id) => CRUSHED.test(id)),
         places,
+        page,
       ]);
     } else if (category === 'meteor-ritual')
       for (const { goodsId, estimatedAmount } of ore.ores ?? []) {
         const raw = dugForms(goodsId)[0];
         if (!raw || !ore.focusGoodsId) continue;
-        const takes = fallen.get(raw) ?? new Map();
-        takes.set(ore.focusGoodsId, estimatedAmount);
+        const takes = fallen.get(raw) ?? [];
+        takes.push({ focus: ore.focusGoodsId, amount: estimatedAmount, page });
         fallen.set(raw, takes);
       }
     else
@@ -159,18 +178,19 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         add(
           id,
           (usageGoodsIds ?? []).filter((place) => PLACE.test(place)),
+          page,
         );
   }
   // Of an ore that also comes in veins, the raw form stands for both.
   const small = new Set<string>();
-  for (const [raw, id, places] of crushed) {
+  for (const [raw, id, places, page] of crushed) {
     const vein = raw && found.has(raw);
     if (id && !vein) small.add(id);
-    add(vein ? raw : id, places);
+    add(vein ? raw : id, places, page);
   }
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
-    ...DROPS.map((id) => ({ id, stage: MOB_FARM, places: [] })),
+    ...DROPS.map((id) => ({ id, stage: MOB_FARM, places: [], drop: true as const })),
     ...[...found]
       .filter(([id]) => !BASICS.includes(id))
       .map(([id, all]) => {
@@ -178,17 +198,25 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         return {
           id,
           places,
+          // A vein beats a small ore, and both come before what is farther away.
+          pages: (pages.get(id) ?? [])
+            .sort((one, other) => one.stage - other.stage)
+            .map(({ viewType, id }) => ({ viewType, id })),
           stage: places.length ? stageAt(places[0]!) : 9,
           ...(small.has(id) && { small: true as const }),
         };
       }),
     ...[...fallen]
       .filter(([raw]) => !found.has(raw) && !found.has(raw.replace('.03:', '.01:')))
-      .map(([id, takes]) => ({
-        id,
-        stage: METEOR,
-        places: [],
-        meteors: [...takes].sort((one, other) => other[1] - one[1]).map(([focus]) => focus),
-      })),
+      .map(([id, takes]) => {
+        takes.sort((one, other) => other.amount - one.amount);
+        return {
+          id,
+          stage: METEOR,
+          places: [],
+          meteors: takes.map(({ focus }) => focus),
+          pages: takes.map(({ page }) => page),
+        };
+      }),
   ];
 }
