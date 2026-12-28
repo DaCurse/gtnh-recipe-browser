@@ -16,8 +16,34 @@ jobs:
   verify:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.site.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
+      # Docs and tests don't change the site, except for the harness that opens the topics. This
+      # compares with the commit that is live, not the last push, whose run may have failed or been
+      # dropped for this one. When in doubt it deploys.
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENTS: repos/${{ github.repository }}/deployments
+        run: |
+          live=
+          for deployment in $(gh api "$DEPLOYMENTS?environment=github-pages&per_page=10" --jq '.[] | "\(.id)/\(.sha)"'); do
+            state=$(gh api "$DEPLOYMENTS/${deployment%/*}/statuses" --jq '.[0].state') || break
+            if [ "$state" = success ]; then live=${deployment#*/}; break; fi
+          done
+          deploy=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$live" ] &&
+            git fetch --depth=1 origin "$live" &&
+            git diff --quiet "$live" HEAD -- . ':!docs' ':!tests' ':(exclude,glob)*.md' &&
+            git diff --quiet "$live" HEAD -- tests/browser/harness.mjs
+          then deploy=false; fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "Live: ${live:-unknown}. Deploy: $deploy" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -38,6 +64,7 @@ jobs:
       - run: npm run test:python
   build:
     needs: verify
+    if: needs.verify.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
