@@ -445,6 +445,15 @@ export const accepts: Record<string, Accept> = {
     /→ Nitrogenated Monazite Rare Earth Concentrate/,
     14,
   ],
+  'Crushed Molybdenite Ore > Rhenium Dust': [
+    /→ Purified Molybdenite Ore.*Alloy Blast Smelter.*→ Molten Rhenium/,
+    5,
+  ],
+  'Crushed Lead Ore > Tellurium Plate': [/Blast Furnace.*→ Tellurium Nugget/, 4],
+  'Crushed Lepidolite Ore > Molten Lithium Chloride': [
+    /Chemical Bath.*→ Lithium Chloride Dust.*→ Molten Lithium Chloride/,
+    4,
+  ],
   // supply
   ...Object.fromEntries(
     supplies.map(({ from, to, steps, through }): [string, Accept] => [

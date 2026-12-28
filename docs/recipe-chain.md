@@ -68,13 +68,13 @@ A route's cost is counted in steps, and the search follows the cheapest routes f
 odd route is still shown when it is the only way. `src/lib/finder/chainRelevance.ts` holds the weights and takes
 every number from the graph:
 
-| Cost               | What it means                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| The machine        | One more step for each stage of the game that it is behind the first machines, three after stage 5 |
-| Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen    |
-| The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more  |
-| Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                        |
-| Low yield          | One more step each time it halves: 3.3 for a chance of 10%, 2 for a small pile, 3.2 for a tiny one |
+| Cost               | What it means                                                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The machine        | One more step for each stage of the game that it is behind the first machines, three after stage 5. Only the latest machine of a route counts fully, the others half: who has a flotation cell has a mill |
+| Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen                                                                                                           |
+| The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more                                                                                                         |
+| Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                                                                                                                               |
+| Low yield          | One more step each time it halves: 3.3 for a chance of 10%, 2 for a small pile, 3.2 for a tiny one                                                                                                        |
 
 - The toll for a hub applies when a route _continues_ as it. Oxygen that joins a step from outside is a cheap
   ingredient.
@@ -98,7 +98,7 @@ every number from the graph:
 
 - One route stands for each way: the materials it goes through and the ingredients it takes. The machines that do the same
   step are buttons above its recipe, and one switches the step to that machine's recipe. Each one gives all that the later steps take from it. Machines after stage 5 are left out when the step has an earlier one. A
-  detour through a rod or a block isn't another way either.
+  detour through a rod or a block isn't another way either, even if it takes water to cut the block.
 - Each further route is chosen for its cost and for how little its materials overlap with the routes before it. One that
   differs in a single material, or goes through all materials of a shown route, counts as a repeat, and every further
   repeat of one way costs more.
@@ -120,7 +120,7 @@ export that adds machines or moves them. A machine it doesn't know counts as a f
 npx tsx tools/chain-benchmark/run.ts --split dev --out before.json
 ```
 
-The benchmark runs 347 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
+The benchmark runs 350 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
 such as hydrogen or saltpeter, because that is where a player can choose. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
 `accepts.ts`, which are coarse, so read the routes that changed too. `--solver` runs another checkout's solver and
 `--weights '{"stage": 0}'` switches one cost off. Work with `dev`, and run `holdout` once at the end. It stops being a

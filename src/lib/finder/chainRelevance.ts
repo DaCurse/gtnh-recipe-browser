@@ -88,6 +88,8 @@ export const weights = {
   stage: 1,
   /** For each of those stages after the fifth, when a player has long had another way. */
   late: 2,
+  /** The share of that for every further late machine: who has the last one has the others. */
+  again: 0.5,
   /** Going on as something that many recipes take, each time that number doubles after 16. */
   uses: 0.35,
   /** Going on as something that many materials give, each time that number doubles after 8. */
@@ -405,6 +407,18 @@ export class ChainRelevance {
     return weights.stage * stage + weights.late * Math.max(0, stage - MIDGAME);
   }
 
+  /** What the late machines of a route cost together. */
+  lateness(steps: readonly number[]): number {
+    let most = 0;
+    let all = 0;
+    for (const recipe of steps) {
+      const behind = this.behind(recipe);
+      most = Math.max(most, behind);
+      all += behind;
+    }
+    return most + weights.again * (all - most);
+  }
+
   /** Whether a machine only comes when a player has long had the other one. */
   outgrown(recipe: number, other: number): boolean {
     return this.stageOf(recipe) > Math.max(MIDGAME, this.stageOf(other));
@@ -418,8 +432,13 @@ export class ChainRelevance {
     return this.graph.machines?.[this.graph.recipes[recipe]![0]] ?? '';
   }
 
+  /** The cost of any recipe that takes `carried` and also needs `extras`. */
+  effortOf(carried: number, extras: number, burden: number): number {
+    return 1 + weights.share * Math.log2(1 + extras / carried) + burden;
+  }
+
   /** The cost of carrying on `carried` through a recipe that also needs `extras`. */
   step(recipe: number, carried: number, extras: number, burden: number): number {
-    return 1 + this.behind(recipe) + weights.share * Math.log2(1 + extras / carried) + burden;
+    return this.effortOf(carried, extras, burden) + this.behind(recipe);
   }
 }

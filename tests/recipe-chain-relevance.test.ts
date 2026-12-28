@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { materialFamilies } from '../src/lib/finder/chainRelevance';
+import { ChainRelevance, materialFamilies } from '../src/lib/finder/chainRelevance';
 import { RecipeChainGraph, type ChainGraph } from '../src/lib/finder/recipeChain';
 import { machineStages } from '../tools/build-machine-stages';
 
@@ -287,6 +287,37 @@ describe('recipe chain relevance', () => {
     );
     expect(await routes(rows, 'steel', 'waterCell')).toEqual([[0, 9]]);
     expect((await routes(rows, 'cell', 'rubber')).length).toBeGreaterThan(0);
+  });
+
+  it('shows no other way for a detour through another shape', async () => {
+    const rows: Row[] = [
+      ['ore acid', 'f:molten', 'Smelter'],
+      ['f:molten', 'ingot'],
+      ['ingot', 'f:molten'],
+      ['ingot', 'plate'],
+      ['plate', 'ingot'],
+      ['ingot', 'block'],
+      ['block', 'ingot'],
+      ['block f:water', 'plate', 'Cutting Machine'],
+      ['ingot', 'longRod', 'Lathe'],
+      ['longRod', 'plate', 'Press'],
+    ];
+    expect(await routes(rows, 'ore', 'plate')).toEqual([[0, 1, 3]]);
+  });
+
+  it('charges for how late a line comes more than for each of its late machines', async () => {
+    const machines = ['Mill', 'Cell', 'Press'];
+    const rows: Row[] = [
+      ['ore', 'milled', machines[0]],
+      ['milled', 'froth', machines[1]],
+      ['froth', 'metal', machines[2]],
+    ];
+    const relevance = new ChainRelevance(
+      graphOf(rows),
+      Object.fromEntries(machines.map((machine) => [`recipeType:gregtech:${machine}`, 4])),
+    );
+    expect(relevance.lateness([0])).toBe(4);
+    expect(relevance.lateness([0, 1, 2])).toBe(8);
   });
 
   it('grinds what a recipe other than assembling made', async () => {

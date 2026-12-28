@@ -699,6 +699,24 @@ export const cases: ChainCase[] = [
       'The same line before its last two steps',
       'Make the nitrogenated concentrate from the ore instead of asking for it.',
     ],
+    [
+      'Crushed Molybdenite Ore',
+      'Rhenium Dust',
+      'Rhenium comes only molten, from ores of something else',
+      'Purify the ore, smelt it with carbon and sulfuric acid, then cast and macerate.',
+    ],
+    [
+      'Crushed Lead Ore',
+      'Tellurium Plate',
+      'Tellurium comes only as nuggets',
+      'Smelt the ore in a blast furnace, then shape the nuggets.',
+    ],
+    [
+      'Crushed Lepidolite Ore',
+      'Molten Lithium Chloride',
+      'Lithium chloride comes only as a dust',
+      'Purify the ore, bathe it in hydrochloric acid and melt the dust.',
+    ],
   ]),
   ...table('guide', 'guide', [
     [
