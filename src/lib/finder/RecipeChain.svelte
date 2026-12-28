@@ -9,6 +9,7 @@
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Select from '../ui/Select.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
+  import type { ChainSource } from './chainSources';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
   let {
@@ -31,6 +32,15 @@
   });
   const entries = $derived(new Map(repository.entries.map((entry) => [entry.id, entry])));
   const label = (id: string) => entries.get(id)?.name ?? id;
+  const inputs = $derived(constraints.inputs.length ? constraints.inputs : [chain.start]);
+  const PLACES = 4;
+  const placesOf = ({ places }: ChainSource) =>
+    !places.length
+      ? 'the world'
+      : places.length > PLACES + 1
+        ? `${places.slice(0, PLACES).map(label).join(', ')} and ${places.length - PLACES} more`
+        : places.map(label).join(', ');
+  const start = $derived(chain.sources.find(({ id }) => id === chain.start));
 </script>
 
 <section class="chain-view" aria-label="Recipe chain results">
@@ -46,8 +56,43 @@
     </div>
   </div>
   <p class="chain-note">Amounts and machine tiers aren’t checked.</p>
+  {#if chain.found && !chain.loading && !chain.sources.length}
+    <EmptyState title="No need to make this" text={`It’s found in ${placesOf(chain.found)}.`} />
+  {:else if !constraints.inputs.length && !chain.loading && !chain.error && !chain.sources.length}
+    <EmptyState title="No source found" text="Allow more steps, or add an input you have." />
+  {/if}
+  {#if chain.sources.length}
+    <section class="chain-sources" aria-labelledby="chain-sources-title">
+      <h2 id="chain-sources-title">Comes from</h2>
+      <div class="source-choices">
+        {#each chain.sources as source (source.id)}
+          {@const entry = entries.get(source.id)}
+          <button
+            class="mc-button small wrap"
+            aria-pressed={source.id === chain.start}
+            onclick={() => chain.startWith(source.id)}
+          >
+            {#if entry}<ItemIcon {entry} size={32} />{/if}
+            {label(source.id)}
+          </button>
+        {/each}
+      </div>
+      {#if start?.places.length}
+        <p class="chain-note">Found in {placesOf(start)}.</p>
+      {/if}
+      {#if chain.found}
+        <p class="chain-note">
+          {label(chain.found.id)} is also found in {placesOf(chain.found)}.
+        </p>
+      {/if}
+    </section>
+  {/if}
   {#if chain.loading && !chain.expanding}
-    <div class="chain-status"><LoadingProgress title="Finding a route…" /></div>
+    <div class="chain-status">
+      <LoadingProgress
+        title={constraints.inputs.length || chain.start ? 'Finding a route…' : 'Finding sources…'}
+      />
+    </div>
   {/if}
   {#if chain.error}
     <EmptyState
@@ -121,7 +166,7 @@
             {header}
             recipes={route}
             references={[path.steps, ...(path.alternatives ?? [])][routeIndex]}
-            inputs={constraints.inputs}
+            {inputs}
             targetId={path.targetId}
             {entries}
             {navigate}
@@ -183,6 +228,27 @@
     margin-top: 22px;
     padding-top: 22px;
     border-top: 1px solid var(--color-border-subtle);
+  }
+  .chain-sources {
+    margin-top: 22px;
+  }
+  .source-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 520px) {
+    .source-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .source-choices .mc-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
   }
   h2 {
     display: flex;

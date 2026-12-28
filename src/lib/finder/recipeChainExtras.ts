@@ -1,3 +1,4 @@
+import { hopsTo, slack, waits, waysTo } from './recipeChainAhead';
 import { FAR_FETCHED, listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
 import type { ChainGraph, ChainPath, ChainProgress } from './recipeChain';
 
@@ -11,9 +12,6 @@ const ENDS = 2;
 const PURPOSE_MADE = 6;
 /** How many of the lines that keep to such items a search looks for. */
 const LINES = 5;
-/** How much worse than the best route others may be. Long lines differ by more. */
-const slack = (cost: number) => Math.max(10, cost / 2);
-
 interface Label {
   node: number;
   before?: Label;
@@ -27,10 +25,6 @@ interface Label {
   /** What the last recipe mostly takes came from outside. */
   aside?: boolean;
 }
-
-/** What a machine that comes `behind` adds to a route that already needs one that comes `late`. */
-const waits = (late: number, behind: number) =>
-  weights.again * behind + (1 - weights.again) * Math.max(0, behind - late);
 
 interface ShownStep {
   recipe: number;
@@ -106,31 +100,7 @@ export async function searchWithExtras(
   async function solve(
     target: number,
   ): Promise<{ routes: ShownStep[][]; limited: boolean; farFetched: boolean }> {
-    const hops = new Uint8Array(graph.ids.length).fill(255);
-    {
-      const queue: number[] = [];
-      const reach = (node: number, distance: number) => {
-        for (const item of members(node))
-          if (hops[item] === 255) {
-            hops[item] = distance;
-            queue.push(item);
-          }
-      };
-      reach(target, 0);
-      for (let head = 0; head < queue.length; head++) {
-        const node = queue[head]!;
-        const next = hops[node]! + 1;
-        if (next > maxDepth) break;
-        const visit = (from: number) => {
-          for (const recipe of listAt(producers, from))
-            if (node === target || !relevance.dissolves(recipe))
-              for (const input of recipes[recipe]![2]) reach(input, next);
-        };
-        visit(node);
-        for (const group of listAt(groupsOf, node)) visit(group);
-        if (head % 1024 === 0) await pause();
-      }
-    }
+    const hops = await hopsTo(relevance, recipes, target, maxDepth, pause);
     const found: Array<{ steps: number[]; stops: number[]; cost: number; line: boolean }> = [];
     const seen = new Set<string>();
     const ways = new Set<string>();
@@ -143,69 +113,12 @@ export async function searchWithExtras(
 
     /** Finds the cheapest routes, through anything or only through what a line makes for itself. */
     const explore = async (allowed?: (item: number) => boolean) => {
-      // The cheapest way from every item to the target, as if nothing on the way were known.
-      const ahead = new Float64Array(graph.ids.length).fill(Infinity);
-      const latest = new Float64Array(graph.ids.length);
-      {
-        const queue = new Queue();
-        const done = new Uint8Array(graph.ids.length);
-        let enough = Infinity;
-        ahead[target] = 0;
-        queue.push(target, 0);
-        let toll = 0;
-        let entered = 0;
-        let late = 0;
-        const visit = (from: number, base: number) => {
-          for (const recipe of listAt(producers, from)) {
-            if (base && relevance.dissolves(recipe)) continue;
-            const slots = recipes[recipe]![2];
-            const loss = relevance.loss(recipe, from);
-            let heavy = 0;
-            let loads = 0;
-            for (const slot of slots)
-              if (!seeds.has(slot)) {
-                heavy += weight[slot]!;
-                loads += burden[slot]!;
-              }
-            const behind = relevance.behind(recipe);
-            const wait = waits(late, behind);
-            for (const slot of slots) {
-              const known = seeds.has(slot);
-              const own = weight[slot]!;
-              const cost =
-                base +
-                loss +
-                (family[slot] === entered ? 0 : toll) +
-                wait +
-                relevance.effortOf(
-                  own,
-                  known ? heavy : heavy - own,
-                  known ? loads : loads - burden[slot]!,
-                );
-              for (const item of members(slot))
-                if (cost < ahead[item]! && (!allowed || seeds.has(item) || allowed(item))) {
-                  ahead[item] = cost;
-                  latest[item] = Math.max(late, behind);
-                  if (!seeds.has(item)) queue.push(item, cost);
-                  else enough = Math.min(enough, cost + slack(cost) + 4);
-                }
-            }
-          }
-        };
-        let count = 0;
-        while (queue.size && queue.score <= enough) {
-          const node = queue.pop();
-          if (done[node]) continue;
-          done[node] = 1;
-          const base = ahead[node]!;
-          toll = node === target ? 0 : hub[node]!;
-          entered = family[node]!;
-          late = latest[node]!;
-          visit(node, base);
-          for (const group of listAt(groupsOf, node)) visit(group, base);
-          if (++count % 512 === 0) await pause();
-        }
-      }
+      const { ahead, latest } = await waysTo(relevance, recipes, target, {
+        ends: seeds,
+        known: seeds,
+        allowed,
+        pause,
+      });
 
       const labels: Label[] = [];
       const frontier = new Queue();

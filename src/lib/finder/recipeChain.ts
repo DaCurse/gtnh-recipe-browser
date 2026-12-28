@@ -1,6 +1,8 @@
 import { machineStages } from '../generated/machineStages';
 import { ChainRelevance } from './chainRelevance';
+import type { ChainSource } from './chainSources';
 import { searchWithExtras } from './recipeChainExtras';
+import { findSources } from './recipeChainSources';
 /** Dataset-derived incidence graph. Nodes keep exact IDs, including NBT and fluid identity. */
 export type ChainRecipe = [
   shard: number,
@@ -139,6 +141,26 @@ export class RecipeChainGraph {
     });
   }
 
+  private ranking(): ChainRelevance {
+    return (this.relevance ??= new ChainRelevance(this.graph, machineStages));
+  }
+
+  /** What a player can gather to make something, the easiest first. */
+  async sources(
+    all: readonly ChainSource[],
+    output: string,
+    maxDepth: number,
+    signal?: AbortSignal,
+  ): Promise<ChainSource[]> {
+    const target = this.lookup.get(output);
+    if (target === undefined) return [];
+    return findSources(this.graph, this.ranking(), this.lookup, all, target, {
+      maxDepth,
+      limit: 8,
+      signal,
+    });
+  }
+
   async search(
     inputs: string[],
     outputs: string[],
@@ -151,19 +173,14 @@ export class RecipeChainGraph {
     const maxDepth = Math.max(1, Math.min(32, Math.floor(options.maxDepth) || 12));
     const routeLimit = Math.max(1, Math.min(50, Math.floor(options.routeLimit ?? 10)));
     if (options.allowExtras)
-      return searchWithExtras(
-        this.graph,
-        (this.relevance ??= new ChainRelevance(this.graph, machineStages)),
-        this.lookup,
-        {
-          inputs,
-          outputs,
-          maxDepth,
-          routeLimit,
-          signal,
-          onProgress,
-        },
-      );
+      return searchWithExtras(this.graph, this.ranking(), this.lookup, {
+        inputs,
+        outputs,
+        maxDepth,
+        routeLimit,
+        signal,
+        onProgress,
+      });
     const depth = new Int16Array(this.graph.ids.length).fill(-1);
     const via = new Int32Array(this.graph.ids.length).fill(-1);
     const representative = new Int32Array(this.graph.ids.length).fill(-1);

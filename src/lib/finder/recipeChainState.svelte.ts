@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import { trackEvent } from '../analytics';
 import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
+import type { ChainSource } from './chainSources';
 import type { ChainPath } from './recipeChain';
 import type { Recipe } from '../types';
 
@@ -10,6 +11,12 @@ export class RecipeChainState {
   loading = $state(true);
   error = $state('');
   paths = $state.raw<Array<ChainPath & { recipes: Recipe[]; routes: Array<Recipe[] | null> }>>([]);
+  /** What the output can be made from, if the person named nothing that they have. */
+  sources = $state.raw<ChainSource[]>([]);
+  /** Where the output is found, if there is no need to make it. */
+  found = $state.raw<ChainSource>();
+  /** The one of the sources that the routes start with. */
+  start = $state('');
   allowExtras = $state(true);
   maxDepth = $state(24);
   routeLoading = $state(false);
@@ -64,6 +71,13 @@ export class RecipeChainState {
           this.loading = false;
           this.expanding = false;
           this.routeLimit = this.completedLimit;
+          return;
+        }
+        if (message.type === 'sources') {
+          this.sources = message.sources;
+          this.found = message.found;
+          this.start = this.sources[0]?.id ?? '';
+          if (!this.start) this.loading = false;
           return;
         }
         if (message.type !== 'results') return;
@@ -164,15 +178,35 @@ export class RecipeChainState {
     });
     $effect(() => {
       if (!this.ready) return;
-      const constraints = context.constraints();
+      const { inputs, outputs } = context.constraints();
+      const maxDepth = this.maxDepth;
+      const output = outputs[0];
+      untrack(() => {
+        this.sources = [];
+        this.found = undefined;
+        this.start = '';
+        if (inputs.length || !output) return;
+        this.resolveController?.abort();
+        this.request++;
+        this.paths = [];
+        this.error = '';
+        this.loading = true;
+        this.worker?.postMessage({ type: 'sources', id: this.request, output, maxDepth });
+      });
+    });
+    $effect(() => {
+      if (!this.ready) return;
+      const { inputs, outputs } = context.constraints();
+      const starts = inputs.length ? [...inputs] : this.start ? [this.start] : [];
+      if (!starts.length) return;
       const maxDepth = this.maxDepth,
         allowExtras = this.allowExtras;
       void this.searchRevision;
       untrack(() => {
         const key = JSON.stringify([
           context.repository().datasetId,
-          [...constraints.inputs],
-          [...constraints.outputs],
+          starts,
+          [...outputs],
           maxDepth,
           allowExtras,
         ]);
@@ -195,8 +229,8 @@ export class RecipeChainState {
           this.worker?.postMessage({
             type: 'search',
             id: this.request,
-            inputs: [...constraints.inputs],
-            outputs: [...constraints.outputs],
+            inputs: starts,
+            outputs: [...outputs],
             maxDepth,
             allowExtras,
             routeLimit: this.routeLimit,
@@ -206,11 +240,12 @@ export class RecipeChainState {
           this.loading = false;
         }
       });
-      return () => {
-        this.worker?.postMessage({ type: 'cancel' });
-        this.resolveController?.abort();
-      };
+      // The worker drops what it is doing for the next request, which can be sent before this runs.
+      return () => this.resolveController?.abort();
     });
+  }
+  startWith(source: string) {
+    this.start = source;
   }
   searchMore() {
     if (this.loading || this.completedLimit >= 50) return;

@@ -170,7 +170,7 @@
     </div>
     <p class="finder-hint">
       {mode === 'chain'
-        ? 'Add starting ingredients and target outputs to trace the recipe steps between them.'
+        ? 'Add what you want to make. Add what you have too, or leave the inputs empty to see what it comes from.'
         : 'Matches include every selected input and output. Extra ingredients are allowed; amounts are ignored. Interchangeable ingredients are supported.'}
     </p>
     {#if missing}<div class="finder-warning" role="alert">
@@ -184,13 +184,15 @@
         </p>
       </div>{/if}
     {#if mode === 'chain'}
-      {#if constraints.inputs.length && constraints.outputs.length}
+      {#if constraints.outputs.length && (constraints.inputs.length || constraints.outputs.length === 1)}
         <RecipeChain {repository} {constraints} {navigate} />
       {:else}
         <EmptyState
           search
-          title="Add an input and an output"
-          text="Pick something you have and something you want to make."
+          title={constraints.outputs.length ? 'Add an input' : 'Add an output'}
+          text={constraints.outputs.length
+            ? 'Pick something you have, or keep only one output to see what it comes from.'
+            : 'Pick something you want to make.'}
         />
       {/if}
     {:else}

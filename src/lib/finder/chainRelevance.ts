@@ -394,6 +394,11 @@ export class ChainRelevance {
     );
   }
 
+  /** Whether a recipe puts parts together, none of which is more to the point than another. */
+  assembles(recipe: number): boolean {
+    return ASSEMBLES.test(this.machine(recipe));
+  }
+
   /** The cost of getting an output that a recipe gives only now and then. */
   loss(recipe: number, output: number): number {
     const [, , , outputs, , chances] = this.graph.recipes[recipe]!;
@@ -403,7 +408,11 @@ export class ChainRelevance {
 
   /** The cost of a machine that comes late in the game. */
   behind(recipe: number): number {
-    const stage = this.stageOf(recipe);
+    return this.lateAt(this.stageOf(recipe));
+  }
+
+  /** The cost of a stage of the game. */
+  lateAt(stage: number): number {
     return weights.stage * stage + weights.late * Math.max(0, stage - MIDGAME);
   }
 
@@ -424,7 +433,7 @@ export class ChainRelevance {
     return this.stageOf(recipe) > Math.max(MIDGAME, this.stageOf(other));
   }
 
-  private stageOf(recipe: number): number {
+  stageOf(recipe: number): number {
     return this.stage[this.graph.recipes[recipe]![0]] ?? 0;
   }
 

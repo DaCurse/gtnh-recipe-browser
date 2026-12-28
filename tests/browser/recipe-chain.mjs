@@ -261,6 +261,50 @@ try {
     await page.screenshot({ path: `${screenshotDirectory}/far-fetched-desktop.png` });
     await page.setViewportSize({ width: 390, height: 844 });
   }
+  // With nothing to start from, the page works back to what the world gives.
+  const open = (parameters) =>
+    page.evaluate((parameters) => {
+      const url = new URL(location.href);
+      url.searchParams.delete('input');
+      url.searchParams.delete('output');
+      for (const [name, value] of parameters) url.searchParams.append(name, value);
+      history.pushState({}, '', url);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, parameters);
+  const sources = page.getByRole('region', { name: 'Comes from', exact: true });
+  await open([['output', 'i:gregtech:gt.metaitem.01:2043']]);
+  const pollucite = sources.getByRole('button', { name: 'Raw Pollucite Ore' });
+  await pollucite.waitFor({ timeout: 120000 });
+  assert.equal(await pollucite.getAttribute('aria-pressed'), 'true');
+  await sources.getByText(/^Found in Overworld/).waitFor();
+  await page.locator('.chain-steps').waitFor({ timeout: 120000 });
+  // Another output replaces the sources, and another source the routes.
+  await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
+  const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
+  await lead.waitFor({ timeout: 120000 });
+  await finish();
+  const fromLead = await page.locator('.chain-steps').innerText();
+  const second = sources.getByRole('button').nth(1);
+  await second.click();
+  await page.waitForFunction(
+    (before) => {
+      const steps = document.querySelector('.chain-steps');
+      return steps && steps.innerText !== before;
+    },
+    fromLead,
+    { timeout: 120000 },
+  );
+  assert.equal(await second.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await open([['output', 'i:gregtech:gt.metaitem.03:5089']]);
+  await page.getByText('No need to make this').waitFor({ timeout: 120000 });
+  await open([
+    ['output', 'i:gregtech:gt.metaitem.01:2043'],
+    ['output', 'i:gregtech:gt.metaitem.01:2059'],
+  ]);
+  await page.getByText('Add an input', { exact: true }).waitFor();
+  await open([['output', 'i:gregtech:gt.metaitem.01:2043']]);
+  await pollucite.waitFor({ timeout: 120000 });
   // Changing modes and clearing must suppress stale worker and detail responses.
   await page.getByRole('button', { name: 'Single recipe', exact: true }).click();
   assert.equal(await page.locator('.chain-view').count(), 0);
@@ -282,6 +326,7 @@ try {
       mobileLayout: true,
       stepOverviewStaysVisible: true,
       selectableAlternatives: true,
+      sourcesWithoutInput: true,
       borrowedTungstenRejected: true,
       realOilRefinery: true,
       initialOilRoutes: beforeMore,

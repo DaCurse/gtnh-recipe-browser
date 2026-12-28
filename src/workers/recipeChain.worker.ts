@@ -1,9 +1,11 @@
 /// <reference lib="webworker" />
 import { openDatasetSource } from '../lib/dataset/datasetSource';
 import type { StoreVersion } from '../lib/dataset/store/storeFormat';
+import { chainSources, isSourcePage, type ChainSource } from '../lib/finder/chainSources';
 import { RecipeChainGraph } from '../lib/finder/recipeChain';
 
 let graph: RecipeChainGraph | undefined;
+let loadSources: (() => Promise<ChainSource[]>) | undefined;
 let generation = 0;
 let pending: AbortController | undefined;
 self.onmessage = (
@@ -18,6 +20,7 @@ self.onmessage = (
         allowExtras: boolean;
         routeLimit?: number;
       }
+    | { type: 'sources'; id: number; output: string; maxDepth: number }
     | { type: 'cancel' }
   >,
 ) => {
@@ -27,12 +30,23 @@ self.onmessage = (
   if (request.type === 'cancel') return;
   if (request.type === 'init') {
     graph = undefined;
+    loadSources = undefined;
     void (async () => {
       const { description, url, datasetId } = request;
       const source = await openDatasetSource(description, url, datasetId);
       const value = await source.chainGraph();
       if (current !== generation) return;
       graph = new RecipeChainGraph(value);
+      let sources: Promise<ChainSource[]> | undefined;
+      loadSources = () => {
+        sources ??= Promise.all(
+          source.manifest.specialDataShards
+            .filter(({ logicalId }) => isSourcePage(logicalId))
+            .map((shard) => source.special(shard)),
+        ).then((records) => chainSources(records.flat()));
+        sources.catch(() => (sources = undefined));
+        return sources;
+      };
       self.postMessage({ type: 'ready', recipes: value.recipes.length });
     })().catch((error: unknown) => {
       if (current === generation)
@@ -46,6 +60,24 @@ self.onmessage = (
   if (!graph) return;
   const controller = new AbortController();
   pending = controller;
+  const fail = (error: unknown) => {
+    if (current === generation)
+      self.postMessage({
+        type: 'error',
+        id: request.id,
+        message: error instanceof Error ? error.message : String(error),
+      });
+  };
+  if (request.type === 'sources') {
+    const { id, output, maxDepth } = request;
+    void (async () => {
+      const all = await loadSources!();
+      const sources = await graph!.sources(all, output, maxDepth, controller.signal);
+      const found = all.find((source) => source.id === output);
+      if (current === generation) self.postMessage({ type: 'sources', id, sources, found });
+    })().catch(fail);
+    return;
+  }
   void graph
     .search(request.inputs, request.outputs, request, controller.signal, (progress) => {
       if (current === generation)
@@ -54,12 +86,5 @@ self.onmessage = (
     .then((paths) => {
       if (current === generation) self.postMessage({ type: 'results', id: request.id, paths });
     })
-    .catch((error: unknown) => {
-      if (current === generation)
-        self.postMessage({
-          type: 'error',
-          id: request.id,
-          message: error instanceof Error ? error.message : String(error),
-        });
-    });
+    .catch(fail);
 };

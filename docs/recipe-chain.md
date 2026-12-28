@@ -14,6 +14,22 @@ chance counts as possible, but surer ways come first.
 | Shape                 | Follows a consumed starting item through recipes                    | Includes branches, in the order they depend on each other      |
 | More routes come from | Other ways through other materials                                  | Leaving out combinations of steps from the first solution      |
 
+## Without an input
+
+With one output and no input, the page works back to what the world gives. It lists up to eight sources under **Comes
+from**, selects the first, and searches for routes from it as if it were the input.
+
+- **What counts as a source.** The ores and fluids on NEI's vein, small ore and underground fluid pages, and a short list
+  in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops from mobs. Many ores exist only as items.
+  Rubidium ore has no vein, so it is never offered.
+- **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
+  Sources from later planets cost more, and so do ways that borrow an ingredient that comes late.
+- **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
+  can't do without the iron. Ores that all go through the same material count once.
+- **What it does badly.** Assembled items such as circuits need many sources at once, so the first one says little.
+
+The three pages load only when this is used. Their parts are 49 KB together.
+
 ## Limits
 
 | Limit                      | Value                                            |
