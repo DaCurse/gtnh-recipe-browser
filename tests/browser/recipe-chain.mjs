@@ -285,15 +285,18 @@ try {
   const pollucite = sources.getByRole('button', { name: 'Raw Pollucite Ore' });
   await pollucite.waitFor({ timeout: 120000 });
   assert.equal(await pollucite.getAttribute('aria-pressed'), 'true');
-  await sources.getByText(/Raw Pollucite Ore\s+is found in\s+Overworld/).waitFor();
   await page.locator('.chain-steps').waitFor({ timeout: 120000 });
   // The route begins with NEI's own page about the ore.
   const origin = page.locator('.chain-steps > li').first();
   await origin.getByRole('heading', { name: 'Find Raw Pollucite Ore' }).waitFor();
   await origin.getByText('Vein Stats').waitFor({ timeout: 120000 });
-  await sources.getByRole('button', { name: 'Overworld', exact: true }).waitFor();
-  // Ores that give rubidium in the same way stand together, under what they all become.
-  await sources.getByRole('heading', { name: 'Through Molten Cobalt' }).waitFor();
+  await origin.getByText(/Raw Pollucite Ore\s+is found in\s+Overworld/).waitFor();
+  await origin.getByRole('button', { name: 'Overworld', exact: true }).waitFor();
+  // Ores that only give rubidium in a late machine show that machine.
+  assert.equal(
+    await sources.getByRole('button', { name: 'Raw Pentlandite Ore' }).getAttribute('title'),
+    'Fusion Reactor from Molten Cobalt',
+  );
   const more = sources.getByRole('button', { name: /^\d+ more$/ });
   await more.click();
   await sources.getByRole('button', { name: 'Raw Cobaltite Ore' }).waitFor();
@@ -303,7 +306,7 @@ try {
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
   await lead.waitFor({ timeout: 120000 });
   await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).click();
-  await sources.getByText(/Raw Tellurium Ore\s+falls with a meteor that takes/).waitFor();
+  await origin.getByText(/Raw Tellurium Ore\s+falls with a meteor that takes/).waitFor();
   await lead.click();
   await finish();
   const fromLead = await page.locator('.chain-steps').innerText();

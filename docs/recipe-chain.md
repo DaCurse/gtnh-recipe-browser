@@ -29,8 +29,8 @@ selects the first, and searches for routes from it as if it were the input.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
   the item that it takes. What takes a source or a machine from past the middle of the game comes after all others,
   however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
-- **Ways.** Sources that become the same material are listed together, such as **Through Molten Cobalt** for rubidium. A
-  material that every way goes through names none. The best way has no title if it goes through nothing in particular.
+- **Ways.** Sources that become the same material stand together, such as the ores that give rubidium through molten
+  cobalt. The page shows six sources at first, and a few of each way come before many of one.
 - **What a way is about.** The last step that makes the output's material from another one says most about a way, as
   those after it only shape it. If its machine is not one of the first, the buttons of that way show the machine instead
   of the ore, such as a fusion reactor for europium from neodymium. A source is left out if the route from it would take

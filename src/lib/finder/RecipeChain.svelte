@@ -57,21 +57,27 @@
   const uid = $props.id();
   const methodTitle = ({ through }: ChainMethod) => (through ? label(through) : 'Directly');
   const machineOf = (typeId?: string) => (typeId ? repository.machineOf(typeId) : undefined);
-  const wayTitle = ({ through, machine }: ChainWay) =>
-    through ? `Through ${label(through)}` : (machineOf(machine)?.name ?? 'Directly');
-  /** How many sources of a way show before the rest is asked for. */
-  const SHOWN = 4;
+  /** The step that makes the output from other materials, for who wonders about the icon. */
+  const hint = ({ through, machine }: ChainWay) =>
+    [machineOf(machine)?.name, through && `from ${label(through)}`].filter(Boolean).join(' ');
+  /** How many sources show before the rest is asked for. */
+  const SHOWN = 6;
   let unfolded = $state.raw<readonly ChainWay[]>([]);
-  const shown = (way: ChainWay) =>
-    unfolded.includes(way) || way.sources.length <= SHOWN + 1
-      ? way.sources
-      : way.sources.filter(({ id }, index) => index < SHOWN || id === chain.start);
+  /** The sources in the order of their ways. A few of each way come before many of one. */
+  const sources = $derived.by(() => {
+    const all = chain.ways.flatMap((way) =>
+      way.sources.map((source, place) => ({ way, source, place })),
+    );
+    if (unfolded === chain.ways || all.length <= SHOWN + 1) return { all, shown: all };
+    const first = new Set([...all].sort((one, other) => one.place - other.place).slice(0, SHOWN));
+    return { all, shown: all.filter((one) => first.has(one) || one.source.id === chain.start) };
+  });
 </script>
 
 {#snippet where(source: ChainSource)}
   {@const place = whereabouts(source)}
   {#if place}
-    <p class="chain-note">
+    <p class="where">
       {#if place.before}{place.before}
         <button class="link" onclick={() => navigate(source.id, 'recipes')}
           >{label(source.id)}</button
@@ -115,40 +121,27 @@
   {#if chain.ways.length}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
       <h2 id="chain-sources-title">Comes from</h2>
-      {#if chain.found}
-        <h3>As it is</h3>
-        {@render where(chain.found)}
-      {/if}
-      {#each chain.ways as way, index (way)}
-        {#if way.through}
-          <h3>
-            Through <button class="link" onclick={() => navigate(way.through!, 'recipes')}
-              >{label(way.through)}</button
-            >
-          </h3>
-        {:else if index || chain.found}<h3>{wayTitle(way)}</h3>{/if}
-        {@const machine = machineOf(way.machine)}
-        <ChoiceRow label={wayTitle(way)}>
-          {#each shown(way) as source (source.id)}
-            {@const entry = machine?.icon ?? entries.get(source.id)}
-            <button
-              class="mc-button small wrap"
-              title={machine?.name}
-              aria-pressed={source.id === chain.start}
-              onclick={() => chain.startWith(source.id)}
-            >
-              {#if entry}<ItemIcon {entry} size={32} />{/if}
-              {label(source.id)}
-            </button>
-          {/each}
-          {#if shown(way).length < way.sources.length}
-            <button class="mc-button small" onclick={() => (unfolded = [...unfolded, way])}>
-              {way.sources.length - shown(way).length} more
-            </button>
-          {/if}
-        </ChoiceRow>
-        {#if start && way.sources.includes(start)}{@render where(start)}{/if}
-      {/each}
+      {#if chain.found}{@render where(chain.found)}{/if}
+      <ChoiceRow labelledby="chain-sources-title">
+        {#each sources.shown as { way, source } (source.id)}
+          {@const entry = machineOf(way.machine)?.icon ?? entries.get(source.id)}
+          <button
+            class="mc-button small wrap"
+            title={way.machine && hint(way)}
+            aria-pressed={source.id === chain.start}
+            onclick={() => chain.startWith(source.id)}
+          >
+            {#if entry}<ItemIcon {entry} size={32} />{/if}
+            {label(source.id)}
+          </button>
+        {/each}
+        {#if sources.shown.length < sources.all.length}
+          <button class="mc-button small" onclick={() => (unfolded = chain.ways)}>
+            {sources.all.length - sources.shown.length} more
+          </button>
+        {/if}
+      </ChoiceRow>
+      {#if start && !start.pages?.length}{@render where(start)}{/if}
     </section>
   {/if}
   {#if chain.loading && !chain.expanding}
@@ -204,7 +197,7 @@
         {#if methods.length > 1}
           {@const heading = `${uid}-${position}`}
           {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
-          <h3 id={heading}>{methods.length} ways to make it, through different materials</h3>
+          <h3 id={heading}>{methods.length} ways to make it</h3>
           <ChoiceRow labelledby={heading}>
             {#each methods as other (other.routes[0])}
               <!-- What tells them apart is the machine, if they need different ones. -->
@@ -255,7 +248,7 @@
         {/if}
       {/snippet}
       {#if found}
-        {#snippet place()}{@render page(start!)}{/snippet}
+        {#snippet place()}{@render where(start!)}{@render page(start!)}{/snippet}
         {@const origin = start?.pages?.length
           ? { entry: entries.get(start.id), page: place }
           : undefined}
@@ -330,10 +323,18 @@
   .chain-sources {
     margin-top: 22px;
   }
-  h3 {
-    margin: 14px 0 0;
+  .where {
+    margin: 10px 0 0;
     color: var(--color-text-muted);
-    font: 400 var(--text-sm) / 16px var(--font-sans);
+    font-size: var(--text-md);
+  }
+  .chain-route .where {
+    margin: 0 0 12px;
+  }
+  h3 {
+    margin: 0;
+    font: 400 16px/24px var(--font-pixel);
+    text-shadow: 2px 2px var(--mc-text-shadow);
   }
   h2 {
     display: flex;
