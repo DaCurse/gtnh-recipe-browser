@@ -3,9 +3,11 @@
   import { SvelteSet } from 'svelte/reactivity';
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import type { ChainReference } from './recipeChain';
   import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
   let {
     recipes,
+    references = [],
     inputs,
     targetId,
     entries,
@@ -13,6 +15,8 @@
     navigate,
   }: {
     recipes: Recipe[];
+    /** Where each recipe came from in the search, with what can take its place. */
+    references?: ChainReference[];
     /** What the person already has. */
     inputs: string[];
     targetId: string;
@@ -121,6 +125,9 @@
     {#each steps as step, index (index)}
       <li>
         <h3>Step {index + 1}</h3>
+        {#if references[index]?.alsoIn}
+          <p class="also">Or use: {references[index].alsoIn.join(', ')}</p>
+        {/if}
         {#if step.extras.length}
           <div class="chain-extras">
             <h4 id={`${uid}-extras-${index}`}>Also needs</h4>
@@ -215,6 +222,11 @@
   .chain-extras {
     max-width: 548px;
     margin-bottom: 16px;
+  }
+  .also {
+    margin: -6px 0 10px;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
   }
   h4 {
     margin: 0 0 6px;

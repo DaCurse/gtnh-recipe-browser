@@ -120,6 +120,7 @@
           <ChainRoute
             {header}
             recipes={route}
+            references={[path.steps, ...(path.alternatives ?? [])][routeIndex]}
             inputs={constraints.inputs}
             targetId={path.targetId}
             {entries}

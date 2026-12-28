@@ -1,3 +1,5 @@
+import { supplies } from './supplies';
+
 /**
  * What a route has to go through to answer the player, and the most steps it may take. The rules
  * follow the `sensible` text of each case and were written before any solver ran on `holdout`.
@@ -435,4 +437,11 @@ export const accepts: Record<string, Accept> = {
     10,
   ],
   'Dirt > Aluminium Ingot': [/Mud Ball.*Clay Dust.*Alumina Dust.*Aluminium Ingot/, 7],
+  // supply
+  ...Object.fromEntries(
+    supplies.map(({ from, to, steps, through }): [string, Accept] => [
+      `${from} > ${to}`,
+      [through, steps],
+    ]),
+  ),
 };

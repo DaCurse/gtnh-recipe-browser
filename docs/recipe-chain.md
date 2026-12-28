@@ -12,19 +12,20 @@ chance counts as possible, but surer ways come first.
 | --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Inputs you don't have | Allowed, listed under **Also needs** with molds, circuits and tools | Not allowed. Everything is supplied or made in an earlier step |
 | Shape                 | Follows a consumed starting item through recipes                    | Includes branches, in the order they depend on each other      |
-| More routes come from | Other ways first, then the same way in other machines or forms      | Leaving out combinations of steps from the first solution      |
+| More routes come from | Other ways through other materials                                  | Leaving out combinations of steps from the first solution      |
 
 ## Limits
 
-| Limit                      | Value                                          |
-| -------------------------- | ---------------------------------------------- |
-| Routes per target          | 10, then 25 and 50 with **Find more**          |
-| Steps (**Up to**)          | 6, 12 (default), 24 or 32                      |
-| Recipes in one route       | 128. Larger ones show a message                |
-| First search with extras   | 4,000 intermediates followed, or 60 ways found |
-|                            | 12,000 intermediates while there is no route   |
-| Worse than the best route  | A cost of 10 at most                           |
-| Histories per intermediate | Three times the requested routes               |
+| Limit                      | Value                                            |
+| -------------------------- | ------------------------------------------------ |
+| Routes per target          | 10, then 25 and 50 with **Find more**            |
+| Steps (**Up to**)          | 6, 12 (default), 24 or 32                        |
+| Recipes in one route       | 128. Larger ones show a message                  |
+| First search with extras   | 4,000 intermediates followed, or 60 ways found   |
+|                            | 12,000 intermediates while there is no route     |
+| Found, but worse           | A cost of 10 more than the best route            |
+| Shown                      | A cost of 7 more, 17.5 and 35 with **Find more** |
+| Histories per intermediate | Three times the requested routes                 |
 
 - **Find more** also raises the work limits. Found routes and the selected one stay, and **Stop looking** keeps them.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
@@ -67,7 +68,7 @@ every number from the graph:
 
 | Cost               | What it means                                                                                      |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
-| The machine        | One more step for each stage of the game that it is behind the first machines                      |
+| The machine        | One more step for each stage of the game that it is behind the first machines, three after stage 5 |
 | Going on as a hub  | Grows with the recipes that take an intermediate and the materials that give it, such as oxygen    |
 | The carried share  | Grows when ingredients from outside outweigh what the route carries. Rarely used items weigh more  |
 | Outside ingredient | Grows with the effort to make it: the steps and machines from raw materials                        |
@@ -83,11 +84,22 @@ every number from the graph:
   ones, so what follows has nothing to do with the start.
 - A route doesn't recycle something it has just assembled into another material. An iron wand takes only iron to make but
   is ground to iron and wood, which would turn iron into wood. Starting with the wand still gives the wood.
-- When even the best route costs 19 steps or more, the page says that only far-fetched routes were found. It still shows
-  them, because long crafting chains can cost as much.
-- Each further route is chosen for its cost and for how little its materials overlap with the routes before it. The same
-  way with another machine or form, and a detour that goes through all materials of a shown route, count as repeats. Every
-  further variant of one way costs more, so that ten machines don't hide another way.
+- When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
+  far-fetched routes were found. It still shows them, because long crafting chains can cost as much.
+- A cell counts as the fluid in it, both for how common it is and for what a route goes through. A cell of sulfuric acid
+  is no better link between two lines than the acid. Containers are the items that hold at least three fluids, so a dust
+  that gives back the oxygen that went into it isn't one.
+
+### Which routes are listed
+
+- One route stands for each way: the materials it goes through and the ingredients it takes. The machines that do the same
+  step are named above it as **Or use**. Machines after stage 5 are left out there when the step has an earlier one. A
+  detour through a rod or a block isn't another way either.
+- Each further route is chosen for its cost and for how little its materials overlap with the routes before it. One that
+  differs in a single material, or goes through all materials of a shown route, counts as a repeat, and every further
+  repeat of one way costs more.
+- The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
+  a line in the game mostly has one way that anyone uses. **Find more** goes further.
 
 `src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out
 from the newest dataset: a machine's stage follows from the parts that its cheapest recipe needs. Run it after an
@@ -99,8 +111,8 @@ export that adds machines or moves them. A machine it doesn't know counts as a f
 npx tsx tools/chain-benchmark/run.ts --split dev --out before.json
 ```
 
-The benchmark runs 242 queries, a third of them what players searched for, and prints the routes with what they need
-from outside. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
+The benchmark runs 345 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
+such as hydrogen or saltpeter, because that is where a player can choose. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
 `accepts.ts`, which are coarse, so read the routes that changed too. `--solver` runs another checkout's solver and
 `--weights '{"stage": 0}'` switches one cost off. Work with `dev`, and run `holdout` once at the end. It stops being a
 holdout when changes are made because of it.

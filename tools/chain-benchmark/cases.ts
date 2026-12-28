@@ -1,3 +1,5 @@
+import { supplies } from './supplies';
+
 /**
  * What players ask Recipe Chain, and what a useful answer looks like.
  *
@@ -6,10 +8,11 @@
  * heuristics are tuned on `dev` only, and `holdout` measures them. `guide` cases came later: each
  * asks for a route that the quest book or the community wiki teaches, named in its intent.
  * `jump` cases join quests that aren't neighbours, where one line makes what another one needs.
+ * `supply` cases ask where to get what the lines on the wiki take.
  */
 export interface ChainCase {
   id: string;
-  split: 'dev' | 'holdout' | 'guide' | 'jump' | 'jump-holdout';
+  split: 'dev' | 'holdout' | 'guide' | 'jump' | 'jump-holdout' | 'supply' | 'supply-holdout';
   source: 'player' | 'written' | 'guide';
   from: string[];
   to: string;
@@ -1150,4 +1153,13 @@ export const cases: ChainCase[] = [
       'Through Rutile Dust, Titaniumtetrachloride.',
     ],
   ]),
+  ...supplies.map(({ split, from, to, through }): ChainCase => ({
+    id: `${from} > ${to}`,
+    split,
+    source: 'guide',
+    from: [from],
+    to,
+    intent: 'wiki / Benzene, Polyethylene Processing, Platinum Line',
+    sensible: `Through ${through.source}.`,
+  })),
 ];

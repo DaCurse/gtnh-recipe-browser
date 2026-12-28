@@ -66,6 +66,7 @@ try {
     /Fluid Solidifier.*Macerator/,
   );
   assert.match(await page.locator('.chain-extras').innerText(), /Mold[^]*Not used up/);
+  const machines = await page.locator('.chain-steps .card-head strong').allTextContents();
   readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
@@ -79,7 +80,14 @@ try {
   await alternatives
     .getByText(`Route 2 of ${firstRouteCount}`, { exact: true })
     .waitFor({ timeout: 120000 });
-  assert.equal(await page.locator('.chain-steps > li').count(), 2);
+  // The same way in other machines is no route of its own.
+  await page.waitForFunction(
+    (before) =>
+      [...document.querySelectorAll('.chain-steps .card-head strong')]
+        .map((name) => name.textContent)
+        .join() !== before,
+    machines.join(),
+  );
   await alternatives.getByRole('button', { name: 'Previous route', exact: true }).click();
   await alternatives.getByText(`Route 1 of ${firstRouteCount}`, { exact: true }).waitFor();
   readOnce();

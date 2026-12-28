@@ -235,9 +235,14 @@ describe('recipe chain reachability', () => {
     }
   });
   it('finds more than five reconverging routes and widens the requested result count', async () => {
-    const recipes: Array<[number[], number[]]> = Array.from({ length: 18 }, () => [[0], [1]]);
-    recipes.push([[1], [2]]);
-    const graph = fixture(['source', 'shared', 'target'], recipes);
+    const between = Array.from({ length: 18 }, (_, index) => index + 2);
+    const graph = fixture(
+      ['source', 'target', ...between.map((node) => `between${node}`)],
+      between.flatMap((node): Array<[number[], number[]]> => [
+        [[0], [node]],
+        [[node], [1]],
+      ]),
+    );
     const first = (await graph.search(['source'], ['target'], { ...options, routeLimit: 10 }))[0]!;
     const wider = (await graph.search(['source'], ['target'], { ...options, routeLimit: 25 }))[0]!;
     const count = (path: typeof first) =>

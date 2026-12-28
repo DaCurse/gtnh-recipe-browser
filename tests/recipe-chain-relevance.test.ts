@@ -49,6 +49,12 @@ async function routes(rows: Row[], from: string, to: string, groups?: Record<str
 const uses = (item: string, count = 300) =>
   Array.from({ length: count }, (_, index): Row => [`${item} other${index}`, `thing${index}`]);
 
+/** A cell takes many fluids. That is what tells it from a dust that a fluid joins. */
+const otherCells = ['x', 'y', 'z'].flatMap((name): Row[] => [
+  [`f:${name} cell`, `${name}Cell`, 'Canner'],
+  [`${name}Cell`, `f:${name} cell`, 'Canner'],
+]);
+
 describe('recipe chain relevance', () => {
   it('sees the forms of a material as one, and keeps other materials apart', () => {
     const graph = graphOf([
@@ -62,8 +68,13 @@ describe('recipe chain relevance', () => {
       ['f:water', 'f:hydrogen f:oxygen'],
       ['f:hydrogen cell', 'hydrogenCell'],
       ['hydrogenCell', 'f:hydrogen cell'],
+      ...otherCells,
+      ['f:oxygen iron', 'rust'],
+      ['rust', 'f:oxygen iron'],
+      ['f:hydrogen f:chlorine', 'f:acid'],
+      ['f:acid', 'f:hydrogen f:chlorine'],
     ]);
-    const family = materialFamilies(graph);
+    const { family } = materialFamilies(graph);
     const of = (id: string) => family[graph.ids.indexOf(id)];
     expect(of('dust')).toBe(of('ingot'));
     expect(of('rod')).toBe(of('ingot'));
@@ -71,6 +82,9 @@ describe('recipe chain relevance', () => {
     expect(of('waterCell')).toBe(of('f:water'));
     expect(of('cell')).not.toBe(of('f:water'));
     expect(of('f:hydrogen')).not.toBe(of('f:water'));
+    expect(of('rust')).not.toBe(of('f:oxygen'));
+    expect(of('f:acid')).not.toBe(of('f:hydrogen'));
+    expect(of('f:acid')).not.toBe(of('f:chlorine'));
   });
 
   it('prefers to work the material with oxygen over leaving it for its oxygen', async () => {
@@ -149,11 +163,22 @@ describe('recipe chain relevance', () => {
       ['airCell', 'f:air cell'],
       ['f:air cell', 'airCell'],
       ['f:air', 'f:helium'],
+      ...otherCells,
     ];
     // Not the borrowed cell either, which would go on as [0, 4, 5, 7].
     expect(await routes(rows, 'f:gas', 'f:helium')).toEqual([[0, 1]]);
   });
 
+  it('keeps the recipe without a cell when the one with a cell is ruled out', async () => {
+    const rows: Row[] = [
+      ['f:phenol cell', 'f:hydrogen oxygenCell', 'Electrolyzer'],
+      ['f:phenol', 'f:hydrogen f:oxygen', 'Fusion Reactor'],
+      ['cell', 'airCell'],
+      ['airCell', 'f:hydrogen'],
+      ...otherCells,
+    ];
+    expect((await routes(rows, 'f:phenol', 'f:hydrogen'))[0]).toEqual([1]);
+  });
   it('says when even the best route is far-fetched', async () => {
     const steps = (count: number) =>
       Array.from({ length: count }, (_, index): Row => [`m${index} odd${index}`, `m${index + 1}`]);
@@ -177,7 +202,7 @@ describe('recipe chain relevance', () => {
     expect((await routes(rows, 'phosphate', 'fertilizer'))[0]).toEqual([2]);
   });
 
-  it('shows other forms of a material before a detour through something made from it', async () => {
+  it('does not show the same material in other forms as another way', async () => {
     const rows: Row[] = [
       ['f:iron', 'ingot'],
       ['f:iron', 'block'],
@@ -191,11 +216,10 @@ describe('recipe chain relevance', () => {
       ['wand', 'dust'],
     ];
     const found = await routes(rows, 'f:iron', 'dust');
-    expect(found.slice(0, 2)).toEqual([
+    expect(found).toEqual([
       [0, 2],
-      [1, 3],
+      [0, 8, 9],
     ]);
-    expect(found).toContainEqual([0, 8, 9]);
   });
 
   it('does not recycle an item it made into something that never went in', async () => {
@@ -243,6 +267,78 @@ describe('recipe chain relevance', () => {
     expect((await routes(rows('i:gregtech:gt.metaitem.01:11805'), 'dirt', clay))[0]).toEqual([
       0, 1,
     ]);
+  });
+  it('shows one route for a way and names the other machines in it', async () => {
+    const rows: Row[] = [
+      ['ore', 'dust', 'Macerator'],
+      ['ore', 'dust', 'Forge Hammer'],
+      ['ore', 'dust', 'Quantum Force Transformer'],
+      ['ore o:craftingToolHardHammer', 'dust', 'Crafting (Shaped)'],
+      ['dust f:acid', 'product', 'Large Chemical Reactor'],
+      ['dust acidCell', 'product cell', 'Chemical Reactor'],
+      ['dust f:base', 'product', 'Chemical Reactor'],
+      ['salt', 'f:acid', 'Electrolyzer'],
+      ...otherCells,
+      ['f:acid cell', 'acidCell', 'Canner'],
+      ['acidCell', 'f:acid cell', 'Canner'],
+    ];
+    const graph = new RecipeChainGraph(graphOf(rows, { 'o:craftingToolHardHammer': 'hammer' }));
+    const [path] = await graph.search(['ore'], ['product'], { maxDepth: 12, allowExtras: true });
+    const found = [path!.steps, ...(path!.alternatives ?? [])];
+    expect(found).toHaveLength(2);
+    const [grind, react] = found.find((route) => route[1]!.record !== 6)!;
+    expect([grind!.shardId, ...grind!.alsoIn!].sort()).toEqual([
+      'Crafting (Shaped)',
+      'Forge Hammer',
+      'Macerator',
+    ]);
+    expect([react!.shardId, ...react!.alsoIn!].sort()).toEqual([
+      'Chemical Reactor',
+      'Large Chemical Reactor',
+    ]);
+  });
+  it('leaves out ways that are far worse than the first until more are asked for', async () => {
+    const rows: Row[] = [
+      ['ore', 'product'],
+      ...Array.from({ length: 9 }, (_, index): Row => [`${index || 'ore'}`, `${index + 1}`]),
+      ['9', 'product'],
+    ];
+    expect(await routes(rows, 'ore', 'product')).toEqual([[0]]);
+    const graph = new RecipeChainGraph(graphOf(rows));
+    const [path] = await graph.search(['ore'], ['product'], {
+      maxDepth: 12,
+      allowExtras: true,
+      routeLimit: 25,
+    });
+    expect(path!.alternatives).toHaveLength(1);
+  });
+  it('takes a cell of something common for as common as what is in it', async () => {
+    const rows: Row[] = [
+      ...uses('f:acid'),
+      ['f:acid cell', 'acidCell', 'Canner'],
+      ['acidCell', 'f:acid cell', 'Canner'],
+      ['ore', 'residue acidCell'],
+      ['acidCell oxide', 'metal'],
+      ['residue', 'sludge'],
+      ['sludge', 'leach'],
+      ['leach', 'oxide'],
+      ['oxide f:acid', 'metal'],
+      ...otherCells,
+    ];
+    const [first] = await routes(rows, 'ore', 'metal');
+    expect(first).toHaveLength(5);
+  });
+  it('shows a long way before one step in a machine of the endgame', async () => {
+    const found = await routes(
+      [
+        ['ore', 'metal', 'Quantum Force Transformer'],
+        ...Array.from({ length: 7 }, (_, index): Row => [`${index || 'ore'}`, `${index + 1}`]),
+        ['7', 'metal'],
+      ],
+      'ore',
+      'metal',
+    );
+    expect(found.map((route) => route.length)).toEqual([8]);
   });
   it('shows another way before a third variant of the same one', async () => {
     const found = await routes(

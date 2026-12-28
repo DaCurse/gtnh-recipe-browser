@@ -2,7 +2,7 @@
  * Runs the benchmark queries and prints the routes as a player reads them, then how many of them
  * answer the player.
  *
- *   npx tsx tools/chain-benchmark/run.ts --out results.json [--split dev|holdout|guide|jump|jump-holdout] [--only text]
+ *   npx tsx tools/chain-benchmark/run.ts --out results.json [--split dev|holdout|guide|jump|jump-holdout|supply|supply-holdout] [--only text]
  *     [--solver other/checkout/src/lib/finder/recipeChain.ts] [--limit 10] [--jobs 4]
  *     [--weights '{"stage": 0}']
  */

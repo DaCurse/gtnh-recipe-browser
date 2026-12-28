@@ -1,6 +1,9 @@
 import { FAR_FETCHED, listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
 import type { ChainGraph, ChainPath, ChainProgress } from './recipeChain';
 
+const sorted = (nodes: ReadonlySet<number>) =>
+  [...nodes].sort((one, other) => one - other).join('+');
+
 /** The end of a partial route. The steps before it are found through `before`. */
 interface Label {
   node: number;
@@ -10,6 +13,12 @@ interface Label {
   cost: number;
   /** The materials so far, without the forms that each of them took. */
   way: string;
+}
+
+interface ShownStep {
+  recipe: number;
+  /** The recipe types that can take its place. */
+  machines: Set<string>;
 }
 
 export interface ExtrasOptions {
@@ -29,7 +38,11 @@ export async function searchWithExtras(
 ): Promise<ChainPath[]> {
   const { recipes } = graph;
   const { members, groupsOf, consumers, producers, processors } = relevance.links;
-  const { weight, burden, hub, family, uses } = relevance;
+  const { weight, burden, hub, family, uses, containers } = relevance;
+  /** The materials of some ingredients. A cell only holds one. */
+  const materials = (slots: readonly number[]) =>
+    sorted(new Set(slots.filter((slot) => !containers.has(slot)).map((slot) => family[slot]!)));
+  const inputsOf = (recipe: number) => recipes[recipe]![2].flatMap(members);
   /** Adds an item, with the groups it can stand in for. */
   const add = (available: Set<number>, item: number) => {
     if (available.has(item)) return;
@@ -56,7 +69,7 @@ export async function searchWithExtras(
 
   async function solve(
     target: number,
-  ): Promise<{ routes: number[][]; limited: boolean; farFetched: boolean }> {
+  ): Promise<{ routes: ShownStep[][]; limited: boolean; farFetched: boolean }> {
     // The cheapest way from every item to the target, as if nothing on the way were known.
     const ahead = new Float64Array(graph.ids.length).fill(Infinity);
     const hops = new Uint8Array(graph.ids.length).fill(255);
@@ -155,8 +168,7 @@ export async function searchWithExtras(
     const found: Array<{ steps: number[]; stops: number[]; cost: number }> = [];
     const seen = new Set<string>();
     const expanded = new Set<string>();
-    /** How many routes each way has, which differ in the forms that the materials take. */
-    const ways = new Map<string, number>();
+    const ways = new Set<string>();
     const processedLimit = 4000 * Math.max(1, routeLimit / 10);
     /** An odd route costs a longer search, but says more than none. */
     const emptyLimit = processedLimit * 3;
@@ -197,15 +209,16 @@ export async function searchWithExtras(
         const key = steps.join();
         if (seen.has(key)) continue;
         seen.add(key);
-        const forms = ways.get(label.way) ?? 0;
-        if (forms >= routeLimit) continue;
-        ways.set(label.way, forms + 1);
         best = Math.min(best, label.cost);
         const plain = { steps, cost: label.cost };
         const route = [completed(plain), plain].find(
           (option) => !hasIdleStep(option.steps, target),
         );
-        if (route) found.push({ ...route, stops: stops.map((stop) => family[stop]!) });
+        if (!route) continue;
+        const way = method(route.steps, target);
+        if (ways.has(way)) continue;
+        ways.add(way);
+        found.push({ ...route, stops: stops.map((stop) => family[stop]!) });
         continue;
       }
       const signature = `${label.node}:${label.way}`;
@@ -253,11 +266,9 @@ export async function searchWithExtras(
               const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
               // Of two forms that cost the same, the one that more recipes take.
               const cost = plain + loss + toll + 0.1 / (1 + uses[node]!);
-              const needs = extras
-                .map((slot) => family[slot]!)
-                .sort((one, other) => one - other)
-                .join('+');
-              const key = `${node}:${needs}`;
+              const needs = materials(extras);
+              // The cell is told apart here: what it holds next can rule out one of the two.
+              const key = `${node}:${needs}:${extras.some((slot) => containers.has(slot))}`;
               const other = nextBest.get(key);
               if (other && other.cost <= cost) continue;
               nextBest.set(key, {
@@ -267,7 +278,7 @@ export async function searchWithExtras(
                 length,
                 cost,
                 way:
-                  family[node] === family[label.node] && !extras.length
+                  family[node] === family[label.node] && !needs
                     ? label.way
                     : `${label.way}>${needs}=${family[node]!}`,
               });
@@ -277,16 +288,33 @@ export async function searchWithExtras(
       for (const next of nextBest.values()) push(next);
     }
     onProgress?.({ visited, recipes: work });
-    const farFetched = found.length > 0 && found.every(({ cost }) => cost >= FAR_FETCHED);
+    const farFetched =
+      found.length > 0 &&
+      found.every(
+        // A machine that comes late is no detour.
+        ({ steps, cost }) =>
+          steps.reduce((rest, recipe) => rest - relevance.behind(recipe), cost) >= FAR_FETCHED,
+      );
     // Different ways first, then the same way with another recipe in a step or with a detour.
-    const routes: number[][] = [];
+    const routes: ShownStep[][] = [];
     const pool = found.map((route) => ({ ...route, variantOf: -1 }));
     const chosen: Array<ReadonlySet<number>> = [];
-    const known = new Set(pool.map(({ steps }) => steps.join()));
     /** The start and the target, which all routes share. */
     const ends = 2;
     /** How many variants of each chosen way were shown. */
     const repeats: number[] = [];
+    /**
+     * The way that a route repeats with one other material on the way, such as a fuel that is
+     * cracked lightly instead of severely.
+     */
+    const repeated = ({ stops, variantOf }: (typeof pool)[number]) => {
+      if (variantOf >= 0) return variantOf;
+      const materials = [...new Set(stops)];
+      return chosen.findIndex((other) => {
+        if (other.size !== materials.length || other.size < ends + 2) return false;
+        return [...other].filter((stop, index) => stop !== materials[index]).length === 1;
+      });
+    };
     const alike = ({ stops, variantOf }: (typeof pool)[number]) => {
       if (variantOf >= 0) return 1;
       const materials = new Set(stops);
@@ -301,35 +329,77 @@ export async function searchWithExtras(
       }
       return most;
     };
+    let first = Infinity;
     while (pool.length && routes.length < routeLimit) {
       let pick = 0;
       let lowest = Infinity;
       pool.forEach((route, index) => {
+        const way = repeated(route);
         const score =
           route.cost +
-          weights.diverse * alike(route) +
-          weights.repeat * (repeats[route.variantOf] ?? 0);
+          (way < 0
+            ? weights.diverse * alike(route)
+            : weights.diverse + weights.repeat * repeats[way]!);
         if (score < lowest) {
           lowest = score;
           pick = index;
         }
       });
+      first = Math.min(first, lowest);
+      if (lowest > first + (weights.behind * routeLimit) / 10) break;
       const [route] = pool.splice(pick, 1);
-      routes.push(route!.steps);
-      let way = route!.variantOf;
+      const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Set() }));
+      routes.push(shown);
+      const own = method(route!.steps, target);
+      let way = repeated(route!);
       if (way >= 0) repeats[way]!++;
       else {
         way = chosen.push(new Set(route!.stops)) - 1;
         repeats.push(0);
       }
       for (const { steps, cost } of variants(route!, target)) {
-        if (known.has(steps.join())) continue;
-        known.add(steps.join());
+        const other = method(steps, target);
+        if (other === own)
+          steps.forEach((recipe, index) => {
+            const step = shown[index]!;
+            if (!relevance.outgrown(recipe, step.recipe))
+              step.machines.add(relevance.machine(recipe));
+          });
+        if (ways.has(other)) continue;
+        ways.add(other);
         pool.push({ steps, cost, stops: route!.stops, variantOf: way });
       }
     }
     limited ||= pool.length > 0;
     return { routes, limited, farFetched };
+  }
+
+  /**
+   * What a route goes through and takes from outside. Routes that share it differ in their machines
+   * or in a detour, such as a dust that becomes a rod and a dust again.
+   */
+  function method(steps: readonly number[], target: number): string {
+    const known = new Map([...seeds].map((item) => [item, family[item]!]));
+    const later = steps.map((_, index) => new Set(steps.slice(index + 1).flatMap(inputsOf)));
+    return steps
+      .flatMap((recipe, index) => {
+        const [, , slots, made] = recipes[recipe]!;
+        const from = new Set<number>();
+        const extras: number[] = [];
+        for (const slot of slots) {
+          const item = members(slot).find((item) => known.has(item));
+          if (item === undefined) extras.push(slot);
+          else if (!containers.has(item)) from.add(known.get(item)!);
+        }
+        const items = made.flatMap(members);
+        const uses = items.filter((item) => item === target || later[index]!.has(item));
+        const to = new Set(uses.filter((item) => !known.has(item)).map((item) => family[item]!));
+        for (const item of items) if (!known.has(item)) known.set(item, family[item]!);
+        const needs = materials(extras);
+        for (const material of from) to.delete(material);
+        return needs || to.size ? `${sorted(from)}+${needs}=${sorted(to)}` : [];
+      })
+      .join('>');
   }
 
   /** The route with one of its steps done by another recipe. */
@@ -616,9 +686,18 @@ export async function searchWithExtras(
     visited = 0;
     const { routes, limited, farFetched } = await solve(target);
     const references = routes.map((route) =>
-      route.map((recipe) => {
+      route.map(({ recipe, machines }) => {
         const [shard, record] = recipes[recipe]!;
-        return { shardId: graph.shards[shard]!, record };
+        machines.delete(relevance.machine(recipe));
+        machines.delete('');
+        const alsoIn = [...machines].map((machine) =>
+          decodeURIComponent(machine.slice(machine.lastIndexOf(':') + 1)),
+        );
+        return {
+          shardId: graph.shards[shard]!,
+          record,
+          ...(alsoIn.length ? { alsoIn: alsoIn.sort() } : {}),
+        };
       }),
     );
     paths.push(
