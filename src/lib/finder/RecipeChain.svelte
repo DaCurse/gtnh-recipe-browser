@@ -38,15 +38,15 @@
   const label = (id: string) => entries.get(id)?.name ?? id;
   const inputs = $derived(constraints.inputs.length ? constraints.inputs : [chain.start]);
   const PLACES = 4;
-  /** What the note about a source says before the names in it, and those names. */
-  const whereabouts = ({ id, places, small, meteors, asteroid, drop }: ChainSource) => {
-    if (meteors) return { text: 'Falls with a meteor that takes', links: meteors.slice(0, 1) };
-    if (asteroid) return { text: 'Comes from asteroids. See how to get', links: [id] };
-    if (drop) return { text: 'Mobs drop it. See which with', links: [id] };
+  /** Where a source is found, as the text before and after its name and the names that follow. */
+  const whereabouts = ({ places, small, meteors, asteroid, drop }: ChainSource) => {
+    if (meteors) return { after: 'falls with a meteor that takes', links: meteors.slice(0, 1) };
+    if (asteroid) return { before: 'Asteroids have' };
+    if (drop) return { before: 'Mobs drop' };
     if (!places.length) return;
     const all = places.length <= PLACES + 1;
     return {
-      text: small ? 'Found only as small ore in' : 'Found in',
+      after: small ? 'is found only as small ore in' : 'is found in',
       links: all ? places : places.slice(0, PLACES),
       more: all ? 0 : places.length - PLACES,
     };
@@ -54,16 +54,9 @@
   const start = $derived(
     chain.ways.flatMap(({ sources }) => sources).find(({ id }) => id === chain.start),
   );
-  const methodTitle = ({ through }: ChainMethod) =>
-    through ? `Through ${label(through)}` : 'Directly';
-  const isOre = ({ id, places, meteors, asteroid }: ChainSource) =>
-    id.startsWith('i:') && (places.length > 0 || meteors || asteroid);
-  const wayTitle = ({ through, sources }: ChainWay) =>
-    through
-      ? `Through ${label(through)}`
-      : sources.every(isOre)
-        ? 'Straight from the ore'
-        : 'Directly';
+  const uid = $props.id();
+  const methodTitle = ({ through }: ChainMethod) => (through ? label(through) : 'Directly');
+  const wayTitle = ({ through }: ChainWay) => (through ? `Through ${label(through)}` : 'Directly');
   /** How many sources of a way show before the rest is asked for. */
   const SHOWN = 4;
   let unfolded = $state.raw<readonly ChainWay[]>([]);
@@ -77,11 +70,15 @@
   {@const place = whereabouts(source)}
   {#if place}
     <p class="chain-note">
-      {place.text}
-      {#each place.links as id, index (id)}{index ? ', ' : ''}<button
-          class="link"
-          onclick={() => navigate(id, 'recipes')}>{label(id)}</button
-        >{/each}{#if place.more}{` and ${place.more} more`}{/if}.
+      {#if place.before}{place.before}
+        <button class="link" onclick={() => navigate(source.id, 'recipes')}
+          >{label(source.id)}</button
+        >{:else}{label(source.id)}
+        {place.after}
+        {#each place.links as id, index (id)}{index ? ', ' : ''}<button
+            class="link"
+            onclick={() => navigate(id, 'recipes')}>{label(id)}</button
+          >{/each}{/if}{#if place.more}{` and ${place.more} more`}{/if}.
     </p>
   {/if}
 {/snippet}
@@ -120,14 +117,14 @@
         <h3>As it is</h3>
         {@render where(chain.found)}
       {/if}
-      {#each chain.ways as way (way)}
+      {#each chain.ways as way, index (way)}
         {#if way.through}
           <h3>
             Through <button class="link" onclick={() => navigate(way.through!, 'recipes')}
               >{label(way.through)}</button
             >
           </h3>
-        {:else if chain.ways.length > 1}<h3>{wayTitle(way)}</h3>{/if}
+        {:else if index || chain.found}<h3>{wayTitle(way)}</h3>{/if}
         <ChoiceRow label={wayTitle(way)}>
           {#each shown(way) as source (source.id)}
             {@const entry = entries.get(source.id)}
@@ -166,7 +163,7 @@
       retry={() => chain.retry()}
     />
   {/if}
-  {#each chain.paths as path (path.targetId)}
+  {#each chain.paths as path, position (path.targetId)}
     {@const target = entries.get(path.targetId)}
     {@const routeIndex = Math.min(
       selectedRoutes[path.targetId] ?? 0,
@@ -200,7 +197,9 @@
             Only far-fetched routes found. There may be no sensible way to do this.
           </p>
         {/if}
-        <ChoiceRow label="Methods">
+        {@const heading = methods.length > 1 ? `${uid}-${position}` : undefined}
+        {#if heading}<h3 id={heading}>Make it through</h3>{/if}
+        <ChoiceRow label={heading ? undefined : 'Methods'} labelledby={heading}>
           {#if methods.length > 1}
             {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
             {#each methods as other (other.routes[0])}
@@ -349,7 +348,8 @@
     font: 400 var(--text-sm) / 16px var(--font-sans);
     text-shadow: none;
   }
-  .chain-route > :global(.choices) {
+  .chain-route > h3,
+  .chain-route > :global(h2 + .choices) {
     margin-top: 16px;
   }
   .variations {

@@ -70,9 +70,9 @@ try {
   readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
-  const methods = page.getByRole('group', { name: 'Methods', exact: true });
+  const methods = page.getByRole('group', { name: 'Make it through', exact: true });
   const direct = methods.getByRole('button', { name: 'Directly', exact: true });
-  const detour = methods.getByRole('button', { name: /^Through / }).first();
+  const detour = methods.getByRole('button', { name: /^(?!Directly|Find more|Stop)/ }).first();
   // The other methods are clearly worse, so they wait until more are asked for.
   assert.equal(await detour.count(), 0);
   await page.getByRole('button', { name: 'Find more', exact: true }).click();
@@ -223,7 +223,7 @@ try {
     name: 'Variations of the route to Cetane-Boosted Diesel',
     exact: true,
   });
-  const methodCount = () => methods.getByRole('button', { name: /^(Through |Directly)/ }).count();
+  const methodCount = () => methods.getByRole('button', { name: /^(?!Find more|Stop)/ }).count();
   const variations = async () => Number((await oilChoices.innerText()).match(/of (\d+)/)?.[1]);
   const beforeMore = await methodCount();
   const beforeVariations = await variations();
@@ -285,7 +285,7 @@ try {
   const pollucite = sources.getByRole('button', { name: 'Raw Pollucite Ore' });
   await pollucite.waitFor({ timeout: 120000 });
   assert.equal(await pollucite.getAttribute('aria-pressed'), 'true');
-  await sources.getByText(/^Found in Overworld/).waitFor();
+  await sources.getByText(/Raw Pollucite Ore\s+is found in\s+Overworld/).waitFor();
   await page.locator('.chain-steps').waitFor({ timeout: 120000 });
   // The route begins with NEI's own page about the ore.
   const origin = page.locator('.chain-steps > li').first();
@@ -303,7 +303,7 @@ try {
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
   await lead.waitFor({ timeout: 120000 });
   await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).click();
-  await sources.getByText(/^Falls with a meteor that takes /).waitFor();
+  await sources.getByText(/Raw Tellurium Ore\s+falls with a meteor that takes/).waitFor();
   await lead.click();
   await finish();
   const fromLead = await page.locator('.chain-steps').innerText();

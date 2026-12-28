@@ -29,7 +29,7 @@ selects the first, and searches for routes from it as if it were the input.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
   the item that it takes.
 - **Ways.** Sources that become the same material are listed together, such as **Through Molten Cobalt** for rubidium. A
-  material that every way goes through names none.
+  material that every way goes through names none. The best way has no title if it goes through nothing in particular.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
   can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
   a crop's leaf. If the best way from an ore is like that, the next best is tried, up to three times.

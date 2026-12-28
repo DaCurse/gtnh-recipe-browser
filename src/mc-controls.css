@@ -110,6 +110,13 @@
     400 14px/20px Minecraft,
     monospace;
 }
+/* On phones, two stand beside each other and names need the room. */
+@media (max-width: 520px) {
+  :root .mc-theme .mc-button.small.wrap:has(> .slot) {
+    gap: 6px;
+    padding-inline: 4px 0;
+  }
+}
 :root .mc-theme .mc-button.icon-button {
   width: 40px;
   min-width: 40px;

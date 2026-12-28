@@ -21,6 +21,10 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
+    /* What shows more of them isn't one of them. */
+    .choices > :global(.mc-button:not(.wrap)) {
+      grid-column: 1 / -1;
+    }
   }
   .choices > :global(.mc-button) {
     display: flex;

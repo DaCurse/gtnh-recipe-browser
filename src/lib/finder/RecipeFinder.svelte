@@ -161,7 +161,7 @@
                   onpointerenter={(event) => tooltip.pointer(event, entry)}
                   onpointermove={(event) => tooltip.pointer(event)}
                   onpointerleave={() => tooltip.clear()}
-                  >{entry?.name ?? id}<small
+                  >{entry?.name ?? id}<small class:mod={entry}
                     >{entry?.mod ?? `Not in ${repository.gtnhVersion}`}</small
                   ></span
                 >
@@ -454,6 +454,11 @@
     color: var(--color-text-subtle);
     font: 400 var(--text-sm) / 16px var(--font-sans);
     text-shadow: none;
+  }
+  .ingredient-chip .mod {
+    color: var(--blue-56);
+    font-family: var(--font-pixel);
+    text-shadow: 1px 1px var(--neutral-25);
   }
   .ingredient-chip button {
     grid-column: 3;
