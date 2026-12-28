@@ -22,6 +22,8 @@ export interface ChainGraph {
   recipes: ChainRecipe[];
   /** Two recipes in a row that give more of an item than the first one takes. */
   gains?: Array<[item: number, first: number, last: number]>;
+  /** The recipes that take finished things apart, as NEI sorts them. */
+  recycling?: number[];
 }
 /** The graph of a format 7 dataset. */
 export interface ChainIndex extends ChainGraph {

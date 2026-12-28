@@ -2,6 +2,7 @@
  * Sorts the recipes of one machine by what tells them apart, so that a player chooses between
  * ingredients or products instead of paging through cards that look the same.
  */
+import { isRecycling } from '../recipes/recycling';
 import type { Ingredient, Recipe } from '../types';
 import type { RecipeConstraints } from './recipeFinder';
 
@@ -23,9 +24,6 @@ export interface MachineChoices {
 
 /** What goes with this many times as many results as another ingredient only helps it along. */
 const HELPS = 3;
-
-/** NEI lists what melts or grinds finished things down again under categories of their own. */
-const isRecycling = ({ neiHandlerId }: Recipe) => /_recycling$/.test(neiHandlerId ?? '');
 
 const identity = ({ ingredientGroupId, id }: Ingredient) => ingredientGroupId ?? id;
 const uniqueBy = (ingredients: readonly Ingredient[]) => [
@@ -169,7 +167,7 @@ function recipeChoices(
     const first = own[0]!;
     const target = first.given.find((ingredient) => accepts(ingredient, outputs));
     const candidates = telling(group);
-    const recycles = group.every(({ recipe }) => isRecycling(recipe));
+    const recycles = group.every(({ recipe }) => isRecycling(recipe.neiHandlerId));
     return {
       candidates,
       recycles,

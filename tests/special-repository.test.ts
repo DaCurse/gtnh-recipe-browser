@@ -407,10 +407,14 @@ describe('canonical DatasetRepository special shards', () => {
     expect(loadPercents).toEqual([...loadPercents].sort((left, right) => left - right));
     expect(loadPercents.at(-1)).toBe(100);
     expect(repository.specialViewTypes.map((view) => view.id)).toEqual(['meteor-ritual']);
-    expect(repository.offlineBytes).toBe(
+    // Parts with the same bytes are downloaded once. Here those are the ones that list no recipe.
+    const lengths = new Map(
       version.parts
         .filter(({ key }) => key !== MOVING_PART)
-        .reduce((total, { length }) => total + length, 0),
+        .map(({ sha256, length }) => [sha256, length]),
+    );
+    expect(repository.offlineBytes).toBe(
+      [...lengths.values()].reduce((total, length) => total + length, 0),
     );
     /** The parts of the store that were requested. */
     const reads = () =>

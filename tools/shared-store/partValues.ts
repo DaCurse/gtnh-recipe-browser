@@ -9,11 +9,14 @@ import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblock
 import {
   CHANCES_PART,
   GAINS_PART,
+  RECYCLING_PART,
   DETAILS_PER_PART,
   type CatalogOrder,
   type ChainsPart,
   type ChancesPart,
+  type RecyclingPart,
 } from '../../src/lib/dataset/store/storeFormat';
+import { isRecycling } from '../../src/lib/recipes/recycling';
 import { chainGraph } from './chainGraph';
 import { gainsPart } from './gains';
 import type { IconPlace, PackDataset, Shard } from './packDataset';
@@ -156,6 +159,32 @@ export async function chancesPart<Asset>(
   return { shards };
 }
 
+/** Which recipes NEI lists under a category for recycling, such as those that grind a machine. */
+export async function recyclingPart<Asset>(
+  assets: readonly Asset[],
+  read: (asset: Asset) => Promise<unknown>,
+): Promise<RecyclingPart> {
+  const shards: RecyclingPart['shards'] = [];
+  for (const asset of assets) {
+    const { recipes } = (await read(asset)) as { recipes: PackedRecipe[] };
+    const runs: RecyclingPart['shards'][number] = [];
+    let skip = 0;
+    let running = false;
+    for (const { neiHandlerId } of recipes) {
+      const recycles = isRecycling(neiHandlerId);
+      if (!recycles) skip++;
+      else if (running) runs.at(-1)!.count++;
+      else {
+        runs.push({ skip, count: 1 });
+        skip = 0;
+      }
+      running = recycles;
+    }
+    shards.push(runs);
+  }
+  return { shards };
+}
+
 interface PartOptions {
   goods: GoodsTable;
   iconNumber: (place: IconPlace, goodsId: string | undefined) => number;
@@ -263,6 +292,10 @@ export async function* partValues(
   yield [
     GAINS_PART,
     await gainsPart(manifest.recipeShards, (asset) => dataset.shard(asset), chains),
+  ];
+  yield [
+    RECYCLING_PART,
+    await recyclingPart(manifest.recipeShards, (asset) => dataset.shard(asset)),
   ];
   yield* await dataset.readyParts();
 }

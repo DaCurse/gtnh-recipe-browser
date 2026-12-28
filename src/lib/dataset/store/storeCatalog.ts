@@ -23,6 +23,7 @@ import {
   type ChainsPart,
   type ChancesPart,
   type GainsPart,
+  RecyclingPart,
   type DetailsPart,
   type StartPart,
   type StoreVersion,
@@ -115,6 +116,7 @@ export function chainGraphOf(
   { recipeShards }: Pick<DatasetManifest, 'recipeShards'>,
   chances?: ChancesPart,
   gains?: GainsPart,
+  recycling?: RecyclingPart,
 ): ChainGraph {
   const known = chances?.shards.map(
     (rows) => new Map(rows.map((row) => [row.record, row.chances])),
@@ -136,6 +138,14 @@ export function chainGraphOf(
     count += recipes.length;
   }
   const recipeAt = ([shard, record]: [number, number]) => starts[shard]! + record;
+  const recycled = recycling?.shards.flatMap((runs, shard) => {
+    let next = starts[shard]!;
+    return runs.flatMap(({ skip, count }) => {
+      const first = next + skip;
+      next = first + count;
+      return Array.from({ length: count }, (_, index) => first + index);
+    });
+  });
   return {
     groups: groups.map(({ id, members }) => [node(id), members.map(node)]),
     recipes: shards.flatMap((recipes, shard) =>
@@ -156,5 +166,6 @@ export function chainGraphOf(
       recipeAt(first),
       recipeAt(last),
     ]),
+    recycling: recycled,
   };
 }

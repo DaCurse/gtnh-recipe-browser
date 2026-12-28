@@ -42,13 +42,18 @@ async function routes(
   to: string,
   groups?: Record<string, string>,
   gains: Array<[item: string, first: number, last: number]> = [],
+  routeLimit = 10,
 ) {
   const data = graphOf(rows, groups);
   const graph = new RecipeChainGraph({
     ...data,
     gains: gains.map(([item, first, last]) => [data.ids.indexOf(item), first, last]),
   });
-  const [path] = await graph.search(from.split(' '), [to], { maxDepth: 12, allowExtras: true });
+  const [path] = await graph.search(from.split(' '), [to], {
+    maxDepth: 12,
+    allowExtras: true,
+    routeLimit,
+  });
   if (path!.status !== 'found') return [];
   return [path!.steps, ...(path!.alternatives ?? [])].map((steps) =>
     steps.map(({ record }) => record),
@@ -225,13 +230,35 @@ describe('recipe chain relevance', () => {
       ['ingot feather', 'wand'],
       ['wand', 'dust'],
     ];
-    const found = await routes(rows, 'f:iron', 'dust');
-    expect(found).toEqual([
+    expect(await routes(rows, 'f:iron', 'dust', {}, [], 25)).toEqual([
       [0, 2],
       [0, 8, 9],
     ]);
   });
 
+  it('knows recycling by what NEI lists as such', async () => {
+    const rows: Row[] = [
+      ['iron', 'plate', 'Bending Machine'],
+      ['plate', 'iron', 'Macerator'],
+      ['plate', 'bucket', 'Bending Machine'],
+      ['bucket', 'dust', 'Macerator'],
+      ['dust', 'other'],
+      ['iron', 'a'],
+      ['a', 'b'],
+      ['b', 'c'],
+      ['c', 'd'],
+      ['d', 'dust'],
+    ];
+    const first = async (recycling?: number[]) => {
+      const graph = new RecipeChainGraph({ ...graphOf(rows), recycling });
+      const [path] = await graph.search(['iron'], ['dust'], { maxDepth: 12, allowExtras: true });
+      return path!.steps!.map(({ record }) => record);
+    };
+    expect(await first([3])).toEqual([5, 6, 7, 8, 9]);
+    // The macerator does more than recycle, which older downloads can't tell.
+    expect(await first([1])).toEqual([0, 2, 3]);
+    expect(await first()).toEqual([5, 6, 7, 8, 9]);
+  });
   it('recycles an item it made into something that never went in only as a last resort', async () => {
     const rows: Row[] = [
       ['iron', 'rod', 'Extruder'],
@@ -417,6 +444,25 @@ describe('recipe chain relevance', () => {
     expect(await routes([...through, ...clay], 'dirt', 'metal')).toEqual([[3, 4, 5, 6]]);
     expect(await routes(through, 'dirt', 'metal')).toEqual([[0, 1, 2]]);
     expect((await routes([...through, ...clay], sand, 'metal'))[0]).toEqual([1, 2]);
+  });
+  it('leaves out other methods sooner than variations until more are asked for', async () => {
+    const rows: Row[] = [
+      ['coal', 'coalDust'],
+      ['coalDust', 'carbon'],
+      ['coal', 'ashes'],
+      ['ashes', 'soda'],
+      ['soda', 'mix'],
+      ['mix', 'paste'],
+      ['paste', 'carbon'],
+    ];
+    const graph = new RecipeChainGraph(graphOf(rows));
+    const names = async (routeLimit: number) => {
+      const options = { maxDepth: 12, allowExtras: true, routeLimit };
+      const [path] = await graph.search(['coal'], ['carbon'], options);
+      return path!.methods!.map(({ through }) => through);
+    };
+    expect(await names(10)).toEqual(['coalDust']);
+    expect(await names(25)).toHaveLength(2);
   });
   it('leaves out ways that are far worse than the first until more are asked for', async () => {
     const rows: Row[] = [

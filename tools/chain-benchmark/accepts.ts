@@ -449,6 +449,10 @@ export const accepts: Record<string, Accept> = {
     /→ Purified Molybdenite Ore.*Alloy Blast Smelter.*→ Molten Rhenium/,
     5,
   ],
+  'Crushed Pyrite Ore > Thallium Ingot': [
+    /→ Purified Pyrite Ore.*Alloy Blast Smelter.*→ Molten Thallium/,
+    4,
+  ],
   'Crushed Lead Ore > Tellurium Plate': [/Blast Furnace.*→ Tellurium Nugget/, 4],
   'Crushed Lepidolite Ore > Molten Lithium Chloride': [
     /Chemical Bath.*→ Lithium Chloride Dust.*→ Molten Lithium Chloride/,

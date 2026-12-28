@@ -293,7 +293,7 @@ export async function findSources(
           stage = Math.max(stage, extra);
         }
       main &&= heaviest <= MAIN * carried || relevance.assembles(recipe);
-      if (before !== undefined && relevance.invents(next, recipe, before, true)) main = false;
+      if (before !== undefined && relevance.undoes(node, next, recipe, before)) main = false;
       const entered = family[next]!;
       if (entered !== through.at(-1)) {
         // Bone makes a tank gauge, but the steel that it is melted to came from elsewhere.

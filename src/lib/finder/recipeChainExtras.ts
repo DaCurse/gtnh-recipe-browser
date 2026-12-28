@@ -270,7 +270,8 @@ export async function searchWithExtras(
                 if (node !== target && relevance.dissolves(recipe)) continue;
                 const trick =
                   (carries && node !== target && filled.has(node)) ||
-                  (label.recipe !== undefined && relevance.invents(node, recipe, label.recipe));
+                  (label.recipe !== undefined &&
+                    relevance.undoes(label.node, node, recipe, label.recipe));
                 const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
                 // Of two forms that cost the same, the one that more recipes take.
                 const cost =
@@ -386,6 +387,9 @@ export async function searchWithExtras(
       return most;
     };
     let first = Infinity;
+    // A method that is clearly worse than the first one waits until more are asked for.
+    const tooFar = (route: (typeof pool)[number], score: number) =>
+      share <= 1 && score > first + 1 + first * weights.method && !methods.of(route);
     while (pool.length) {
       let pick = -1;
       let lowest = Infinity;
@@ -397,7 +401,7 @@ export async function searchWithExtras(
           (way < 0
             ? weights.diverse * alike(route)
             : weights.diverse + weights.repeat * repeats[way]!);
-        if (score < lowest) {
+        if (score < lowest && !tooFar(route, score)) {
           lowest = score;
           pick = index;
         }

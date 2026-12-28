@@ -706,6 +706,12 @@ export const cases: ChainCase[] = [
       'Purify the ore, smelt it with carbon and sulfuric acid, then cast and macerate.',
     ],
     [
+      'Crushed Pyrite Ore',
+      'Thallium Ingot',
+      'Thallium comes the same way as rhenium, from pyrite and zinc',
+      'Purify the ore, smelt it with purified zinc ore, carbon and sulfuric acid, then cast.',
+    ],
+    [
       'Crushed Lead Ore',
       'Tellurium Plate',
       'Tellurium comes only as nuggets',

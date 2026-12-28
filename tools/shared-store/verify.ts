@@ -13,6 +13,7 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   CHANCES_PART,
   GAINS_PART,
+  RECYCLING_PART,
   MOVING_PART,
   type DetailsPart,
   type MovingItem,
@@ -27,6 +28,7 @@ import { gainsPart } from './gains';
 import {
   chainsPart,
   chancesPart,
+  recyclingPart,
   goodsMasks,
   groupMask,
   recipeMask,
@@ -183,6 +185,9 @@ async function verifyData(dataset: PackDataset, reader: StoreReader): Promise<Ic
   const gains = await gainsPart(manifest.recipeShards, (asset) => dataset.shard(asset), chains);
   if (!isDeepStrictEqual(await reader.part(GAINS_PART), gains))
     throw new Error('The recipes that multiply an ingredient differ');
+  const recycling = await recyclingPart(manifest.recipeShards, (asset) => dataset.shard(asset));
+  if (!isDeepStrictEqual(await reader.part(RECYCLING_PART), recycling))
+    throw new Error('The recipes that recycle differ');
   for (const [key, value] of await dataset.readyParts())
     if (!isDeepStrictEqual(await reader.part(key), value)) throw new Error(`${key} differs`);
   if (JSON.stringify(reader.version.manifest) !== JSON.stringify(await storedManifest(dataset)))

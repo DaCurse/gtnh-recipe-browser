@@ -11,54 +11,54 @@
       "gtnhVersion": "2.9.3",
       "revision": "ef8e048809b6",
       "publishedAt": "2026-12-26T13:03:06.895Z",
-      "packManifestUrl": "./store/2.9.3-v7-ref8e048809b6.8811740c5b25.json",
+      "packManifestUrl": "./store/2.9.3-v7-ref8e048809b6.d8c549e60eb6.json",
       "catalogBytes": 3162026,
-      "offlineBytes": 81252726
+      "offlineBytes": 81259959
     },
     {
       "datasetId": "2.9.2-v7-r0534053bb6a7",
       "gtnhVersion": "2.9.2",
       "revision": "0534053bb6a7",
       "publishedAt": "2026-12-26T13:02:53.544Z",
-      "packManifestUrl": "./store/2.9.2-v7-r0534053bb6a7.427a43e3118e.json",
+      "packManifestUrl": "./store/2.9.2-v7-r0534053bb6a7.7593dadfd2df.json",
       "catalogBytes": 3296795,
-      "offlineBytes": 88523216
+      "offlineBytes": 88530453
     },
     {
       "datasetId": "2.9.1-v7-r9986337928cb",
       "gtnhVersion": "2.9.1",
       "revision": "9986337928cb",
       "publishedAt": "2026-12-26T13:02:38.472Z",
-      "packManifestUrl": "./store/2.9.1-v7-r9986337928cb.ae0e35f9b9a5.json",
+      "packManifestUrl": "./store/2.9.1-v7-r9986337928cb.c8af9ceccb5e.json",
       "catalogBytes": 3317488,
-      "offlineBytes": 90634819
+      "offlineBytes": 90642070
     },
     {
       "datasetId": "2.9.0-v7-r266a11a5cbd2",
       "gtnhVersion": "2.9.0",
       "revision": "266a11a5cbd2",
       "publishedAt": "2026-12-26T13:02:21.789Z",
-      "packManifestUrl": "./store/2.9.0-v7-r266a11a5cbd2.0e890ba62e02.json",
+      "packManifestUrl": "./store/2.9.0-v7-r266a11a5cbd2.cd9db6fa60dc.json",
       "catalogBytes": 3368756,
-      "offlineBytes": 92267463
+      "offlineBytes": 92274718
     },
     {
       "datasetId": "2.9.0-RC-2-v7-r7cf8a8d70a3b",
       "gtnhVersion": "2.9.0-RC-2",
       "revision": "7cf8a8d70a3b",
       "publishedAt": "2026-12-26T13:02:04.966Z",
-      "packManifestUrl": "./store/2.9.0-RC-2-v7-r7cf8a8d70a3b.85df7e958220.json",
+      "packManifestUrl": "./store/2.9.0-RC-2-v7-r7cf8a8d70a3b.0b7d8fd4d7be.json",
       "catalogBytes": 3312464,
-      "offlineBytes": 95729425
+      "offlineBytes": 95736671
     },
     {
       "datasetId": "2.8.0-v7-reff9937a9672",
       "gtnhVersion": "2.8.0",
       "revision": "eff9937a9672",
       "publishedAt": "2026-12-26T13:01:50.049Z",
-      "packManifestUrl": "./store/2.8.0-v7-reff9937a9672.df9e21a585bd.json",
+      "packManifestUrl": "./store/2.8.0-v7-reff9937a9672.0ca96a185eb6.json",
       "catalogBytes": 3841820,
-      "offlineBytes": 102003599
+      "offlineBytes": 102009152
     }
   ]
 }

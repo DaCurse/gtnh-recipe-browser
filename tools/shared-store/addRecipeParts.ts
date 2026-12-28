@@ -1,6 +1,6 @@
 /**
  * Adds what Recipe Chain reads of the recipes to stored versions from before the store had it: the
- * chances of outputs and the recipes that multiply an ingredient.
+ * chances of outputs, the recipes that multiply an ingredient and those that recycle.
  *
  *   npx tsx tools/shared-store/addRecipeParts.ts public
  *
@@ -15,12 +15,13 @@ import { encodeColumns } from '../../src/lib/dataset/store/columns';
 import {
   CHANCES_PART,
   GAINS_PART,
+  RECYCLING_PART,
   type ChainsPart,
   type StoreVersion,
 } from '../../src/lib/dataset/store/storeFormat';
 import { zstd } from './addVersion';
 import { gainsPart } from './gains';
-import { chancesPart } from './partValues';
+import { chancesPart, recyclingPart } from './partValues';
 import { openStore, placeFile, sha256, storedVersions } from './storeFiles';
 import { readVersionsIndex, sizes, writeVersionsIndex } from './versionsIndex';
 
@@ -35,7 +36,7 @@ for (const { name, version } of await storedVersions(store)) {
   const entry = index.versions.find((published) => published.datasetId === datasetId);
   const { reader, close } = openStore(store, version);
   try {
-    const missing = [CHANCES_PART, GAINS_PART].filter((key) => !reader.has(key));
+    const missing = [CHANCES_PART, GAINS_PART, RECYCLING_PART].filter((key) => !reader.has(key));
     if (!entry || !missing.length) continue;
     const read = ({ logicalId }: { logicalId: string }) => reader.part(logicalId);
     const ids = await reader.goods();
@@ -46,7 +47,9 @@ for (const { name, version } of await storedVersions(store)) {
       const value =
         key === CHANCES_PART
           ? await chancesPart(recipeShards, read)
-          : await gainsPart(recipeShards, read, (await reader.part('chains')) as ChainsPart);
+          : key === GAINS_PART
+            ? await gainsPart(recipeShards, read, (await reader.part('chains')) as ChainsPart)
+            : await recyclingPart(recipeShards, read);
       values.set(key, value);
       const raw = encodeColumns([value], table);
       const bytes = await zstd(raw);

@@ -73,6 +73,11 @@ try {
   const methods = page.getByRole('group', { name: 'Methods', exact: true });
   const direct = methods.getByRole('button', { name: 'Directly', exact: true });
   const detour = methods.getByRole('button', { name: /^Through / }).first();
+  // The other methods are clearly worse, so they wait until more are asked for.
+  assert.equal(await detour.count(), 0);
+  await page.getByRole('button', { name: 'Find more', exact: true }).click();
+  await detour.waitFor({ timeout: 120000 });
+  await finish();
   assert.equal(await direct.getAttribute('aria-pressed'), 'true');
   await detour.click();
   await page.waitForFunction(

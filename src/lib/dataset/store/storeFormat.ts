@@ -92,6 +92,13 @@ export interface GainsPart {
 }
 export const GAINS_PART = 'gains';
 
+/** The recipes that NEI lists as recycling. Versions without it leave that to a guess. */
+export interface RecyclingPart {
+  /** For each shard, runs of such recipes: how many others come before a run, and its length. */
+  shards: Array<Array<{ skip: number; count: number }>>;
+}
+export const RECYCLING_PART = 'recycling';
+
 /** What decides the order of the item list: registry IDs, and the item types with metadata. */
 export interface CatalogOrder {
   registryIds: Array<[key: string, id: number]>;

@@ -39,17 +39,18 @@ The four pages load only when this is used.
 
 ## Limits
 
-| Limit                      | Value                                            |
-| -------------------------- | ------------------------------------------------ |
-| Methods per target         | 6, then 15 and 30 with **Find more**             |
-| Variations of a method     | 10, then 25 and 50                               |
-| Steps (**Up to**)          | 6, 12, 24 (default) or 32                        |
-| Recipes in one route       | 128. Larger ones show a message                  |
-| First search with extras   | 4,000 intermediates followed, or 60 ways found   |
-|                            | 12,000 intermediates while there is no route     |
-| Found, but worse           | A cost of 10 more than the best route, or half   |
-| Shown                      | A cost of 7 more, 17.5 and 35 with **Find more** |
-| Histories per intermediate | Three times the requested routes                 |
+| Limit                      | Value                                                       |
+| -------------------------- | ----------------------------------------------------------- |
+| Methods per target         | 6, then 15 and 30 with **Find more**                        |
+| Variations of a method     | 10, then 25 and 50                                          |
+| Steps (**Up to**)          | 6, 12, 24 (default) or 32                                   |
+| Recipes in one route       | 128. Larger ones show a message                             |
+| First search with extras   | 4,000 intermediates followed, or 60 ways found              |
+|                            | 12,000 intermediates while there is no route                |
+| Found, but worse           | A cost of 10 more than the best route, or half              |
+| Shown                      | A cost of 7 more, 17.5 and 35 with **Find more**            |
+| Another method             | A third more and one step. No such limit with **Find more** |
+| Histories per intermediate | Three times the requested routes                            |
 
 - **Find more** also raises the work limits. Found routes and the selected one stay, and **Stop looking** keeps them.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
@@ -108,10 +109,11 @@ every number from the graph:
   within the step limit and guides the search.
 - Taking an item apart into Thaumcraft aspects can end a route but not carry it on. Nearly every item has the common
   ones, so what follows has nothing to do with the start.
-- Tricks cost 4 more steps. One is to recycle something just made into a material that never went into it: a cell takes one
-  steel but always melts to two tin, and a wand of iron is ground to iron and wood. The other is to go on with what fills
-  a cell that the route made. The recipes are real, so steel to tin does show the cell, but nobody who looks for a
-  machine hull means that.
+- Tricks cost 4 more steps. One is to recycle an item that the route just made: a cell takes one steel but always melts to
+  two tin, a wand of iron is ground to iron and wood, and a bucket gives back its iron. NEI has categories of its own for
+  recipes that recycle. Grinding an ingot is in them too, so only what gives another material than the item itself counts.
+  The other trick is to go on with what fills a cell that the route made. The recipes are real, so steel to tin does show
+  the cell, but nobody who looks for a machine hull means that.
 - A route that goes on as something the ground is made of, such as sand, stone or water, no longer needs its start. Dirt
   gives sand, sand gives stone dust and that gives bauxite, but nobody needs dirt for it. Such a route waits for
   **Find more** while there is one that does need the start, unless it is simpler by a cost of more than 4. The search
@@ -144,6 +146,8 @@ every number from the graph:
   stands the latest machine of its first route, unless every method needs the same one.
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
   a line in the game mostly has one way that anyone uses. **Find more** goes further.
+- Another method has less room: at first it may only cost one step and a third more than the first one. Charcoal to carbon takes two steps, so a
+  way through soda ash isn't worth a look, but for a platinum line of ten steps the Quantum Force Transformer is.
 
 `src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out
 from the newest dataset: a machine's stage follows from the parts that its cheapest recipe needs. Run it after an
@@ -155,7 +159,7 @@ export that adds machines or moves them. A machine it doesn't know counts as a f
 npx tsx tools/chain-benchmark/run.ts --split dev --out before.json
 ```
 
-The benchmark runs 350 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
+The benchmark runs 351 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
 such as hydrogen or saltpeter, because that is where a player can choose. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
 `accepts.ts`, which are coarse, so read the routes that changed too. `--solver` runs another checkout's solver and
 `--weights '{"stage": 0}'` switches one cost off. Work with `dev`, and run `holdout` once at the end. It stops being a
@@ -169,7 +173,8 @@ references, duplicate recipes, wrong amounts or chances, and missing recipes sto
 
 The `chances` part lists the recipes that give something only now and then. A copy downloaded before it existed works
 without it, and then every output counts fully. The `gains` part lists the pairs of recipes that multiply an ingredient
-and is just as optional.
+and is just as optional, and so is `recycling`, the recipes that NEI lists as recycling. Without it, the macerator, the
+arc furnace and the fluid extractor count as recycling everything.
 
 ## In the browser
 

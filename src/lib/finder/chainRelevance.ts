@@ -120,6 +120,8 @@ export const weights = {
   main: 3,
   /** How far a route may fall behind the first one, all told, until more are asked for. */
   behind: 7,
+  /** Another method may at first only cost one step and this part of the first one more. */
+  method: 1 / 3,
 };
 
 /**
@@ -293,6 +295,7 @@ export class ChainRelevance {
         }),
       ),
     };
+    this.recycling = new Set(graph.recycling);
     this.stage = Float64Array.from(graph.machines ?? [], (machine) => stages[machine] ?? 0);
     this.uses = new Float64Array(size);
     const { consumers, groupsOf } = this.links;
@@ -343,6 +346,7 @@ export class ChainRelevance {
   }
 
   private readonly stage: Float64Array;
+  private readonly recycling: ReadonlySet<number>;
 
   /** What it takes to make each item: the cheapest recipe, with everything it needs. */
   private efforts(): Float64Array {
@@ -391,16 +395,21 @@ export class ChainRelevance {
   }
 
   /**
-   * Whether a recipe recycles what the step before put together into something that never went in.
-   * A wand that takes only iron to make is ground to iron and wood. With `shaped`, that counts for
-   * what a machine only gives another shape too.
+   * Whether a recipe takes apart what the step before put together, to get something else than what
+   * it is made of. That gives back what went in, or invents what never did: a wand that takes only
+   * iron to make is ground to iron and wood.
    */
-  invents(output: number, recipe: number, before: number, shaped = false): boolean {
+  undoes(item: number, output: number, recipe: number, before: number): boolean {
     return (
-      RECYCLES.test(this.machine(recipe)) &&
-      (ASSEMBLES.test(this.machine(before)) || (shaped && SHAPES.test(this.machine(before)))) &&
-      !this.graph.recipes[before]![2].some((slot) => this.family[slot] === this.family[output])
+      this.recycles(recipe) &&
+      this.family[item] !== this.family[output] &&
+      (ASSEMBLES.test(this.machine(before)) || SHAPES.test(this.machine(before)))
     );
+  }
+
+  /** Whether NEI lists a recipe as recycling. Older downloads don't say, so there it is a guess. */
+  private recycles(recipe: number): boolean {
+    return this.recycling.size ? this.recycling.has(recipe) : RECYCLES.test(this.machine(recipe));
   }
 
   /** Whether a recipe puts parts together, none of which is more to the point than another. */
