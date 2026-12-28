@@ -12,6 +12,8 @@ export interface RecipeChoice {
   recipes: Recipe[];
   /** What tells each of the recipes from the others. */
   swaps: Ingredient[][];
+  /** Whether it only takes something apart that was made from the result. */
+  recycles: boolean;
 }
 
 export interface MachineChoices {
@@ -21,6 +23,9 @@ export interface MachineChoices {
 
 /** What goes with this many times as many results as another ingredient only helps it along. */
 const HELPS = 3;
+
+/** NEI lists what melts or grinds finished things down again under categories of their own. */
+const isRecycling = ({ neiHandlerId }: Recipe) => /_recycling$/.test(neiHandlerId ?? '');
 
 const identity = ({ ingredientGroupId, id }: Ingredient) => ingredientGroupId ?? id;
 const uniqueBy = (ingredients: readonly Ingredient[]) => [
@@ -164,10 +169,13 @@ function recipeChoices(
     const first = own[0]!;
     const target = first.given.find((ingredient) => accepts(ingredient, outputs));
     const candidates = telling(group);
+    const recycles = group.every(({ recipe }) => isRecycling(recipe));
     return {
       candidates,
+      recycles,
       tools: wanted ? first.recipe.inputs.filter(({ amount }) => amount === 0) : [],
       order: [
+        wanted && recycles ? 1 : 0,
         // A sure result before a chance of one, and the thing itself before a mix with it in it.
         wanted ? 1 - Math.min(1, target?.chance ?? 1) : 0,
         wanted ? first.given.length : 0,
@@ -214,5 +222,10 @@ function recipeChoices(
       }
     }
   }
-  return choices.map(({ recipes, swaps }, index) => ({ names: names[index]!, recipes, swaps }));
+  return choices.map(({ recipes, swaps, recycles }, index) => ({
+    names: names[index]!,
+    recipes,
+    swaps,
+    recycles,
+  }));
 }

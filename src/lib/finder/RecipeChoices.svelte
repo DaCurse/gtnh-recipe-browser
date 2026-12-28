@@ -1,5 +1,6 @@
 <script lang="ts">
   import ItemIcon from '../items/ItemIcon.svelte';
+  import ChoiceRow from './ChoiceRow.svelte';
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import type { RecipeChoice } from './recipeChoices';
   import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
@@ -36,6 +37,12 @@
     recipe: Recipe;
     ingredients: Ingredient[];
   }
+  const title = $derived.by(() => {
+    if (!wanted) return `${machine} makes`;
+    return choices.every(({ recycles }) => recycles)
+      ? `${machine} recycles it from`
+      : `${machine} makes it from`;
+  });
   const swaps = $derived(
     choice.recipes.map((recipe, index): Option => ({ recipe, ingredients: choice.swaps[index]! })),
   );
@@ -55,7 +62,7 @@
       : options.filter((option, index) => index < count || selected(option))}
   {@const id = `${uid}-${key}`}
   <h3 {id}>{title}</h3>
-  <div class="choices" role="group" aria-labelledby={id}>
+  <ChoiceRow labelledby={id}>
     {#each shown as option (option.recipe.id)}
       {@const entry = option.ingredients[0] && entryOf(option.ingredients[0])}
       <button
@@ -75,14 +82,14 @@
         >{(options.length - shown.length).toLocaleString()} more</button
       >
     {/if}
-  </div>
+  </ChoiceRow>
 {/snippet}
 
 <section class="machine-recipes" aria-label={machine}>
   {#if choices.length > 1}
     {@render row(
       'choices',
-      `${machine} makes${wanted ? ' it from' : ''}`,
+      title,
       choices.map(({ recipes, names }) => ({ recipe: recipes[0]!, ingredients: names })),
       choicesShown,
       (option) => option.recipe.id === choice.recipes[0]!.id,
@@ -116,24 +123,7 @@
     color: var(--color-text-muted);
     font: 400 var(--text-sm) / 16px var(--font-sans);
   }
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 6px 0 12px;
-  }
-  @media (max-width: 520px) {
-    .choices {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .choices .mc-button {
-    min-height: 40px;
-    text-align: left;
-  }
-  .choices span {
-    min-width: 0;
-    overflow-wrap: anywhere;
+  .machine-recipes > :global(.choices) {
+    margin-bottom: 12px;
   }
 </style>

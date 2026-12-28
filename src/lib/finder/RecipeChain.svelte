@@ -1,5 +1,6 @@
 <script lang="ts">
   import { RecipeChainState } from './recipeChainState.svelte';
+  import ChoiceRow from './ChoiceRow.svelte';
   import ChainOrigin from './ChainOrigin.svelte';
   import ChainRoute from './ChainRoute.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
@@ -57,8 +58,12 @@
     through ? `Through ${label(through)}` : 'Directly';
   const isOre = ({ id, places, meteors, asteroid }: ChainSource) =>
     id.startsWith('i:') && (places.length > 0 || meteors || asteroid);
-  const wayTitle = ({ sources }: ChainWay) =>
-    sources.every(isOre) ? 'Straight from the ore' : 'Directly';
+  const wayTitle = ({ through, sources }: ChainWay) =>
+    through
+      ? `Through ${label(through)}`
+      : sources.every(isOre)
+        ? 'Straight from the ore'
+        : 'Directly';
   /** How many sources of a way show before the rest is asked for. */
   const SHOWN = 4;
   let unfolded = $state.raw<readonly ChainWay[]>([]);
@@ -123,7 +128,7 @@
             >
           </h3>
         {:else if chain.ways.length > 1}<h3>{wayTitle(way)}</h3>{/if}
-        <div class="source-choices">
+        <ChoiceRow label={wayTitle(way)}>
           {#each shown(way) as source (source.id)}
             {@const entry = entries.get(source.id)}
             <button
@@ -140,7 +145,7 @@
               {way.sources.length - shown(way).length} more
             </button>
           {/if}
-        </div>
+        </ChoiceRow>
         {#if start && way.sources.includes(start)}{@render where(start)}{/if}
       {/each}
     </section>
@@ -195,7 +200,7 @@
             Only far-fetched routes found. There may be no sensible way to do this.
           </p>
         {/if}
-        <div class="source-choices methods" role="group" aria-label="Methods">
+        <ChoiceRow label="Methods">
           {#if methods.length > 1}
             {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
             {#each methods as other (other.routes[0])}
@@ -208,7 +213,7 @@
               >
                 {#if entry}<ItemIcon {entry} size={32} />{/if}
                 <span
-                  >{methodTitle(other)}{#if other.machine && !alike}<small
+                  >{methodTitle(other)}{#if other.machine && !alike}<small class="needs"
                       >Needs {other.machine}</small
                     >{/if}</span
                 >
@@ -224,7 +229,7 @@
               onclick={() => chain.searchMore()}>Find more</button
             >
           {/if}
-        </div>
+        </ChoiceRow>
         <div class="chain-expanding" role="status">
           {#if chain.expanding}<ProgressBar thin label="Looking for more ways" />{/if}
         </div>
@@ -326,24 +331,6 @@
     color: var(--color-text-muted);
     font: 400 var(--text-sm) / 16px var(--font-sans);
   }
-  .source-choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 6px;
-  }
-  @media (max-width: 520px) {
-    .source-choices {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  .source-choices .mc-button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    text-align: left;
-  }
   h2 {
     display: flex;
     align-items: center;
@@ -362,13 +349,13 @@
     font: 400 var(--text-sm) / 16px var(--font-sans);
     text-shadow: none;
   }
-  .methods {
+  .chain-route > :global(.choices) {
     margin-top: 16px;
   }
   .variations {
     display: flex;
   }
-  .methods small {
+  .needs {
     display: block;
     font: 400 var(--text-sm) / 16px var(--font-sans);
     text-shadow: none;

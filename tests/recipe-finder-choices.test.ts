@@ -15,6 +15,7 @@ const recipe = (
   type: string,
   inputs: Array<string | Ingredient>,
   outputs: Array<string | Ingredient>,
+  neiHandlerId?: string,
 ): Recipe => {
   const list = (ingredients: Array<string | Ingredient>) =>
     ingredients.map((own) => (typeof own === 'string' ? item(own) : own));
@@ -24,6 +25,7 @@ const recipe = (
     type,
     inputs: list(inputs),
     outputs: list(outputs),
+    neiHandlerId,
   } as Recipe;
 };
 const kept = (id: string) => item(id, { amount: 0 });
@@ -42,6 +44,22 @@ const names = (recipes: Recipe[], constraints: RecipeConstraints) =>
   );
 
 describe('recipe choices', () => {
+  it('puts what the game calls recycling behind what makes something', () => {
+    const recycling = 'gt.recipe.category.arc_furnace_recycling';
+    const recipes = [
+      recipe('Arc', ['gear'], ['steel'], recycling),
+      recipe('Arc', ['iron', 'oxygen'], ['steel']),
+      recipe('Extractor', ['gear'], ['steel'], recycling),
+      recipe('Extractor', ['wire'], ['steel'], recycling),
+    ];
+    expect(names(recipes, outputs('steel'))).toEqual([
+      'Arc: iron | gear',
+      'Extractor: gear | wire',
+    ]);
+    const [arc, extractor] = choicesByMachine(recipes, outputs('steel'));
+    expect(arc!.choices.map(({ recycles }) => recycles)).toEqual([false, true]);
+    expect(extractor!.choices.every(({ recycles }) => recycles)).toBe(true);
+  });
   it('names the ingredient that tells recipes apart, and puts swapped fuel under it', () => {
     const recipes = [
       recipe('Blast', ['iron', 'coal'], ['steel', 'ash']),
