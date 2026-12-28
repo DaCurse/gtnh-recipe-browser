@@ -1450,6 +1450,12 @@ export class DatasetRepository {
       .filter(({ count }) => count > 0);
   }
 
+  /** The machine of a recipe type, with the icon that its tab has. */
+  machineOf(typeId: string): { name: string; icon?: CatalogEntry } | undefined {
+    const type = this.types.get(typeId);
+    return type && { name: type.name, icon: this.entriesById.get(recipeTypeIconId(type) ?? '') };
+  }
+
   private isListed(
     { key, limits }: RecipeList,
     typeId: string,

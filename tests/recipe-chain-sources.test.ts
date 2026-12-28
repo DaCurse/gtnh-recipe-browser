@@ -203,7 +203,7 @@ describe('where something comes from', () => {
     ];
     expect(await sourcesOf(rows, ['i:own', 'i:other'], 'i:metal')).toEqual([
       [undefined, ['i:own']],
-      ['Fusion Reactor', 'f:other', ['i:other']],
+      ['recipeType:gregtech:Fusion%20Reactor', 'f:other', ['i:other']],
     ]);
   });
 
@@ -216,7 +216,7 @@ describe('where something comes from', () => {
       ['f:c', 'i:metal', 'Fusion%20Reactor'],
     ];
     expect(await sourcesOf(rows, ['i:meteor', 'i:other'], 'i:metal', { 'i:meteor': 6 })).toEqual([
-      ['Fusion Reactor', 'f:c', ['i:other']],
+      ['recipeType:gregtech:Fusion%20Reactor', 'f:c', ['i:other']],
       [undefined, ['i:meteor']],
     ]);
   });

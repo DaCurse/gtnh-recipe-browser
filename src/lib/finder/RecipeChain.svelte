@@ -56,10 +56,9 @@
   );
   const uid = $props.id();
   const methodTitle = ({ through }: ChainMethod) => (through ? label(through) : 'Directly');
+  const machineOf = (typeId?: string) => (typeId ? repository.machineOf(typeId) : undefined);
   const wayTitle = ({ through, machine }: ChainWay) =>
-    [machine, through && `${machine ? 'from' : 'Through'} ${label(through)}`]
-      .filter(Boolean)
-      .join(', ') || 'Directly';
+    through ? `Through ${label(through)}` : (machineOf(machine)?.name ?? 'Directly');
   /** How many sources of a way show before the rest is asked for. */
   const SHOWN = 4;
   let unfolded = $state.raw<readonly ChainWay[]>([]);
@@ -123,17 +122,18 @@
       {#each chain.ways as way, index (way)}
         {#if way.through}
           <h3>
-            {way.machine ? `${way.machine}, from` : 'Through'}
-            <button class="link" onclick={() => navigate(way.through!, 'recipes')}
+            Through <button class="link" onclick={() => navigate(way.through!, 'recipes')}
               >{label(way.through)}</button
             >
           </h3>
-        {:else if way.machine || index || chain.found}<h3>{wayTitle(way)}</h3>{/if}
+        {:else if index || chain.found}<h3>{wayTitle(way)}</h3>{/if}
+        {@const machine = machineOf(way.machine)}
         <ChoiceRow label={wayTitle(way)}>
           {#each shown(way) as source (source.id)}
-            {@const entry = entries.get(source.id)}
+            {@const entry = machine?.icon ?? entries.get(source.id)}
             <button
               class="mc-button small wrap"
+              title={machine?.name}
               aria-pressed={source.id === chain.start}
               onclick={() => chain.startWith(source.id)}
             >
@@ -207,19 +207,18 @@
           <h3 id={heading}>{methods.length} ways to make it, through different materials</h3>
           <ChoiceRow labelledby={heading}>
             {#each methods as other (other.routes[0])}
-              {@const entry = entries.get(other.through ?? '')}
+              <!-- What tells them apart is the machine, if they need different ones. -->
+              {@const machine = alike ? undefined : machineOf(other.machine)}
+              {@const entry = machine?.icon ?? entries.get(other.through ?? '')}
               <button
                 class="mc-button small wrap"
+                title={machine?.name}
                 aria-pressed={other === method}
                 disabled={other !== method && closed(other.routes[0])}
                 onclick={() => other !== method && open(other.routes[0]!)}
               >
                 {#if entry}<ItemIcon {entry} size={32} />{/if}
-                <span
-                  >{methodTitle(other)}{#if other.machine && !alike}<small class="needs"
-                      >Needs {other.machine}</small
-                    >{/if}</span
-                >
+                <span>{methodTitle(other)}</span>
               </button>
             {/each}
           </ChoiceRow>
@@ -367,11 +366,6 @@
   }
   .variations {
     display: flex;
-  }
-  .needs {
-    display: block;
-    font: 400 var(--text-sm) / 16px var(--font-sans);
-    text-shadow: none;
   }
   .link {
     padding: 0;

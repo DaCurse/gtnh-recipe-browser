@@ -31,9 +31,10 @@ selects the first, and searches for routes from it as if it were the input.
   however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
 - **Ways.** Sources that become the same material are listed together, such as **Through Molten Cobalt** for rubidium. A
   material that every way goes through names none. The best way has no title if it goes through nothing in particular.
-- **What a way is called.** The last step that makes the output's material from another one says most about a way, as
-  those after it only shape it. If its machine is not one of the first, it leads the title: **Fusion Reactor, from Molten
-  Neodymium**. A source is left out if the route from it would take another such machine than the title says.
+- **What a way is about.** The last step that makes the output's material from another one says most about a way, as
+  those after it only shape it. If its machine is not one of the first, the buttons of that way show the machine instead
+  of the ore, such as a fusion reactor for europium from neodymium. A source is left out if the route from it would take
+  another such machine than the buttons show.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
   can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
   a crop's leaf. If the best way from an ore is like that, the next best is tried, up to three times.
@@ -147,8 +148,8 @@ every number from the graph:
   when it borrows what the other makes. All stages of an ore count as one material here, and so do those of a cracked
   fuel.
 - A method is named by the last material that all its variations go through and the fewest other methods do. Stages of an
-  ore, such as a purified pile, only count if there is nothing else. Below it
-  stands the latest machine of its first route, unless every method needs the same one.
+  ore, such as a purified pile, only count if there is nothing else. Its icon is the machine that
+  makes the target's material, or the named material if all methods have the same machine there.
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
   a line in the game mostly has one way that anyone uses. **Find more ways** goes further.
 - Another method has less room: at first it may only cost one step and a third more than the first one. Charcoal to carbon takes two steps, so a

@@ -293,7 +293,7 @@ try {
   await origin.getByText('Vein Stats').waitFor({ timeout: 120000 });
   await sources.getByRole('button', { name: 'Overworld', exact: true }).waitFor();
   // Ores that give rubidium in the same way stand together, under what they all become.
-  await sources.getByRole('heading', { name: 'Fusion Reactor, from Molten Cobalt' }).waitFor();
+  await sources.getByRole('heading', { name: 'Through Molten Cobalt' }).waitFor();
   const more = sources.getByRole('button', { name: /^\d+ more$/ });
   await more.click();
   await sources.getByRole('button', { name: 'Raw Cobaltite Ore' }).waitFor();

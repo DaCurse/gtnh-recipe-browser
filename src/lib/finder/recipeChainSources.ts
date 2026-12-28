@@ -1,4 +1,4 @@
-import { listAt, machineName, type ChainRelevance } from './chainRelevance';
+import { listAt, type ChainRelevance } from './chainRelevance';
 import { dugForms, type ChainSource } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
@@ -7,7 +7,7 @@ import { waysTo } from './recipeChainAhead';
 export interface ChainWay {
   /** What they all become on the way, unless the output is in the sources themselves. */
   through?: string;
-  /** The machine that turns that into the output's material, if few players have it early on. */
+  /** The recipe type that turns that into the output's material, if few have its machine early. */
   machine?: string;
   sources: ChainSource[];
 }
@@ -459,7 +459,7 @@ export async function findSources(
         : undefined,
     machine:
       key !== undefined && machines[0] && machines.every((other) => other === machines[0])
-        ? machineName(machines[0])
+        ? machines[0]
         : undefined,
     sources,
   }));

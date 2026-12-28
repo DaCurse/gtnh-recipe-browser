@@ -46,7 +46,7 @@ export interface ChainReplacement {
 export interface ChainMethod {
   /** What tells it from the other methods, if anything on the way does. */
   through?: string;
-  /** The machine of its first route that comes latest in the game, unless all are first ones. */
+  /** The recipe type with which its first route makes the target's material from others. */
   machine?: string;
   /** Its routes among all of a path, the best first. */
   routes: number[];

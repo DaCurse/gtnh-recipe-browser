@@ -410,7 +410,7 @@ describe('recipe chain relevance', () => {
       'Large Chemical Reactor',
     ]);
   });
-  it('sorts the routes into methods and names the latest machine of each', async () => {
+  it('sorts the routes into methods and names the machine that makes the metal in each', async () => {
     const rows: Row[] = [
       ['ore', 'dust', 'Macerator'],
       ['dust f:acid', 'solution', 'Chemical Reactor'],
@@ -424,8 +424,12 @@ describe('recipe chain relevance', () => {
       routeLimit: 50,
     });
     expect(path!.methods).toEqual([
-      { through: 'solution', machine: undefined, routes: [0] },
-      { through: undefined, machine: 'Quantum Force Transformer', routes: [1] },
+      { through: 'solution', machine: 'recipeType:gregtech:Electrolyzer', routes: [0] },
+      {
+        through: undefined,
+        machine: 'recipeType:gregtech:Quantum%20Force%20Transformer',
+        routes: [1],
+      },
     ]);
   });
   it('leaves out ways through sand or water while another one needs the start', async () => {

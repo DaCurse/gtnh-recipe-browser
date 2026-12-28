@@ -450,12 +450,15 @@ export async function searchWithExtras(
       methods: methods.found.map(({ routes: own }, index) => {
         const name = names[index];
         const steps = routes[own[0]!]!.map(({ recipe }) => recipe);
-        const latest = steps.reduce((one, other) =>
-          relevance.stageOf(other) > relevance.stageOf(one) ? other : one,
+        // The last step that makes the target's material from others. Later ones only shape it.
+        const turn = steps.findLast(
+          (recipe) =>
+            recipes[recipe]![3].flatMap(members).some((item) => family[item] === family[target]) &&
+            !inputsOf(recipe).some((item) => family[item] === family[target]),
         );
         return {
           through: name === undefined ? undefined : graph.ids[name],
-          machine: relevance.stageOf(latest) ? machineName(relevance.machine(latest)) : undefined,
+          machine: relevance.machine(turn ?? steps.at(-1)!) || undefined,
           routes: own,
         };
       }),
