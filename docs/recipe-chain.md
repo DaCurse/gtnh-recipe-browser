@@ -39,20 +39,20 @@ The four pages load only when this is used.
 
 ## Limits
 
-| Limit                      | Value                                                       |
-| -------------------------- | ----------------------------------------------------------- |
-| Methods per target         | 6, then 15 and 30 with **Find more**                        |
-| Variations of a method     | 10, then 25 and 50                                          |
-| Steps (**Up to**)          | 6, 12, 24 (default) or 32                                   |
-| Recipes in one route       | 128. Larger ones show a message                             |
-| First search with extras   | 4,000 intermediates followed, or 60 ways found              |
-|                            | 12,000 intermediates while there is no route                |
-| Found, but worse           | A cost of 10 more than the best route, or half              |
-| Shown                      | A cost of 7 more, 17.5 and 35 with **Find more**            |
-| Another method             | A third more and one step. No such limit with **Find more** |
-| Histories per intermediate | Three times the requested routes                            |
+| Limit                      | Value                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| Methods per target         | 6, then 15 and 30 with **Find more ways**                        |
+| Variations of a method     | 10, then 25 and 50                                               |
+| Steps (**Up to**)          | 6, 12, 24 (default) or 32                                        |
+| Recipes in one route       | 128. Larger ones show a message                                  |
+| First search with extras   | 4,000 intermediates followed, or 60 ways found                   |
+|                            | 12,000 intermediates while there is no route                     |
+| Found, but worse           | A cost of 10 more than the best route, or half                   |
+| Shown                      | A cost of 7 more, 17.5 and 35 with **Find more ways**            |
+| Another method             | A third more and one step. No such limit with **Find more ways** |
+| Histories per intermediate | Three times the requested routes                                 |
 
-- **Find more** also raises the work limits. Found routes and the selected one stay, and **Stop looking** keeps them.
+- **Find more ways** also raises the work limits. Found routes and the selected one stay, and **Stop looking** keeps them.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
   offers to keep looking.
 - A route's recipes load when it is selected.
@@ -116,7 +116,7 @@ every number from the graph:
   the cell, but nobody who looks for a machine hull means that.
 - A route that goes on as something the ground is made of, such as sand, stone or water, no longer needs its start. Dirt
   gives sand, sand gives stone dust and that gives bauxite, but nobody needs dirt for it. Such a route waits for
-  **Find more** while there is one that does need the start, unless it is simpler by a cost of more than 4. The search
+  **Find more ways** while there is one that does need the start, unless it is simpler by a cost of more than 4. The search
   itself doesn't count this, so it is still found when there is no other.
 - When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
   far-fetched routes were found. It still shows them, because long crafting chains can cost as much.
@@ -145,7 +145,7 @@ every number from the graph:
 - A method is named by the last material that all its variations go through and the fewest other methods do. Below it
   stands the latest machine of its first route, unless every method needs the same one.
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
-  a line in the game mostly has one way that anyone uses. **Find more** goes further.
+  a line in the game mostly has one way that anyone uses. **Find more ways** goes further.
 - Another method has less room: at first it may only cost one step and a third more than the first one. Charcoal to carbon takes two steps, so a
   way through soda ash isn't worth a look, but for a platinum line of ten steps the Quantum Force Transformer is.
 

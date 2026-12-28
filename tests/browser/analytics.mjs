@@ -154,16 +154,17 @@ try {
     (properties) =>
       properties.input_names === 'Molten Iron' && properties.output_names === 'Iron Dust',
   );
-  const choices = page.getByRole('navigation', {
-    name: 'Alternative routes to Iron Dust',
-    exact: true,
-  });
-  await choices.getByRole('button', { name: 'Next route', exact: true }).click();
-  await waitEvent('chain_route_viewed', (properties) => properties.route_number === 2);
-  await page.getByRole('button', { name: 'Find more', exact: true }).click();
+  const findMore = page.getByRole('button', { name: '+ Find more ways', exact: true });
+  await findMore.click();
   await page.getByRole('button', { name: 'Stop looking', exact: true }).click();
   await waitEvent('chain_more_requested');
   await waitEvent('chain_more_stopped');
+  await findMore.click();
+  const another = page
+    .getByRole('group', { name: /^\d+ ways to make it/ })
+    .getByRole('button', { pressed: false, disabled: false });
+  await another.first().click({ timeout: 120000 });
+  await waitEvent('chain_route_viewed', (properties) => properties.route_number > 1);
   await page.goto(`${production}/?page=quests&quest-version=2.9.0&chapter=q0&quest=q0`);
   await page.locator('.quest-description').waitFor({ timeout: 120000 });
   await waitEvent('questbook_loaded');

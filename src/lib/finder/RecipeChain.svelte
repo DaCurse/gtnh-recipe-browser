@@ -197,11 +197,11 @@
             Only far-fetched routes found. There may be no sensible way to do this.
           </p>
         {/if}
-        {@const heading = methods.length > 1 ? `${uid}-${position}` : undefined}
-        {#if heading}<h3 id={heading}>Make it through</h3>{/if}
-        <ChoiceRow label={heading ? undefined : 'Methods'} labelledby={heading}>
-          {#if methods.length > 1}
-            {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
+        {#if methods.length > 1}
+          {@const heading = `${uid}-${position}`}
+          {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
+          <h3 id={heading}>{methods.length} ways to make it, through different materials</h3>
+          <ChoiceRow labelledby={heading}>
             {#each methods as other (other.routes[0])}
               {@const entry = entries.get(other.through ?? '')}
               <button
@@ -218,17 +218,19 @@
                 >
               </button>
             {/each}
-          {/if}
-          {#if chain.expanding}
-            <button class="mc-button small" onclick={() => chain.cancelMore()}>Stop looking</button>
-          {:else if path.limited && chain.routeLimit < 50}
-            <button
-              class="mc-button small"
-              disabled={chain.loading}
-              onclick={() => chain.searchMore()}>Find more</button
-            >
-          {/if}
-        </ChoiceRow>
+          </ChoiceRow>
+        {/if}
+        {#if chain.expanding}
+          <button class="mc-button small more" onclick={() => chain.cancelMore()}
+            >Stop looking</button
+          >
+        {:else if path.limited && chain.routeLimit < 50}
+          <button
+            class="mc-button small more"
+            disabled={chain.loading}
+            onclick={() => chain.searchMore()}>+ Find more ways</button
+          >
+        {/if}
         <div class="chain-expanding" role="status">
           {#if chain.expanding}<ProgressBar thin label="Looking for more ways" />{/if}
         </div>
@@ -348,9 +350,16 @@
     font: 400 var(--text-sm) / 16px var(--font-sans);
     text-shadow: none;
   }
-  .chain-route > h3,
-  .chain-route > :global(h2 + .choices) {
+  .chain-route > h3 {
     margin-top: 16px;
+  }
+  .more {
+    margin-top: 12px;
+  }
+  @media (max-width: 520px) {
+    .more {
+      width: 100%;
+    }
   }
   .variations {
     display: flex;
