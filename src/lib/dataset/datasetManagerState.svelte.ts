@@ -65,6 +65,10 @@ export class DatasetManagerState {
   /** Datasets whose old download is still to be replaced. */
   renewingDatasetIds = $state<string[]>([]);
   private renewing = false;
+  /** The notice that this page has shown, as it is saved. */
+  private shownNotice = '';
+  /** Versions whose replacement failed since the page was opened. */
+  private readonly failedRenewals = new Set<string>();
   private seenVersion = $state(readSeenVersion());
   private installController: AbortController | null = null;
 
@@ -200,6 +204,8 @@ export class DatasetManagerState {
       );
       this.renewingDatasetIds = versions.map(({ datasetId }) => datasetId);
       if (renewal?.notice) await this.showRenewalNotice(renewal.notice);
+      // The visitor confirmed it in another tab.
+      else if (renewal) this.renewalNotice = undefined;
       for (const version of versions) {
         if (!(await this.install(version, 'renewal'))) return;
         await settleRenewal(version.gtnhVersion);
@@ -213,7 +219,10 @@ export class DatasetManagerState {
     }
   }
 
+  /** Once for each notice, as this runs whenever the page looks for new data. */
   private async showRenewalNotice(notice: NonNullable<Renewal['notice']>) {
+    const saved = JSON.stringify(notice);
+    if (saved === this.shownNotice) return;
     const published = this.availableDatasets.filter(({ gtnhVersion }) =>
       notice.versions.includes(gtnhVersion),
     );
@@ -226,6 +235,7 @@ export class DatasetManagerState {
       versions: published.map(({ gtnhVersion }) => gtnhVersion),
       newBytes: missingBytes(assets.flat(), stored),
     };
+    this.shownNotice = saved;
     trackEvent('renewal_notice_shown', {
       reason: notice.sameFormat ? 'new_data' : 'smaller_format',
       version_count: this.renewalNotice.versions.length,
@@ -268,7 +278,12 @@ export class DatasetManagerState {
     this.installController = controller;
     const startedAt = performance.now();
     let missing: number | undefined;
-    const report = (outcome: 'complete' | 'cancelled' | 'failed', error?: unknown) =>
+    const report = (outcome: 'complete' | 'cancelled' | 'failed', error?: unknown) => {
+      // Replacements try again on their own, for as long as the page is open.
+      if (outcome === 'failed' && trigger === 'renewal') {
+        if (this.failedRenewals.has(version.datasetId)) return;
+        this.failedRenewals.add(version.datasetId);
+      }
       trackEvent('offline_download_finished', {
         dataset_version: version.gtnhVersion,
         trigger,
@@ -277,6 +292,7 @@ export class DatasetManagerState {
         ...(missing !== undefined && { megabytes: Math.round(missing / 1e6) }),
         ...(outcome === 'failed' && loadFailure(error)),
       });
+    };
     try {
       await this.measureSizes(await cachedAssetSizes());
       const size = this.sizes?.versions[version.datasetId];

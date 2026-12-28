@@ -397,10 +397,8 @@
       if (document.visibilityState === 'visible') void datasetManager.refreshAvailability();
     };
     document.addEventListener('visibilitychange', refreshVisible);
-    const availabilityTimer = window.setInterval(
-      () => void datasetManager.refreshAvailability(),
-      15 * 60 * 1_000,
-    );
+    // A hidden page looks again once the visitor is back.
+    const availabilityTimer = window.setInterval(refreshVisible, 15 * 60 * 1_000);
     let disposed = false;
     void initializeShellUpdate(() => (shellUpdating = true))
       .then(async () => {

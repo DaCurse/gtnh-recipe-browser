@@ -415,6 +415,29 @@ export async function cacheMetadata(key: string, url: string, value: unknown): P
   }
 }
 
+/** Changes a stored value in one step, so that other tabs and tasks can't undo each other. */
+export async function updateMetadata<T>(
+  key: string,
+  change: (value: T | undefined) => T | undefined,
+): Promise<void> {
+  if (!('indexedDB' in globalThis)) return;
+  try {
+    const transaction = (await database()).transaction(METADATA_STORE, 'readwrite');
+    const record = (await transaction.store.get(key)) as CachedMetadata | undefined;
+    const value = change(record?.value as T | undefined);
+    if (value !== undefined && value !== record?.value)
+      await transaction.store.put({
+        key,
+        url: record?.url ?? '',
+        value,
+        cachedAt: Date.now(),
+      } satisfies CachedMetadata);
+    await transaction.done;
+  } catch (error) {
+    console.warn('Unable to persist dataset metadata', error);
+  }
+}
+
 const MANIFEST_KEY = 'manifest:';
 
 export function manifestCacheKey(url: string): string {
