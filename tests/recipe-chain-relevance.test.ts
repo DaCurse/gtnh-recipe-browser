@@ -36,8 +36,18 @@ function graphOf(rows: Row[], groups: Record<string, string> = {}) {
   };
 }
 
-async function routes(rows: Row[], from: string, to: string, groups?: Record<string, string>) {
-  const graph = new RecipeChainGraph(graphOf(rows, groups));
+async function routes(
+  rows: Row[],
+  from: string,
+  to: string,
+  groups?: Record<string, string>,
+  gains: Array<[item: string, first: number, last: number]> = [],
+) {
+  const data = graphOf(rows, groups);
+  const graph = new RecipeChainGraph({
+    ...data,
+    gains: gains.map(([item, first, last]) => [data.ids.indexOf(item), first, last]),
+  });
   const [path] = await graph.search(from.split(' '), [to], { maxDepth: 12, allowExtras: true });
   if (path!.status !== 'found') return [];
   return [path!.steps, ...(path!.alternatives ?? [])].map((steps) =>
@@ -339,6 +349,48 @@ describe('recipe chain relevance', () => {
       'metal',
     );
     expect(found.map((route) => route.length)).toEqual([8]);
+  });
+  it('takes more of an ingredient for made, but not the same amount given back', async () => {
+    const rows: Row[] = [
+      ['ore', 'trioxide'],
+      ['trioxide europium', 'monoxide'],
+      ['monoxide', 'europium'],
+      ['europium', 'europiumPlate'],
+    ];
+    expect(await routes(rows, 'ore', 'europium')).toEqual([]);
+    const gains: Array<[string, number, number]> = [['europium', 1, 2]];
+    expect(await routes(rows, 'ore', 'europium', {}, gains)).toEqual([[0, 1, 2]]);
+    expect(await routes(rows, 'ore', 'europiumPlate', {}, gains)).toEqual([[0, 1, 2, 3]]);
+    expect(await routes([['culture milk', 'culture']], 'milk', 'culture')).toEqual([]);
+    expect(
+      await routes([['culture milk', 'culture']], 'milk', 'culture', {}, [['culture', 0, 0]]),
+    ).toEqual([[0]]);
+  });
+  it('makes the main ingredient of a line before it asks for it', async () => {
+    const rows: Row[] = [
+      ...uses('additive', 40),
+      ['ore', 'additive'],
+      ['ore', 'mud'],
+      ['mud', 'filtrate'],
+      ['filtrate', 'cake'],
+      ['cake', 'hydroxide'],
+      ['hydroxide', 'concentrate'],
+      ['additive concentrate', 'mixture'],
+      ['mixture', 'product'],
+    ];
+    const found = await routes(rows, 'ore', 'product');
+    expect(found[0]!.map((record) => record - 40)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(found.some((route) => route.includes(40))).toBe(true);
+  });
+  it('shows a line of purpose-made materials next to shorter ways', async () => {
+    const line = ['ore', 'mud', 'filtrate', 'cake', 'hydroxide', 'chloride', 'metal'];
+    const rows: Row[] = [
+      ['ore', 'plasma', 'Fusion Reactor'],
+      ['plasma', 'metal', 'Press'],
+      ...line.slice(1).map((made, index): Row => [`${line[index]!} reagent${index}`, made]),
+    ];
+    const found = await routes(rows, 'ore', 'metal');
+    expect(found.slice(0, 2).map((route) => route.length)).toEqual([2, 6]);
   });
   it('shows another way before a third variant of the same one', async () => {
     const found = await routes(

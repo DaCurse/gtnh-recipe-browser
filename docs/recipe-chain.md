@@ -19,11 +19,11 @@ chance counts as possible, but surer ways come first.
 | Limit                      | Value                                            |
 | -------------------------- | ------------------------------------------------ |
 | Routes per target          | 10, then 25 and 50 with **Find more**            |
-| Steps (**Up to**)          | 6, 12 (default), 24 or 32                        |
+| Steps (**Up to**)          | 6, 12, 24 (default) or 32                        |
 | Recipes in one route       | 128. Larger ones show a message                  |
 | First search with extras   | 4,000 intermediates followed, or 60 ways found   |
 |                            | 12,000 intermediates while there is no route     |
-| Found, but worse           | A cost of 10 more than the best route            |
+| Found, but worse           | A cost of 10 more than the best route, or half   |
 | Shown                      | A cost of 7 more, 17.5 and 35 with **Find more** |
 | Histories per intermediate | Three times the requested routes                 |
 
@@ -47,6 +47,8 @@ one.
 **Borrowed items.** In the search with extras, each intermediate remembers which consumed inputs were borrowed.
 
 - A borrowed item stays borrowed when a recipe gives it back.
+- Unless more comes back than went in. Europium III oxide and one europium make oxide for three, so the other two come
+  from the ore. The build finds such pairs of recipes from their amounts.
 - A route never goes on with something that a borrowed ingredient becomes by itself, through any number of recipes with
   a single consumed input. What the emptied cell of a borrowed fluid can hold next doesn't count.
 - Tools that aren't consumed don't count as borrowed.
@@ -98,6 +100,11 @@ every number from the graph:
 - Each further route is chosen for its cost and for how little its materials overlap with the routes before it. One that
   differs in a single material, or goes through all materials of a shown route, counts as a repeat, and every further
   repeat of one way costs more.
+- Where a route asks for its main ingredient and another one makes that from the start, the whole line comes first. The
+  main ingredient is one that weighs over three times what the route brings.
+- A second search goes only through purpose-made materials, those with at most 6 uses. What it finds are the lines that
+  the pack was built around, such as monazite to europium in 16 steps. The best one is second at worst, unless it costs
+  over twice as much as the first route.
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
   a line in the game mostly has one way that anyone uses. **Find more** goes further.
 
@@ -111,7 +118,7 @@ export that adds machines or moves them. A machine it doesn't know counts as a f
 npx tsx tools/chain-benchmark/run.ts --split dev --out before.json
 ```
 
-The benchmark runs 345 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
+The benchmark runs 347 queries and prints the routes with what they need from outside. A quarter are what players searched for. `supplies.ts` asks where to get what the lines on the wiki take,
 such as hydrogen or saltpeter, because that is where a player can choose. `cases.ts` says what the player wants from each one. The count at the end uses the patterns in
 `accepts.ts`, which are coarse, so read the routes that changed too. `--solver` runs another checkout's solver and
 `--weights '{"stage": 0}'` switches one cost off. Work with `dev`, and run `holdout` once at the end. It stops being a
@@ -124,7 +131,8 @@ and the members of every group. It is made from the hash-checked recipe, group a
 references, duplicate recipes, wrong amounts or chances, and missing recipes stop the build.
 
 The `chances` part lists the recipes that give something only now and then. A copy downloaded before it existed works
-without it, and then every output counts fully.
+without it, and then every output counts fully. The `gains` part lists the pairs of recipes that multiply an ingredient
+and is just as optional.
 
 ## In the browser
 

@@ -22,6 +22,7 @@ import {
   type CatalogOrder,
   type ChainsPart,
   type ChancesPart,
+  type GainsPart,
   type DetailsPart,
   type StartPart,
   type StoreVersion,
@@ -113,6 +114,7 @@ export function chainGraphOf(
   { groups, shards }: ChainsPart,
   { recipeShards }: Pick<DatasetManifest, 'recipeShards'>,
   chances?: ChancesPart,
+  gains?: GainsPart,
 ): ChainGraph {
   const known = chances?.shards.map(
     (rows) => new Map(rows.map((row) => [row.record, row.chances])),
@@ -127,6 +129,13 @@ export function chainGraphOf(
     }
     return number;
   };
+  const starts: number[] = [];
+  let count = 0;
+  for (const recipes of shards) {
+    starts.push(count);
+    count += recipes.length;
+  }
+  const recipeAt = ([shard, record]: [number, number]) => starts[shard]! + record;
   return {
     groups: groups.map(({ id, members }) => [node(id), members.map(node)]),
     recipes: shards.flatMap((recipes, shard) =>
@@ -142,5 +151,10 @@ export function chainGraphOf(
     shards: recipeShards.map(({ id }) => id),
     machines: recipeShards.map(({ recipeTypeId }) => recipeTypeId),
     ids,
+    gains: gains?.gains.map(({ item, first, last }) => [
+      node(item),
+      recipeAt(first),
+      recipeAt(last),
+    ]),
   };
 }

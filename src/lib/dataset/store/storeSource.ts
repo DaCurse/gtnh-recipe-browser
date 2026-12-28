@@ -19,11 +19,13 @@ import { expandSpecialRecords, type CompactSpecialRecord } from '../packedSpecia
 import { recordDatasetAssets } from '../storage';
 import {
   CHANCES_PART,
+  GAINS_PART,
   MOVING_PART,
   STORE_VERSION,
   type CatalogOrder,
   type ChainsPart,
   type ChancesPart,
+  type GainsPart,
   type DetailsPart,
   type StartPart,
   type StorePart,
@@ -191,16 +193,19 @@ export class StoreDataset implements DatasetSource {
   }
 
   async chainGraph(signal?: AbortSignal): Promise<ChainGraph> {
-    const [part, chances] = await Promise.all([
-      this.read<ChainsPart>('chains'),
-      // Downloads from before this part work without it.
-      this.optionalPart<ChancesPart>(CHANCES_PART).catch((error: unknown) => {
-        console.warn('Unable to read the chances of recipes', error);
+    // Downloads from before these parts work without them.
+    const optional = <T>(key: string) =>
+      this.optionalPart<T>(key).catch((error: unknown) => {
+        console.warn(`Unable to read the ${key} of recipes`, error);
         return undefined;
-      }),
+      });
+    const [part, chances, gains] = await Promise.all([
+      this.read<ChainsPart>('chains'),
+      optional<ChancesPart>(CHANCES_PART),
+      optional<GainsPart>(GAINS_PART),
     ]);
     signal?.throwIfAborted();
-    return chainGraphOf(part, this.manifest, chances);
+    return chainGraphOf(part, this.manifest, chances, gains);
   }
 
   async entry(

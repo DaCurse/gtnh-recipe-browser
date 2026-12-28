@@ -105,6 +105,12 @@ export const weights = {
   diverse: 4,
   /** The same way with other ingredients, for each time it was shown like that before. */
   repeat: 2,
+  /** How far behind the best route a line of purpose-made intermediates is shown at most. */
+  line: 0.5,
+  /** Unless it costs this many times as much. */
+  longer: 2,
+  /** An ingredient from outside that weighs this many times what the route brings is the main one. */
+  main: 3,
   /** How far a route may fall behind the first one, all told, until more are asked for. */
   behind: 7,
 };

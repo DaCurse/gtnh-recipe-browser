@@ -18,6 +18,8 @@ export interface ChainGraph {
   /** The recipe type of each shard. */
   machines?: string[];
   recipes: ChainRecipe[];
+  /** Two recipes in a row that give more of an item than the first one takes. */
+  gains?: Array<[item: number, first: number, last: number]>;
 }
 /** The graph of a format 7 dataset. */
 export interface ChainIndex extends ChainGraph {

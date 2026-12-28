@@ -81,6 +81,17 @@ export interface ChancesPart {
 }
 export const CHANCES_PART = 'chances';
 
+/** The recipes that multiply an ingredient. Versions without it count that as getting it back. */
+export interface GainsPart {
+  /** Each recipe is the place of its shard and its own place there. Both can be the same one. */
+  gains: Array<{
+    item: string;
+    first: [shard: number, record: number];
+    last: [shard: number, record: number];
+  }>;
+}
+export const GAINS_PART = 'gains';
+
 /** What decides the order of the item list: registry IDs, and the item types with metadata. */
 export interface CatalogOrder {
   registryIds: Array<[key: string, id: number]>;

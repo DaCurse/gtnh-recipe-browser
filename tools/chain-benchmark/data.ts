@@ -2,8 +2,10 @@
 import { minecraftHtmlPlainText } from '../../src/lib/ui/minecraftText';
 import {
   CHANCES_PART,
+  GAINS_PART,
   type ChainsPart,
   type ChancesPart,
+  type GainsPart,
   type StartPart,
 } from '../../src/lib/dataset/store/storeFormat';
 import { chainGraphOf } from '../../src/lib/dataset/store/storeCatalog';
@@ -29,6 +31,7 @@ export async function readChainData(folder: string): Promise<ChainData> {
     (await reader.part('chains')) as ChainsPart,
     manifest,
     reader.has(CHANCES_PART) ? ((await reader.part(CHANCES_PART)) as ChancesPart) : undefined,
+    reader.has(GAINS_PART) ? ((await reader.part(GAINS_PART)) as GainsPart) : undefined,
   );
   const { goods } = (await reader.part('start')) as StartPart;
   await close();

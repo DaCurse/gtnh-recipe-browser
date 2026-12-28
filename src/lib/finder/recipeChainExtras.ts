@@ -5,6 +5,15 @@ const sorted = (nodes: ReadonlySet<number>) =>
   [...nodes].sort((one, other) => one - other).join('+');
 
 /** The end of a partial route. The steps before it are found through `before`. */
+/** The start and the target, which all routes share. */
+const ENDS = 2;
+/** An item with at most this many uses, packaging included, is made for one line. */
+const PURPOSE_MADE = 6;
+/** How many of the lines that keep to such items a search looks for. */
+const LINES = 5;
+/** How much worse than the best route others may be. Long lines differ by more. */
+const slack = (cost: number) => Math.max(10, cost / 2);
+
 interface Label {
   node: number;
   before?: Label;
@@ -13,6 +22,8 @@ interface Label {
   cost: number;
   /** The materials so far, without the forms that each of them took. */
   way: string;
+  /** What the last recipe mostly takes came from outside. */
+  aside?: boolean;
 }
 
 interface ShownStep {
@@ -49,12 +60,31 @@ export async function searchWithExtras(
     available.add(item);
     for (const group of listAt(groupsOf, item)) available.add(group);
   };
+  /** What two recipes give more of than the first one takes, by their numbers. */
+  const gains = new Map<string, Set<number>>();
+  for (const [item, first, last] of graph.gains ?? []) {
+    const pair = `${first},${last}`;
+    if (gains.has(pair)) gains.get(pair)!.add(item);
+    else gains.set(pair, new Set([item]));
+  }
+  const gainers = new Set(graph.gains?.map(([, first]) => first));
+  /**
+   * Whether the steps make more of an ingredient than the one at `index` takes. The rest comes from
+   * what it was put together with, so the ingredient is more than borrowed.
+   */
+  const multiplies = (steps: readonly number[], index: number, slot: number) =>
+    gainers.has(steps[index]!) &&
+    steps.some((last, at) => {
+      const more = at >= index ? gains.get(`${steps[index]},${last}`) : undefined;
+      return more !== undefined && members(slot).some((item) => more.has(item));
+    });
   const seeds = new Set<number>();
   for (const id of inputs) {
     const node = lookup.get(id);
     if (node !== undefined) for (const item of members(node)) add(seeds, item);
   }
   const starts = inputs.length;
+  const startFamilies = new Set([...seeds].map((item) => family[item]!));
   let work = 0;
   let visited = 0;
   let paused = performance.now();
@@ -70,8 +100,6 @@ export async function searchWithExtras(
   async function solve(
     target: number,
   ): Promise<{ routes: ShownStep[][]; limited: boolean; farFetched: boolean }> {
-    // The cheapest way from every item to the target, as if nothing on the way were known.
-    const ahead = new Float64Array(graph.ids.length).fill(Infinity);
     const hops = new Uint8Array(graph.ids.length).fill(255);
     {
       const queue: number[] = [];
@@ -97,196 +125,227 @@ export async function searchWithExtras(
         if (head % 1024 === 0) await pause();
       }
     }
-    {
-      const queue = new Queue();
-      const done = new Uint8Array(graph.ids.length);
-      const slack = 14;
-      let enough = Infinity;
-      ahead[target] = 0;
-      queue.push(target, 0);
-      let toll = 0;
-      let entered = 0;
-      const visit = (from: number, base: number) => {
-        for (const recipe of listAt(producers, from)) {
-          if (base && relevance.dissolves(recipe)) continue;
-          const slots = recipes[recipe]![2];
-          const loss = relevance.loss(recipe, from);
-          let heavy = 0;
-          let loads = 0;
-          for (const slot of slots)
-            if (!seeds.has(slot)) {
-              heavy += weight[slot]!;
-              loads += burden[slot]!;
-            }
-          for (const slot of slots) {
-            const known = seeds.has(slot);
-            const own = weight[slot]!;
-            const cost =
-              base +
-              loss +
-              (family[slot] === entered ? 0 : toll) +
-              relevance.step(
-                recipe,
-                own,
-                known ? heavy : heavy - own,
-                known ? loads : loads - burden[slot]!,
-              );
-            for (const item of members(slot))
-              if (cost < ahead[item]!) {
-                ahead[item] = cost;
-                if (!seeds.has(item)) queue.push(item, cost);
-                else enough = Math.min(enough, cost + slack);
-              }
-          }
-        }
-      };
-      let count = 0;
-      while (queue.size && queue.score <= enough) {
-        const node = queue.pop();
-        if (done[node]) continue;
-        done[node] = 1;
-        const base = ahead[node]!;
-        toll = node === target ? 0 : hub[node]!;
-        entered = family[node]!;
-        visit(node, base);
-        for (const group of listAt(groupsOf, node)) visit(group, base);
-        if (++count % 512 === 0) await pause();
-      }
-    }
-
-    const labels: Label[] = [];
-    const frontier = new Queue();
-    const push = (label: Label) => {
-      labels.push(label);
-      frontier.push(labels.length - 1, label.cost + ahead[label.node]!);
-    };
-    for (const node of seeds)
-      if (ahead[node]! < Infinity) push({ node, length: 0, cost: 0, way: `${family[node]!}` });
-    const pops = new Map<number, number>();
-    const perNode = routeLimit * 3;
-    const wanted = routeLimit * 6;
-    const found: Array<{ steps: number[]; stops: number[]; cost: number }> = [];
+    const found: Array<{ steps: number[]; stops: number[]; cost: number; line: boolean }> = [];
     const seen = new Set<string>();
-    const expanded = new Set<string>();
     const ways = new Set<string>();
-    const processedLimit = 4000 * Math.max(1, routeLimit / 10);
-    /** An odd route costs a longer search, but says more than none. */
-    const emptyLimit = processedLimit * 3;
     let limited = false;
-    let best = Infinity;
-    while (frontier.size) {
-      if (ways.size >= wanted || frontier.score > best + 10) {
-        limited = true;
-        break;
-      }
-      if (visited >= (found.length ? processedLimit : emptyLimit)) {
-        limited = true;
-        break;
-      }
-      const label = labels[frontier.pop()]!;
-      const steps: number[] = [];
-      const stops: number[] = [];
-      for (let at: Label | undefined = label; at; at = at.before) {
-        if (at.recipe !== undefined) steps.unshift(at.recipe);
-        stops.unshift(at.node);
-      }
-      const known = new Set(seeds);
-      const borrowed = new Set<number>();
-      let recovered = false;
-      for (const recipe of steps) {
-        const [, , slots, made] = recipes[recipe]!;
-        for (const slot of slots)
-          if (!known.has(slot)) {
-            for (const item of members(slot)) add(borrowed, item);
-            recovered ||= has(simpleProducts(slot), label.node);
-          }
-        for (const output of made)
-          for (const item of members(output)) if (!borrowed.has(item)) add(known, item);
-      }
-      // An ingredient given up again carries nothing of the start.
-      if (recovered) continue;
-      if (label.node === target) {
-        const key = steps.join();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        best = Math.min(best, label.cost);
-        const plain = { steps, cost: label.cost };
-        const route = [completed(plain), plain].find(
-          (option) => !hasIdleStep(option.steps, target),
-        );
-        if (!route) continue;
-        const way = method(route.steps, target);
-        if (ways.has(way)) continue;
-        ways.add(way);
-        found.push({ ...route, stops: stops.map((stop) => family[stop]!) });
-        continue;
-      }
-      const signature = `${label.node}:${label.way}`;
-      if (expanded.has(signature)) continue;
-      expanded.add(signature);
-      const count = pops.get(label.node) ?? 0;
-      if (count >= perNode) {
-        limited = true;
-        continue;
-      }
-      pops.set(label.node, count + 1);
-      visited++;
-      if (visited % 16 === 0) await pause();
-      const nextBest = new Map<string, Label>();
-      for (const from of [label.node, ...listAt(groupsOf, label.node)])
-        for (const recipe of listAt(consumers, from)) {
-          work++;
-          if (steps.includes(recipe)) continue;
-          const [, , slots, made] = recipes[recipe]!;
-          if (!made.some((output) => members(output).some((node) => ahead[node]! < Infinity)))
-            continue;
-          const recycled = label.recipe !== undefined && relevance.recycles(recipe, label.recipe);
-          let carried = 0;
-          let heavy = 0;
-          let loads = 0;
-          const extras: number[] = [];
-          for (const slot of slots)
-            if (known.has(slot)) carried += weight[slot]!;
-            else {
-              heavy += weight[slot]!;
-              extras.push(slot);
-              // One more use of something that is there anyway adds nothing.
-              if (!borrowed.has(slot)) loads += burden[slot]!;
-            }
-          const plain = label.cost + relevance.step(recipe, carried, heavy, loads);
-          const length = label.length + 1;
-          for (const output of made) {
-            const loss = relevance.loss(recipe, output);
-            for (const node of members(output)) {
-              if (ahead[node] === Infinity || known.has(node) || borrowed.has(node)) continue;
-              if (extras.some((slot) => slot === node || members(slot).includes(node))) continue;
-              if (length + hops[node]! > maxDepth) continue;
-              if (node !== target && relevance.dissolves(recipe)) continue;
-              if (recycled && family[node] !== family[label.node]) continue;
-              const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
-              // Of two forms that cost the same, the one that more recipes take.
-              const cost = plain + loss + toll + 0.1 / (1 + uses[node]!);
-              const needs = materials(extras);
-              // The cell is told apart here: what it holds next can rule out one of the two.
-              const key = `${node}:${needs}:${extras.some((slot) => containers.has(slot))}`;
-              const other = nextBest.get(key);
-              if (other && other.cost <= cost) continue;
-              nextBest.set(key, {
-                node,
-                before: label,
-                recipe,
-                length,
-                cost,
-                way:
-                  family[node] === family[label.node] && !needs
-                    ? label.way
-                    : `${label.way}>${needs}=${family[node]!}`,
-              });
+    /** Whether an item is hardly good for anything but the line that it belongs to. */
+    const purposeMade = (item: number) =>
+      uses[item]! <= PURPOSE_MADE ||
+      family[item] === family[target] ||
+      startFamilies.has(family[item]!);
+
+    /** Finds the cheapest routes, through anything or only through what a line makes for itself. */
+    const explore = async (allowed?: (item: number) => boolean) => {
+      // The cheapest way from every item to the target, as if nothing on the way were known.
+      const ahead = new Float64Array(graph.ids.length).fill(Infinity);
+      {
+        const queue = new Queue();
+        const done = new Uint8Array(graph.ids.length);
+        let enough = Infinity;
+        ahead[target] = 0;
+        queue.push(target, 0);
+        let toll = 0;
+        let entered = 0;
+        const visit = (from: number, base: number) => {
+          for (const recipe of listAt(producers, from)) {
+            if (base && relevance.dissolves(recipe)) continue;
+            const slots = recipes[recipe]![2];
+            const loss = relevance.loss(recipe, from);
+            let heavy = 0;
+            let loads = 0;
+            for (const slot of slots)
+              if (!seeds.has(slot)) {
+                heavy += weight[slot]!;
+                loads += burden[slot]!;
+              }
+            for (const slot of slots) {
+              const known = seeds.has(slot);
+              const own = weight[slot]!;
+              const cost =
+                base +
+                loss +
+                (family[slot] === entered ? 0 : toll) +
+                relevance.step(
+                  recipe,
+                  own,
+                  known ? heavy : heavy - own,
+                  known ? loads : loads - burden[slot]!,
+                );
+              for (const item of members(slot))
+                if (cost < ahead[item]! && (!allowed || seeds.has(item) || allowed(item))) {
+                  ahead[item] = cost;
+                  if (!seeds.has(item)) queue.push(item, cost);
+                  else enough = Math.min(enough, cost + slack(cost) + 4);
+                }
             }
           }
+        };
+        let count = 0;
+        while (queue.size && queue.score <= enough) {
+          const node = queue.pop();
+          if (done[node]) continue;
+          done[node] = 1;
+          const base = ahead[node]!;
+          toll = node === target ? 0 : hub[node]!;
+          entered = family[node]!;
+          visit(node, base);
+          for (const group of listAt(groupsOf, node)) visit(group, base);
+          if (++count % 512 === 0) await pause();
         }
-      for (const next of nextBest.values()) push(next);
-    }
+      }
+
+      const labels: Label[] = [];
+      const frontier = new Queue();
+      const push = (label: Label) => {
+        labels.push(label);
+        frontier.push(labels.length - 1, label.cost + ahead[label.node]!);
+      };
+      for (const node of seeds)
+        if (ahead[node]! < Infinity) push({ node, length: 0, cost: 0, way: `${family[node]!}` });
+      const pops = new Map<number, number>();
+      const perNode = routeLimit * 3;
+      /** The routes that brought only a side ingredient, which don't keep out the line itself. */
+      const asides = new Map<number, number>();
+      const wanted = ways.size + (allowed ? LINES : routeLimit * 6);
+      const before = visited;
+      const expanded = new Set<string>();
+      const processedLimit = 4000 * Math.max(1, routeLimit / 10);
+      /** An odd route costs a longer search, but says more than none. */
+      const emptyLimit = processedLimit * 3;
+      let best = Infinity;
+      while (frontier.size) {
+        if (ways.size >= wanted || frontier.score > best + slack(best)) {
+          limited ||= !allowed;
+          break;
+        }
+        if (visited - before >= (allowed ? 1000 : found.length ? processedLimit : emptyLimit)) {
+          limited ||= !allowed;
+          break;
+        }
+        const label = labels[frontier.pop()]!;
+        const steps: number[] = [];
+        const stops: number[] = [];
+        for (let at: Label | undefined = label; at; at = at.before) {
+          if (at.recipe !== undefined) steps.unshift(at.recipe);
+          stops.unshift(at.node);
+        }
+        const known = new Set(seeds);
+        const borrowed = new Set<number>();
+        let recovered = false;
+        for (const [index, recipe] of steps.entries()) {
+          const [, , slots, made] = recipes[recipe]!;
+          for (const slot of slots)
+            if (!known.has(slot) && !multiplies(steps, index, slot)) {
+              for (const item of members(slot)) add(borrowed, item);
+              recovered ||= has(simpleProducts(slot), label.node);
+            }
+          for (const output of made)
+            for (const item of members(output)) if (!borrowed.has(item)) add(known, item);
+        }
+        // An ingredient given up again carries nothing of the start.
+        if (recovered) continue;
+        if (label.node === target) {
+          const key = steps.join();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          best = Math.min(best, label.cost);
+          const plain = { steps, cost: label.cost };
+          const route = [completed(plain), plain].find(
+            (option) => !hasIdleStep(option.steps, target),
+          );
+          if (!route) continue;
+          const way = method(route.steps, target);
+          if (ways.has(way)) continue;
+          ways.add(way);
+          const materials = stops.map((stop) => family[stop]!);
+          found.push({
+            ...route,
+            stops: materials,
+            line: new Set(materials).size > ENDS + 2 && stops.every(purposeMade),
+          });
+          continue;
+        }
+        const signature = `${label.node}:${label.way}`;
+        if (expanded.has(signature)) continue;
+        expanded.add(signature);
+        const count = pops.get(label.node) ?? 0;
+        const aside = asides.get(label.node) ?? 0;
+        if (count >= perNode || (label.aside && aside >= routeLimit)) {
+          limited = true;
+          continue;
+        }
+        pops.set(label.node, count + 1);
+        if (label.aside) asides.set(label.node, aside + 1);
+        visited++;
+        if (visited % 16 === 0) await pause();
+        const nextBest = new Map<string, Label>();
+        for (const from of [label.node, ...listAt(groupsOf, label.node)])
+          for (const recipe of listAt(consumers, from)) {
+            work++;
+            if (steps.includes(recipe)) continue;
+            const more = [...steps, recipe].flatMap((step) =>
+              gainers.has(step) ? [...(gains.get(`${step},${recipe}`) ?? [])] : [],
+            );
+            const [, , slots, made] = recipes[recipe]!;
+            if (!made.some((output) => members(output).some((node) => ahead[node]! < Infinity)))
+              continue;
+            const recycled = label.recipe !== undefined && relevance.recycles(recipe, label.recipe);
+            let carried = 0;
+            let heavy = 0;
+            let loads = 0;
+            const extras: number[] = [];
+            for (const slot of slots)
+              if (known.has(slot)) carried += weight[slot]!;
+              else {
+                heavy += weight[slot]!;
+                extras.push(slot);
+                // One more use of something that is there anyway adds nothing.
+                if (!borrowed.has(slot)) loads += burden[slot]!;
+              }
+            const plain = label.cost + relevance.step(recipe, carried, heavy, loads);
+            const length = label.length + 1;
+            for (const output of made) {
+              const loss = relevance.loss(recipe, output);
+              for (const node of members(output)) {
+                if (ahead[node] === Infinity || known.has(node)) continue;
+                if (
+                  !more.includes(node) &&
+                  (borrowed.has(node) ||
+                    extras.some((slot) => slot === node || members(slot).includes(node)))
+                )
+                  continue;
+                if (length + hops[node]! > maxDepth) continue;
+                if (node !== target && relevance.dissolves(recipe)) continue;
+                if (recycled && family[node] !== family[label.node]) continue;
+                const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
+                // Of two forms that cost the same, the one that more recipes take.
+                const cost = plain + loss + toll + 0.1 / (1 + uses[node]!);
+                const needs = materials(extras);
+                // The cell is told apart here: what it holds next can rule out one of the two.
+                const key = `${node}:${needs}:${extras.some((slot) => containers.has(slot))}`;
+                const other = nextBest.get(key);
+                if (other && other.cost <= cost) continue;
+                nextBest.set(key, {
+                  node,
+                  before: label,
+                  aside: extras.some((slot) => weight[slot]! > weights.main * carried),
+                  recipe,
+                  length,
+                  cost,
+                  way:
+                    family[node] === family[label.node] && !needs
+                      ? label.way
+                      : `${label.way}>${needs}=${family[node]!}`,
+                });
+              }
+            }
+          }
+        for (const next of nextBest.values()) push(next);
+      }
+    };
+    await explore();
+    await explore(purposeMade);
     onProgress?.({ visited, recipes: work });
     const farFetched =
       found.length > 0 &&
@@ -298,9 +357,23 @@ export async function searchWithExtras(
     // Different ways first, then the same way with another recipe in a step or with a detour.
     const routes: ShownStep[][] = [];
     const pool = found.map((route) => ({ ...route, variantOf: -1 }));
+    // Where one route borrows its main ingredient and another one makes it, the whole line is first.
+    // A line that the pack was built around is worth a look even if there are shorter ways.
+    pool.sort((one, other) => one.cost - other.cost);
+    const built = pool.find(({ line }) => line);
+    if (built && built.cost <= pool[0]!.cost * weights.longer)
+      built.cost = Math.min(built.cost, pool[0]!.cost + weights.line);
+    const mains = new Map(pool.map((route) => [route, borrowedMains(route.steps)]));
+    const whole = pool.filter((route) => !mains.get(route)!.size);
+    for (const part of pool) {
+      const line = whole.find(({ stops }) =>
+        stops.slice(1, -1).some((stop) => mains.get(part)!.has(stop)),
+      );
+      if (!line || line.cost < part.cost) continue;
+      line.cost = part.cost;
+      part.cost += 0.5;
+    }
     const chosen: Array<ReadonlySet<number>> = [];
-    /** The start and the target, which all routes share. */
-    const ends = 2;
     /** How many variants of each chosen way were shown. */
     const repeats: number[] = [];
     /**
@@ -311,21 +384,21 @@ export async function searchWithExtras(
       if (variantOf >= 0) return variantOf;
       const materials = [...new Set(stops)];
       return chosen.findIndex((other) => {
-        if (other.size !== materials.length || other.size < ends + 2) return false;
+        if (other.size !== materials.length || other.size < ENDS + 2) return false;
         return [...other].filter((stop, index) => stop !== materials[index]).length === 1;
       });
     };
     const alike = ({ stops, variantOf }: (typeof pool)[number]) => {
       if (variantOf >= 0) return 1;
       const materials = new Set(stops);
-      const between = materials.size - ends;
+      const between = materials.size - ENDS;
       let most = 0;
       for (const other of chosen) {
         const shared = [...other].filter((stop) => materials.has(stop)).length;
         // It goes through everything that the other does, and then some.
-        if (shared === other.size && (other.size !== ends || !between)) return 1;
-        const size = Math.max(between, other.size - ends);
-        if (size) most = Math.max(most, (shared - ends) / size);
+        if (shared === other.size && (other.size !== ENDS || !between)) return 1;
+        const size = Math.max(between, other.size - ENDS);
+        if (size) most = Math.max(most, (shared - ENDS) / size);
       }
       return most;
     };
@@ -367,7 +440,7 @@ export async function searchWithExtras(
           });
         if (ways.has(other)) continue;
         ways.add(other);
-        pool.push({ steps, cost, stops: route!.stops, variantOf: way });
+        pool.push({ steps, cost, stops: route!.stops, line: false, variantOf: way });
       }
     }
     limited ||= pool.length > 0;
@@ -450,13 +523,28 @@ export async function searchWithExtras(
     return result;
   }
 
+  /** The materials from outside that a step is mostly made of, next to what the route brings. */
+  function borrowedMains(steps: readonly number[]): Set<number> {
+    const known = new Set(seeds);
+    const mains = new Set<number>();
+    for (const recipe of steps) {
+      const [, , slots, made] = recipes[recipe]!;
+      const carried = slots.reduce((sum, slot) => sum + (known.has(slot) ? weight[slot]! : 0), 0);
+      for (const slot of slots)
+        if (!known.has(slot) && weight[slot]! > weights.main * carried)
+          for (const item of members(slot)) mains.add(family[item]!);
+      for (const item of made.flatMap(members)) add(known, item);
+    }
+    return mains;
+  }
+
   /** Whether the route goes on with something that an ingredient borrowed before gives alone. */
   function givesBack(steps: readonly number[], target: number): boolean {
     const known = new Set(seeds);
     const extras: number[] = [];
     return steps.some((recipe, index) => {
       const [, , slots, made] = recipes[recipe]!;
-      extras.push(...slots.filter((slot) => !known.has(slot)));
+      extras.push(...slots.filter((slot) => !known.has(slot) && !multiplies(steps, index, slot)));
       const next = steps[index + 1];
       const goesOn = (item: number) =>
         next === undefined
@@ -495,11 +583,12 @@ export async function searchWithExtras(
     const borrowed = new Set<number>();
     const steps: number[] = [];
     let { cost } = route;
-    const take = (recipe: number) => {
+    const take = (recipe: number, later: readonly number[] = []) => {
       steps.push(recipe);
       const [, , slots, made] = recipes[recipe]!;
       for (const slot of slots)
-        if (!known.has(slot)) for (const item of members(slot)) add(borrowed, item);
+        if (!known.has(slot) && !multiplies([recipe, ...later], 0, slot))
+          for (const item of members(slot)) add(borrowed, item);
       for (const item of made.flatMap(members)) if (!borrowed.has(item)) add(known, item);
     };
     route.steps.forEach((recipe, index) => {
@@ -512,10 +601,10 @@ export async function searchWithExtras(
         const saved = burden[slot]! + Math.log2(total / (total - weight[slot]!));
         const room = steps.length + later.length + (supply?.steps.length ?? 0) <= maxDepth;
         if (!supply || !room || supply.worth > saved) continue;
-        supply.steps.forEach(take);
+        for (const step of supply.steps) take(step);
         cost += supply.cost - saved;
       }
-      take(recipe);
+      take(recipe, later);
     });
     return { steps, cost };
   }

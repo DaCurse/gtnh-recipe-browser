@@ -11,7 +11,7 @@ export class RecipeChainState {
   error = $state('');
   paths = $state.raw<Array<ChainPath & { recipes: Recipe[]; routes: Array<Recipe[] | null> }>>([]);
   allowExtras = $state(true);
-  maxDepth = $state(12);
+  maxDepth = $state(24);
   routeLoading = $state(false);
   expanding = $state(false);
   routeLimit = $state(10);

@@ -687,6 +687,18 @@ export const cases: ChainCase[] = [
       'What a player finds by following NEI by hand',
       'Mix mud, turn it into clay, macerate and electrolyze it, then smelt the alumina.',
     ],
+    [
+      'Crushed Monazite Ore',
+      'Europium Dust',
+      'Two ways that players use: milling and flotation, and the monazite line',
+      'Mill and float the ore, or take the line to europium III oxide and make more europium of it.',
+    ],
+    [
+      'Crushed Monazite Ore',
+      'Europium III Oxide Dust',
+      'The same line before its last two steps',
+      'Make the nitrogenated concentrate from the ore instead of asking for it.',
+    ],
   ]),
   ...table('guide', 'guide', [
     [

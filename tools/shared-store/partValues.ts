@@ -8,12 +8,14 @@ import type {
 import { MULTIBLOCKS_PART, type MultiblockIndex } from '../../src/lib/multiblocks/format';
 import {
   CHANCES_PART,
+  GAINS_PART,
   DETAILS_PER_PART,
   type CatalogOrder,
   type ChainsPart,
   type ChancesPart,
 } from '../../src/lib/dataset/store/storeFormat';
 import { chainGraph } from './chainGraph';
+import { gainsPart } from './gains';
 import type { IconPlace, PackDataset, Shard } from './packDataset';
 import { joinMasks, nameMask, type SearchMask } from './searchMasks';
 import { inlineRelations, inlineSpecial, mapIcons } from './shardTransform';
@@ -255,7 +257,12 @@ export async function* partValues(
   }
   for (const asset of manifest.specialDataShards)
     yield [asset.logicalId, inlineSpecial(await dataset.shard(asset))];
-  yield ['chains', await chainsPart(dataset)];
+  const chains = await chainsPart(dataset);
+  yield ['chains', chains];
   yield [CHANCES_PART, await chancesPart(manifest.recipeShards, (asset) => dataset.shard(asset))];
+  yield [
+    GAINS_PART,
+    await gainsPart(manifest.recipeShards, (asset) => dataset.shard(asset), chains),
+  ];
   yield* await dataset.readyParts();
 }

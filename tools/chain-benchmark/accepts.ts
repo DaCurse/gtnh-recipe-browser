@@ -437,6 +437,14 @@ export const accepts: Record<string, Accept> = {
     10,
   ],
   'Dirt > Aluminium Ingot': [/Mud Ball.*Clay Dust.*Alumina Dust.*Aluminium Ingot/, 7],
+  'Crushed Monazite Ore > Europium Dust': [
+    /Monazite Froth|Nitrogenated Monazite.*→ Europium III Oxide Dust.*→ Europium Oxide Dust/,
+    16,
+  ],
+  'Crushed Monazite Ore > Europium III Oxide Dust': [
+    /→ Nitrogenated Monazite Rare Earth Concentrate/,
+    14,
+  ],
   // supply
   ...Object.fromEntries(
     supplies.map(({ from, to, steps, through }): [string, Accept] => [

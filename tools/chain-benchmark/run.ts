@@ -74,7 +74,7 @@ async function solve(queries: ChainCase[], report: (result: CaseResult) => void)
       inputs,
       [target],
       {
-        maxDepth: query.steps ?? 12,
+        maxDepth: query.steps ?? 24,
         allowExtras: !query.strict,
         routeLimit: Number(args.limit),
       },
