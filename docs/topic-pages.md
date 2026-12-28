@@ -13,6 +13,7 @@ as `materials/steel/`. It shows an item of the app, and the app takes over once 
 | `report.ts`                     | Explains the choice to developers. It isn't part of the site                 |
 | `npm run topics:build`          | Writes all pages, the glossary and the sitemap into `dist/`                  |
 | `tests/browser/topic-pages.mjs` | Checks the switch                                                            |
+| `src/glossary.ts`               | Reports the page views of the glossary, which has no app                     |
 
 ## Changing what gets a page
 
@@ -92,7 +93,8 @@ minutes, and `verify.ts` stops the deploy if
 
 - A page is about 10 KB to download. Styles, scripts, fonts and icon sheets are the files of the app.
 - The sheets of the first icons are preloaded. Browsers would ask for them only after the scripts.
-- The glossary has no scripts.
+- The glossary needs no scripts. A build with [analytics](analytics-and-feedback.md#topic-pages-and-the-glossary) has a small
+  one that reports the page view, and loads PostHog when the browser is idle.
 
 ## A page
 

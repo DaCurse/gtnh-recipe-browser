@@ -45,18 +45,52 @@ The official repository's variables:
 - Events about a failure have the error's name and message. `errorDetail` replaces addresses, item IDs and hashes in it.
   When the 3D view can't start, the message is the browser's reason, which can name the graphics card.
 - `item_viewed` names the item and its dataset ID. Page addresses leave both out.
-- On a [topic page](topic-pages.md), the first `$pageview` has `topic_group`, such as `materials`. Page addresses leave the
-  group and the topic out.
+- On [topic pages and in the glossary](#topic-pages-and-the-glossary), page views have the group, such as `materials`.
+  Page addresses leave the group and the topic out.
 - Feedback is sent only as `feedback_submitted`, without GeoIP and with a random ID per message. A retry uses the same
   ID, so it counts once.
 - Analytics also stop for Do Not Track and Global Privacy Control.
+
+## Topic pages and the glossary
+
+[These pages](topic-pages.md) come without the app. The app reports the view of a topic page once it starts. The
+glossary and the pages of removed topics have a script of their own, `src/glossary.ts`, which only reports the view. They
+work the same without it, and only a build with reporting settings has it.
+
+`$pageview` has these properties:
+
+| Property      | Where               | Meaning                                                                          |
+| ------------- | ------------------- | -------------------------------------------------------------------------------- |
+| `screen`      | Every page          | `glossary` or `removed_topic` on pages without the app                           |
+| `topic_group` | The page itself     | The group of the topic page or glossary list. The start of the glossary has none |
+| `from_page`   | The next page view  | `glossary` or `topic`: the page that the visitor came from                       |
+| `from_group`  | Next to `from_page` | The group of that page                                                           |
+
+- **Way into the app:** page views with `from_page`, without `topic_group`, and with a `screen` of the app. On a topic page,
+  that is the first thing the visitor opens after the page itself.
+- **Source:** `$referring_domain` and the `utm_` properties. PostHog keeps those of the first page for the whole session, so
+  what a visitor does in the app counts for the search that led to the glossary.
+- `from_page` comes from the browser's referrer, so nothing has to be sent while a page closes. A reload, Back and pages that only
+  forward don't have it.
+
+## Events that count once
+
+The app looks for new data every 15 minutes and whenever the visitor returns to the page. Report what a visitor sees or
+does, not that a check found it again:
+
+- `renewal_notice_shown` counts once for each notice in an open page, and again on the next visit if it wasn't confirmed.
+- `offline_download_finished` reports a replacement that fails (`trigger: renewal`) once for each open page, although it is tried
+  again.
+- The worker's `/visit` counts once for each browser tab.
+
+Until December 2026, the first two counted every check.
 
 ## How sending is guarded
 
 `reportingConfig()` in `src/lib/deployment.ts` is the only check. It returns the settings only in a production build
 that has them, on a page under `VITE_SITE_URL`. Everything that can reach PostHog asks it first:
 
-- `initializeAnalytics` and `trackEvent`, with the SDK, queued events, the check whether PostHog is reachable, and the
+- `initializeAnalytics` and `trackEvent`, in the app and in the glossary, with the SDK, queued events, the check whether PostHog is reachable, and the
   worker's `/visit`
 - `sendSubmission`, to the worker or to PostHog
 - The feedback outbox. What is already queued stays on the device
@@ -82,5 +116,5 @@ npx wrangler deploy --var SITE_ORIGIN:https://you.github.io
 
 ## Test it locally
 
-`npm run test:browser -- analytics feature-analytics feedback` builds the app with made-up settings and opens it at the official address
+`npm run test:browser -- analytics feature-analytics topic-analytics feedback` builds the app with made-up settings and opens it at the official address
 from local files. It intercepts every request to PostHog and the worker.

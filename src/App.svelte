@@ -44,7 +44,7 @@
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import { specialContextEntry } from './lib/special/specialContext';
   import { appAddress, isTopicOf, shownAddress, topicPage } from './lib/topics/topicPage';
-  import { groupOfPath } from './lib/topics/topicGroups';
+  import { pageOrigins } from './lib/topics/pageOrigin';
   import TopicTab from './lib/topics/TopicTab.svelte';
   import type { CatalogEntry, DatasetVersion, RecipeView, SpecialScope } from './lib/types';
   import BackIcon from './lib/ui/BackIcon.svelte';
@@ -151,16 +151,16 @@
 
   let analyticsPage = '';
   let analyticsItem = '';
+  const nextOrigin = pageOrigins();
   $effect(() => {
     const page = screen === 'finder' && finderMode === 'chain' ? 'chain' : screen;
     const key = [page, detailsOpen ? selectedId : '', detailsOpen ? mode : ''].join('|');
     if (key !== analyticsPage) {
-      const isFirst = !analyticsPage;
       analyticsPage = key;
       trackEvent('$pageview', {
         screen: page,
         ...(repository && { dataset_version: repository.gtnhVersion }),
-        ...(isFirst && topicPage && { topic_group: groupOfPath(topicPage.path) }),
+        ...nextOrigin(),
       });
     }
     if (detailsOpen && selected && repository) {

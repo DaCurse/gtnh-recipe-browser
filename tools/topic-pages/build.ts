@@ -3,7 +3,7 @@
  * built app: `npm run topics:build`. With `-- <folder> materials/steel …` it writes only those
  * topics, to look at.
  */
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -99,8 +99,16 @@ for (const written of [GLOSSARY, ...TOPIC_GROUPS])
   await rm(join(folder, written), { recursive: true, force: true });
 const { renderText, renderList } = await buildText();
 const lists = [glossary(all, data), ...TOPIC_GROUPS.map((group) => groupList(group, all, data))];
+// Only a build that reports has it.
+const reporter = (await readdir(join(folder, 'assets'))).find((name) =>
+  /^glossary-[\w-]+\.js$/.test(name),
+);
+log(`The glossary ${reporter ? 'reports its page views' : 'has no analytics'}`);
 const saveList = (page: ListPage) =>
-  save(`${page.path}index.html`, renderListPage(page, renderList(page.content), index));
+  save(
+    `${page.path}index.html`,
+    renderListPage(page, renderList(page.content), index, reporter && `assets/${reporter}`),
+  );
 for (const page of lists) await saveList(page);
 for (const entry of entries.filter(({ lastVersion }) => lastVersion)) {
   const forward = forwardToItem(entry, data);

@@ -55,6 +55,28 @@ describe('focused analytics', () => {
     expect(sdk.init).not.toHaveBeenCalled();
   });
 
+  it('counts a blocked visit once across the documents it opens', async () => {
+    vi.stubEnv('VITE_FEEDBACK_WORKER_URL', 'https://feedback.example');
+    const values = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+    });
+    const request = vi.fn(async (input: string | URL) => {
+      if (String(input).endsWith('/visit')) return new Response(null, { status: 204 });
+      throw new TypeError('Failed to fetch');
+    });
+    vi.stubGlobal('fetch', request);
+    for (let opened = 0; opened < 3; opened++) {
+      vi.resetModules();
+      vi.stubGlobal('window', new EventTarget());
+      (await import('../src/lib/analytics')).trackEvent('$pageview');
+      await vi.runAllTimersAsync();
+    }
+    const visits = request.mock.calls.filter(([input]) => String(input).endsWith('/visit'));
+    expect(visits).toHaveLength(1);
+  });
+
   it('keeps normal event capture when the ingestion host responds', async () => {
     vi.stubEnv('VITE_FEEDBACK_WORKER_URL', 'https://feedback.example');
     const request = vi.fn().mockResolvedValue(new Response(null, { status: 400 }));

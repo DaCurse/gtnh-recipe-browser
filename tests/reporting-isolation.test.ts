@@ -54,6 +54,8 @@ async function exercise() {
   const { feedbackAvailable } = await import('../src/lib/deployment');
 
   analytics.initializeAnalytics();
+  // The script of the glossary, which has no app.
+  await import('../src/glossary');
   analytics.trackEvent('$pageview');
   analytics.trackEvent('feedback_form_opened', { source: 'manual' });
   const direct = await sendSubmission(createSubmission('Direct', 'manual', 'Idea'), 1).then(
@@ -76,6 +78,11 @@ beforeEach(() => {
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('navigator', { doNotTrack: null, onLine: true });
   vi.stubGlobal('localStorage', storage());
+  vi.stubGlobal('document', {
+    referrer: '',
+    baseURI: OFFICIAL,
+    querySelector: () => null,
+  });
   vi.stubGlobal('requestIdleCallback', undefined);
   vi.stubGlobal(
     'fetch',
@@ -126,6 +133,11 @@ describe('reporting isolation', () => {
       expect.objectContaining({ api_host: 'https://us.i.posthog.com' }),
     );
     expect(sdk.capture).toHaveBeenCalledWith('$pageview', expect.anything(), expect.anything());
+    expect(sdk.capture).toHaveBeenCalledWith(
+      '$pageview',
+      expect.objectContaining({ screen: 'removed_topic' }),
+      expect.anything(),
+    );
     expect(requests).toEqual([
       'POST https://us.i.posthog.com/i/v1/analytics/events',
       'POST https://us.i.posthog.com/i/v1/analytics/events',

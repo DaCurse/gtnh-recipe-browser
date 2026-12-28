@@ -123,7 +123,7 @@ export async function serveSite(context, appUrl, edit = (body) => body) {
       url: new URL(href.slice(SITE_URL.length), appUrl).href,
       maxRetries: 3,
     });
-    if (/\/assets\/index-[^/]+\.js$/.test(pathname))
+    if (/\/assets\/[^/]+\.js$/.test(pathname))
       await route.fulfill({ response, body: edit(await response.text()) });
     else await route.fulfill({ response });
   });
