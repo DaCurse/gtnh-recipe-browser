@@ -7,6 +7,7 @@
   import WayIcon from './WayIcon.svelte';
   import Checkbox from '../ui/Checkbox.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
   import LoadingProgress from '../ui/LoadingProgress.svelte';
   import Pager from '../ui/Pager.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
@@ -271,12 +272,17 @@
               page={variation}
               pages={variations.length}
               label={`Variations of the route to ${label(path.targetId)}`}
-              text={`Variation ${variation + 1} of ${variations.length}`}
               noun="variation"
               previousDisabled={closed(variations[variation - 1])}
               nextDisabled={closed(variations[variation + 1])}
               change={(next) => open(variations[next]!)}
-            />
+            >
+              <InfoTip label="Variation">
+                The same way, but with some steps or ingredients swapped. The first is usually the
+                best.
+              </InfoTip>
+              {variation + 1} of {variations.length}
+            </Pager>
           </div>
         {/if}
       {/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   let {
     page,
     pages,
@@ -8,6 +9,7 @@
     noun = 'page',
     previousDisabled = false,
     nextDisabled = false,
+    children,
   }: {
     /** Zero-based. */
     page: number;
@@ -19,6 +21,8 @@
     noun?: string;
     previousDisabled?: boolean;
     nextDisabled?: boolean;
+    /** Shows in place of the text. */
+    children?: Snippet;
   } = $props();
 </script>
 
@@ -29,7 +33,9 @@
     disabled={page <= 0 || previousDisabled}
     onclick={() => change(page - 1)}
     ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5" /></svg></button
-  ><span aria-live="polite">{text}</span><button
+  ><span aria-live="polite"
+    >{#if children}{@render children()}{:else}{text}{/if}</span
+  ><button
     class="mc-button icon-button"
     aria-label={`Next ${noun}`}
     disabled={page + 1 >= pages || nextDisabled}

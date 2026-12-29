@@ -54,6 +54,7 @@
 
 <style>
   button {
+    position: relative;
     padding: 0;
     border: 0;
     border-bottom: 1px dotted currentColor;
@@ -65,6 +66,14 @@
   button:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    /* Easy to tap, though the word is small. */
+    button::after {
+      position: absolute;
+      inset: -10px -4px;
+      content: '';
+    }
   }
   .icon {
     display: grid;

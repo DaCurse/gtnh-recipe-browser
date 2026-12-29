@@ -355,6 +355,8 @@
     .side {
       position: sticky;
       top: 0;
+      /* Its tooltip goes over the steps. */
+      z-index: 1;
       display: flex;
       flex-direction: column;
       max-height: calc(100dvh - 140px);

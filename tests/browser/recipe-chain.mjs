@@ -275,6 +275,9 @@ try {
   const variations = async () => Number((await oilChoices.innerText()).match(/of (\d+)/)?.[1]);
   const beforeMore = await methodCount();
   const beforeVariations = await variations();
+  await oilChoices.getByRole('button', { name: 'Variation', exact: true }).hover();
+  assert.match(await page.getByRole('tooltip').innerText(), /same way/);
+  await page.mouse.move(0, 0);
   const beforeSteps = await page.locator('.chain-steps > li').count();
   await page.getByRole('button', { name: '+ Find more ways', exact: true }).click();
   await page.getByRole('button', { name: 'Stop looking', exact: true }).waitFor();
