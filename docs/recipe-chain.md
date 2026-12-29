@@ -63,6 +63,9 @@ The four pages load only when this is used.
   offers to keep looking.
 - A route's recipes load when it is selected.
 - The steps read downward. From 1,000px width an overview of the route stays beside them.
+- **Key step** marks the last step that makes the output's material from something else, such as the fusion that makes
+  europium before it becomes an ingot and a dust. It is left out where it would be no news: in routes of one or two
+  steps, for parts that are put together, and for the last step, unless its machine comes late (stage 2 or later).
 
 ## What counts as a route
 

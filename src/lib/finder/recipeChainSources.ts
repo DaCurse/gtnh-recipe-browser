@@ -22,8 +22,6 @@ const WAYS = 4;
 /** How much heavier a borrowed ingredient may be than what the way carries. */
 const MAIN = 1;
 const SOURCES = 12;
-/** From which stage of the game a machine says more about a way than what goes into it. */
-const NOTABLE = 2;
 /** How often to look for another way from an ore whose best one doesn't need it. */
 const ROUNDS = 4;
 
@@ -410,9 +408,7 @@ export async function findSources(
       ![...besides].some((material) => mined.has(material)),
   );
   const notable = ({ turn }: { turn?: number }) =>
-    turn !== undefined && relevance.machineStageOf(turn) >= NOTABLE
-      ? relevance.machine(turn)
-      : undefined;
+    turn !== undefined && relevance.notable(turn) ? relevance.machine(turn) : undefined;
   // The route from a source takes its easiest way, unless the list names the machine of another one.
   const easiest = new Map(helpers.map((one) => [one.source, one]));
   const listed = (own.length ? own : helpers)

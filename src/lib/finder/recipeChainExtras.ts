@@ -20,6 +20,8 @@ const ENDS = 2;
 const PURPOSE_MADE = 6;
 /** How many of the lines that keep to such items a search looks for. */
 const LINES = 5;
+/** Routes with fewer steps need no hint about which of them matters. */
+const LONG = 3;
 /** How many methods are shown for each ten routes asked for, and how many variations of one. */
 const METHODS = 6;
 const VARIATIONS = 10;
@@ -450,12 +452,7 @@ export async function searchWithExtras(
       methods: methods.found.map(({ routes: own }, index) => {
         const name = names[index];
         const steps = routes[own[0]!]!.map(({ recipe }) => recipe);
-        // The last step that makes the target's material from others. Later ones only shape it.
-        const turn = steps.findLast(
-          (recipe) =>
-            recipes[recipe]![3].flatMap(members).some((item) => family[item] === family[target]) &&
-            !inputsOf(recipe).some((item) => family[item] === family[target]),
-        );
+        const turn = turnOf(steps, target, family);
         return {
           through: name === undefined ? undefined : graph.ids[name],
           machine: relevance.machine(turn ?? steps.at(-1)!) || undefined,
@@ -465,6 +462,26 @@ export async function searchWithExtras(
       limited,
       farFetched,
     };
+  }
+
+  /** The last step that makes the target's material from others. Later ones only shape it. */
+  function turnOf(steps: readonly number[], target: number, material: Uint32Array) {
+    const own = (item: number) => material[item] === material[target];
+    return steps.findLast(
+      (recipe) => recipes[recipe]![3].flatMap(members).some(own) && !inputsOf(recipe).some(own),
+    );
+  }
+
+  /**
+   * The step that a route is all about, if there is one to point out: it is no news that the last
+   * step makes the target, unless it needs a machine that few have early.
+   */
+  function keyOf(steps: readonly number[], target: number) {
+    if (steps.length < LONG) return;
+    // An ore gives its dust sooner or later, so grinding it is nothing to point out.
+    const turn = turnOf(steps, target, (methodFamily ??= methodMaterials(graph.ids, family)));
+    if (turn === undefined || relevance.assembles(turn)) return;
+    if (turn !== steps.at(-1) || relevance.notable(turn)) return turn;
   }
 
   /**
@@ -805,8 +822,12 @@ export async function searchWithExtras(
     }
     visited = 0;
     const { routes, methods, limited, farFetched } = await solve(target);
-    const references = routes.map((route) =>
-      route.map(({ recipe, machines }) => {
+    const references = routes.map((route) => {
+      const key = keyOf(
+        route.map(({ recipe }) => recipe),
+        target,
+      );
+      return route.map(({ recipe, machines }) => {
         const at = (index: number) => {
           const [shard, record] = recipes[index]!;
           return { shardId: graph.shards[shard]!, record };
@@ -817,9 +838,13 @@ export async function searchWithExtras(
             ...at(index),
           }))
           .sort((one, other) => (one.machine < other.machine ? -1 : 1));
-        return { ...at(recipe), ...(alsoIn.length ? { alsoIn } : {}) };
-      }),
-    );
+        return {
+          ...at(recipe),
+          ...(alsoIn.length ? { alsoIn } : {}),
+          ...(recipe === key ? { key: true as const } : {}),
+        };
+      });
+    });
     paths.push(
       references.length
         ? {

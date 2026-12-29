@@ -303,6 +303,10 @@ try {
   await monazite.waitFor({ timeout: 120000 });
   const neodymium = sources.getByRole('button', { name: 'Raw Neodymium Ore' });
   assert.equal(await neodymium.getAttribute('aria-pressed'), 'true');
+  // The step that makes the europium stands out, as its ingot and dust are only shapes of it.
+  const key = page.locator('.chain-steps > li', { hasText: 'Key step' });
+  await key.getByText('Fusion Reactor', { exact: true }).waitFor({ timeout: 120000 });
+  assert.equal(await key.count(), 1);
   // Fusion is easier from monazite too, but this button is for the furnace.
   assert.match(await monazite.getAttribute('title'), /^Vacuum Furnace/);
   await monazite.click();

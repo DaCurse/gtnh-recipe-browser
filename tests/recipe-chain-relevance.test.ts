@@ -493,6 +493,30 @@ describe('recipe chain relevance', () => {
       },
     ]);
   });
+  it('points out the step that makes the metal, unless it is just the last one', async () => {
+    const start: Row[] = [
+      ['ore', 'dust', 'Macerator'],
+      ['dust f:acid', 'solution', 'Chemical Reactor'],
+    ];
+    const key = async (rows: Row[], target: string) => {
+      const graph = new RecipeChainGraph(graphOf(rows));
+      const options = { maxDepth: 12, allowExtras: true };
+      const [path] = await graph.search(['ore'], [target], options);
+      return path!.steps.findIndex((step) => step.key);
+    };
+    const shapes: Row[] = [
+      ['ingot', 'plate', 'Bending Machine'],
+      ['plate', 'ingot', 'Arc Furnace'],
+    ];
+    const late: Row = ['solution', 'ingot', 'Fusion Reactor'];
+    const usual: Row = ['solution', 'ingot', 'Electrolyzer'];
+    expect(await key([...start, usual, ...shapes], 'plate')).toBe(2);
+    expect(await key([...start, usual, ...shapes], 'ingot')).toBe(-1);
+    expect(await key([...start, late, ...shapes], 'ingot')).toBe(2);
+    // Parts that are put together have no such step, and two steps need no hint.
+    expect(await key([...start, ['solution', 'hull', 'Assembler']], 'hull')).toBe(-1);
+    expect(await key([['ore', 'ingot', 'Electrolyzer'], ...shapes], 'plate')).toBe(-1);
+  });
   it('leaves out ways through sand or water while another one needs the start', async () => {
     const sand = 'i:minecraft:sand:0';
     const through: Row[] = [

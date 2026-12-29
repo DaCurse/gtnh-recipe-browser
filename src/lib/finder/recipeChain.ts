@@ -38,6 +38,8 @@ export interface ChainReference {
   record: number;
   /** The same step in other machines. */
   alsoIn?: ChainReplacement[];
+  /** The step that makes the output's material from something else, if that says something. */
+  key?: true;
 }
 export interface ChainReplacement {
   machine: string;

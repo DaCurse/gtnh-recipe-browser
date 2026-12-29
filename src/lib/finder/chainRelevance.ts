@@ -233,12 +233,14 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
   return { family, containers, filled };
 }
 
-/** What puts an item together from parts, and what takes it apart again. */
 const GRINDS = /:Macerator$/;
+/** What puts an item together from parts, and what takes it apart again. */
 const MINES = /:(Space%20Mining|Void%20Miner)$/;
 const ASSEMBLES = /Assembl|Crafting%20|Crafter|Extruder/;
 /** The last stage whose machines count as the usual ones. */
 const MIDGAME = 5;
+/** From which stage a machine says more about a way than what goes into it. */
+const NOTABLE = 2;
 
 /** A recipe type as NEI names it. */
 export const machineName = (id: string) => decodeURIComponent(id.slice(id.lastIndexOf(':') + 1));
@@ -433,6 +435,11 @@ export class ChainRelevance {
   /** Whether NEI lists a recipe as recycling. Older downloads don't say, so there it is a guess. */
   private recycles(recipe: number): boolean {
     return this.recycling.size ? this.recycling.has(recipe) : RECYCLES.test(this.machine(recipe));
+  }
+
+  /** Whether few have a recipe's machine early, so that it says more about a way than what goes in. */
+  notable(recipe: number): boolean {
+    return this.machineStageOf(recipe) >= NOTABLE;
   }
 
   /** Whether a recipe puts parts together, none of which is more to the point than another. */

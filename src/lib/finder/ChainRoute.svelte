@@ -32,6 +32,7 @@
   const uid = $props.id();
   const accepts = (ingredient: Ingredient, id: string) =>
     ingredient.id === id || Boolean(ingredient.alternatives?.includes(id));
+  const key = $derived(references.findIndex((reference) => reference.key));
   /** Steps that the person switched to another machine. */
   const chosen = new SvelteMap<number, { machine: string; recipe: Recipe }>();
   const failed = new SvelteSet<number>();
@@ -157,6 +158,7 @@
             <span class="number">{index + 1}</span>
             {#if product}<ItemIcon entry={product} size={32} frame={false} />{/if}
             <span class="made">{product?.name ?? recipe.type}<small>{recipe.type}</small></span>
+            {#if index === key}<span class="mark" role="img" aria-label="Key step"></span>{/if}
           </button>
         </li>
       {/each}
@@ -170,8 +172,11 @@
       </li>
     {/if}
     {#each steps as step, index (index)}
-      <li>
-        <h3>Step {index + 1}</h3>
+      <li class:key={index === key}>
+        <h3>
+          Step {index + 1}
+          {#if index === key}<span class="note">Key step</span>{/if}
+        </h3>
         {#if references[index]?.alsoIn}
           {@const machine = chosen.get(index)?.machine}
           <div class="machines" role="group" aria-label={`Machine for step ${index + 1}`}>
@@ -241,6 +246,23 @@
     width: 10px;
     height: 10px;
     background: var(--color-border-strong);
+  }
+  /* The step that makes the output's material, which the others lead to or only shape. */
+  .chain-steps > .key::before,
+  .mark {
+    background: var(--color-text);
+    transform: rotate(45deg);
+  }
+  .chain-steps > .key::before {
+    left: -8px;
+    top: 5px;
+    width: 14px;
+    height: 14px;
+  }
+  .note {
+    margin-left: 10px;
+    color: var(--color-text-subtle);
+    font-size: 14px;
   }
   .chain-steps > li:last-child {
     border-color: transparent;
@@ -353,7 +375,7 @@
     }
     .chain-overview .row {
       display: grid;
-      grid-template-columns: 18px 32px minmax(0, 1fr);
+      grid-template-columns: 18px 32px minmax(0, 1fr) auto;
       padding-left: 8px;
       border-left: 4px solid transparent;
     }
@@ -367,6 +389,12 @@
     }
     .chain-overview .made {
       grid-column: 3;
+    }
+    .mark {
+      grid-column: 4;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
     }
     .chain-steps {
       margin-top: 0;
