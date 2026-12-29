@@ -38,7 +38,10 @@ try {
   // An empty chain explains itself on request and has something to try.
   const info = page.getByRole('button', { name: 'How this works' });
   await info.hover();
-  assert.match(await page.getByRole('tooltip').innerText(), /ignore amounts and machine tiers/);
+  assert.match(
+    await page.getByRole('tooltip').innerText(),
+    /Amounts and machine tiers are ignored/,
+  );
   await page.mouse.move(0, 0);
   assert.equal(await page.getByRole('tooltip').count(), 0);
   const examples = page.locator('.empty-state button');
