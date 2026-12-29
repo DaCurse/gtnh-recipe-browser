@@ -433,42 +433,38 @@ describe('recipe chain relevance', () => {
     expect([0, 1, 2].map((recipe) => relevance.behind(recipe))).toEqual([0, 4, 0]);
   });
 
-  it('puts the method first whose machine was asked for', async () => {
+  it('puts the route first that was asked for, even one that it would not find', async () => {
     const rows: Row[] = [
       ['ore', 'dust', 'Macerator'],
       ['dust f:acid', 'solution', 'Chemical Reactor'],
       ['solution', 'metal', 'Electrolyzer'],
       ['ore', 'metal', 'Quantum Force Transformer'],
+      ['ore', 'a', 'Mixer'],
+      ...[...'abcdefgh'].map((from, index): Row => [from, 'bcdefghi'[index]!, 'Mixer']),
+      ['i rare', 'metal', 'Autoclave'],
     ];
-    const graph = new RecipeChainGraph(graphOf(rows));
-    const search = async (machine: string) => {
-      const [path] = await graph.search(['ore'], ['metal'], {
+    const data = graphOf(rows);
+    const node = (id: string) => data.ids.indexOf(id);
+    const search = async (steps?: number[], nodes = '') => {
+      const [path] = await new RecipeChainGraph(data).search(['ore'], ['metal'], {
         maxDepth: 12,
         allowExtras: true,
-        routeLimit: 50,
-        machine: `recipeType:gregtech:${machine}`,
+        line: steps && { steps, nodes: nodes.split(' ').map(node), cost: 20 },
       });
-      return {
-        routes: [path!.steps, ...path!.alternatives!].map((steps) => steps.length),
-        methods: path!.methods!.map(({ through, routes }) => [through, routes]),
-      };
+      const routes = [path!.steps, ...path!.alternatives!].map((all) =>
+        all.map(({ record }) => record),
+      );
+      // Every method keeps its own routes.
+      expect(path!.methods![0]!.routes[0]).toBe(0);
+      return routes;
     };
-    const usual = {
-      routes: [3, 1],
-      methods: [
-        ['solution', [0]],
-        [undefined, [1]],
-      ],
-    };
-    expect(await search('Electrolyzer')).toEqual(usual);
-    expect(await search('Mixer')).toEqual(usual);
-    expect(await search('Quantum%20Force%20Transformer')).toEqual({
-      routes: [1, 3],
-      methods: [
-        [undefined, [0]],
-        ['solution', [1]],
-      ],
-    });
+    expect((await search())[0]).toEqual([0, 1, 2]);
+    const direct = await search([3], 'ore metal');
+    expect(direct[0]).toEqual([3]);
+    expect(direct).toContainEqual([0, 1, 2]);
+    const long = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+    expect(await search()).not.toContainEqual(long);
+    expect((await search(long, 'ore a b c d e f g h i metal'))[0]).toEqual(long);
   });
 
   it('sorts the routes into methods and names the machine that makes the metal in each', async () => {

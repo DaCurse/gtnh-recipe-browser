@@ -456,13 +456,16 @@ export class ChainRelevance {
   }
 
   private whole: Uint32Array | undefined;
+  /** The material of each item, with an ore and what it is the ore of as one. */
+  materials(): Uint32Array {
+    return (this.whole ??= wholeMaterials(this.graph.ids, this.family));
+  }
   /**
    * The step that a route is all about: the one that turns something else into the target's
    * material. An ore already has it, and what is only ground, packed or put together isn't turned.
    */
   keyStep(steps: readonly number[], target: number): number | undefined {
-    this.whole ??= wholeMaterials(this.graph.ids, this.family);
-    const turn = this.turnOf(steps, target, this.whole);
+    const turn = this.turnOf(steps, target, this.materials());
     if (turn === undefined || this.assembles(turn)) return;
     if (!REPACKS.test(this.machine(turn))) return turn;
   }

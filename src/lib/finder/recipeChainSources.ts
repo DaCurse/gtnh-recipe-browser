@@ -3,12 +3,25 @@ import { dugForms, TERRAIN, type ChainSource } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
 
-/** A source with the step that its way to the output is all about, if there is one to point out. */
+/** A route as a plain line through the recipes. */
+export interface ChainLine {
+  /** The recipes in the graph, in order. */
+  steps: number[];
+  /** What it goes through, from the start to the target. */
+  nodes: number[];
+  cost: number;
+}
 export interface ChainStart extends ChainSource {
-  /** The recipe type of that step. */
+  /** The way from it that is meant. It may not be its easiest one. */
+  line: ChainLine;
+}
+/** Sources that meet in what the same machine turns into the output's material. */
+export interface ChainWay {
+  /** The recipe type of that step, unless the output's material is in the source already. */
   machine?: string;
-  /** What the step takes, unless that is the source itself or its ore on the way to a dust. */
+  /** What the step takes. */
   from?: string;
+  sources: ChainStart[];
 }
 
 interface SourcesOptions {
@@ -17,7 +30,7 @@ interface SourcesOptions {
 }
 
 /** How many ways to list, and how many sources of each. */
-const WAYS = 4;
+const WAYS = 12;
 /** How much heavier a borrowed ingredient may be than what the way carries. */
 const MAIN = 1;
 const SOURCES = 12;
@@ -189,7 +202,7 @@ export async function findSources(
   { starts, stages, popular, fluids, solid, foreign, oreForm }: ReturnType<typeof surveySources>,
   target: number,
   { maxDepth, signal }: SourcesOptions,
-): Promise<ChainStart[][]> {
+): Promise<ChainWay[]> {
   const { recipes, ids, gains = [] } = graph;
   const { members } = relevance.links;
   const { family, containers, weight, origins } = relevance;
@@ -248,8 +261,6 @@ export async function findSources(
     for (let node = start; node !== target; node = onto[node]!) own.add(family[node]!);
     const known = new Set([start]);
     const through = [family[start]!];
-    /** The last form that each of the materials takes. */
-    const forms = [start];
     const besides = new Set<number>();
     let main = true;
     /** The first step that could do without it. */
@@ -258,6 +269,7 @@ export async function findSources(
     let { stage } = starts.get(start)!;
     let machines = 0;
     const steps: number[] = [];
+    const nodes = [start];
     let before: number | undefined;
     /** The last step that makes the output's material from another one. Later ones only shape it. */
     let turn: number | undefined;
@@ -265,6 +277,7 @@ export async function findSources(
       const recipe = via[node]!;
       if (steps.push(recipe) > maxDepth) return;
       const next = onto[node]!;
+      nodes.push(next);
       machines = Math.max(machines, relevance.stageOf(recipe));
       const [, , slots, made] = recipes[recipe]!;
       let carried = 0;
@@ -314,8 +327,7 @@ export async function findSources(
           main = false;
         through.push(entered);
         if (entered === family[target]) turn = recipe;
-        forms.push(next);
-      } else forms[forms.length - 1] = next;
+      }
       if (!main) {
         const slot = slots.find((slot) => members(slot).includes(node))!;
         loose ||= blame === undefined ? `${slot}>${next}` : `${slot}+${blame}`;
@@ -324,7 +336,7 @@ export async function findSources(
       before = recipe;
     }
     const late = relevance.isLate(Math.max(stage, machines));
-    return { through, forms, besides, main, loose, stage, steps, turn, late };
+    return { through, besides, main, loose, stage, steps, nodes, turn, late };
   };
   interface Found extends NonNullable<ReturnType<typeof follow>> {
     source: ChainSource;
@@ -388,7 +400,7 @@ export async function findSources(
         gives(material) >= GIVEN * close.length,
     )
     .map(([material]) => material);
-  const whole = essential.length
+  const needed = essential.length
     ? found.filter(
         ({ through, besides }) =>
           essential.some((material) => through.includes(material)) ||
@@ -397,10 +409,10 @@ export async function findSources(
     : found;
   // Sugar cane gives an acid, but the metal is in the ore that the acid dissolves.
   const mined = new Set<number>();
-  for (const { source, through } of whole)
+  for (const { source, through } of needed)
     if (isOre(source))
       for (const material of through.slice(0, -1)) if (!utility(material)) mined.add(material);
-  const own = whole.filter(
+  const own = needed.filter(
     ({ source, through, besides }) =>
       isOre(source) ||
       through.slice(1, -1).some((material) => mined.has(material)) ||
@@ -424,39 +436,31 @@ export async function findSources(
     })
     // A short way from a far planet is of no use to who can take a longer one long before.
     .sort((one, other) => +one.late - +other.late || one.cost - other.cost);
-  const passing = new Map<number, number>();
-  for (const { through } of listed)
-    for (const material of through.slice(0, -1))
-      passing.set(material, (passing.get(material) ?? 0) + 1);
-  /** The last material on the way that some of the others have too, but not all of them. */
-  const meeting = ({ through }: Found) => {
-    for (let at = through.length - 2; at > 0; at--) {
-      const count = passing.get(through[at]!)!;
-      if (count > 1 && count < listed.length) return at;
-    }
-  };
-  const ways = new Map<number | string | undefined, ChainStart[]>();
-  for (const one of listed) {
-    const last = one.through.length - 2;
-    const at = meeting(one);
-    // Without a material to meet at, those that need the same late machine stand together.
-    let key = at === undefined ? notable(one) : one.through[at];
-    if (!ways.has(key) && ways.size >= WAYS && at === undefined) key = undefined;
+  const whole = relevance.materials();
+  const told = listed.map((one) => {
+    const turn = relevance.turnOf(one.steps, target, whole);
+    const from = turn === undefined ? undefined : one.nodes[one.steps.lastIndexOf(turn)]!;
+    const machine = named(relevance.keyStep(one.steps, target));
+    // An ore that has the output's material, or only something with it in it, stands for itself.
+    const alone = from === undefined || (!machine && whole[from] === whole[one.nodes[0]!]);
+    const built = turn !== undefined && !machine && (!alone || relevance.assembles(turn));
+    return { ...one, machine, from: alone ? undefined : from, built };
+  });
+  // Platinum is in a tool that is made of it, but that is no way to come by platinum.
+  const real = told.some(({ built }) => !built) ? told.filter(({ built }) => !built) : told;
+  const ways = new Map<string, ChainWay>();
+  for (const { source, steps, nodes, cost, machine, from } of real) {
+    // Many ores give molten cobalt, but it is the fusion of that which gives rubidium.
+    const key = from === undefined ? source.id : `${machine}:${whole[from]!}`;
     let way = ways.get(key);
     if (!way) {
-      if (ways.size >= WAYS || one.cost > listed[0]!.cost + SPREAD) continue;
-      ways.set(key, (way = []));
+      if (ways.size >= WAYS || cost > real[0]!.cost + SPREAD) continue;
+      ways.set(
+        key,
+        (way = { machine, from: from === undefined ? undefined : ids[from], sources: [] }),
+      );
     }
-    if (way.length >= SOURCES) continue;
-    const machine =
-      notable(one) ?? (relevance.keyStep(one.steps, target) === one.turn && named(one.turn));
-    way.push({
-      ...one.source,
-      ...(machine ? { machine } : {}),
-      ...(machine && last > 0 && !oreForm[one.forms[last]!]
-        ? { from: ids[one.forms[last]!]! }
-        : {}),
-    });
+    if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
   return [...ways.values()];
 }

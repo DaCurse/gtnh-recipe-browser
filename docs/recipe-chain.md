@@ -21,25 +21,27 @@ selects the first, and searches for routes from it as if it were the input.
 
 - **What counts as a source.** The ores and fluids on NEI's pages about veins, small ores, underground fluids and meteors,
   the ores of Space Mining, and a short list in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops
-  from mobs. The page links to where each one is found, and the route begins with NEI's own page about
-  it, such as its vein, the nearest first. Meteors and asteroids only add ores that no planet has.
+  from mobs. The route begins with NEI's own page about it, such as its vein, the nearest first. Only a source without
+  such a page gets a sentence about where it is found. Meteors and asteroids only add ores that no planet has.
 - **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
   some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
   the item that it takes. What takes a source or a machine from past the middle of the game comes after all others,
   however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
-- **Ways.** Sources that become the same material stand together, such as the ores that give rubidium through molten
-  cobalt. The page shows six sources at first, and a few of each way come before many of one.
 - **What a way is about.** The last step that turns something else into the output's material says most about a way, as
-  those after it only shape it. The button of a source shows the machine of that step, such as a fusion reactor for
-  europium from neodymium or a blast furnace for tellurium from lead. An ore that already has the output's material shows
-  itself. It makes no difference whether an ingot, a dust or the molten form was asked for. The route then starts with
-  the method that has this machine, even if the source has an easier one. A source is left out if that method needs a
-  machine that few have early and costs too much to be listed, or only goes on from what the easier one makes.
+  those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
+- **Ways.** Sources whose ways put the same material into the same machine in that step share a button with the machine's
+  icon and the name of the material, such as the fusion of molten cobalt for rubidium. A second row shows the sources
+  that it comes from. A single source has its own name on the button. An ore that already has the output's material shows
+  itself. Both rows show six at first.
+- **Which route opens.** The search from a source gets the very line that put it on the list, and shows that first, even
+  if the source has an easier way. A source is left out if that line needs a machine that few have early and costs too
+  much to be listed, or only goes on from what the easier one makes.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
   can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
   a crop's leaf. If the best way from an ore is like that, the next best is tried, up to three times.
+  Ways that only craft or unpack something go too, if any other one turns something into the output's material.
 - **What it does badly.** Assembled items such as circuits need many sources at once, so the first one says little.
 
 The four pages load only when this is used.

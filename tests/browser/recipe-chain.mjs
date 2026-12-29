@@ -290,18 +290,22 @@ try {
   const origin = page.locator('.chain-steps > li').first();
   await origin.getByRole('heading', { name: 'Find Raw Pollucite Ore' }).waitFor();
   await origin.getByText('Vein Stats').waitFor({ timeout: 120000 });
-  await origin.getByText(/Raw Pollucite Ore\s+is found in\s+Overworld/).waitFor();
-  await origin.getByText('Overworld', { exact: true }).waitFor();
-  // Ores that only give rubidium in a late machine show that machine.
-  assert.equal(
-    await sources.getByRole('button', { name: 'Raw Pentlandite Ore' }).getAttribute('title'),
-    'Fusion Reactor from Molten Cobalt',
-  );
+  await origin.getByLabel('Overworld', { exact: true }).waitFor();
+  // Ores that meet in what a machine turns into rubidium share a button, and show below it.
+  const cobalt = sources.getByRole('button', { name: 'Molten Cobalt' });
+  assert.equal(await cobalt.getAttribute('title'), 'Fusion Reactor from Molten Cobalt');
+  assert.equal(await sources.getByRole('button', { name: 'Raw Cobaltite Ore' }).count(), 0);
+  await cobalt.click();
+  const ores = sources.getByRole('group', { name: 'Molten Cobalt comes from' });
+  await ores.getByRole('button', { name: 'Raw Pentlandite Ore', pressed: true }).waitFor();
+  await ores.getByRole('button', { name: 'Raw Cobaltite Ore' }).click();
+  await origin.getByRole('heading', { name: 'Find Raw Cobaltite Ore' }).waitFor();
+  assert.equal(await cobalt.getAttribute('aria-pressed'), 'true');
   // Fusion takes less power than the furnace that gives europium from monazite, so it comes first.
   await open([['output', 'i:gregtech:gt.metaitem.01:2070']]);
   const monazite = sources.getByRole('button', { name: 'Raw Monazite Ore' });
   await monazite.waitFor({ timeout: 120000 });
-  const neodymium = sources.getByRole('button', { name: 'Raw Neodymium Ore' });
+  const neodymium = sources.getByRole('button', { name: 'Molten Neodymium' });
   assert.equal(await neodymium.getAttribute('aria-pressed'), 'true');
   // The step that makes the europium stands out, as its ingot and dust are only shapes of it.
   const key = page.locator('.chain-steps > li', { hasText: 'Key step' });
@@ -326,12 +330,13 @@ try {
     await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).getAttribute('title'),
     null,
   );
+  await sources.getByRole('button', { name: 'Alburnite Dust' }).click();
   const more = sources.getByRole('button', { name: /^\d+ more$/ });
   await more.click();
   await sources.getByRole('button', { name: 'Raw Cerite Ore' }).waitFor();
   assert.equal(await more.count(), 0);
   await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).click();
-  await origin.getByText(/Raw Tellurium Ore\s+falls with a meteor that takes/).waitFor();
+  await origin.getByRole('heading', { name: 'Find Raw Tellurium Ore' }).waitFor();
   await lead.click();
   await finish();
   const fromLead = await page.locator('.chain-steps').innerText();

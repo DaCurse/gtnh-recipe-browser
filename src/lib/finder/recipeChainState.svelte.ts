@@ -4,7 +4,7 @@ import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
 import type { ChainSource } from './chainSources';
 import type { ChainMethod, ChainPath } from './recipeChain';
-import type { ChainStart } from './recipeChainSources';
+import type { ChainStart, ChainWay } from './recipeChainSources';
 import type { Recipe } from '../types';
 
 /** The methods of a wider search, added to those shown so that nothing moves. */
@@ -41,7 +41,7 @@ export class RecipeChainState {
   error = $state('');
   paths = $state.raw<Array<ChainPath & { recipes: Recipe[]; routes: Array<Recipe[] | null> }>>([]);
   /** What the output can be made from, if the person named nothing that they have. */
-  ways = $state.raw<ChainStart[][]>([]);
+  ways = $state.raw<ChainWay[]>([]);
   /** Where the output is found, if there is no need to make it. */
   found = $state.raw<ChainSource>();
   /** The one of the sources that the routes start with. */
@@ -105,7 +105,7 @@ export class RecipeChainState {
         if (message.type === 'sources') {
           this.ways = message.ways;
           this.found = message.found;
-          this.start = this.ways[0]?.[0]?.id ?? '';
+          this.start = this.ways[0]?.sources[0]?.id ?? '';
           if (!this.start) this.loading = false;
           return;
         }
@@ -267,10 +267,7 @@ export class RecipeChainState {
             maxDepth,
             allowExtras,
             routeLimit: this.routeLimit,
-            // A source is listed for a way that may not be its easiest one.
-            machine: inputs.length
-              ? undefined
-              : this.ways.flat().find(({ id }) => id === this.start)?.machine,
+            line: inputs.length ? undefined : this.source?.line,
           });
         } catch (error) {
           this.error = error instanceof Error ? error.message : String(error);
@@ -280,6 +277,10 @@ export class RecipeChainState {
       // The worker drops what it is doing for the next request, which can be sent before this runs.
       return () => this.resolveController?.abort();
     });
+  }
+  /** The source that the routes begin with, if there are no inputs. */
+  get source(): ChainStart | undefined {
+    return this.ways.flatMap(({ sources }) => sources).find(({ id }) => id === this.start);
   }
   startWith(source: string) {
     this.start = source;

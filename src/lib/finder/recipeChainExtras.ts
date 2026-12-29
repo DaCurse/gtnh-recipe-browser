@@ -9,6 +9,7 @@ import {
   type ChainRelevance,
 } from './chainRelevance';
 import type { ChainGraph, ChainMethod, ChainPath, ChainProgress } from './recipeChain';
+import type { ChainLine } from './recipeChainSources';
 
 const sorted = (nodes: ReadonlySet<number>) =>
   [...nodes].sort((one, other) => one - other).join('+');
@@ -50,6 +51,8 @@ export interface ExtrasOptions {
   outputs: string[];
   maxDepth: number;
   routeLimit: number;
+  /** The route that comes first, if it is known. */
+  line?: ChainLine;
   signal?: AbortSignal;
   onProgress?: (progress: ChainProgress) => void;
 }
@@ -58,7 +61,7 @@ export async function searchWithExtras(
   graph: ChainGraph,
   relevance: ChainRelevance,
   lookup: ReadonlyMap<string, number>,
-  { inputs, outputs, maxDepth, routeLimit, signal, onProgress }: ExtrasOptions,
+  { inputs, outputs, maxDepth, routeLimit, line, signal, onProgress }: ExtrasOptions,
 ): Promise<ChainPath[]> {
   const { recipes } = graph;
   const { members, groupsOf, consumers, producers, processors } = relevance.links;
@@ -308,6 +311,21 @@ export async function searchWithExtras(
     };
     await explore();
     await explore(purposeMade);
+    /** The steps of the route that comes first, whatever it costs. */
+    let lead: number[] | undefined;
+    if (line) {
+      const whole = completed(line);
+      const route = hasIdleStep(whole.steps, target) ? line : whole;
+      const way = method(route.steps, target);
+      let same = found.find(({ steps }) => method(steps, target) === way);
+      if (!same) {
+        const stops = line.nodes.map((node) => family[node]!);
+        same = { steps: route.steps, cost: route.cost, nodes: line.nodes, stops, line: false };
+        found.push(same);
+        ways.add(way);
+      }
+      lead = same.steps;
+    }
     onProgress?.({ visited, recipes: work });
     const farFetched =
       found.length > 0 &&
@@ -412,6 +430,10 @@ export async function searchWithExtras(
           pick = index;
         }
       });
+      if (lead && !routes.length) {
+        pick = pool.findIndex(({ steps }) => steps === lead);
+        lowest = pool[pick]!.cost;
+      }
       if (pick < 0) break;
       first = Math.min(first, lowest);
       if (lowest >= first + weights.behind * share) break;
