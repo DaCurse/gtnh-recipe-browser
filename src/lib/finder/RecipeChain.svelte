@@ -3,6 +3,7 @@
   import ChoiceRow from './ChoiceRow.svelte';
   import ChainOrigin from './ChainOrigin.svelte';
   import ChainRoute from './ChainRoute.svelte';
+  import ItemActionRow from '../items/ItemActionRow.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
   import WayIcon from './WayIcon.svelte';
   import Checkbox from '../ui/Checkbox.svelte';
@@ -13,7 +14,7 @@
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Select from '../ui/Select.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
-  import type { ChainSource } from './chainSources';
+  import { COLLECTED, type ChainSource } from './chainSources';
   import type { ChainWay } from './recipeChainSources';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
@@ -45,6 +46,9 @@
   );
   /** What to try if there is no way through what the person asked for. */
   const missed = $derived(constraints.through ? `go without ${label(constraints.through)}, ` : '');
+  /** The machine that takes a source out of the air. */
+  const collector = ({ id }: ChainSource) => entries.get(COLLECTED.get(id)?.machine ?? '');
+  const paged = (source: ChainSource) => !!source.pages?.length || !!collector(source);
   const PLACES = 4;
   /** Where a source is found, as the text before and after its name and the names that follow. */
   const whereabouts = ({ places, small, meteors, asteroid, drop }: ChainSource) => {
@@ -105,9 +109,26 @@
   {/if}
 {/snippet}
 {#snippet page(source: ChainSource)}
-  {#key source.id}
-    <ChainOrigin {repository} pages={source.pages!} name={label(source.id)} {entries} {navigate} />
-  {/key}
+  {@const machine = collector(source)}
+  {#if machine}
+    <div class="collector">
+      <ItemActionRow
+        entry={machine}
+        note={`Collects ${label(source.id)} in the ${label(source.places[0]!).replace(/^The /, '')}`}
+        actions={[{ label: 'Recipes', run: () => navigate(machine.id, 'recipes') }]}
+      />
+    </div>
+  {:else}
+    {#key source.id}
+      <ChainOrigin
+        {repository}
+        pages={source.pages!}
+        name={label(source.id)}
+        {entries}
+        {navigate}
+      />
+    {/key}
+  {/if}
 {/snippet}
 
 <section class="chain-view" aria-label="Recipe chain results">
@@ -127,7 +148,7 @@
   </div>
   {#if chain.found && !chain.loading && !chain.ways.length}
     <EmptyState title="No need to make this" />
-    {#if chain.found.pages?.length}
+    {#if paged(chain.found)}
       <div class="found-page">{@render page(chain.found)}</div>
     {:else}
       <div class="found">{@render where(chain.found)}</div>
@@ -177,7 +198,7 @@
           {@render more(way.sources, sources)}
         </ChoiceRow>
       {/if}
-      {#if chain.source && !chain.source.pages?.length}{@render where(chain.source)}{/if}
+      {#if chain.source && !paged(chain.source)}{@render where(chain.source)}{/if}
     </section>
   {/if}
   {#if chain.loading && !chain.expanding}
@@ -298,9 +319,14 @@
       {/snippet}
       {#if found}
         {#snippet place()}{@render page(chain.source!)}{/snippet}
-        {@const origin = chain.source?.pages?.length
-          ? { entry: entries.get(chain.source.id), page: place }
-          : undefined}
+        {@const origin =
+          chain.source && paged(chain.source)
+            ? {
+                entry: entries.get(chain.source.id),
+                machine: collector(chain.source),
+                page: place,
+              }
+            : undefined}
         {#key route}
           <ChainRoute
             {header}
@@ -438,6 +464,13 @@
   }
   .found {
     text-align: center;
+  }
+  .collector {
+    max-width: 550px;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 2px solid var(--color-border);
+    background: var(--color-surface-sunken);
   }
   .found-page {
     max-width: 550px;

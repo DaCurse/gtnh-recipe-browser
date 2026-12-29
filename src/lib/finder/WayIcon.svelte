@@ -10,7 +10,7 @@
 </script>
 
 {#if entry && machine}
-  <div class="pair">
+  <div class="pair" class:frame>
     <ItemIcon {entry} size={32} {frame} />
     <div class="machine"><ItemIcon entry={machine} size={20} frame={false} unpadded /></div>
   </div>
@@ -22,6 +22,8 @@
   .pair {
     position: relative;
     flex: none;
+  }
+  .frame {
     margin-right: 4px;
   }
   .machine {

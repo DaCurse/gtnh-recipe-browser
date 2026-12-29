@@ -448,6 +448,10 @@ try {
   );
   assert.equal(await second.getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // No recipe makes the air of the Nether, so the route begins with the hatch that takes it in.
+  await open([['output', 'f:gregtech:nethersemifluid']]);
+  await origin.getByRole('heading', { name: 'Find Nether Air' }).waitFor({ timeout: 120000 });
+  assert.match(await origin.innerText(), /Air Intake Hatch\s+Collects Nether Air in the Nether/);
   await open([['output', 'i:gregtech:gt.metaitem.03:5089']]);
   await page.getByText('No need to make this').waitFor({ timeout: 120000 });
   await open([

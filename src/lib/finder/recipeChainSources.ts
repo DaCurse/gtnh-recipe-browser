@@ -74,6 +74,9 @@ function stagesFrom(
   sources: ReadonlyMap<number, ChainSource>,
 ): Uint8Array {
   const { members, groupsOf, consumers } = relevance.links;
+  const made = new Uint8Array(ids.length);
+  for (const [, , , outputs] of recipes)
+    for (const output of outputs) for (const item of members(output)) made[item] = 1;
   const stages = new Uint8Array(ids.length).fill(NEVER);
   const missing = Uint8Array.from(recipes, ([, , inputs]) => inputs.length);
   const layers = Array.from({ length: NEVER + 1 }, (): number[] => []);
@@ -86,7 +89,7 @@ function stagesFrom(
   ids.forEach((id, node) => {
     const source = sources.get(node);
     if (source) reach(node, source.stage);
-    else if (!relevance.made[node] && !ORE.test(id)) reach(node, UNKNOWN);
+    else if (!made[node] && !ORE.test(id)) reach(node, UNKNOWN);
   });
   const finish = (recipe: number) => {
     const at = Math.min(NEVER - 1, Math.max(stage, Math.ceil(relevance.stageOf(recipe))));
@@ -207,9 +210,9 @@ export function surveySources(
       starts.set(raw, { id: ids[raw]!, stage, places: [], asteroid: true });
     }
   });
+  const made = new Set(recipes.flatMap(([, , , outputs]) => outputs.flatMap(members)));
   /** Neither made nor found, such as the combs of bees and the leaves of crops. */
-  const foreign = (item: number) =>
-    !relevance.made[item] && !starts.has(item) && !ORE.test(ids[item]!);
+  const foreign = (item: number) => !made.has(item) && !starts.has(item) && !ORE.test(ids[item]!);
   const oreForm = oreForms(graph, relevance, foreign);
   return { starts, stages, popular, fluids, solid, foreign, oreForm };
 }

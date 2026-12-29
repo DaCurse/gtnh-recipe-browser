@@ -2,8 +2,8 @@
   import type { Snippet } from 'svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import RecipeCard from '../recipes/RecipeCard.svelte';
-  import ItemIcon from '../items/ItemIcon.svelte';
   import WayIcon from './WayIcon.svelte';
+  import { COLLECTED } from './chainSources';
   import type { ChainReference, ChainReplacement } from './recipeChain';
   import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
   let {
@@ -30,7 +30,7 @@
     entries: ReadonlyMap<string, CatalogEntry>;
     header: Snippet;
     /** Where the start is found, if the route is to begin with that. */
-    origin?: { entry?: CatalogEntry; page: Snippet };
+    origin?: { entry?: CatalogEntry; machine?: CatalogEntry; page: Snippet };
     machineIcon: (typeId?: string) => CatalogEntry | undefined;
     navigate: (id: string, view: RecipeView) => void;
     /** Looks for routes to something that this one takes from outside. */
@@ -108,11 +108,15 @@
     const members = alternatives.filter((member) => entries.has(member));
     const entry = entries.get(members[0] ?? id);
     const others = members.length - 1;
+    const collected = COLLECTED.get(entry?.id ?? id);
+    const machine = collected && entries.get(collected.machine);
+    const place = collected && entries.get(collected.place);
     const notes = [
       ...(others > 0 ? [`Or ${others} ${others === 1 ? 'other' : 'others'}`] : []),
       ...(amount === 0 ? ['Not used up'] : []),
+      ...(machine && place ? [`${machine.name} in the ${place.name.replace(/^The /, '')}`] : []),
     ];
-    return { entry, name: entry?.name ?? id, note: notes.join(' · ') };
+    return { entry, machine, name: entry?.name ?? id, note: notes.join(' · ') };
   }
   /** Steps on screen now, marked in the overview. */
   const visible = new SvelteSet<number>();
@@ -166,7 +170,9 @@
             onclick={() => show(0)}
           >
             <span class="number"></span>
-            {#if origin.entry}<ItemIcon entry={origin.entry} size={32} frame={false} />{/if}
+            {#if origin.entry}
+              <WayIcon entry={origin.entry} machine={origin.machine} frame={false} />
+            {/if}
             <span class="made">{origin.entry?.name}<small>Where to find it</small></span>
           </button>
         </li>
@@ -232,10 +238,10 @@
         <h3 id={`${uid}-extras`}>Also needs</h3>
         <ul>
           {#each extras as extra (extra.id)}
-            {@const { entry, name, note } = shown(extra)}
+            {@const { entry, machine, name, note } = shown(extra)}
             <li>
               <button class="row" onclick={() => navigate(extra.id, 'recipes')}>
-                {#if entry}<ItemIcon {entry} size={32} frame={false} />{/if}
+                {#if entry}<WayIcon {entry} {machine} frame={false} />{/if}
                 <span class="made"
                   >{name}{#if note}<small>{note}</small>{/if}</span
                 >

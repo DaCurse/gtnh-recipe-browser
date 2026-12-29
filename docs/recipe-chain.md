@@ -42,9 +42,10 @@ selects the first, and searches for routes from it as if it were the input.
   also bring rock, glass and blocks of metal, so of other blocks only those count that the ore dictionary calls an ore,
   such as ancient debris.
 - **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
-  some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand. Nether air
-  has no recipe or page either. A fluid that only comes out of its own cells is taken for something that is at hand
-  around stage 4, like what bees and crops give, but nothing is made from it alone.
+  some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
+- **Air from other places.** Nether air and toxic air have no recipe or page either, as only the code of the Air Intake
+  Hatch knows of them. `COLLECTED` in `chainSources.ts` names both, with the hatch and the dimension. They are the only
+  exceptions of this kind.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
   the item that it takes. What takes a source or a machine from past the middle of the game comes after all others,

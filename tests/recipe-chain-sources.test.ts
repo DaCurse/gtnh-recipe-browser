@@ -407,40 +407,36 @@ describe('where something comes from', () => {
     ]);
   });
 
-  it('knows that a fluid which only its own cells give comes from elsewhere', async () => {
-    const cell = (name: string): Array<[string, string]> => [
-      [`f:${name} i:cell`, `i:${name}`],
-      [`i:${name}`, `f:${name} i:cell`],
+  it('collects the air of the Nether, though recipes only empty cells of it', async () => {
+    const air = 'f:gregtech:netherair';
+    const rows: Array<[string, string]> = [
+      [`${air} i:cell`, 'i:full'],
+      ['i:full', `${air} i:cell`],
+      [air, 'f:semifluid'],
     ];
-    const graph = (own: Array<[string, string]>) => [
-      ...own,
-      ...cell('a'),
-      ...cell('b'),
-      ['i:ore f:gas', 'i:mud'] as [string, string],
-      ['i:mud', 'i:metal'] as [string, string],
-    ];
-    const effort = (rows: Array<[string, string]>) => {
-      const ids = [...new Set(rows.flatMap((row) => row.join(' ').split(' ')))];
-      const nodes = (text: string) => text.split(' ').map((id) => ids.indexOf(id));
-      const relevance = new ChainRelevance(
-        {
-          ids,
-          groups: [],
-          shards: ['press'],
-          recipes: rows.map(([inputs, outputs], index) => [
-            0,
-            index,
-            nodes(inputs),
-            nodes(outputs),
-            [],
-          ]),
-        },
-        {},
-      );
-      return relevance.effort[ids.indexOf('i:metal')]!;
-    };
-    expect(effort(graph(cell('gas')))).toBeLessThan(Infinity);
-    expect(effort(graph(cell('gas')))).toBe(effort(graph([])));
+    expect(chainSources([]).find(({ id }) => id === air)).toEqual({
+      id: air,
+      stage: 1,
+      places: [place('Ne')],
+    });
+    expect(await sourcesOf(rows, [air], 'f:semifluid')).toEqual([`${air} < ${air}`]);
+    const ids = [air, 'i:cell', 'i:full', 'f:semifluid', 'f:other'];
+    const relevance = new ChainRelevance(
+      {
+        ids,
+        groups: [],
+        shards: ['press'],
+        recipes: [
+          [0, 0, [0, 1], [2], []],
+          [0, 1, [2], [0, 1], []],
+          [0, 2, [0], [3], []],
+          [0, 3, [4, 1], [2], []],
+          [0, 4, [2], [4, 1], []],
+        ],
+      },
+      {},
+    );
+    expect(relevance.effort[3]).toBeLessThan(10);
   });
 
   it('digs what a meteor brings only if it is an ore that nothing else has', async () => {

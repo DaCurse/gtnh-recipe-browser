@@ -81,6 +81,23 @@ export const TERRAIN = [
   ),
 ];
 
+/**
+ * The air of these places. No recipe makes it, as only the hatch's code knows of it. The recipes
+ * that empty a cell of it say nothing about where it came from.
+ */
+export const COLLECTED: ReadonlyMap<string, { machine: string; place: string }> = new Map(
+  [
+    ['netherair', 'Ne'],
+    ['toxicair', 'Eg'],
+  ].map(([air, place]) => [
+    `f:gregtech:${air}`,
+    {
+      machine: 'i:gregtech:gt.blockmachines:861',
+      place: `i:gtneioreplugin:blockDimensionDisplay_${place}:0`,
+    },
+  ]),
+);
+
 /** What there is everywhere, or grows. */
 const BASICS = [
   ...TERRAIN,
@@ -190,6 +207,7 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
   }
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
+    ...[...COLLECTED].map(([id, { place }]) => ({ id, stage: stageAt(place), places: [place] })),
     ...DROPS.map((id) => ({ id, stage: MOB_FARM, places: [], drop: true as const })),
     ...[...found]
       .filter(([id]) => !BASICS.includes(id))
