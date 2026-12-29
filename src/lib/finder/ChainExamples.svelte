@@ -54,15 +54,19 @@
 <style>
   .examples {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: 4px;
   }
-  button {
+  .examples button.mc-button.small {
+    min-width: 0;
     max-width: 100%;
   }
   span {
     min-width: 0;
     overflow-wrap: anywhere;
+    text-align: left;
+    white-space: normal;
   }
   svg {
     flex: none;

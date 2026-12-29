@@ -78,19 +78,9 @@
     items.slice(finderState.page * PAGE, (finderState.page + 1) * PAGE);
   type Side = 'inputs' | 'through' | 'outputs';
   const SIDES = {
-    inputs: { title: 'Inputs', region: 'Required inputs', one: 'input', hint: 'What goes in?' },
-    through: {
-      title: 'Through',
-      region: 'Intermediate',
-      one: 'intermediate',
-      hint: 'Optional. Only shows routes that use this.',
-    },
-    outputs: {
-      title: 'Outputs',
-      region: 'Required outputs',
-      one: 'output',
-      hint: 'What comes out?',
-    },
+    inputs: { title: 'Inputs', region: 'Required inputs', one: 'input' },
+    through: { title: 'Through', region: 'Intermediate', one: 'intermediate' },
+    outputs: { title: 'Outputs', region: 'Required outputs', one: 'output' },
   };
   const sides = $derived<Side[]>(
     mode === 'chain' ? ['inputs', 'through', 'outputs'] : ['inputs', 'outputs'],
@@ -185,7 +175,7 @@
     </nav>
     <div class="finder-constraints" class:three={sides.length > 2}>
       {#each sides as side (side)}
-        {@const { title, region, one, hint } = SIDES[side]}
+        {@const { title, region, one } = SIDES[side]}
         <!-- On phones, the optional one waits until there is something to look for. -->
         <section
           class="constraint-side"
@@ -224,9 +214,9 @@
                   onclick={() => remove(side, id)}><CloseIcon /></button
                 >
               </div>
-            {:else}<p class="side-hint">
-                {hint}
-              </p>{/each}
+            {:else}{#if side === 'through'}<p class="side-hint">
+                  Optional. Only shows routes that use this.
+                </p>{/if}{/each}
           </div>
         </section>
       {/each}
@@ -251,8 +241,8 @@
           text={constraints.outputs.length
             ? 'Pick something you have, or keep only one output to get suggestions.'
             : constraints.inputs.length
-              ? 'Pick something you want to make.'
-              : 'Pick what you want to make, or try one of these.'}
+              ? 'Find routes to it from your inputs.'
+              : 'Find routes to any item or try one of these.'}
         >
           {#if !hasConstraints}<ChainExamples {entries} open={change} />{/if}
         </EmptyState>
@@ -360,7 +350,7 @@
         <EmptyState
           search
           title="Add an ingredient to start"
-          text="Pick something you have or something you want to make."
+          text="Find recipes that use it or make it."
         />
       {:else if !missing && !finderState.loading && !filtered.length}
         <EmptyState
@@ -505,7 +495,7 @@
     border: 2px solid var(--color-border);
     background: var(--color-surface-sunken);
   }
-  .ingredient-chips {
+  .ingredient-chips > :first-child {
     margin-top: 10px;
   }
   .ingredient-chip {

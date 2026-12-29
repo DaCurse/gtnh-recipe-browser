@@ -88,7 +88,7 @@
   {@render bubble(
     '.finder-modes button:last-child',
     'The finder got revamped',
-    'Recipe chain finds better routes now.',
+    'Recipe chain finds more relevant routes now.',
   )}
 {:else if step === 2}
   {@render bubble(
