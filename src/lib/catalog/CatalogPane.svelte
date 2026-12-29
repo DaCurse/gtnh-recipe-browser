@@ -51,6 +51,7 @@
     searchContext = 'catalog',
     filter = $bindable('all'),
     controllers,
+    without,
     reveal,
   }: {
     selected?: CatalogEntry;
@@ -69,6 +70,8 @@
     filter?: CatalogFilter;
     /** The items that open a multiblock of their own. */
     controllers?: ReadonlyMap<string, unknown>;
+    /** Leaves out some items. */
+    without?: (id: string) => boolean;
     /** An item that comes first, whatever the order. */
     reveal?: string;
   } = $props();
@@ -170,9 +173,10 @@
   }
   // Sorting takes long on phones. The unfiltered list is the same object again when the
   // multiblocks arrive, so that it isn't sorted twice.
-  const filteredCatalog = $derived(
-    filterCatalog(searchableCatalog, shownFilter.value, controllers),
-  );
+  const filteredCatalog = $derived.by(() => {
+    const filtered = filterCatalog(searchableCatalog, shownFilter.value, controllers);
+    return without ? filtered.filter(({ id }) => !without(id)) : filtered;
+  });
   /** Items that differ only in their data share one entry of the list. */
   const withVariants = $derived(
     filteredCatalog.reduce((total, { variantCount }) => total + variantCount, 0),

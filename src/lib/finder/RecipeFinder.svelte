@@ -91,6 +91,11 @@
   const selected = $derived(sides.flatMap(chosen));
   const hasConstraints = $derived(selected.length > 0);
   const missing = $derived(selected.filter((id) => !entries.has(id)).length);
+  /**
+   * The items that NEI draws fluids with. They look like the fluids and come before them, but no
+   * recipe has one. For now only the finder hides them.
+   */
+  const FLUID_DISPLAY = /^i:(NotEnoughItems:neiFluidDisplay|gregtech:gt\.GregTech_FluidDisplay):/;
   let picker = $state<Side | null>(null);
   let pickerQuery = $state('');
   let pickerInput = $state<HTMLInputElement>();
@@ -420,6 +425,7 @@
         catalog={repository.browseEntries}
         entryById={repository.browseEntriesById}
         exactEntryById={entries}
+        without={(id) => FLUID_DISPLAY.test(id)}
         loadSearchDocuments={(ore) => repository.loadSearchDocuments(ore)}
         bind:sidebarWidth={pickerWidth}
         bind:sidebarResizing={resizing}

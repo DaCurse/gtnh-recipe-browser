@@ -260,6 +260,12 @@ try {
   console.log(JSON.stringify({ phase: 'grouped-subset-ready' }));
   // Exact NBT variant selection works inside the native dialog.
   await page.getByRole('button', { name: '+ Add input', exact: true }).click();
+  // NEI's stand-ins for fluids look like the fluids, but no recipe has them.
+  const search = picker.getByRole('textbox', { name: 'Search catalog', exact: true });
+  await search.fill('Naquadah-Rich Solution');
+  await picker.locator('.item-tile').first().waitFor();
+  await search.fill('Naquadah-Rich Solution @NotEnoughItems');
+  await picker.getByText('No items found', { exact: true }).waitFor();
   await picker
     .getByRole('textbox', { name: 'Search catalog', exact: true })
     .fill('Agapanthus Pollen');
