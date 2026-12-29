@@ -87,14 +87,14 @@
 {#if step === 1}
   {@render bubble(
     '.finder-modes button:last-child',
-    'Recipe Finder, revamped',
-    'Recipe chain now finds much better routes from one item to another.',
+    'The finder got revamped',
+    'Recipe chain finds better routes now.',
   )}
 {:else if step === 2}
   {@render bubble(
     '.constraint-side[data-side="inputs"]',
     'Inputs are optional',
-    'Without any, you see what you can start from.',
+    'Leave this empty to see what you can start from.',
   )}
 {:else if step === 3}
   {@render bubble(
