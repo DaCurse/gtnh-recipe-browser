@@ -35,7 +35,31 @@ try {
   await page.getByRole('link', { name: 'Recipe Finder', exact: true }).click();
   await page.getByRole('button', { name: 'Recipe chain', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('finder-mode'), 'chain');
+  // An empty chain explains itself on request and has something to try.
+  const info = page.getByRole('button', { name: 'How this works' });
+  await info.hover();
+  assert.match(await page.getByRole('note').innerText(), /machine tiers aren’t checked/);
+  // What only the mouse opened leaves the buttons below it free.
+  await page.getByRole('button', { name: 'Recipe chain', exact: true }).hover();
+  assert.equal(await page.getByRole('note').count(), 0);
+  await info.click();
+  await page.mouse.move(0, 0);
+  await page.getByRole('note').click();
+  await page.mouse.move(0, 0);
+  assert.equal(await page.getByRole('note').count(), 0);
+  await info.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('note').count(), 0);
+  const examples = page.locator('.empty-state button');
+  assert.equal(await examples.count(), 3);
   assert.equal(graphReads.length, 0, 'An empty chain must not load the graph');
+  await examples.first().click();
+  await page.locator('.chain-steps').waitFor({ timeout: 120000 });
+  const asked = new URL(page.url()).searchParams;
+  assert.equal(asked.getAll('input').length, 1);
+  assert.equal(asked.getAll('output').length, 1);
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
+  assert.equal(await examples.count(), 3);
   await page.evaluate(
     ({ molten, dust }) => {
       const url = new URL(location.href);

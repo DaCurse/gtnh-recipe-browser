@@ -110,7 +110,6 @@
       />
     </div>
   </div>
-  <p class="chain-note">Amounts and machine tiers aren’t checked.</p>
   {#if chain.found && !chain.loading && !chain.ways.length}
     <EmptyState title="No need to make this" />
     {#if chain.found.pages?.length}

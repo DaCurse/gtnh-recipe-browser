@@ -7,11 +7,13 @@
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import CloseIcon from '../ui/CloseIcon.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
   import Pager from '../ui/Pager.svelte';
   import ProgressBar from '../ui/ProgressBar.svelte';
   import Window from '../ui/Window.svelte';
   import { pageRange } from '../ui/pageRange';
   import { countFontSize } from '../recipes/countFontSize';
+  import ChainExamples from './ChainExamples.svelte';
   import RecipeChain from './RecipeChain.svelte';
   import RecipeChoices from './RecipeChoices.svelte';
   import { choicesByMachine } from './recipeChoices';
@@ -118,7 +120,18 @@
   <div class="finder-content">
     <div class="finder-heading">
       <div>
-        <h1 id="finder-title">{mode === 'chain' ? 'Recipe chain' : 'Recipe finder'}</h1>
+        <div class="finder-title">
+          <h1 id="finder-title">{mode === 'chain' ? 'Recipe chain' : 'Recipe finder'}</h1>
+          <InfoTip label="How this works">
+            {#if mode === 'chain'}
+              Add what you want to make. Add what you have too, or leave the inputs empty to see
+              what it comes from. Amounts and machine tiers aren’t checked.
+            {:else}
+              Matches include every selected input and output. Extra ingredients are allowed;
+              amounts are ignored. Interchangeable ingredients are supported.
+            {/if}
+          </InfoTip>
+        </div>
         <p>
           {mode === 'chain'
             ? 'Trace a route from available inputs to the outputs you want.'
@@ -180,11 +193,6 @@
         </section>
       {/each}
     </div>
-    <p class="finder-hint">
-      {mode === 'chain'
-        ? 'Add what you want to make. Add what you have too, or leave the inputs empty to see what it comes from.'
-        : 'Matches include every selected input and output. Extra ingredients are allowed; amounts are ignored. Interchangeable ingredients are supported.'}
-    </p>
     {#if missing}<div class="finder-warning" role="alert">
         <b
           >{missing === 1 ? 'One ingredient isn’t' : `${missing} ingredients aren’t`} in {repository.gtnhVersion}</b
@@ -200,12 +208,16 @@
         <RecipeChain {repository} {constraints} {navigate} />
       {:else}
         <EmptyState
-          search
+          search={hasConstraints}
           title={constraints.outputs.length ? 'Add an input' : 'Add an output'}
           text={constraints.outputs.length
             ? 'Pick something you have, or keep only one output to see what it comes from.'
-            : 'Pick something you want to make.'}
-        />
+            : constraints.inputs.length
+              ? 'Pick something you want to make.'
+              : 'Pick what you want to make, or try one of these.'}
+        >
+          {#if !hasConstraints}<ChainExamples {entries} open={change} />{/if}
+        </EmptyState>
       {/if}
     {:else}
       {#if hasConstraints && !missing}
@@ -411,8 +423,14 @@
     color: var(--color-text-subtle);
     line-height: 1.5;
   }
+  .finder-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
   .finder-heading p {
-    margin: 6px 0 0;
+    margin: 2px 0 0;
   }
   .finder-modes {
     display: flex;
@@ -424,7 +442,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
-    margin-top: 20px;
+    margin-block: 20px 24px;
   }
   .constraint-side {
     min-width: 0;
@@ -478,10 +496,6 @@
   .side-hint {
     margin: 0;
     font-size: var(--text-md);
-  }
-  .finder-hint {
-    margin: 12px 0 24px;
-    font-size: var(--text-sm);
   }
   .finder-bar {
     height: 6px;

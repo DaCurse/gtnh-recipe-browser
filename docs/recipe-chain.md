@@ -6,6 +6,9 @@ dataset. Each target is solved on its own and may use only some of the starting 
 It answers "can I get there?" and leaves amounts, energy, voltage, owned machines and speed to you. An output with a
 chance counts as possible, but surer ways come first.
 
+With nothing chosen, the page offers the examples of `src/lib/finder/ChainExamples.svelte`, less those whose items the
+version doesn't have.
+
 ## Two ways to search
 
 |                       | Allow other ingredients (default)                                                             | Off (strict)                                                   |
