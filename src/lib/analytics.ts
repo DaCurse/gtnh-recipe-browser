@@ -309,6 +309,11 @@ export function markGuide(guide: string) {
   };
 }
 
+/** For what ends after the guide that began it. Goes into the properties of its event. */
+export function currentGuide(): Properties {
+  return shownGuides[0] ? { guide: shownGuides[0] } : {};
+}
+
 export function trackEvent(name: EventName, properties: Properties = {}) {
   for (const listener of interactionListeners) listener(name);
   if (!enabled()) return;
@@ -325,7 +330,7 @@ export function trackEvent(name: EventName, properties: Properties = {}) {
     properties: {
       document_id: state.id,
       shell_revision: typeof __SHELL_REVISION__ === 'string' ? __SHELL_REVISION__ : 'unknown',
-      ...(shownGuides[0] && { guide: shownGuides[0] }),
+      ...currentGuide(),
       ...clean,
       is_pwa: inInstalledApp(),
       $current_url: analyticsUrl(location.href),

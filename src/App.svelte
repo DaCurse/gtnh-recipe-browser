@@ -28,7 +28,7 @@
   import AppFooter from './lib/shell/AppFooter.svelte';
   import AppHeader from './lib/shell/AppHeader.svelte';
   import ApplicationState from './lib/shell/ApplicationState.svelte';
-  import { discover } from './lib/shell/featureDiscovery.svelte';
+  import { discover, discovered } from './lib/shell/featureDiscovery.svelte';
   import {
     catalogSearchUrl,
     finderUrl,
@@ -121,7 +121,6 @@
   );
 
   if (initial.screen === 'quests') discover('quests');
-  if (initial.screen === 'finder') discover('finder');
 
   // What the finger or the pointer opened belongs to the page it was opened on.
   $effect(() => {
@@ -207,8 +206,15 @@
     pushUrl(url, destination ? { questReturnTo: returnTo } : null);
   }
 
-  function showFinder(next = finderConstraints) {
+  /** The guide starts with a click on the dot, never over a link that someone shared. */
+  let finderGuided = $state(false);
+  function openFinder(next?: RecipeConstraints) {
+    if (!discovered.finder) finderGuided = true;
     discover('finder');
+    if (screen !== 'finder') showFinder(next);
+  }
+
+  function showFinder(next = finderConstraints) {
     screen = 'finder';
     recipeQuery = '';
     finderConstraints = next;
@@ -453,9 +459,7 @@
         questsHref={questbook.url(navigationBase).href}
         {screen}
         openItems={() => showItemList()}
-        openFinder={() => {
-          if (screen !== 'finder') showFinder();
-        }}
+        openFinder={() => openFinder()}
         openQuests={() => {
           if (screen !== 'quests') showQuests();
         }}
@@ -510,7 +514,7 @@
           questHref={questbook.url(navigationBase).href}
           openQuests={() => showQuests()}
           openItems={() => showItemList(true)}
-          openFinder={() => showFinder({ inputs: [], outputs: [] })}
+          openFinder={() => openFinder({ inputs: [], outputs: [] })}
           navigate={select}
         />
       {:else if screen === 'quests'}
@@ -550,6 +554,8 @@
             }}
             constraints={finderConstraints}
             change={showFinder}
+            guided={finderGuided}
+            endGuide={() => (finderGuided = false)}
             navigate={select}
           />
         {:catch}

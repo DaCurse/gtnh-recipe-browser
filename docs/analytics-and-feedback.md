@@ -88,6 +88,7 @@ project on the official address, and local development. It also fails when a `ph
 - `duration_ms` is what the person waited, with the search for starting points. `load_ms` comes on top: the recipes load
   once, before the first search.
 - `expanded` marks a search for more routes. Its counts include the routes from before.
+- `guide` is `finder` for the example that the tutorial opens. Leave these out when counting what people look for.
 
 ## Feedback worker
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { trackEvent } from '../analytics';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import { EXAMPLES } from './chainExamples';
   import type { CatalogEntry } from '../types';
   import type { RecipeConstraints } from './recipeFinder';
   /** Something to click for who doesn't know what to ask a recipe chain. */
@@ -11,12 +12,6 @@
     entries: ReadonlyMap<string, CatalogEntry>;
     open: (constraints: RecipeConstraints) => void;
   } = $props();
-  /** One for early on, one that surprises, and one that leaves open what it comes from. */
-  const EXAMPLES: Array<{ input?: string; output: string }> = [
-    { input: 'i:minecraft:dirt:0', output: 'i:gregtech:gt.metaitem.01:2019' },
-    { input: 'i:minecraft:potato:0', output: 'f:gregtech:molten.epoxid' },
-    { output: 'i:gregtech:gt.metaitem.01:2070' },
-  ];
   /** Not every version has all of them. */
   const examples = $derived(
     EXAMPLES.flatMap(({ input, output }) => {

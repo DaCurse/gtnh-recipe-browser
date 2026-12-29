@@ -6,12 +6,13 @@ const [appUrl] = process.argv.slice(2);
 const browser = await launchBrowser();
 const TIMEOUT = { timeout: 120000 };
 
-async function open() {
+async function open({ script } = {}) {
   const context = await browser.newContext({
     serviceWorkers: 'block',
     viewport: { width: 1280, height: 960 },
   });
   const collected = await collectEvents(context, appUrl);
+  if (script) await context.addInitScript(script);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -131,6 +132,22 @@ try {
   assertNoIds(fresh.events);
   await fresh.context.unrouteAll({ behavior: 'ignoreErrors' });
   await fresh.context.close();
+
+  // The guide's own example doesn't count as something that a visitor looked for.
+  const guided = await open({ script: () => localStorage.removeItem('gtnh-finder-2-discovered') });
+  await guided.page.goto(SITE_URL);
+  await guided.page.getByRole('link', { name: 'Recipe Finder', exact: true }).click(TIMEOUT);
+  for (const step of [1, 2, 3, 4]) {
+    await guided.waitEvent('guide_step_viewed', (p) => p.guide === 'finder' && p.step === step);
+    await guided.page.locator('.bubble footer button').click();
+  }
+  const ended = await guided.waitEvent('guide_finished');
+  assert.equal(ended.properties.completed, true);
+  const search = await guided.waitEvent('chain_search_completed');
+  assert.equal(search.properties.guide, 'finder');
+  assert.ok(search.properties.way_count > 1, 'The example has routes to compare');
+  await guided.context.unrouteAll({ behavior: 'ignoreErrors' });
+  await guided.context.close();
   console.log('Usage of the recipe finder and recipe chain is reported');
 } finally {
   await browser.close();

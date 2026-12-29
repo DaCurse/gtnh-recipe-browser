@@ -4,9 +4,10 @@ import { launchBrowser } from './harness.mjs';
 /* global getComputedStyle, document, innerWidth */
 const [base, screenshots] = process.argv.slice(2);
 if (screenshots) await mkdir(screenshots, { recursive: true });
-const browser = await launchBrowser();
+const browser = await launchBrowser({ guided: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await context.addInitScript(() => localStorage.setItem('gtnh-multiblocks-discovered', '1'));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -55,6 +56,7 @@ try {
   await finder.click();
   await page.getByRole('heading', { name: 'Recipe finder', exact: true }).waitFor();
   assert.equal(await finderBlip.count(), 0);
+  await page.locator('.bubble').getByRole('button', { name: 'Close' }).click();
   const home = page.getByRole('link', { name: 'GTNH Recipe Browser home', exact: true });
   await home.click();
   await page.locator('.hero').waitFor();

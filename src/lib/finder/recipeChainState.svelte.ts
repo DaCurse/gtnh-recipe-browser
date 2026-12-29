@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { trackEvent } from '../analytics';
+import { currentGuide, trackEvent } from '../analytics';
 import { loadFailure } from '../dataset/loadDiagnostics';
 import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
@@ -63,6 +63,7 @@ export class RecipeChainState {
   private searchKey = '';
   private requestedMore = false;
   private searchStarted = 0;
+  private guide = {};
   /** How long the first search had to wait for the recipes, until an event has told. */
   private loadedIn?: number;
   /** The person waits for the first search from a source since the sources were asked for. */
@@ -205,6 +206,7 @@ export class RecipeChainState {
         this.resolveController?.abort();
         this.request++;
         this.searchStarted = performance.now();
+        this.guide = currentGuide();
         this.suggesting = true;
         this.startPicked = false;
         this.paths = [];
@@ -247,7 +249,10 @@ export class RecipeChainState {
         this.expanding = keepResults;
         this.resolveController?.abort();
         this.request++;
-        if (!this.suggesting || inputs.length) this.searchStarted = performance.now();
+        if (!this.suggesting || inputs.length) {
+          this.searchStarted = performance.now();
+          this.guide = currentGuide();
+        }
         this.suggesting = false;
         if (!keepResults) this.paths = [];
         this.error = '';
@@ -319,6 +324,7 @@ export class RecipeChainState {
     const count = (of: (path: (typeof found)[number]) => number) =>
       found.reduce((sum, path) => sum + of(path), 0);
     trackEvent('chain_search_completed', {
+      ...this.guide,
       ...this.asked,
       ...this.started,
       input_count: inputs.length,

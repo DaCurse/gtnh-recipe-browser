@@ -10,7 +10,10 @@ function skipGuide(browser) {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (options) => {
     const context = await newContext(options);
-    await context.addInitScript(() => localStorage.setItem('gtnh-multiblocks-discovered', '1'));
+    await context.addInitScript(() => {
+      localStorage.setItem('gtnh-multiblocks-discovered', '1');
+      localStorage.setItem('gtnh-finder-2-discovered', '1');
+    });
     return context;
   };
   return browser;
@@ -47,7 +50,7 @@ async function launch(options) {
 
 /**
  * Playwright's own Chromium when it is installed, otherwise Chrome or Edge.
- * With `guided`, visitors get the multiblock guide.
+ * With `guided`, visitors get the guides.
  */
 export async function launchBrowser({ guided = false, ...options } = {}) {
   const failures = [];

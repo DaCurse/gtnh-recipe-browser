@@ -52,6 +52,18 @@ try {
   const asked = new URL(page.url()).searchParams;
   assert.equal(asked.getAll('input').length, 1);
   assert.equal(asked.getAll('output').length, 1);
+  const ask = (input, output) =>
+    page.evaluate(
+      ({ input, output }) => {
+        const url = new URL(location.href);
+        url.searchParams.set('input', input);
+        url.searchParams.set('output', output);
+        history.pushState({}, '', url);
+        dispatchEvent(new PopStateEvent('popstate'));
+      },
+      { input, output },
+    );
+  await ask('i:minecraft:dirt:0', 'i:gregtech:gt.metaitem.01:2019');
   // An intermediate leaves only the ways that use it, and stays in the address.
   const through = page.getByRole('region', { name: 'Intermediate', exact: true });
   await through.getByRole('button', { name: 'Add intermediate', exact: true }).click();
@@ -73,16 +85,7 @@ try {
   assert.equal(new URL(page.url()).searchParams.has('through'), false);
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   assert.equal(await examples.count(), 3);
-  await page.evaluate(
-    ({ molten, dust }) => {
-      const url = new URL(location.href);
-      url.searchParams.append('input', molten);
-      url.searchParams.append('output', dust);
-      history.pushState({}, '', url);
-      dispatchEvent(new PopStateEvent('popstate'));
-    },
-    { molten, dust },
-  );
+  await ask(molten, dust);
   const finish = () =>
     page.waitForFunction(
       () => !document.querySelector('.chain-status, .chain-expanding > *'),

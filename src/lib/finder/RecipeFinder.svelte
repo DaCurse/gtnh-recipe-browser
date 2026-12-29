@@ -13,6 +13,7 @@
   import Window from '../ui/Window.svelte';
   import { pageRange } from '../ui/pageRange';
   import { countFontSize } from '../recipes/countFontSize';
+  import FinderGuide from './FinderGuide.svelte';
   import ChainExamples from './ChainExamples.svelte';
   import RecipeChain from './RecipeChain.svelte';
   import RecipeChoices from './RecipeChoices.svelte';
@@ -29,9 +30,13 @@
     navigate,
     mode = 'recipes',
     setMode,
+    guided = false,
+    endGuide,
   }: {
     mode?: 'recipes' | 'chain';
     setMode: (mode: 'recipes' | 'chain') => void;
+    guided?: boolean;
+    endGuide: () => void;
     repository: DatasetRepository;
     constraints: RecipeConstraints;
     change: (next: RecipeConstraints) => void;
@@ -184,6 +189,7 @@
         <!-- On phones, the optional one waits until there is something to look for. -->
         <section
           class="constraint-side"
+          data-side={side}
           class:later={side === 'through' && !hasConstraints}
           aria-label={region}
         >
@@ -395,6 +401,10 @@
     {/if}
   </div>
 </main>
+
+{#if guided}
+  <FinderGuide {constraints} {change} {mode} {setMode} close={endGuide} />
+{/if}
 
 {#if tooltip.entry}
   <FloatingCatalogTooltip entry={tooltip.entry} x={tooltip.x} y={tooltip.y} />
