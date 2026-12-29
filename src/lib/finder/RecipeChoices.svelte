@@ -23,9 +23,17 @@
   /** The recipe that the person picked. More can arrive before and after it. */
   let picked = $state('');
   const choice = $derived(
-    choices.find((choice) => choice.recipes.some(({ id }) => id === picked)) ?? choices[0]!,
+    choices.find(({ batches }) => batches.flat().some(({ recipe }) => recipe.id === picked)) ??
+      choices[0]!,
   );
-  const recipe = $derived(choice.recipes.find(({ id }) => id === picked) ?? choice.recipes[0]!);
+  /** The picked recipe with its other batch sizes. */
+  const batches = $derived(
+    choice.batches.find((sizes) => sizes.some(({ recipe }) => recipe.id === picked)) ??
+      choice.batches[0]!,
+  );
+  const recipe = $derived(
+    (batches.find(({ recipe }) => recipe.id === picked) ?? batches[0]!).recipe,
+  );
   /** How many buttons show at first, and how many more each time. */
   const SHOWN = 4;
   const MORE = 24;
@@ -37,6 +45,7 @@
   interface Option {
     recipe: Recipe;
     ingredients: Ingredient[];
+    text?: string;
   }
   const title = $derived.by(() => {
     if (!wanted) return 'Makes';
@@ -82,7 +91,8 @@
           >
             {#if entry}<ItemIcon {entry} size={32} />{/if}
             <span
-              >{option.ingredients.map((own) => entryOf(own)?.name ?? own.id).join(' + ') ||
+              >{option.text ||
+                option.ingredients.map((own) => entryOf(own)?.name ?? own.id).join(' + ') ||
                 'Another way'}</span
             >
           </button>
@@ -117,10 +127,20 @@
         wanted ? 'With' : 'From',
         swaps,
         count,
-        (option) => option.recipe.id === recipe.id,
+        (option) => option.recipe === batches[0]!.recipe,
         () => (swapsShown = { of: choice.recipes[0]!.id, count: count + MORE }),
       )}
     {/key}
+  {/if}
+  {#if batches.length > 1}
+    {@render row(
+      'batches',
+      'Batch',
+      batches.map(({ recipe, times }) => ({ recipe, ingredients: [], text: `${times}×` })),
+      batches.length,
+      (option) => option.recipe.id === recipe.id,
+      () => {},
+    )}
   {/if}
   {#key recipe.id}<RecipeCard {recipe} {navigate} resolve={(id) => entries.get(id)} />{/key}
 </section>

@@ -117,6 +117,34 @@ describe('recipe choices', () => {
     expect(names(recipes, outputs('acid'))[0]).toBe('Reactor: sulfur[circuit1,circuit2]');
   });
 
+  it('offers a larger batch of the same as another size, not as another ingredient', () => {
+    const batch = (ore: string, times: number, acid = 300) =>
+      recipe(
+        'Reactor',
+        [
+          item(ore, { amount: times }),
+          item('acid', { amount: acid * times }),
+          kept(`circuit${times}`),
+        ],
+        [item('metal', { amount: 300 * times })],
+      );
+    const recipes = [batch('red', 9), batch('red', 1), batch('blue', 1), batch('blue', 9)];
+    expect(names(recipes, outputs('metal'))).toEqual(['Reactor: acid[red,blue]']);
+    const [reactor] = choicesByMachine(recipes, outputs('metal'));
+    const sizes = reactor!.choices[0]!.batches.map((own) =>
+      own.map(({ recipe, times }) => `${recipe.id} ${times}`),
+    );
+    const [redNine, redOne, blueOne, blueNine] = recipes.map(({ id }) => id);
+    expect(sizes).toEqual([
+      [`${redOne} 1`, `${redNine} 9`],
+      [`${blueOne} 1`, `${blueNine} 9`],
+    ]);
+    // One that saves acid is no mere batch, and its circuit still tells it apart.
+    expect(names([batch('red', 1), batch('red', 9, 200)], outputs('metal'))).toEqual([
+      'Reactor: red[circuit1,circuit9]',
+    ]);
+  });
+
   it('names products when asked for uses, the main one before what comes with it', () => {
     const recipes = [
       recipe('Extruder', ['iron', kept('rodMold')], ['rod']),

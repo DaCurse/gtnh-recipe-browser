@@ -23,7 +23,7 @@
   .machine {
     position: absolute;
     right: -5px;
-    bottom: -4px;
+    bottom: -1px;
     /* Keeps it apart from what it covers. */
     filter: drop-shadow(0 0 1px var(--black-a80)) drop-shadow(0 0 1px var(--black-a80));
   }

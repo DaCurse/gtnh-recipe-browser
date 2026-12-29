@@ -6,6 +6,12 @@ import { isRecycling } from '../recipes/recycling';
 import type { Ingredient, Recipe } from '../types';
 import type { RecipeConstraints } from './recipeFinder';
 
+/** A recipe that does another one several times at once. */
+interface Batch {
+  recipe: Recipe;
+  times: number;
+}
+
 export interface RecipeChoice {
   /** What names it: an ingredient, or a product if the person asked what something is used for. */
   names: Ingredient[];
@@ -13,6 +19,8 @@ export interface RecipeChoice {
   recipes: Recipe[];
   /** What tells each of the recipes from the others. */
   swaps: Ingredient[][];
+  /** Each of the recipes and the same in larger batches, the smallest first. */
+  batches: Batch[][];
   /** Whether it only takes something apart that was made from the result. */
   recycles: boolean;
 }
@@ -48,6 +56,24 @@ const sharedBy = (group: ReadonlyArray<{ taken: Ingredient[] }>) => {
   return first!.filter((ingredient) => sides.every((side) => side.has(identity(ingredient))));
 };
 
+/** How often a recipe does the same as another one with the same ingredients, if that comes out even. */
+function timesOf(recipe: Recipe, other: Recipe): number | undefined {
+  const amounts = (own: Recipe) => {
+    const sums = new Map<string, number>();
+    for (const [side, ingredients] of [consumed(own), own.outputs].entries())
+      for (const ingredient of ingredients) {
+        const key = `${side} ${identity(ingredient)} ${ingredient.chance ?? 1}`;
+        sums.set(key, (sums.get(key) ?? 0) + (ingredient.amount ?? 1));
+      }
+    return sums;
+  };
+  const [many, few] = [amounts(recipe), amounts(other)];
+  if (many.size !== few.size) return;
+  const times = new Set([...few].map(([key, amount]) => (many.get(key) ?? 0) / amount));
+  const [only] = times;
+  return times.size === 1 && Number.isInteger(only) && only! > 1 ? only : undefined;
+}
+
 const collect = <Key, Value>(map: Map<Key, Value[]>, key: Key, value: Value) => {
   const values = map.get(key);
   if (values) values.push(value);
@@ -81,12 +107,30 @@ function recipeChoices(
   known: ReadonlyMap<string, number>,
 ): RecipeChoice[] {
   const wanted = outputs.length > 0;
-  const facts = recipes.map((recipe) => {
+  const all = recipes.map((recipe) => {
     const own = uniqueBy(consumed(recipe));
     const taken = own.length ? own : uniqueBy(recipe.inputs);
     const given = uniqueBy(recipe.outputs);
     return { recipe, taken, given, result: keyOf(given) };
   });
+  // Nine ores at once with another circuit are no other way to go about it.
+  const batches = new Map<Recipe, Batch[]>();
+  const alike = new Map<string, Recipe[]>();
+  for (const { recipe, taken, result } of all)
+    collect(alike, `${keyOf(taken)}\n\n${result}`, recipe);
+  for (const same of alike.values()) {
+    const size = ({ outputs }: Recipe) => outputs[0]?.amount ?? 0;
+    const smallest: Recipe[] = [];
+    for (const recipe of [...same].sort((one, other) => size(one) - size(other))) {
+      const base = smallest.find((other) => timesOf(recipe, other));
+      if (base) batches.get(base)!.push({ recipe, times: timesOf(recipe, base)! });
+      else {
+        smallest.push(recipe);
+        batches.set(recipe, [{ recipe, times: 1 }]);
+      }
+    }
+  }
+  const facts = all.filter(({ recipe }) => batches.has(recipe));
   type Facts = (typeof facts)[number];
 
   /** With how many different results, or ingredients, something goes. */
@@ -224,6 +268,7 @@ function recipeChoices(
     names: names[index]!,
     recipes,
     swaps,
+    batches: recipes.map((recipe) => batches.get(recipe)!),
     recycles,
   }));
 }
