@@ -1,3 +1,4 @@
+import { wholeMaterials } from './chainMethods';
 import { TERRAIN } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 
@@ -234,8 +235,10 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
 }
 
 const GRINDS = /:Macerator$/;
-/** What puts an item together from parts, and what takes it apart again. */
+/** What gives a thing another shape, or gets it out of what it was packed in. */
+const REPACKS = /:(Macerator|Packager|Unpackager|Canner|Fluid%20Canning)$/;
 const MINES = /:(Space%20Mining|Void%20Miner)$/;
+/** What puts an item together from parts. */
 const ASSEMBLES = /Assembl|Crafting%20|Crafter|Extruder/;
 /** The last stage whose machines count as the usual ones. */
 const MIDGAME = 5;
@@ -440,6 +443,28 @@ export class ChainRelevance {
   /** Whether few have a recipe's machine early, so that it says more about a way than what goes in. */
   notable(recipe: number): boolean {
     return this.machineStageOf(recipe) >= NOTABLE;
+  }
+
+  /** The last step that makes the target's material from others. Later ones only shape it. */
+  turnOf(steps: readonly number[], target: number, material = this.family) {
+    const { members } = this.links;
+    const own = (item: number) => material[item] === material[target];
+    return steps.findLast((recipe) => {
+      const [, , inputs, outputs] = this.graph.recipes[recipe]!;
+      return outputs.flatMap(members).some(own) && !inputs.flatMap(members).some(own);
+    });
+  }
+
+  private whole: Uint32Array | undefined;
+  /**
+   * The step that a route is all about: the one that turns something else into the target's
+   * material. An ore already has it, and what is only ground, packed or put together isn't turned.
+   */
+  keyStep(steps: readonly number[], target: number): number | undefined {
+    this.whole ??= wholeMaterials(this.graph.ids, this.family);
+    const turn = this.turnOf(steps, target, this.whole);
+    if (turn === undefined || this.assembles(turn)) return;
+    if (!REPACKS.test(this.machine(turn))) return turn;
   }
 
   /** Whether a recipe puts parts together, none of which is more to the point than another. */

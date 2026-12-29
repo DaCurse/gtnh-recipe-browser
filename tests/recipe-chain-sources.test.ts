@@ -101,7 +101,7 @@ describe('what the world gives', () => {
   });
 });
 
-/** Recipes as text: items are separated by spaces, fluids start with `f:`. */
+/** Recipes as text: items are separated by spaces, fluids start with `f:`. The press is not named. */
 async function sourcesOf(
   rows: Array<[inputs: string, outputs: string, machine?: string]>,
   sources: string[],
@@ -135,11 +135,13 @@ async function sourcesOf(
     places: [place('Ow')],
   }));
   const ways = await graph.sources(all, output, 12);
-  return ways.map(({ through, machine, sources }) => [
-    ...(machine ? [machine] : []),
-    through,
-    sources.map(({ id }) => id),
-  ]);
+  return ways.map((way) =>
+    way.map(({ id, machine, from }) =>
+      (machine?.endsWith(':Press') ? [id] : [id, machine?.split(':').at(-1), from])
+        .filter(Boolean)
+        .join(' < '),
+    ),
+  );
 }
 
 describe('where something comes from', () => {
@@ -154,7 +156,7 @@ describe('where something comes from', () => {
       ['i:else', 'i:other'],
     ];
     expect(await sourcesOf(rows, ['i:far', 'i:near', 'i:else'], 'i:metal')).toEqual([
-      [undefined, ['i:near', 'i:far']],
+      ['i:near', 'i:far'],
     ]);
   });
 
@@ -166,8 +168,8 @@ describe('where something comes from', () => {
       ['i:between', 'i:metal'],
     ];
     expect(await sourcesOf(rows, ['i:own', 'i:one', 'i:two'], 'i:metal')).toEqual([
-      [undefined, ['i:own']],
-      ['i:between', ['i:one', 'i:two']],
+      ['i:own'],
+      ['i:one', 'i:two'],
     ]);
   });
 
@@ -177,9 +179,7 @@ describe('where something comes from', () => {
       ['i:two', 'i:between'],
       ['i:between', 'i:metal'],
     ];
-    expect(await sourcesOf(rows, ['i:one', 'i:two'], 'i:metal')).toEqual([
-      [undefined, ['i:one', 'i:two']],
-    ]);
+    expect(await sourcesOf(rows, ['i:one', 'i:two'], 'i:metal')).toEqual([['i:one', 'i:two']]);
   });
 
   it('puts what is on a far planet behind', async () => {
@@ -189,7 +189,7 @@ describe('where something comes from', () => {
       ['i:crushed', 'i:metal'],
     ];
     expect(await sourcesOf(rows, ['i:planet', 'i:home'], 'i:metal', { 'i:planet': 9 })).toEqual([
-      [undefined, ['i:home', 'i:planet']],
+      ['i:home', 'i:planet'],
     ]);
   });
 
@@ -202,8 +202,23 @@ describe('where something comes from', () => {
       ['i:metal', 'f:metal'],
     ];
     expect(await sourcesOf(rows, ['i:own', 'i:other'], 'i:metal')).toEqual([
-      [undefined, ['i:own']],
-      ['recipeType:gregtech:Fusion%20Reactor', 'f:other', ['i:other']],
+      ['i:own'],
+      ['i:other < Fusion%20Reactor < f:other'],
+    ]);
+  });
+
+  it('names the usual machine too if the rest of the way only shapes the metal', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:lead', 'i:crushed'],
+      ['i:crushed', 'i:nugget', 'Blast%20Furnace'],
+      ['i:nugget', 'i:metal', 'Alloy%20Smelter'],
+      ['i:metal', 'i:nugget'],
+      ['i:other', 'i:a'],
+      ['i:a', 'i:b'],
+      ['i:b', 'i:metal', 'Electrolyzer'],
+    ];
+    expect(await sourcesOf(rows, ['i:lead', 'i:other'], 'i:metal')).toEqual([
+      ['i:lead < Blast%20Furnace < i:crushed', 'i:other < Electrolyzer < i:b'],
     ]);
   });
 
@@ -216,8 +231,8 @@ describe('where something comes from', () => {
       ['f:c', 'i:metal', 'Fusion%20Reactor'],
     ];
     expect(await sourcesOf(rows, ['i:meteor', 'i:other'], 'i:metal', { 'i:meteor': 6 })).toEqual([
-      ['recipeType:gregtech:Fusion%20Reactor', 'f:c', ['i:other']],
-      [undefined, ['i:meteor']],
+      ['i:other < Fusion%20Reactor < f:c'],
+      ['i:meteor'],
     ]);
   });
 
@@ -231,7 +246,7 @@ describe('where something comes from', () => {
       ['f:froth', 'i:metal', 'Vacuum%20Furnace'],
     ];
     expect(await sourcesOf(rows, ['i:ore'], 'i:metal')).toEqual([
-      ['recipeType:gregtech:Vacuum%20Furnace', 'f:froth', ['i:ore']],
+      ['i:ore < Vacuum%20Furnace < f:froth'],
     ]);
   });
 
@@ -243,7 +258,7 @@ describe('where something comes from', () => {
       ['i:purified', 'i:metal'],
       ['i:reed', 'f:wash'],
     ];
-    expect(await sourcesOf(rows, ['i:reed', 'i:ore'], 'i:metal')).toEqual([[undefined, ['i:ore']]]);
+    expect(await sourcesOf(rows, ['i:reed', 'i:ore'], 'i:metal')).toEqual([['i:ore']]);
   });
 
   it('looks past a way that has the metal from a leaf that nobody can make', async () => {
@@ -255,9 +270,7 @@ describe('where something comes from', () => {
       ['i:cactus', 'f:acid'],
       ['f:acid i:leaf', 'i:metal'],
     ];
-    expect(await sourcesOf(rows, ['i:ore', 'i:cactus'], 'i:metal')).toEqual([
-      [undefined, ['i:ore']],
-    ]);
+    expect(await sourcesOf(rows, ['i:ore', 'i:cactus'], 'i:metal')).toEqual([['i:ore']]);
   });
 
   it('finds nothing for what nothing gives', async () => {

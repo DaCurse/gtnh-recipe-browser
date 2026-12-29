@@ -493,7 +493,7 @@ describe('recipe chain relevance', () => {
       },
     ]);
   });
-  it('points out the step that makes the metal, unless it is just the last one', async () => {
+  it('points out the step that makes the metal, whatever shape it is wanted in', async () => {
     const start: Row[] = [
       ['ore', 'dust', 'Macerator'],
       ['dust f:acid', 'solution', 'Chemical Reactor'],
@@ -508,15 +508,37 @@ describe('recipe chain relevance', () => {
       ['ingot', 'plate', 'Bending Machine'],
       ['plate', 'ingot', 'Arc Furnace'],
     ];
-    const late: Row = ['solution', 'ingot', 'Fusion Reactor'];
     const usual: Row = ['solution', 'ingot', 'Electrolyzer'];
     expect(await key([...start, usual, ...shapes], 'plate')).toBe(2);
-    expect(await key([...start, usual, ...shapes], 'ingot')).toBe(-1);
-    expect(await key([...start, late, ...shapes], 'ingot')).toBe(2);
-    // Parts that are put together have no such step, and two steps need no hint.
+    expect(await key([...start, usual, ...shapes], 'ingot')).toBe(2);
+    // What is ground or put together isn't turned into something else, and two steps need no hint.
+    expect(await key([...start, ['solution', 'grit', 'Macerator']], 'grit')).toBe(-1);
     expect(await key([...start, ['solution', 'hull', 'Assembler']], 'hull')).toBe(-1);
     expect(await key([['ore', 'ingot', 'Electrolyzer'], ...shapes], 'plate')).toBe(-1);
   });
+  it('sees that an ore already has its metal', async () => {
+    const [raw, crushed, dust, ingot, plate] = ['03:5028', '01:5028', '01:2028', '01:11028']
+      .map((id) => `i:gregtech:gt.metaitem.${id}`)
+      .concat('plate') as [string, string, string, string, string];
+    const key = async (from: string) => {
+      const rows: Row[] = [
+        [raw, crushed, 'Macerator'],
+        ['lead', crushed.replace('5028', '5089'), 'Macerator'],
+        [crushed.replace('5028', '5089'), dust, 'Centrifuge'],
+        [crushed, dust, 'Centrifuge'],
+        [dust, ingot, 'Blast Furnace'],
+        [ingot, plate, 'Bending Machine'],
+      ];
+      const [path] = await new RecipeChainGraph(graphOf(rows)).search([from], [ingot], {
+        maxDepth: 12,
+        allowExtras: true,
+      });
+      return [path!.steps.length, path!.steps.findIndex((step) => step.key)];
+    };
+    expect(await key(raw)).toEqual([3, -1]);
+    expect(await key('lead')).toEqual([3, 1]);
+  });
+
   it('leaves out ways through sand or water while another one needs the start', async () => {
     const sand = 'i:minecraft:sand:0';
     const through: Row[] = [

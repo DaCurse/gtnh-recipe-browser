@@ -2,7 +2,7 @@ import { machineStages } from '../generated/machineStages';
 import { ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
 import { searchWithExtras } from './recipeChainExtras';
-import { findSources, surveySources, type ChainWay } from './recipeChainSources';
+import { findSources, surveySources, type ChainStart } from './recipeChainSources';
 /** Dataset-derived incidence graph. Nodes keep exact IDs, including NBT and fluid identity. */
 export type ChainRecipe = [
   shard: number,
@@ -193,7 +193,7 @@ export class RecipeChainGraph {
     output: string,
     maxDepth: number,
     signal?: AbortSignal,
-  ): Promise<ChainWay[]> {
+  ): Promise<ChainStart[][]> {
     const target = this.lookup.get(output);
     if (target === undefined) return [];
     const relevance = this.ranking();

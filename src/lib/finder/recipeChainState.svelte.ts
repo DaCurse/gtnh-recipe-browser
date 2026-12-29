@@ -4,7 +4,7 @@ import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
 import type { ChainSource } from './chainSources';
 import type { ChainMethod, ChainPath } from './recipeChain';
-import type { ChainWay } from './recipeChainSources';
+import type { ChainStart } from './recipeChainSources';
 import type { Recipe } from '../types';
 
 /** The methods of a wider search, added to those shown so that nothing moves. */
@@ -41,7 +41,7 @@ export class RecipeChainState {
   error = $state('');
   paths = $state.raw<Array<ChainPath & { recipes: Recipe[]; routes: Array<Recipe[] | null> }>>([]);
   /** What the output can be made from, if the person named nothing that they have. */
-  ways = $state.raw<ChainWay[]>([]);
+  ways = $state.raw<ChainStart[][]>([]);
   /** Where the output is found, if there is no need to make it. */
   found = $state.raw<ChainSource>();
   /** The one of the sources that the routes start with. */
@@ -105,7 +105,7 @@ export class RecipeChainState {
         if (message.type === 'sources') {
           this.ways = message.ways;
           this.found = message.found;
-          this.start = this.ways[0]?.sources[0]?.id ?? '';
+          this.start = this.ways[0]?.[0]?.id ?? '';
           if (!this.start) this.loading = false;
           return;
         }
@@ -270,8 +270,7 @@ export class RecipeChainState {
             // A source is listed for a way that may not be its easiest one.
             machine: inputs.length
               ? undefined
-              : this.ways.find(({ sources }) => sources.some(({ id }) => id === this.start))
-                  ?.machine,
+              : this.ways.flat().find(({ id }) => id === this.start)?.machine,
           });
         } catch (error) {
           this.error = error instanceof Error ? error.message : String(error);

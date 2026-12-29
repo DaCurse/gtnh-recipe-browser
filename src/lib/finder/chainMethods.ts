@@ -26,12 +26,29 @@ const STAGES = [
 /** A stage says less about a method than what it was made from: variations take it further or less. */
 const PASSING = [...ORES, /^f:gregtech:(?:lightly|moderately|severely)\w+cracked\./];
 
+/** Everything that is made of a material, from its ore on. */
+const WHOLE = [
+  /^i:(gregtech):gt\.metaitem\.0(?:[12]:(?:\d|[12]\d|3[01])?|3:5)(\d{3})$/,
+  /^i:(bartworks):gt\.bwMetaGenerated[a-z]\w*:(\d+)$/,
+  /^i:(miscutils):(?:crushed(?:Purified|Centrifuged)?|dustImpure|dustPure|oreRaw|ore|itemDust(?:Small|Tiny)?)([A-Z]\w*)/,
+];
+
 /** The material of each item, with all stages of an ore or of a cracked fuel as one. */
-export function methodMaterials(ids: readonly string[], family: Uint32Array): Uint32Array {
+export const methodMaterials = (ids: readonly string[], family: Uint32Array) =>
+  joinMaterials(ids, family, STAGES);
+/** The material of each item, with an ore and what it is the ore of as one. */
+export const wholeMaterials = (ids: readonly string[], family: Uint32Array) =>
+  joinMaterials(ids, family, WHOLE);
+
+function joinMaterials(
+  ids: readonly string[],
+  family: Uint32Array,
+  stages: readonly RegExp[],
+): Uint32Array {
   const first = new Map<string, number>();
   const joined = new Map<number, number>();
   ids.forEach((id, node) => {
-    for (const pattern of STAGES) {
+    for (const pattern of stages) {
       const match = pattern.exec(id);
       if (!match) continue;
       const key = `${match[1]}:${match[2]}`;

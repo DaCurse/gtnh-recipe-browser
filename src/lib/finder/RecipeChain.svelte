@@ -13,7 +13,7 @@
   import type { DatasetRepository } from '../dataset/dataset';
   import type { ChainSource } from './chainSources';
   import type { ChainMethod } from './recipeChain';
-  import type { ChainWay } from './recipeChainSources';
+  import type { ChainStart } from './recipeChainSources';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
   let {
@@ -51,23 +51,19 @@
       more: all ? 0 : places.length - PLACES,
     };
   };
-  const start = $derived(
-    chain.ways.flatMap(({ sources }) => sources).find(({ id }) => id === chain.start),
-  );
+  const start = $derived(chain.ways.flat().find(({ id }) => id === chain.start));
   const uid = $props.id();
   const methodTitle = ({ through }: ChainMethod) => (through ? label(through) : 'Directly');
   const machineOf = (typeId?: string) => (typeId ? repository.machineOf(typeId) : undefined);
   /** The step that makes the output from other materials, for who wonders about the icon. */
-  const hint = ({ through, machine }: ChainWay) =>
-    [machineOf(machine)?.name, through && `from ${label(through)}`].filter(Boolean).join(' ');
+  const hint = ({ from, machine }: ChainStart) =>
+    [machineOf(machine)?.name, from && `from ${label(from)}`].filter(Boolean).join(' ');
   /** How many sources show before the rest is asked for. */
   const SHOWN = 6;
-  let unfolded = $state.raw<readonly ChainWay[]>([]);
+  let unfolded = $state.raw<readonly ChainStart[][]>([]);
   /** The sources in the order of their ways. A few of each way come before many of one. */
   const sources = $derived.by(() => {
-    const all = chain.ways.flatMap((way) =>
-      way.sources.map((source, place) => ({ way, source, place })),
-    );
+    const all = chain.ways.flatMap((way) => way.map((source, place) => ({ source, place })));
     if (unfolded === chain.ways || all.length <= SHOWN + 1) return { all, shown: all };
     const first = new Set([...all].sort((one, other) => one.place - other.place).slice(0, SHOWN));
     return { all, shown: all.filter((one) => first.has(one) || one.source.id === chain.start) };
@@ -123,11 +119,11 @@
       <h2 id="chain-sources-title">Comes from</h2>
       {#if chain.found}{@render where(chain.found)}{/if}
       <ChoiceRow labelledby="chain-sources-title">
-        {#each sources.shown as { way, source } (source.id)}
-          {@const entry = machineOf(way.machine)?.icon ?? entries.get(source.id)}
+        {#each sources.shown as { source } (source.id)}
+          {@const entry = machineOf(source.machine)?.icon ?? entries.get(source.id)}
           <button
             class="mc-button small wrap"
-            title={way.machine && hint(way)}
+            title={source.machine && hint(source)}
             aria-pressed={source.id === chain.start}
             onclick={() => chain.startWith(source.id)}
           >

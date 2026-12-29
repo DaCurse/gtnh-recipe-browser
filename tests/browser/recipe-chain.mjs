@@ -320,6 +320,12 @@ try {
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
   await lead.waitFor({ timeout: 120000 });
+  // Lead turns into tellurium in a furnace, while its own ore already has it.
+  assert.match(await lead.getAttribute('title'), /^Blast Furnace/);
+  assert.equal(
+    await sources.getByRole('button', { name: 'Raw Tellurium Ore' }).getAttribute('title'),
+    null,
+  );
   const more = sources.getByRole('button', { name: /^\d+ more$/ });
   await more.click();
   await sources.getByRole('button', { name: 'Raw Cerite Ore' }).waitFor();
