@@ -53,7 +53,8 @@ selects the first, and searches for routes from it as if it were the input.
 - **Ways.** Sources whose ways put the same materials into that step share a button with the name and icon of the
   material, and the machine small in its corner, such as the fusion of molten cobalt for rubidium. A second row shows
   the sources that it is made from. A single source has its own name on the button. An ore that already has the output's
-  material shows itself. Both rows show six at first.
+  material shows itself. One ore can be the source of several ways, and each of those goes by its material. Both rows
+  show six at first. They are the choice of routes here, so the methods of the picked source aren't listed again.
 - **Which route opens.** The search from a source gets the very line that put it on the list, and shows that first, even
   if the source has an easier way. A source is left out if that line needs a machine that few have early and costs too
   much to be listed, or only goes on from what the easier one makes.

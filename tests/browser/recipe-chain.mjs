@@ -357,7 +357,11 @@ try {
   assert.equal(await cobalt.getAttribute('aria-pressed'), 'true');
   // Fusion takes less power than the furnace that gives europium from monazite, so it comes first.
   await open([['output', 'i:gregtech:gt.metaitem.01:2070']]);
-  const monazite = sources.getByRole('button', { name: 'Raw Monazite Ore' });
+  // The long line takes more steps than were allowed so far. Without it, the ore has one button.
+  await sources.getByRole('button', { name: 'Raw Monazite Ore' }).waitFor({ timeout: 120000 });
+  await page.getByRole('button', { name: /^Maximum chain depth/ }).click();
+  await page.getByRole('option', { name: '24 steps' }).click();
+  const monazite = sources.getByRole('button', { name: 'Monazite Froth' });
   await monazite.waitFor({ timeout: 120000 });
   const neodymium = sources.getByRole('button', { name: 'Molten Neodymium' });
   assert.equal(await neodymium.getAttribute('aria-pressed'), 'true');
@@ -374,6 +378,25 @@ try {
     .getByText('Vacuum Furnace', { exact: true })
     .first()
     .waitFor({ timeout: 120000 });
+  // The same ore has a long line too. Each of the two buttons opens its own route.
+  const oxide = sources.getByRole('button', { name: 'Europium Oxide Dust' });
+  assert.equal(await oxide.getAttribute('aria-pressed'), 'false');
+  await oxide.click();
+  await key.getByText('Electrolyzer', { exact: true }).first().waitFor({ timeout: 120000 });
+  assert.equal(await oxide.getAttribute('aria-pressed'), 'true');
+  assert.equal(await monazite.getAttribute('aria-pressed'), 'false');
+  await sources
+    .getByRole('group', { name: 'Europium Oxide Dust is made from' })
+    .getByRole('button', { name: 'Raw Monazite Ore', pressed: true })
+    .waitFor();
+  // Those buttons are the choice of routes, so there is no second one.
+  assert.equal(
+    await page
+      .locator('.chain-route')
+      .getByRole('group', { name: /routes/ })
+      .count(),
+    0,
+  );
   // Another output replaces the sources, and another source the routes.
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });

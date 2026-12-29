@@ -51,8 +51,11 @@ export class RecipeChainState {
   ways = $state.raw<ChainWay[]>([]);
   /** Where the output is found, if there is no need to make it. */
   found = $state.raw<ChainSource>();
-  /** The one of the sources that the routes start with. */
-  start = $state('');
+  /**
+   * The source that the routes begin with, if there are no inputs. An ore can be a source of several
+   * ways, so its id alone doesn't say which one was picked.
+   */
+  source = $state.raw<ChainStart>();
   allowExtras = $state(true);
   maxDepth = $state(24);
   routeLoading = $state(false);
@@ -114,8 +117,8 @@ export class RecipeChainState {
         if (message.type === 'sources') {
           this.ways = message.ways;
           this.found = message.found;
-          this.start = this.ways[0]?.sources[0]?.id ?? '';
-          if (this.start) return;
+          this.source = this.ways[0]?.sources[0];
+          if (this.source) return;
           this.loading = false;
           this.reportSearch([]);
           return;
@@ -201,7 +204,7 @@ export class RecipeChainState {
       untrack(() => {
         this.ways = [];
         this.found = undefined;
-        this.start = '';
+        this.source = undefined;
         if (inputs.length || !output) return;
         this.resolveController?.abort();
         this.request++;
@@ -224,7 +227,8 @@ export class RecipeChainState {
     $effect(() => {
       if (!this.ready) return;
       const { inputs, outputs, through } = context.constraints();
-      const starts = inputs.length ? [...inputs] : this.start ? [this.start] : [];
+      const source = inputs.length ? undefined : this.source;
+      const starts = source ? [source.id] : [...inputs];
       if (!starts.length) return;
       const maxDepth = this.maxDepth,
         // Without other ingredients, there is no choice of a way.
@@ -234,6 +238,7 @@ export class RecipeChainState {
         const key = JSON.stringify([
           context.repository().datasetId,
           starts,
+          source?.line.steps,
           [...outputs],
           maxDepth,
           allowExtras,
@@ -268,7 +273,7 @@ export class RecipeChainState {
             allowExtras,
             through,
             routeLimit: this.routeLimit,
-            line: inputs.length ? undefined : this.source?.line,
+            line: source?.line,
           });
         } catch (error) {
           this.fail(error);
@@ -278,13 +283,9 @@ export class RecipeChainState {
       return () => this.resolveController?.abort();
     });
   }
-  /** The source that the routes begin with, if there are no inputs. */
-  get source(): ChainStart | undefined {
-    return this.ways.flatMap(({ sources }) => sources).find(({ id }) => id === this.start);
-  }
-  startWith(source: string, list: 'ways' | 'sources') {
-    if (source === this.start) return;
-    this.start = source;
+  startWith(source: ChainStart, list: 'ways' | 'sources') {
+    if (source === this.source) return;
+    this.source = source;
     this.startPicked = true;
     trackEvent('chain_source_selected', { ...this.asked, ...this.started, list });
   }

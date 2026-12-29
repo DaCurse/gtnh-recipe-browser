@@ -37,7 +37,9 @@
   });
   const entries = $derived(new Map(repository.entries.map((entry) => [entry.id, entry])));
   const label = (id: string) => entries.get(id)?.name ?? id;
-  const inputs = $derived(constraints.inputs.length ? constraints.inputs : [chain.start]);
+  const inputs = $derived(
+    constraints.inputs.length ? constraints.inputs : [chain.source?.id ?? ''],
+  );
   /** What to try if there is no way through what the person asked for. */
   const missed = $derived(constraints.through ? `go without ${label(constraints.through)}, ` : '');
   const PLACES = 4;
@@ -67,6 +69,12 @@
     if (unfolded.includes(all[0]!) || all.length <= SHOWN + 1) return all;
     return all.filter((choice, index) => index < SHOWN || choice === chosen);
   };
+  /** Whether a way goes by what it is made from, as its source has others or more ways. */
+  const byMaterial = ({ from, sources }: ChainWay) =>
+    !!from &&
+    (sources.length > 1 ||
+      chain.ways.filter((other) => other.sources.some(({ id }) => id === sources[0]!.id)).length >
+        1);
   const way = $derived(chain.ways.find(({ sources }) => sources.includes(chain.source!)));
 </script>
 
@@ -133,14 +141,14 @@
       {#if chain.found}{@render where(chain.found)}{/if}
       <ChoiceRow labelledby="chain-sources-title">
         {@const ways = shown(chain.ways, way)}
-        {#each ways as other (other.sources[0]!.id)}
+        {#each ways as other (other)}
           <!-- Sources that meet on the way have one button, and more of them show below it. -->
-          {@const id = other.sources.length > 1 && other.from ? other.from : other.sources[0]!.id}
+          {@const id = byMaterial(other) ? other.from! : other.sources[0]!.id}
           <button
             class="mc-button small wrap"
             title={other.machine && hint(other)}
             aria-pressed={other === way}
-            onclick={() => other !== way && chain.startWith(other.sources[0]!.id, 'ways')}
+            onclick={() => other !== way && chain.startWith(other.sources[0]!, 'ways')}
           >
             <WayIcon entry={entries.get(id)} machine={machineOf(other.machine)?.icon} />
             <span>{label(id)}</span>
@@ -148,7 +156,7 @@
         {/each}
         {@render more(chain.ways, ways)}
       </ChoiceRow>
-      {#if way?.from && way.sources.length > 1}
+      {#if way?.from && byMaterial(way)}
         {@const sources = shown(way.sources, chain.source)}
         <h3 id="chain-from-title">{label(way.from)} is made from</h3>
         <ChoiceRow labelledby="chain-from-title">
@@ -157,7 +165,7 @@
             <button
               class="mc-button small wrap"
               aria-pressed={source === chain.source}
-              onclick={() => chain.startWith(source.id, 'sources')}
+              onclick={() => chain.startWith(source, 'sources')}
             >
               {#if entry}<ItemIcon {entry} size={32} />{/if}
               <span>{label(source.id)}</span>
@@ -172,7 +180,7 @@
   {#if chain.loading && !chain.expanding}
     <div class="chain-status">
       <LoadingProgress
-        title={constraints.inputs.length || chain.start ? 'Finding a route…' : 'Finding sources…'}
+        title={constraints.inputs.length || chain.source ? 'Finding a route…' : 'Finding sources…'}
       />
     </div>
   {/if}
@@ -219,12 +227,11 @@
             Only far-fetched routes found. There may be no sensible way to do this.
           </p>
         {/if}
-        {#if methods.length > 1}
+        <!-- Without inputs, the ways above are the choice. -->
+        {#if methods.length > 1 && !chain.source}
           {@const heading = `${uid}-${position}`}
           {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
-          <h3 id={heading}>
-            {methods.length} routes{chain.source ? ` from ${label(chain.source.id)}` : ''}
-          </h3>
+          <h3 id={heading}>{methods.length} routes</h3>
           <ChoiceRow labelledby={heading}>
             {#each methods as other (other.routes[0])}
               <!-- What tells them apart is the machine, if they need different ones. -->
@@ -254,7 +261,7 @@
           <button class="mc-button small more" onclick={() => chain.cancelMore()}
             >Stop looking</button
           >
-        {:else if path.limited && chain.routeLimit < 50}
+        {:else if path.limited && chain.routeLimit < 50 && !chain.source}
           <button
             class="mc-button small more"
             disabled={chain.loading}
