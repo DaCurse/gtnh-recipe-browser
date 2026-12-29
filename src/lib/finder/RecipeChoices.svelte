@@ -2,6 +2,7 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import ChoiceRow from './ChoiceRow.svelte';
   import RecipeCard from '../recipes/RecipeCard.svelte';
+  import { fadeOverflow } from '../ui/fadeOverflow';
   import type { RecipeChoice } from './recipeChoices';
   import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
   let {
@@ -38,14 +39,21 @@
     ingredients: Ingredient[];
   }
   const title = $derived.by(() => {
-    if (!wanted) return `${machine} makes`;
-    return choices.every(({ recycles }) => recycles)
-      ? `${machine} recycles it from`
-      : `${machine} makes it from`;
+    if (!wanted) return 'Makes';
+    return choices.every(({ recycles }) => recycles) ? 'Recycled from' : 'Made from';
   });
   const swaps = $derived(
     choice.recipes.map((recipe, index): Option => ({ recipe, ingredients: choice.swaps[index]! })),
   );
+  function pick({ recipe }: Option, button: HTMLElement) {
+    picked = recipe.id;
+    // It can stick out of a row that scrolls sideways.
+    button.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  }
 </script>
 
 {#snippet row(
@@ -61,28 +69,32 @@
       ? options
       : options.filter((option, index) => index < count || selected(option))}
   {@const id = `${uid}-${key}`}
-  <h3 {id}>{title}</h3>
-  <ChoiceRow labelledby={id}>
-    {#each shown as option (option.recipe.id)}
-      {@const entry = option.ingredients[0] && entryOf(option.ingredients[0])}
-      <button
-        class="mc-button small wrap"
-        aria-pressed={selected(option)}
-        onclick={() => (picked = option.recipe.id)}
-      >
-        {#if entry}<ItemIcon {entry} size={32} />{/if}
-        <span
-          >{option.ingredients.map((own) => entryOf(own)?.name ?? own.id).join(' + ') ||
-            'Another way'}</span
-        >
-      </button>
-    {/each}
-    {#if shown.length < options.length}
-      <button class="mc-button small" onclick={more}
-        >{(options.length - shown.length).toLocaleString()} more</button
-      >
-    {/if}
-  </ChoiceRow>
+  <div class="switch">
+    <h3 {id}>{title}</h3>
+    <div class="strip" use:fadeOverflow>
+      <ChoiceRow labelledby={id}>
+        {#each shown as option (option.recipe.id)}
+          {@const entry = option.ingredients[0] && entryOf(option.ingredients[0])}
+          <button
+            class="mc-button small wrap"
+            aria-pressed={selected(option)}
+            onclick={(event) => pick(option, event.currentTarget)}
+          >
+            {#if entry}<ItemIcon {entry} size={32} />{/if}
+            <span
+              >{option.ingredients.map((own) => entryOf(own)?.name ?? own.id).join(' + ') ||
+                'Another way'}</span
+            >
+          </button>
+        {/each}
+        {#if shown.length < options.length}
+          <button class="mc-button small" onclick={more}
+            >{(options.length - shown.length).toLocaleString()} more</button
+          >
+        {/if}
+      </ChoiceRow>
+    </div>
+  </div>
 {/snippet}
 
 <section class="machine-recipes" aria-label={machine}>
@@ -98,14 +110,17 @@
   {/if}
   {#if swaps.length > 1}
     {@const count = swapsShown?.of === choice.recipes[0]!.id ? swapsShown.count : SHOWN}
-    {@render row(
-      'swaps',
-      wanted ? 'With' : 'From',
-      swaps,
-      count,
-      (option) => option.recipe.id === recipe.id,
-      () => (swapsShown = { of: choice.recipes[0]!.id, count: count + MORE }),
-    )}
+    <!-- Another choice has other swaps, which start from the first again. -->
+    {#key choice.recipes[0]!.id}
+      {@render row(
+        'swaps',
+        wanted ? 'With' : 'From',
+        swaps,
+        count,
+        (option) => option.recipe.id === recipe.id,
+        () => (swapsShown = { of: choice.recipes[0]!.id, count: count + MORE }),
+      )}
+    {/key}
   {/if}
   {#key recipe.id}<RecipeCard {recipe} {navigate} resolve={(id) => entries.get(id)} />{/key}
 </section>
@@ -123,7 +138,38 @@
     color: var(--color-text-muted);
     font: 400 var(--text-sm) / 16px var(--font-sans);
   }
-  .machine-recipes > :global(.choices) {
+  .switch {
     margin-bottom: 12px;
+  }
+  /* On phones each row takes one line, so that the recipes lead and not their buttons. */
+  @media (max-width: 520px) {
+    .switch {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .strip {
+      overflow-x: auto;
+      /* Room for the outline of a focused button. */
+      padding: 4px;
+      scrollbar-width: none;
+    }
+    .strip > :global(.choices) {
+      display: flex;
+      flex-wrap: nowrap;
+      width: max-content;
+      margin: 0;
+    }
+    .strip :global(.mc-button) {
+      flex: none;
+      scroll-margin-inline: 40px;
+    }
+    /* Long names take two lines, so that the next button shows too. */
+    .strip :global(.mc-button > span:last-child) {
+      max-width: 215px;
+      margin-right: 8px;
+    }
   }
 </style>

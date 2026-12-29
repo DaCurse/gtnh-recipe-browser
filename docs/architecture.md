@@ -181,8 +181,9 @@ service worker.
 - Adding a condition filters the finished results in memory. Removing one may load again.
 - All machines together show one recipe each, with buttons for what the others are made from (or make). Recipes with
   the same result that swap one ingredient or a circuit share a button. `finder/recipeChoices.ts` decides that from the
-  found recipes alone. What NEI lists as recycling comes last. A machine's own tab lists every recipe. Results arrive machine by machine, so a finished machine
-  never changes while the rest load, and the last one waits until the next begins.
+  found recipes alone. What NEI lists as recycling comes last. On phones each row of buttons is one line that scrolls
+  sideways, so that the recipes lead. A machine's own tab lists every recipe. Results arrive machine by machine, so a
+  finished machine never changes while the rest load, and the last one waits until the next begins.
 
 `tests/browser/recipe-finder.mjs` checks it against the item page.
 

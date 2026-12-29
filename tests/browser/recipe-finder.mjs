@@ -104,7 +104,7 @@ try {
   assert.equal(await sections.count(), Math.min(20, machines.size));
   assert.equal(await sections.locator('article').count(), await sections.count());
   const label = await sections
-    .getByRole('group', { name: / makes it from$/ })
+    .getByRole('group', { name: 'Made from', exact: true })
     .filter({ has: page.getByRole('button', { name: /^[\d,]+ more$/ }) })
     .first()
     .getAttribute('aria-labelledby');
@@ -193,6 +193,12 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // On phones the buttons over a recipe take one line each, and picking one brings it into view.
+  const rows = page.locator('.machine-recipes .choices');
+  for (const row of await rows.all()) assert((await row.boundingBox()).height < 70);
+  const strip = page.locator('.strip.fade-right').first();
+  await strip.locator('[aria-pressed]').last().click();
+  await strip.and(page.locator('.fade-left')).waitFor();
   const lastMachine = ruler.getByRole('button').last();
   await lastMachine.focus();
   await page.keyboard.press('Space');
