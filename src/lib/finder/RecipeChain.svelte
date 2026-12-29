@@ -13,7 +13,6 @@
   import Select from '../ui/Select.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
   import type { ChainSource } from './chainSources';
-  import type { ChainMethod } from './recipeChain';
   import type { ChainWay } from './recipeChainSources';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
@@ -55,7 +54,6 @@
     };
   };
   const uid = $props.id();
-  const methodTitle = ({ through }: ChainMethod) => (through ? label(through) : 'Directly');
   const machineOf = (typeId?: string) => (typeId ? repository.machineOf(typeId) : undefined);
   /** What the machine on a button takes, for who wonders about it. */
   const hint = ({ from, machine }: ChainWay) =>
@@ -237,8 +235,8 @@
                 disabled={other !== method && closed(other.routes[0])}
                 onclick={() => other !== method && open(other.routes[0]!)}
               >
-                <WayIcon entry={entries.get(other.through ?? '')} machine={machine?.icon} />
-                <span>{methodTitle(other)}</span>
+                <WayIcon entry={entries.get(other.through)} machine={machine?.icon} />
+                <span>{label(other.through)}</span>
               </button>
             {/each}
           </ChoiceRow>

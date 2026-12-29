@@ -568,7 +568,7 @@ describe('recipe chain relevance', () => {
     expect((await search(long, 'ore a b c d e f g h i metal'))[0]).toEqual(long);
   });
 
-  it('sorts the routes into methods and names the machine that makes the metal in each', async () => {
+  it('names each method by what it goes through or starts with, and by its machine', async () => {
     const rows: Row[] = [
       ['ore', 'dust', 'Macerator'],
       ['dust f:acid', 'solution', 'Chemical Reactor'],
@@ -584,7 +584,7 @@ describe('recipe chain relevance', () => {
     expect(path!.methods).toEqual([
       { through: 'solution', machine: 'recipeType:gregtech:Electrolyzer', routes: [0] },
       {
-        through: undefined,
+        through: 'ore',
         machine: 'recipeType:gregtech:Quantum%20Force%20Transformer',
         routes: [1],
       },

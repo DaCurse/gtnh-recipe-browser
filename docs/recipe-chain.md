@@ -176,8 +176,8 @@ every number from the graph:
   when it borrows what the other makes. All stages of an ore count as one material here, and so do those of a cracked
   fuel.
 - A method is named by the last material that all its variations go through and the fewest other methods do. Stages of an
-  ore, such as a purified pile, only count if there is nothing else. Its icon is that
-  material, with the machine that makes the target's material small in the corner unless all methods share it.
+  ore, such as a purified pile, only count if there is nothing else. With nothing in
+  between, it is named by what the machine that makes the target's material takes. Its icon is that material, with the machine that makes the target's material small in the corner unless all methods share it.
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
   a line in the game mostly has one way that anyone uses. **Find more ways** goes further.
 - Another method has less room: at first it may only cost one step and a third more than the first one. Charcoal to carbon takes two steps, so a

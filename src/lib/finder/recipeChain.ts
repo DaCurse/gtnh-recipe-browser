@@ -51,8 +51,8 @@ export interface ChainReplacement {
 }
 /** Routes that go about it in the same way. */
 export interface ChainMethod {
-  /** What tells it from the other methods, if anything on the way does. */
-  through?: string;
+  /** What tells it from the other methods, or what its machine takes if nothing does. */
+  through: string;
   /** The recipe type with which its first route makes the target's material from others. */
   machine?: string;
   /** Its routes among all of a path, the best first. */

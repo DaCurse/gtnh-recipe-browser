@@ -502,13 +502,15 @@ export async function searchWithExtras(
     const names = methods.names();
     return {
       routes,
-      methods: methods.found.map(({ routes: own }, index) => {
-        const name = names[index];
+      methods: methods.found.map(({ first: { nodes }, routes: own }, index) => {
         const steps = routes[own[0]!]!.map(({ recipe }) => recipe);
-        const turn = relevance.turnOf(steps, target);
+        const turn = relevance.turnOf(steps, target) ?? steps.at(-1)!;
+        // With nothing in between, it goes by what the machine takes.
+        const taken = new Set(inputsOf(turn));
+        const name = names[index] ?? nodes.findLast((node) => taken.has(node)) ?? nodes[0]!;
         return {
-          through: name === undefined ? undefined : graph.ids[relevance.bare(name)],
-          machine: relevance.machine(turn ?? steps.at(-1)!) || undefined,
+          through: graph.ids[relevance.bare(name)]!,
+          machine: relevance.machine(turn) || undefined,
           routes: own,
         };
       }),

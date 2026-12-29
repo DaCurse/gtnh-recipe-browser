@@ -22,7 +22,7 @@ function joinMethods(
       const known = own.find((index) => placed.has(index));
       let target =
         known === undefined
-          ? joined.find(({ through }) => through && through === method.through)
+          ? joined.find(({ through }) => through === method.through)
           : placed.get(known);
       if (!target) joined.push((target = { ...method, routes: [] }));
       for (const index of own)

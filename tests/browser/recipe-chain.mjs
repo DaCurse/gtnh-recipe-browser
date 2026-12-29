@@ -118,8 +118,9 @@ try {
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
   const methods = page.getByRole('group', { name: /^\d+ ways to make it/ });
-  const direct = methods.getByRole('button', { name: 'Directly', exact: true });
-  const detour = methods.getByRole('button', { name: /^(?!Directly)/ }).first();
+  // With no other material in between, a way goes by what its machine takes.
+  const direct = methods.getByRole('button', { name: 'Iron Plate', exact: true });
+  const detour = methods.getByRole('button', { name: /^(?!Iron Plate$)/ }).first();
   // The other methods are clearly worse, so they wait until more are asked for.
   assert.equal(await detour.count(), 0);
   await page.getByRole('button', { name: '+ Find more ways', exact: true }).click();
