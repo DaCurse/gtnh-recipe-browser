@@ -153,8 +153,8 @@
           <h1 id="finder-title">{mode === 'chain' ? 'Recipe chain' : 'Recipe finder'}</h1>
           <InfoTip icon label="How this works">
             {#if mode === 'chain'}
-              Inputs are optional. Without any, you get routes from raw materials, such as ores.
-              Amounts and machine tiers are ignored.
+              Inputs are optional. Without any, you get suggestions for what to start from. Amounts
+              and machine tiers are ignored.
             {:else}
               Matches include every selected input and output. Extra ingredients are allowed;
               amounts are ignored. Interchangeable ingredients are supported.
@@ -245,7 +245,7 @@
           search={hasConstraints}
           title={constraints.outputs.length ? 'Add an input' : 'Add an output'}
           text={constraints.outputs.length
-            ? 'Pick something you have, or keep only one output to get routes from raw materials.'
+            ? 'Pick something you have, or keep only one output to get suggestions.'
             : constraints.inputs.length
               ? 'Pick something you want to make.'
               : 'Pick what you want to make, or try one of these.'}
