@@ -38,9 +38,13 @@ selects the first, and searches for routes from it as if it were the input.
 - **What counts as a source.** The ores and fluids on NEI's pages about veins, small ores, underground fluids and meteors,
   the ores of Space Mining, and a short list in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops
   from mobs. The route begins with NEI's own page about it, such as its vein, the nearest first. Only a source without
-  such a page gets a sentence about where it is found. Meteors and asteroids only add ores that no planet has.
+  such a page gets a sentence about where it is found. Meteors and asteroids only add ores that no planet has. Meteors
+  also bring rock, glass and blocks of metal, so of other blocks only those count that the ore dictionary calls an ore,
+  such as ancient debris.
 - **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
-  some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
+  some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand. Nether air
+  has no recipe or page either. A fluid that only comes out of its own cells is taken for something that is at hand
+  around stage 4, like what bees and crops give, but nothing is made from it alone.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
   the item that it takes. What takes a source or a machine from past the middle of the game comes after all others,
@@ -95,6 +99,9 @@ The four pages load only when this is used.
 
 **Exact items.** The solver tells every material, isotope, NBT variant and fluid apart by its exact ID. Melting,
 grinding or enriching are found as the recipes they are, also through forms in between.
+
+**Research.** NEI shows an item beside what it is scanned for in a Research Station or Scanner. Nothing turns into the
+other there, so these recipes lead nowhere, unless only a scanner gives the result.
 
 **Accepted alternatives.** One member of an ore dictionary or ingredient group fills the input. It keeps its own
 identity.
@@ -182,6 +189,8 @@ every number from the graph:
   thirds of the longer way, when one goes through all that the other does (at least two materials or half the way), or
   when it borrows what the other makes. All stages of an ore count as one material here, and so do those of a cracked
   fuel.
+- If the first variation of a method takes a machine or power from after stage 5 and another one comes sooner, that one
+  changes places with it. Netherite scrap turns brittle in one step at UV, but at LuV it goes through a seed.
 - A method is named by the last material that all its variations go through and the fewest other methods do. Stages of
   an ore, such as a purified pile, only count if there is nothing else. With nothing in between, it is named by what
   the machine that makes the target's material takes. A single step from an input that the player picked goes by the machine's name and icon. Otherwise its icon is that material, with the machine that makes the target's material

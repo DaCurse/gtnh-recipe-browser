@@ -139,6 +139,28 @@ export function validateChainGraph(
   return graph;
 }
 
+const RESEARCHES = /:(Scanner|Research%20Station)$/;
+
+/**
+ * NEI shows an item beside what it is scanned for to learn how that is made. No machine turns the
+ * one into the other, so such a recipe leads nowhere. What only a scanner gives is really made.
+ */
+function withoutResearch(graph: ChainGraph): ChainGraph {
+  const { machines = [], recipes } = graph;
+  const researches = machines.map((machine) => RESEARCHES.test(machine));
+  if (!researches.includes(true)) return graph;
+  const made = new Set(recipes.flatMap(([shard, , , made]) => (researches[shard] ? [] : made)));
+  return {
+    ...graph,
+    recipes: recipes.map((recipe) => {
+      const [shard, record, inputs, outputs, ...rest] = recipe;
+      return researches[shard] && outputs.some((output) => made.has(output))
+        ? [shard, record, inputs, [], ...rest]
+        : recipe;
+    }),
+  };
+}
+
 /** Reachability, not a quantity/energy planner. Never invents edges between material forms. */
 export class RecipeChainGraph {
   private readonly lookup: Map<string, number>;
@@ -147,7 +169,9 @@ export class RecipeChainGraph {
   private readonly consumers = new Map<number, number[]>();
   private relevance?: ChainRelevance;
   private survey?: ReturnType<typeof surveySources>;
-  constructor(private readonly graph: ChainGraph) {
+  private readonly graph: ChainGraph;
+  constructor(everything: ChainGraph) {
+    const graph = (this.graph = withoutResearch(everything));
     this.lookup = new Map(graph.ids.map((id, index) => [id, index]));
     this.members = new Map(graph.groups);
     for (const [group, members] of graph.groups)

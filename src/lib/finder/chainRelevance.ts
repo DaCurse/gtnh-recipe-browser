@@ -287,6 +287,8 @@ export class ChainRelevance {
   /** What they are ground to, such as stone dust. Nearly every ore gives that too. */
   private readonly ground: ReadonlySet<number>;
   readonly origins: Float64Array;
+  /** What some recipe makes. A fluid that only its own cells give comes from elsewhere. */
+  readonly made: Uint8Array;
 
   constructor(
     private readonly graph: ChainGraph,
@@ -334,7 +336,6 @@ export class ChainRelevance {
     }
     for (const [group, items] of graph.groups)
       this.uses[group] = items.reduce((most, item) => Math.max(most, this.uses[item]!), 0);
-    this.effort = this.efforts();
     ({
       family: this.family,
       containers: this.containers,
@@ -342,6 +343,8 @@ export class ChainRelevance {
       contents: this.contents,
     } = materialFamilies(graph));
     const family = this.family;
+    this.made = this.findMade();
+    this.effort = this.efforts();
     // A cell of acid is as common as the acid, though few recipes take the cell.
     const most = new Float64Array(size);
     this.uses.forEach((uses, node) => (most[family[node]!] = Math.max(most[family[node]!]!, uses)));
@@ -389,14 +392,34 @@ export class ChainRelevance {
   private readonly machineStages: readonly number[];
   private readonly recycling: ReadonlySet<number>;
 
+  private findMade(): Uint8Array {
+    const { recipes, ids } = this.graph;
+    const { members } = this.links;
+    const made = new Uint8Array(ids.length);
+    const fromOthers = new Uint8Array(ids.length);
+    for (const [, , inputs, outputs] of recipes) {
+      const materials = inputs
+        .filter((input) => !this.containers.has(input))
+        .map((input) => new Set(members(input).map((item) => this.family[item]!)));
+      for (const output of outputs)
+        for (const item of members(output)) {
+          made[item] = 1;
+          const own = this.family[item]!;
+          if (!materials.length || materials.some((material) => !material.has(own)))
+            fromOthers[own] = 1;
+        }
+    }
+    ids.forEach((id, node) => {
+      if (id.startsWith('f:') && !fromOthers[this.family[node]!]) made[node] = 0;
+    });
+    return made;
+  }
+
   /** What it takes to make each item: the cheapest recipe, with everything it needs. */
   private efforts(): Float64Array {
     const { recipes, ids } = this.graph;
     const { consumers, groupsOf, members } = this.links;
     const effort = new Float64Array(ids.length).fill(Infinity);
-    const made = new Uint8Array(ids.length);
-    for (const [, , , outputs] of recipes)
-      for (const output of outputs) for (const item of members(output)) made[item] = 1;
     const missing = Uint8Array.from(recipes, ([, , inputs]) => inputs.length);
     const total = new Float64Array(recipes.length);
     const queue = new Queue();
@@ -409,7 +432,7 @@ export class ChainRelevance {
       const value = total[recipe]! + 1.6 ** this.machineStageOf(recipe) + (inputs.length ? 0 : 3);
       for (const output of outputs) for (const item of members(output)) reach(item, value);
     };
-    for (let node = 0; node < ids.length; node++) if (!made[node]) reach(node, 2);
+    for (let node = 0; node < ids.length; node++) if (!this.made[node]) reach(node, 2);
     recipes.forEach(([, , inputs], recipe) => {
       if (!inputs.length) finish(recipe);
     });

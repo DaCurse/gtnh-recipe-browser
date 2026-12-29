@@ -534,6 +534,30 @@ describe('recipe chain relevance', () => {
     expect([0, 1, 2].map((recipe) => relevance.behind(recipe))).toEqual([0, 4, 0]);
   });
 
+  it('puts the variation that comes sooner before a late shortcut', async () => {
+    const rows: Row[] = [
+      ['ore', 'scrap'],
+      ['scrap', 'hot'],
+      ['hot rich', 'seed'],
+      ['seed poor', 'brittle'],
+      ['hot poor', 'brittle'],
+      ['brittle', 'metal'],
+    ];
+    const search = async (late: number) => {
+      const graph = new RecipeChainGraph({ ...graphOf(rows), tiers: [0, 0, 0, 0, late, 0] });
+      const [path] = await graph.search(['ore'], ['metal'], { maxDepth: 12, allowExtras: true });
+      return [path!.steps, ...path!.alternatives!].map((all) => all.map(({ record }) => record));
+    };
+    const [long, short] = [
+      [0, 1, 2, 3, 5],
+      [0, 1, 4, 5],
+    ];
+    expect((await search(0))[0]).toEqual(short);
+    const late = await search(6);
+    expect(late[0]).toEqual(long);
+    expect(late).toContainEqual(short);
+  });
+
   it('puts the route first that was asked for, even one that it would not find', async () => {
     const rows: Row[] = [
       ['ore', 'dust', 'Macerator'],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chainSources, isSourcePage, type ChainSource } from '../src/lib/finder/chainSources';
+import { ChainRelevance } from '../src/lib/finder/chainRelevance';
 import { RecipeChainGraph, type ChainGraph } from '../src/lib/finder/recipeChain';
 import type { PackedSpecialRecord } from '../src/lib/dataset/datasetSchema';
 
@@ -386,6 +387,104 @@ describe('where something comes from', () => {
       ['f:acid i:leaf', 'i:metal'],
     ];
     expect(await sourcesOf(rows, ['i:ore', 'i:cactus'], 'i:metal')).toEqual(['i:ore < i:dust']);
+  });
+
+  it('makes nothing of what an item is only scanned for', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:ore', 'i:plate'],
+      ['i:plate i:foil', 'i:coil', 'Assembler'],
+      ['i:coil', 'i:better', 'Research%20Station'],
+      ['i:better', 'i:metal', 'Shredder'],
+      ['i:rare', 'i:better'],
+      // Only a scanner makes this one.
+      ['i:ore', 'i:report', 'Scanner'],
+    ];
+    expect(await sourcesOf(rows, ['i:ore', 'i:rare'], 'i:metal')).toEqual([
+      'i:rare < Shredder < i:better',
+    ]);
+    expect(await sourcesOf(rows, ['i:ore', 'i:rare'], 'i:report')).toEqual([
+      'i:ore < Scanner < i:ore',
+    ]);
+  });
+
+  it('knows that a fluid which only its own cells give comes from elsewhere', async () => {
+    const cell = (name: string): Array<[string, string]> => [
+      [`f:${name} i:cell`, `i:${name}`],
+      [`i:${name}`, `f:${name} i:cell`],
+    ];
+    const graph = (own: Array<[string, string]>) => [
+      ...own,
+      ...cell('a'),
+      ...cell('b'),
+      ['i:ore f:gas', 'i:mud'] as [string, string],
+      ['i:mud', 'i:metal'] as [string, string],
+    ];
+    const effort = (rows: Array<[string, string]>) => {
+      const ids = [...new Set(rows.flatMap((row) => row.join(' ').split(' ')))];
+      const nodes = (text: string) => text.split(' ').map((id) => ids.indexOf(id));
+      const relevance = new ChainRelevance(
+        {
+          ids,
+          groups: [],
+          shards: ['press'],
+          recipes: rows.map(([inputs, outputs], index) => [
+            0,
+            index,
+            nodes(inputs),
+            nodes(outputs),
+            [],
+          ]),
+        },
+        {},
+      );
+      return relevance.effort[ids.indexOf('i:metal')]!;
+    };
+    expect(effort(graph(cell('gas')))).toBeLessThan(Infinity);
+    expect(effort(graph(cell('gas')))).toBe(effort(graph([])));
+  });
+
+  it('digs what a meteor brings only if it is an ore that nothing else has', async () => {
+    const ids = [
+      'i:debris',
+      'o:oreDebris',
+      'i:glass',
+      'i:block',
+      'o:oreIron',
+      'i:scrap',
+      'i:iron',
+      'i:raw',
+    ];
+    const recipes: ChainGraph['recipes'] = [
+      [0, 0, [1], [5], []],
+      [0, 1, [2], [5], []],
+      [0, 2, [4], [6], []],
+      [0, 3, [7], [6], []],
+      [0, 4, [6], [7], []],
+    ];
+    const graph = new RecipeChainGraph({
+      recipes,
+      groups: [
+        [1, [0]],
+        [4, [3]],
+      ],
+      ids,
+      shards: ['press'],
+      machines: ['recipeType:gregtech:Press'],
+    });
+    const meteor = {
+      stage: 6,
+      places: [],
+      meteors: ['i:focus'],
+      pages: [{ viewType: 'a', id: 'b' }],
+    };
+    const all: ChainSource[] = [
+      ...['i:debris', 'i:glass', 'i:block'].map((id) => ({ id, ...meteor })),
+      { id: 'i:raw', stage: 0, places: [place('Ow')] },
+    ];
+    const found = async (output: string) =>
+      (await graph.sources(all, output, 12)).flatMap(({ sources }) => sources.map(({ id }) => id));
+    expect(await found('i:scrap')).toEqual(['i:debris']);
+    expect(await found('i:iron')).toEqual(['i:raw']);
   });
 
   it('finds nothing for what nothing gives', async () => {

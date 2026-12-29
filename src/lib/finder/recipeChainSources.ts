@@ -57,6 +57,10 @@ const GIVEN = 0.1;
 
 /** Ores as items. Those that no vein has can't be had at all. */
 const ORE = /^i:.*(blockores|metaitem\.03:5\d{3}$|oreRaw|RawOre|rawOre)/;
+/** The raw form of one, as GregTech drops it. */
+const RAW_ORE = /^i:gregtech:gt\.metaitem\.03:5\d{3}$/;
+/** What the ore dictionary calls one. */
+const ORE_NAME = /^o:ore[A-Z]/;
 const NEVER = 13;
 /** When to expect what the graph doesn't say the origin of, such as crops and combs. */
 const UNKNOWN = 4;
@@ -70,9 +74,6 @@ function stagesFrom(
   sources: ReadonlyMap<number, ChainSource>,
 ): Uint8Array {
   const { members, groupsOf, consumers } = relevance.links;
-  const made = new Uint8Array(ids.length);
-  for (const [, , , outputs] of recipes)
-    for (const output of outputs) for (const item of members(output)) made[item] = 1;
   const stages = new Uint8Array(ids.length).fill(NEVER);
   const missing = Uint8Array.from(recipes, ([, , inputs]) => inputs.length);
   const layers = Array.from({ length: NEVER + 1 }, (): number[] => []);
@@ -85,7 +86,7 @@ function stagesFrom(
   ids.forEach((id, node) => {
     const source = sources.get(node);
     if (source) reach(node, source.stage);
-    else if (!made[node] && !ORE.test(id)) reach(node, UNKNOWN);
+    else if (!relevance.made[node] && !ORE.test(id)) reach(node, UNKNOWN);
   });
   const finish = (recipe: number) => {
     const at = Math.min(NEVER - 1, Math.max(stage, Math.ceil(relevance.stageOf(recipe))));
@@ -149,7 +150,6 @@ export function surveySources(
   sources: readonly ChainSource[],
 ) {
   const { recipes, ids } = graph;
-  const { members } = relevance.links;
   const { family, containers, filled, uses } = relevance;
   const popular = new Float64Array(family.length);
   const fluids = new Set<number>();
@@ -163,6 +163,22 @@ export function surveySources(
   for (const source of sources) {
     const node = lookup.get(source.id);
     if (node !== undefined) starts.set(node, source);
+  }
+  // Meteors also bring whole landscapes, glass and blocks of metal. Of those only an ore counts, and
+  // only if it gives something that no ore from elsewhere does.
+  const { groupsOf, processors, members } = relevance.links;
+  const whole = relevance.materials();
+  const placed = ({ meteors, id }: ChainSource) => !meteors || RAW_ORE.test(id);
+  const dug = new Set(
+    [...starts].filter(([, source]) => placed(source)).map(([node]) => whole[node]!),
+  );
+  for (const [node, source] of starts) {
+    if (placed(source)) continue;
+    const named = [...listAt(groupsOf, node)].some((group) => ORE_NAME.test(ids[group]!));
+    const gives = [...listAt(processors, node)].flatMap((recipe) =>
+      recipes[recipe]![3].slice(0, 1).flatMap(members),
+    );
+    if (!named || [node, ...gives].some((item) => dug.has(whole[item]!))) starts.delete(node);
   }
   const stages = stagesFrom(graph, relevance, starts);
   // A meteor is as late as what it takes.
@@ -191,9 +207,9 @@ export function surveySources(
       starts.set(raw, { id: ids[raw]!, stage, places: [], asteroid: true });
     }
   });
-  const made = new Set(recipes.flatMap(([, , , outputs]) => outputs.flatMap(members)));
   /** Neither made nor found, such as the combs of bees and the leaves of crops. */
-  const foreign = (item: number) => !made.has(item) && !starts.has(item) && !ORE.test(ids[item]!);
+  const foreign = (item: number) =>
+    !relevance.made[item] && !starts.has(item) && !ORE.test(ids[item]!);
   const oreForm = oreForms(graph, relevance, foreign);
   return { starts, stages, popular, fluids, solid, foreign, oreForm };
 }

@@ -449,6 +449,7 @@ export async function searchWithExtras(
       return most;
     };
     let first = Infinity;
+    const costs: number[] = [];
     // A method that is clearly worse than the first one waits until more are asked for.
     const tooFar = (route: (typeof pool)[number], score: number) =>
       share <= 1 && score > relevance.methodLimit(first) && !methods.of(route);
@@ -479,6 +480,7 @@ export async function searchWithExtras(
       const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Map() }));
       methods.add(route!, routes.length);
       routes.push(shown);
+      costs.push(route!.cost);
       const own = method(route!.steps, target);
       let way = repeated(route!);
       if (way >= 0) repeats[way]!++;
@@ -510,6 +512,17 @@ export async function searchWithExtras(
     }
     limited ||= pool.length > 0;
     const names = methods.names();
+    // Of the variations of a method, one that a player gets to sooner stands before a late shortcut.
+    const latest = (index: number) =>
+      Math.max(...routes[index]!.map(({ recipe }) => relevance.stageOf(recipe)));
+    for (const { routes: own } of methods.found) {
+      const [shortcut] = own as [number];
+      const near = own.filter((index) => costs[index]! <= relevance.methodLimit(costs[shortcut]!));
+      const soonest = Math.min(...near.map(latest));
+      if (!relevance.isLate(latest(shortcut)) || latest(shortcut) <= soonest) continue;
+      const sooner = near.find((index) => latest(index) === soonest)!;
+      [routes[shortcut], routes[sooner]] = [routes[sooner]!, routes[shortcut]!];
+    }
     return {
       routes,
       methods: methods.found.map(({ first: { nodes }, routes: own }, index) => {

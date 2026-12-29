@@ -14,7 +14,7 @@ export interface ChainSource {
   places: string[];
   /** Whether it is only there as small ores. */
   small?: true;
-  /** What the meteors take that it comes with, the one with the most of it first. */
+  /** What the meteors take that it comes with, the one with the most of it first. Not all are ores. */
   meteors?: string[];
   /** Whether it comes from asteroids, if no place has it. */
   asteroid?: true;
@@ -167,8 +167,8 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
       ]);
     } else if (category === 'meteor-ritual')
       for (const { goodsId, estimatedAmount } of ore.ores ?? []) {
-        const raw = dugForms(goodsId)[0];
-        if (!raw || !ore.focusGoodsId) continue;
+        const raw = dugForms(goodsId)[0] ?? goodsId;
+        if (!ore.focusGoodsId) continue;
         const takes = fallen.get(raw) ?? [];
         takes.push({ focus: ore.focusGoodsId, amount: estimatedAmount, page });
         fallen.set(raw, takes);
