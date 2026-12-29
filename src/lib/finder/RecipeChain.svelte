@@ -278,7 +278,7 @@
               change={(next) => open(variations[next]!)}
             >
               <InfoTip label="Variation">
-                The same route, but with some steps or ingredients swapped. The first is usually the
+                The same route with some different steps or ingredients. The first is usually the
                 best.
               </InfoTip>
               {variation + 1} of {variations.length}
