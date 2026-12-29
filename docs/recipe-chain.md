@@ -46,8 +46,9 @@ selects the first, and searches for routes from it as if it were the input.
   the item that it takes. What takes a source or a machine from past the middle of the game comes after all others,
   however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
 - **Lines.** The easiest way from an ore can hide the line that the pack has for it, such as monazite to samarium in 19
-  steps. A few more searches back go only through purpose-made materials and set shorter ways aside. The best line that
-  isn't listed yet comes second at worst.
+  steps. A few more searches back go only through purpose-made materials and set shorter ways aside, whichever gas or
+  machine they take. An ore counts as the point of a way to its own metal, however much work the acids on it are:
+  naquadah goes through nine steps that way. The best line that isn't listed yet comes second at worst.
 - **What a way is about.** The last step that turns something else into the output's material says most about a way, as
   those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
 - **Ways.** Sources whose ways put the same materials into that step share a button with the name and icon of the
@@ -172,10 +173,10 @@ every number from the graph:
 - Where a route asks for its main ingredient and another one makes that from the start, the whole line comes first. The
   main ingredient is one that weighs over three times what the route brings.
 - A second search goes only through purpose-made materials, those that turn into at most 3 different things. A step that
-  several machines can do counts once, and packing something into piles doesn't count. What it finds are the lines that
-  the pack was built around, such as monazite to europium in 16 steps. A line goes through at least 5 materials, with
-  all stages of an ore as one, and never comes back to what it started from. The best one is second at worst, unless it
-  costs over 2.5 times as much as the first route.
+  several machines can do counts once, and packing something into piles or its aspects don't count. What it finds are
+  the lines that the pack was built around, such as monazite to europium in 16 steps. A line goes through at least 5
+  materials, with all stages of an ore as one, and never comes back to what it started from, except to end as the metal
+  of its own ore. The best one is second at worst, unless it costs over 2.5 times as much as the first route.
 - Routes are sorted into methods, and the page lets the player pick a method first. Its other routes are variations that
   the arrows go through. `src/lib/finder/chainMethods.ts` takes a route for a variation of a shown one when it shares two
   thirds of the longer way, when one goes through all that the other does (at least two materials or half the way), or

@@ -128,7 +128,9 @@ async function sourcesOf(
     groups: [],
     ids,
     shards: machines.map((machine) => machine.toLowerCase()),
-    machines: machines.map((machine) => `recipeType:gregtech:${machine}`),
+    machines: machines.map((machine) =>
+      machine.includes(':') ? machine : `recipeType:gregtech:${machine}`,
+    ),
   });
   const all = sources.map((id): ChainSource => ({
     id,
@@ -192,6 +194,36 @@ describe('where something comes from', () => {
     expect(await sourcesOf(rows, ['i:ore'], 'i:metal')).toEqual([
       'i:ore < Furnace < i:froth',
       'i:ore < Electrolyzer < i:chloride',
+    ]);
+  });
+  it('lists the line that refines an ore to its own metal', async () => {
+    const [raw, metal] = ['03:5324', '01:2324'].map((id) => `i:gregtech:gt.metaitem.${id}`);
+    const line = ['oxide', 'emulsion', 'solution', 'salt'].map((item) => `i:${item}`);
+    // The acid takes more work than the ore.
+    const acid = Array.from({ length: 6 }, (_, index) => `i:acid${index}`);
+    const rows: Array<[string, string, string?]> = [
+      ['i:air', 'i:gas0 i:gas1 i:gas2 i:gas3 i:gas4 i:gas5'],
+      ['i:stuff', `${acid[0]!} i:soda i:silicon`],
+      ['i:stuff', 'i:powder'],
+      ['i:powder', line.at(-1)!],
+      [raw!, line[0]!],
+      // The same shortcut with many gases.
+      ...Array.from({ length: 6 }, (_, index): [string, string, string] => [
+        `${line[0]!} i:gas${index}`,
+        metal!,
+        'Furnace',
+      ]),
+      ...acid.slice(1).map((made, index): [string, string] => [acid[index]!, made]),
+      [`${line[0]!} ${acid.at(-1)!}`, line[1]!],
+      ...line.slice(2).map((made, index): [string, string] => [line[index + 1]!, made]),
+      [line.at(-1)!, metal!, 'Electrolyzer'],
+      [`${line.at(-1)!} i:soda`, `${metal!} i:ash`, 'Electrolyzer'],
+      [`${line.at(-1)!} i:silicon`, 'i:wafer'],
+      [line.at(-1)!, 'i:aer', 'recipeType:thaumcraft:Item%20aspects'],
+    ];
+    expect(await sourcesOf(rows, [raw!], metal!)).toEqual([
+      `${raw} < Furnace < i:oxide`,
+      `${raw} < Electrolyzer < i:salt`,
     ]);
   });
   it('puts sources together whose key step takes the same', async () => {

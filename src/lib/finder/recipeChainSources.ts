@@ -223,6 +223,7 @@ export async function findSources(
   );
   const multiplies = (recipe: number, slot: number) =>
     grows.has(recipe) && members(slot).every((item) => family[item] === family[target]);
+  const whole = relevance.materials();
   /** What goes into a step, and the ingredient of it that could do without. */
   const helped = new Set<string>();
   const helpedSlots = new Set<number>();
@@ -277,6 +278,8 @@ export async function findSources(
     const through = [family[start]!];
     const besides = new Set<number>();
     let main = true;
+    // Whatever acids it takes and however hard those are to make, a metal comes from its own ore.
+    const refined = whole[start] === whole[target];
     /** The first step that could do without it. */
     let loose = '';
     let blame: number | undefined;
@@ -311,6 +314,7 @@ export async function findSources(
             besides.add(family[item]!);
             extra = Math.min(extra, stages[item]!);
             if (
+              !refined &&
               !utility(family[item]!) &&
               !relevance.assembles(recipe) &&
               ahead[item]! < ahead[node]! &&
@@ -322,7 +326,7 @@ export async function findSources(
           }
           stage = Math.max(stage, extra);
         }
-      main &&= heaviest <= MAIN * carried || relevance.assembles(recipe);
+      main &&= refined || heaviest <= MAIN * carried || relevance.assembles(recipe);
       if (before !== undefined && relevance.undoes(node, next, recipe, before)) main = false;
       const entered = family[next]!;
       if (entered !== through.at(-1)) {
@@ -396,8 +400,8 @@ export async function findSources(
     ({ ahead, via, onto } = await waysTo(relevance, recipes, target, options));
   }
   // The easiest way from an ore hides the line that the pack has for it, which is worth a look too.
-  const whole = relevance.materials();
   const lines: Found[] = [];
+  /** What the shorter ways turn into the output's material, with whichever gas or machine. */
   const short = new Set<number>();
   const purposeMade = (item: number) =>
     relevance.purposeMade(item) || oreForm[item] === 1 || family[item] === family[target];
@@ -408,7 +412,9 @@ export async function findSources(
   for (let round = 0; round < ROUNDS && unlined.size; round++) {
     ({ ahead, via, onto } = await waysTo(relevance, recipes, target, {
       ...options,
-      idle: (recipe, slot, output) => short.has(recipe) || options.idle(recipe, slot, output),
+      idle: (recipe, slot, output) =>
+        (family[output] === family[target] && short.has(family[slot]!)) ||
+        options.idle(recipe, slot, output),
       ends: new Set(unlined.keys()),
       allowed: purposeMade,
       spread: furthest * weights.longer,
@@ -422,7 +428,7 @@ export async function findSources(
       if (relevance.isLine(way.nodes, new Set([whole[node]!]))) {
         unlined.delete(node);
         if (way.main && way.nodes.slice(1).every(purposeMade)) lines.push({ ...way, source, cost });
-      } else if (way.turn !== undefined) short.add(way.turn);
+      } else if (way.turn !== undefined) short.add(way.through.at(-2)!);
     }
     if (short.size === before) break;
   }

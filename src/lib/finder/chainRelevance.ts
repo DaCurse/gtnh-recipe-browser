@@ -480,6 +480,8 @@ export class ChainRelevance {
     const results = new Set<string>();
     for (const node of [item, ...listAt(groupsOf, item)])
       for (const recipe of listAt(consumers, node)) {
+        // Nearly every item has aspects.
+        if (this.dissolves(recipe)) continue;
         const made = this.graph.recipes[recipe]![3].flatMap(members)
           .filter((output) => !this.containers.has(output))
           .map((output) => this.family[output]!)
@@ -497,15 +499,17 @@ export class ChainRelevance {
 
   /**
    * Whether a route of purpose-made things is a line of its own: long, and without coming back to
-   * what it started from. The stages of an ore are one material.
+   * what it started from before its end. An ore can be refined to its own metal, but its stages are
+   * one material.
    */
   isLine(nodes: readonly number[], starts: ReadonlySet<number>): boolean {
     const whole = this.materials();
     const materials = nodes.map((node) => whole[node]!);
     const left = materials.findIndex((material) => !starts.has(material));
+    const end = materials.findLastIndex((material) => material !== materials.at(-1));
     return (
       new Set(materials).size >= LINE &&
-      !materials.slice(left).some((material) => starts.has(material))
+      !materials.slice(left, end + 1).some((material) => starts.has(material))
     );
   }
 
