@@ -3,6 +3,7 @@
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import RecipeCard from '../recipes/RecipeCard.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import WayIcon from './WayIcon.svelte';
   import type { ChainReference, ChainReplacement } from './recipeChain';
   import type { CatalogEntry, Ingredient, Recipe, RecipeView } from '../types';
   let {
@@ -13,6 +14,7 @@
     entries,
     header,
     origin,
+    machineIcon,
     navigate,
     load,
     switched,
@@ -28,6 +30,7 @@
     header: Snippet;
     /** Where the start is found, if the route is to begin with that. */
     origin?: { entry?: CatalogEntry; page: Snippet };
+    machineIcon: (typeId?: string) => CatalogEntry | undefined;
     navigate: (id: string, view: RecipeView) => void;
     load: (reference: ChainReplacement) => Promise<Recipe>;
     switched: (step: number, from: string, to: string) => void;
@@ -172,7 +175,9 @@
             onclick={() => show(index + offset)}
           >
             <span class="number">{index + 1}</span>
-            {#if product}<ItemIcon entry={product} size={32} frame={false} />{/if}
+            {#if product}
+              <WayIcon entry={product} machine={machineIcon(recipe.typeId)} frame={false} />
+            {/if}
             <span class="made">{product?.name ?? recipe.type}<small>{recipe.type}</small></span>
             {#if index === key}<span class="mark" role="img" aria-label="Key step"></span>{/if}
           </button>

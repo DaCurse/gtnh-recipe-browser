@@ -307,6 +307,7 @@
             {inputs}
             targetId={path.targetId}
             {entries}
+            machineIcon={(typeId) => machineOf(typeId)?.icon}
             {navigate}
             load={async (reference) => (await repository.chainRecipes([reference]))[0]!}
             switched={(step, from, to) => chain.reportSwitch(step, from, to)}

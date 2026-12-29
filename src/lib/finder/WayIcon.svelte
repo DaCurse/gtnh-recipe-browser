@@ -2,16 +2,20 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import type { CatalogEntry } from '../types';
   /** What a way goes by, with the machine that it needs small in the corner. */
-  let { entry, machine }: { entry?: CatalogEntry; machine?: CatalogEntry } = $props();
+  let {
+    entry,
+    machine,
+    frame = true,
+  }: { entry?: CatalogEntry; machine?: CatalogEntry; frame?: boolean } = $props();
 </script>
 
 {#if entry && machine}
   <div class="pair">
-    <ItemIcon {entry} size={32} />
+    <ItemIcon {entry} size={32} {frame} />
     <div class="machine"><ItemIcon entry={machine} size={20} frame={false} unpadded /></div>
   </div>
 {:else if entry ?? machine}
-  <ItemIcon entry={(entry ?? machine)!} size={32} />
+  <ItemIcon entry={(entry ?? machine)!} size={32} {frame} />
 {/if}
 
 <style>
