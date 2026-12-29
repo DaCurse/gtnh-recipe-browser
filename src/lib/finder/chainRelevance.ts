@@ -83,6 +83,10 @@ export interface ChainLinks {
  * one in 40 has no cheaper route, and of pairs that have nothing to do with each other three in four.
  */
 export const FAR_FETCHED = 19;
+/** An item that turns into at most this many other things is made for one line. */
+const PURPOSE_MADE = 3;
+/** How many materials a line goes through at least, with both ends. */
+const LINE = 5;
 
 /** What makes a route less relevant, in steps: a cost of 1 is as bad as one more step. */
 export const weights = {
@@ -116,7 +120,7 @@ export const weights = {
   /** How far behind the best route a line of purpose-made intermediates is shown at most. */
   line: 0.5,
   /** Unless it costs this many times as much. */
-  longer: 2,
+  longer: 2.5,
   /** An ingredient from outside that weighs this many times what the route brings is the main one. */
   main: 3,
   /** How far a route may fall behind the first one, all told, until more are asked for. */
@@ -462,6 +466,47 @@ export class ChainRelevance {
       const [, , inputs, outputs] = this.graph.recipes[recipe]!;
       return outputs.flatMap(members).some(own) && !inputs.flatMap(members).some(own);
     });
+  }
+
+  private readonly purposeCounts = new Map<number, number>();
+  /**
+   * How many different things an item turns into. The same recipe in another machine adds nothing
+   * to that, and neither does packing the item into piles.
+   */
+  private purposes(item: number): number {
+    const counted = this.purposeCounts.get(item);
+    if (counted !== undefined) return counted;
+    const { members, consumers, groupsOf } = this.links;
+    const results = new Set<string>();
+    for (const node of [item, ...listAt(groupsOf, item)])
+      for (const recipe of listAt(consumers, node)) {
+        const made = this.graph.recipes[recipe]![3].flatMap(members)
+          .filter((output) => !this.containers.has(output))
+          .map((output) => this.family[output]!)
+          .filter((material) => material !== this.family[item]);
+        if (made.length) results.add([...new Set(made)].sort((one, two) => one - two).join());
+      }
+    this.purposeCounts.set(item, results.size);
+    return results.size;
+  }
+
+  /** Whether an item is hardly good for anything but the line that it belongs to. */
+  purposeMade(item: number): boolean {
+    return this.purposes(item) <= PURPOSE_MADE;
+  }
+
+  /**
+   * Whether a route of purpose-made things is a line of its own: long, and without coming back to
+   * what it started from. The stages of an ore are one material.
+   */
+  isLine(nodes: readonly number[], starts: ReadonlySet<number>): boolean {
+    const whole = this.materials();
+    const materials = nodes.map((node) => whole[node]!);
+    const left = materials.findIndex((material) => !starts.has(material));
+    return (
+      new Set(materials).size >= LINE &&
+      !materials.slice(left).some((material) => starts.has(material))
+    );
   }
 
   private whole: Uint32Array | undefined;

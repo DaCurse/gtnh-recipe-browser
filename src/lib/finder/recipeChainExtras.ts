@@ -18,8 +18,6 @@ const sorted = (nodes: ReadonlySet<number>) =>
 /** The end of a partial route. The steps before it are found through `before`. */
 /** The start and the target, which all routes share. */
 const ENDS = 2;
-/** An item with at most this many uses, packaging included, is made for one line. */
-const PURPOSE_MADE = 6;
 /** How many of the lines that keep to such items a search looks for. */
 const LINES = 5;
 /** How many steps a route has before one of them is pointed out. */
@@ -107,6 +105,9 @@ export async function searchWithExtras(
   let methodFamily: Uint32Array | undefined;
   const starts = inputs.length;
   const startFamilies = new Set([...seeds].map((item) => family[item]!));
+  // Crushed ore is still what the start is, though nothing turns it back into raw ore.
+  const oreMaterials = relevance.materials();
+  const startMaterials = new Set([...seeds].map((item) => oreMaterials[item]!));
   let work = 0;
   let visited = 0;
   let paused = performance.now();
@@ -146,10 +147,10 @@ export async function searchWithExtras(
     let limited = false;
     /** Whether an item is hardly good for anything but the line that it belongs to. */
     const purposeMade = (item: number) =>
-      uses[item]! <= PURPOSE_MADE ||
+      relevance.purposeMade(item) ||
       passage?.forms[item] === 1 ||
       family[item] === family[target] ||
-      startFamilies.has(family[item]!);
+      startMaterials.has(oreMaterials[item]!);
 
     /** Finds the cheapest routes, through anything or only through what a line makes for itself. */
     const explore = async (allowed?: (item: number) => boolean) => {
@@ -177,7 +178,8 @@ export async function searchWithExtras(
       const perNode = routeLimit * 3;
       /** The routes that brought only a side ingredient, which don't keep out the line itself. */
       const asides = new Map<number, number>();
-      const wanted = ways.size + (allowed ? LINES : routeLimit * 6);
+      const wanted = routeLimit * 6;
+      let lines = 0;
       const before = visited;
       const expanded = new Set<string>();
       const processedLimit = 4000 * Math.max(1, routeLimit / 10);
@@ -185,7 +187,10 @@ export async function searchWithExtras(
       const emptyLimit = processedLimit * 3;
       let best = Infinity;
       while (frontier.size) {
-        if (ways.size >= wanted || frontier.score > best + slack(best)) {
+        if (
+          (allowed ? lines >= LINES : ways.size >= wanted) ||
+          frontier.score > best + slack(best)
+        ) {
           limited ||= !allowed;
           break;
         }
@@ -219,7 +224,7 @@ export async function searchWithExtras(
           const key = steps.join();
           if (seen.has(key)) continue;
           seen.add(key);
-          best = Math.min(best, label.cost);
+          if (!allowed) best = Math.min(best, label.cost);
           const plain = { steps, cost: label.cost };
           const route = [completed(plain), plain].find(
             (option) => !hasIdleStep(option.steps, target),
@@ -227,13 +232,18 @@ export async function searchWithExtras(
           if (!route) continue;
           const way = method(route.steps, target);
           if (ways.has(way)) continue;
-          ways.add(way);
           const materials = stops.map((stop) => family[stop]!);
+          const line = stops.every(purposeMade) && relevance.isLine(stops, startMaterials);
+          if (line) {
+            lines++;
+            if (allowed) best = Math.min(best, label.cost);
+          }
+          ways.add(way);
           found.push({
             ...route,
             nodes: stops,
             stops: materials,
-            line: new Set(materials).size > ENDS + 2 && stops.every(purposeMade),
+            line,
           });
           continue;
         }

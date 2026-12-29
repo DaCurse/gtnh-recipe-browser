@@ -180,6 +180,20 @@ describe('where something comes from', () => {
     expect(await sourcesOf(rows, all, 'i:metal', {}, 'i:unknown')).toEqual([]);
   });
 
+  it('lists the line of an ore beside its easiest way', async () => {
+    const line = ['mud', 'filtrate', 'chloride'].map((item) => `i:${item}`);
+    const rows: Array<[string, string, string?]> = [
+      ['i:ore', 'i:froth', 'Flotation'],
+      ['i:froth', 'i:metal', 'Furnace'],
+      ['i:ore', line[0]!],
+      ...line.slice(1).map((made, index): [string, string] => [line[index]!, made]),
+      [line.at(-1)!, 'i:metal', 'Electrolyzer'],
+    ];
+    expect(await sourcesOf(rows, ['i:ore'], 'i:metal')).toEqual([
+      'i:ore < Furnace < i:froth',
+      'i:ore < Electrolyzer < i:chloride',
+    ]);
+  });
   it('puts sources together whose key step takes the same', async () => {
     const rows: Array<[string, string]> = [
       ['i:own', 'i:metal'],

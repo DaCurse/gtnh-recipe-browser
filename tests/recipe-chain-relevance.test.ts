@@ -674,7 +674,8 @@ describe('recipe chain relevance', () => {
       ['ashes', 'soda'],
       ['soda', 'mix'],
       ['mix', 'paste'],
-      ['paste', 'carbon'],
+      ['paste', 'slurry'],
+      ['slurry', 'carbon'],
     ];
     const graph = new RecipeChainGraph(graphOf(rows));
     const names = async (routeLimit: number) => {
@@ -769,6 +770,33 @@ describe('recipe chain relevance', () => {
     ];
     const found = await routes(rows, 'ore', 'metal');
     expect(found.slice(0, 2).map((route) => route.length)).toEqual([2, 6]);
+  });
+  it('counts a step that many machines do as one use of what goes in', async () => {
+    const line = ['ore', 'mud', 'filtrate', 'cake', 'hydroxide', 'chloride', 'metal'];
+    const short: Row[] = [
+      ['ore', 'plasma', 'Fusion Reactor'],
+      ['plasma', 'metal', 'Press'],
+    ];
+    const steps = (machine: string) =>
+      line.slice(1).map((made, index): Row => [`${line[index]!} reagent${index}`, made, machine]);
+    // The same step in many machines is one use.
+    const many = Array.from({ length: 9 }, (_, index) => `Mixer ${index}`);
+    const lengths = async (rows: Row[]) =>
+      (await routes(rows, 'ore', 'metal')).slice(0, 2).map((route) => route.length);
+    expect(await lengths([...short, ...many.flatMap(steps)])).toEqual([2, 6]);
+  });
+  it('finds the line of an ore from its raw form on', async () => {
+    const [raw, crushed] = ['03:5520', '01:5520'].map((id) => `i:gregtech:gt.metaitem.${id}`);
+    const line = [crushed!, 'mud', 'filtrate', 'cake', 'hydroxide', 'chloride', 'metal'];
+    const rows: Row[] = [
+      [raw!, crushed!, 'Macerator'],
+      ...Array.from({ length: 9 }, (_, index): Row => [crushed!, `other${index}`]),
+      [crushed!, 'plasma', 'Fusion Reactor'],
+      ['plasma', 'metal', 'Press'],
+      ...line.slice(1).map((made, index): Row => [`${line[index]!} reagent${index}`, made]),
+    ];
+    const found = await routes(rows, raw!, 'metal');
+    expect(found.slice(0, 2).map((route) => route.length)).toEqual([3, 7]);
   });
   it('shows another way before a third variant of the same one', async () => {
     const found = await routes(

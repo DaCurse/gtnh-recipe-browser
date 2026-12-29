@@ -221,6 +221,8 @@ export async function findSources(
   const grows = new Set(
     gains.filter(([item]) => family[item] === family[target]).flatMap(([, ...steps]) => steps),
   );
+  const multiplies = (recipe: number, slot: number) =>
+    grows.has(recipe) && members(slot).every((item) => family[item] === family[target]);
   /** What goes into a step, and the ingredient of it that could do without. */
   const helped = new Set<string>();
   const helpedSlots = new Set<number>();
@@ -294,7 +296,7 @@ export async function findSources(
       let heaviest = 0;
       for (const slot of slots)
         if (members(slot).some((item) => known.has(item))) carried += weight[slot]!;
-        else if (!containers.has(slot)) {
+        else if (!containers.has(slot) && !multiplies(recipe, slot)) {
           heaviest = Math.max(heaviest, weight[slot]!);
           let extra = NEVER;
           // What is in another ore comes from that ore, and what is in a comb from the bees.
@@ -393,6 +395,37 @@ export async function findSources(
     if (!again || round + 1 >= ROUNDS) break;
     ({ ahead, via, onto } = await waysTo(relevance, recipes, target, options));
   }
+  // The easiest way from an ore hides the line that the pack has for it, which is worth a look too.
+  const whole = relevance.materials();
+  const lines: Found[] = [];
+  const short = new Set<number>();
+  const purposeMade = (item: number) =>
+    relevance.purposeMade(item) || oreForm[item] === 1 || family[item] === family[target];
+  const unlined = new Map(
+    found.filter(({ source }) => isOre(source)).map((one) => [one.nodes[0]!, one]),
+  );
+  const furthest = Math.max(...[...unlined.values()].map(({ cost }) => cost));
+  for (let round = 0; round < ROUNDS && unlined.size; round++) {
+    ({ ahead, via, onto } = await waysTo(relevance, recipes, target, {
+      ...options,
+      idle: (recipe, slot, output) => short.has(recipe) || options.idle(recipe, slot, output),
+      ends: new Set(unlined.keys()),
+      allowed: purposeMade,
+      spread: furthest * weights.longer,
+    }));
+    const before = short.size;
+    for (const [node, { source, cost: least }] of unlined) {
+      const way = ahead[begin(node)]! < Infinity && follow(node);
+      if (!way) continue;
+      const cost = ahead[begin(node)]! + extraCost(source, way.stage);
+      if (cost > least * weights.longer) continue;
+      if (relevance.isLine(way.nodes, new Set([whole[node]!]))) {
+        unlined.delete(node);
+        if (way.main && way.nodes.slice(1).every(purposeMade)) lines.push({ ...way, source, cost });
+      } else if (way.turn !== undefined) short.add(way.turn);
+    }
+    if (short.size === before) break;
+  }
   // Coke and cactus charcoal make steel alike, but none without iron: it comes from the iron.
   // Far worse ways don't count for that, however many there are.
   const close = found.filter(({ cost }) => cost <= best + weights.behind);
@@ -444,10 +477,8 @@ export async function findSources(
         !one.through.includes(first.through.at(-2)!)
       );
     })
-    // A short way from a far planet is of no use to who can take a longer one long before.
-    .sort((one, other) => +one.late - +other.late || one.cost - other.cost);
-  const whole = relevance.materials();
-  const told = listed.map((one) => {
+    .map((one) => ({ ...one, line: false }));
+  const told = [...listed, ...lines.map((one) => ({ ...one, line: true }))].map((one) => {
     const turn = relevance.turnOf(one.steps, target, whole);
     const from = turn === undefined ? undefined : one.nodes[one.steps.lastIndexOf(turn)]!;
     const machine = named(relevance.keyStep(one.steps, target));
@@ -462,14 +493,21 @@ export async function findSources(
     const key = alone ? one.source.id : [...needs].sort((a, b) => a - b).join();
     return { ...one, machine, from: alone ? undefined : from, built, key };
   });
+  // A short way from a far planet is of no use to who can take a longer one long before.
+  const sooner = (one: Found, other: Found) => +one.late - +other.late || one.cost - other.cost;
+  // As in a search from an ore, the best line comes second at worst.
+  const plain = new Set(told.filter(({ line }) => !line).map(({ key }) => key));
+  const [lead] = told.filter(({ line, key }) => line && !plain.has(key)).sort(sooner);
+  if (lead) lead.cost = Math.min(lead.cost, ...told.map(({ cost }) => cost + weights.line));
+  told.sort(sooner);
   // Platinum is in a tool that is made of it, but that is no way to come by platinum.
   const real = told.some(({ built }) => !built) ? told.filter(({ built }) => !built) : told;
   const ways = new Map<string, ChainWay>();
   // Many ores give molten cobalt, but it is the fusion of that which gives rubidium.
-  for (const { source, steps, nodes, cost, machine, from, key } of real) {
+  for (const { source, steps, nodes, cost, machine, from, key, line } of real) {
     let way = ways.get(key);
     if (!way) {
-      if (ways.size >= WAYS || cost > real[0]!.cost + SPREAD) continue;
+      if (ways.size >= WAYS || (!line && cost > real[0]!.cost + SPREAD)) continue;
       ways.set(
         key,
         (way = {
@@ -479,6 +517,7 @@ export async function findSources(
         }),
       );
     }
+    if (way.sources.some(({ id }) => id === source.id)) continue;
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
   return [...ways.values()];
