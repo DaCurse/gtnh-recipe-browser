@@ -42,7 +42,7 @@
           <span>{to.name}</span>
         {:else}
           <ItemIcon entry={to} size={32} />
-          <span>What gives {to.name}?</span>
+          <span>How to make {to.name}</span>
         {/if}
       </button>
     {/each}
