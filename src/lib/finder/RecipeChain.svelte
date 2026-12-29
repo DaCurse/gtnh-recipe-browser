@@ -21,10 +21,13 @@
     repository,
     constraints,
     navigate,
+    make,
   }: {
     repository: DatasetRepository;
     constraints: RecipeConstraints;
     navigate: (id: string, view: RecipeView) => void;
+    /** Starts over with an item as the only output. */
+    make: (id: string) => void;
   } = $props();
   let selectedRoutes = $state<Record<string, number>>({});
   const chain = new RecipeChainState({
@@ -309,6 +312,7 @@
             {entries}
             machineIcon={(typeId) => machineOf(typeId)?.icon}
             {navigate}
+            {make}
             load={async (reference) => (await repository.chainRecipes([reference]))[0]!}
             switched={(step, from, to) => chain.reportSwitch(step, from, to)}
             failure={(error) => chain.reportFailure(error, 'machine')}

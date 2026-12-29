@@ -417,6 +417,25 @@ try {
   await lead.click();
   await finish();
   const fromLead = await page.locator('.chain-steps').innerText();
+  // The list of what a route takes from outside looks for routes to any of it.
+  const needed = page.getByRole('region', { name: 'Also needs' });
+  const lookUp = needed.getByRole('button', { name: /^Routes to / }).first();
+  assert.equal(await needed.getByRole('button', { name: /^Routes to Programmed/ }).count(), 0);
+  const wanted = (await lookUp.getAttribute('aria-label')).replace('Routes to ', '');
+  const before = page.url();
+  await lookUp.click();
+  await page
+    .getByRole('region', { name: 'Required outputs' })
+    .getByRole('button', { name: `Remove ${wanted} from outputs`, exact: true })
+    .waitFor();
+  assert.equal(new URL(page.url()).searchParams.getAll('output').length, 1);
+  assert.equal(new URL(page.url()).searchParams.has('input'), false);
+  assert.equal(await page.getByRole('heading', { name: 'Outputs' }).isVisible(), true);
+  await page.goBack();
+  await page.waitForURL(before);
+  await finish();
+  await lead.click();
+  await finish();
   const second = sources.getByRole('button', { name: 'Raw Miessiite Ore' });
   await second.click();
   await page.waitForFunction(

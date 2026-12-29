@@ -90,6 +90,7 @@ The four pages load only when this is used.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
   offers to keep looking.
 - A route's recipes load when it is selected.
+- **Routes** beside an item under **Also needs** starts over with that item as the only output. Back returns to the route.
 - The steps read downward. From 1,000px width an overview of the route stays beside them.
 - **The key step** has a diamond. It is the last step that turns something else into the output's material, such as
   the fusion that makes europium before it becomes an ingot and a dust. An ore already has its metal, so its own way

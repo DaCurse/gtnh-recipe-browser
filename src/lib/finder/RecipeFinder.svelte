@@ -133,6 +133,13 @@
     });
     closePicker();
   }
+  let sidesView: HTMLElement;
+  function make(id: string) {
+    change({ inputs: [], outputs: [id] });
+    // The button that was pressed goes away with the old route.
+    sidesView.focus({ preventScroll: true });
+    sidesView.scrollIntoView({ block: 'start' });
+  }
   function remove(side: Side, id: string) {
     tooltip.clear();
     change({
@@ -178,7 +185,12 @@
         >Recipe chain</button
       >
     </nav>
-    <div class="finder-constraints" class:three={sides.length > 2}>
+    <div
+      class="finder-constraints"
+      class:three={sides.length > 2}
+      tabindex="-1"
+      bind:this={sidesView}
+    >
       {#each sides as side (side)}
         {@const { title, region, one } = SIDES[side]}
         <!-- On phones, the optional one waits until there is something to look for. -->
@@ -238,7 +250,7 @@
       </div>{/if}
     {#if mode === 'chain'}
       {#if constraints.outputs.length && (constraints.inputs.length || constraints.outputs.length === 1)}
-        <RecipeChain {repository} {constraints} {navigate} />
+        <RecipeChain {repository} {constraints} {navigate} {make} />
       {:else}
         <EmptyState
           search={hasConstraints}

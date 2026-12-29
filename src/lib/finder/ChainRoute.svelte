@@ -16,6 +16,7 @@
     origin,
     machineIcon,
     navigate,
+    make,
     load,
     switched,
     failure,
@@ -32,6 +33,8 @@
     origin?: { entry?: CatalogEntry; page: Snippet };
     machineIcon: (typeId?: string) => CatalogEntry | undefined;
     navigate: (id: string, view: RecipeView) => void;
+    /** Looks for routes to something that this one takes from outside. */
+    make: (id: string) => void;
     load: (reference: ChainReplacement) => Promise<Recipe>;
     switched: (step: number, from: string, to: string) => void;
     failure: (error: unknown) => void;
@@ -98,6 +101,8 @@
     const kept = ({ amount }: Ingredient) => +(amount === 0);
     return [...all.values()].sort((one, other) => kept(one) - kept(other));
   });
+  /** A programmed circuit only tells a machine what to make. Nobody looks for a way to one. */
+  const SETTING = /^i:gregtech:gt\.integrated_circuit:/;
   /** An ingredient as a player knows it. A group goes by its first item. */
   function shown({ id, amount, alternatives = [] }: Ingredient) {
     const members = alternatives.filter((member) => entries.has(member));
@@ -235,6 +240,13 @@
                   >{name}{#if note}<small>{note}</small>{/if}</span
                 >
               </button>
+              {#if entry && !SETTING.test(entry.id)}
+                <button
+                  class="mc-button small"
+                  aria-label={`Routes to ${name}`}
+                  onclick={() => make(entry.id)}>Routes</button
+                >
+              {/if}
             </li>
           {/each}
         </ul>
@@ -346,11 +358,19 @@
     background: var(--color-border-subtle);
   }
   .chain-extras li {
-    flex: 1 1 220px;
+    display: flex;
+    flex: 1 1 260px;
+    align-items: center;
     min-width: 0;
+    padding-right: 8px;
     background: var(--color-surface-sunken);
   }
+  .chain-extras .mc-button {
+    flex: none;
+  }
   .chain-extras .row {
+    flex: 1 1 0;
+    min-width: 0;
     height: 100%;
     color: var(--color-text);
   }
