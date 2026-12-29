@@ -129,7 +129,7 @@
   {/if}
   {#if chain.ways.length}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
-      <h2 id="chain-sources-title">Comes from</h2>
+      <h2 id="chain-sources-title">Made from</h2>
       {#if chain.found}{@render where(chain.found)}{/if}
       <ChoiceRow labelledby="chain-sources-title">
         {@const ways = shown(chain.ways, way)}
@@ -150,7 +150,7 @@
       </ChoiceRow>
       {#if way?.from && way.sources.length > 1}
         {@const sources = shown(way.sources, chain.source)}
-        <h3 id="chain-from-title">{label(way.from)} comes from</h3>
+        <h3 id="chain-from-title">{label(way.from)} is made from</h3>
         <ChoiceRow labelledby="chain-from-title">
           {#each sources as source (source.id)}
             {@const entry = entries.get(source.id)}

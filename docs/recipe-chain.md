@@ -32,7 +32,7 @@ a way has passed it yet, so that whole ways are compared, and none goes through 
 
 ## Without an input
 
-With one output and no input, the page works back to what the world gives. It lists sources under **Comes from**,
+With one output and no input, the page works back to what the world gives. It lists sources under **Made from**,
 selects the first, and searches for routes from it as if it were the input.
 
 - **What counts as a source.** The ores and fluids on NEI's pages about veins, small ores, underground fluids and meteors,
@@ -49,7 +49,7 @@ selects the first, and searches for routes from it as if it were the input.
   those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
 - **Ways.** Sources whose ways put the same materials into that step share a button with the name and icon of the
   material, and the machine small in its corner, such as the fusion of molten cobalt for rubidium. A second row shows
-  the sources that it comes from. A single source has its own name on the button. An ore that already has the output's
+  the sources that it is made from. A single source has its own name on the button. An ore that already has the output's
   material shows itself. Both rows show six at first.
 - **Which route opens.** The search from a source gets the very line that put it on the list, and shows that first, even
   if the source has an easier way. A source is left out if that line needs a machine that few have early and costs too

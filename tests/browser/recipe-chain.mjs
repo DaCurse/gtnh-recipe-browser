@@ -331,7 +331,7 @@ try {
       history.pushState({}, '', url);
       dispatchEvent(new PopStateEvent('popstate'));
     }, parameters);
-  const sources = page.getByRole('region', { name: 'Comes from', exact: true });
+  const sources = page.getByRole('region', { name: 'Made from', exact: true });
   await open([['output', 'i:gregtech:gt.metaitem.01:2043']]);
   const pollucite = sources.getByRole('button', { name: 'Raw Pollucite Ore' });
   await pollucite.waitFor({ timeout: 120000 });
@@ -347,7 +347,7 @@ try {
   assert.equal(await cobalt.getAttribute('title'), 'Fusion Reactor from Molten Cobalt');
   assert.equal(await sources.getByRole('button', { name: 'Raw Cobaltite Ore' }).count(), 0);
   await cobalt.click();
-  const ores = sources.getByRole('group', { name: 'Molten Cobalt comes from' });
+  const ores = sources.getByRole('group', { name: 'Molten Cobalt is made from' });
   await ores.getByRole('button', { name: 'Raw Pentlandite Ore', pressed: true }).waitFor();
   await ores.getByRole('button', { name: 'Raw Cobaltite Ore' }).click();
   await origin.getByRole('heading', { name: 'Find Raw Cobaltite Ore' }).waitFor();
