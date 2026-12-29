@@ -227,7 +227,12 @@
           <ChoiceRow labelledby={heading}>
             {#each methods as other (other.routes[0])}
               <!-- What tells them apart is the machine, if they need different ones. -->
-              {@const machine = alike ? undefined : machineOf(other.machine)}
+              {@const own = machineOf(other.machine)}
+              <!-- A single step from an input goes by its machine. The input is on the page already. -->
+              {@const steps = [path.steps, ...(path.alternatives ?? [])][other.routes[0]!]}
+              {@const byMachine =
+                !!own && steps?.length === 1 && constraints.inputs.includes(other.through)}
+              {@const machine = alike && !byMachine ? undefined : own}
               <button
                 class="mc-button small wrap"
                 title={machine?.name}
@@ -235,8 +240,11 @@
                 disabled={other !== method && closed(other.routes[0])}
                 onclick={() => other !== method && open(other.routes[0]!)}
               >
-                <WayIcon entry={entries.get(other.through)} machine={machine?.icon} />
-                <span>{label(other.through)}</span>
+                <WayIcon
+                  entry={byMachine ? undefined : entries.get(other.through)}
+                  machine={machine?.icon}
+                />
+                <span>{byMachine ? own.name : label(other.through)}</span>
               </button>
             {/each}
           </ChoiceRow>
