@@ -71,11 +71,32 @@
   const pageCount = $derived(Math.max(1, Math.ceil(listed / PAGE)));
   const onPage = <Item,>(items: readonly Item[]) =>
     items.slice(finderState.page * PAGE, (finderState.page + 1) * PAGE);
-  const hasConstraints = $derived(constraints.inputs.length + constraints.outputs.length > 0);
-  const missing = $derived(
-    [...constraints.inputs, ...constraints.outputs].filter((id) => !entries.has(id)).length,
+  type Side = 'inputs' | 'through' | 'outputs';
+  const SIDES = {
+    inputs: { title: 'Inputs', region: 'Required inputs', one: 'input', hint: 'What goes in?' },
+    through: {
+      title: 'Through',
+      region: 'Intermediate',
+      one: 'intermediate',
+      hint: 'Optional. Only shows ways that use this.',
+    },
+    outputs: {
+      title: 'Outputs',
+      region: 'Required outputs',
+      one: 'output',
+      hint: 'What comes out?',
+    },
+  };
+  const sides = $derived<Side[]>(
+    mode === 'chain' ? ['inputs', 'through', 'outputs'] : ['inputs', 'outputs'],
   );
-  let picker = $state<'inputs' | 'outputs' | null>(null);
+  const through = $derived(mode === 'chain' ? constraints.through : undefined);
+  const chosen = (side: Side) =>
+    side === 'through' ? (through ? [through] : []) : constraints[side];
+  const selected = $derived(sides.flatMap(chosen));
+  const hasConstraints = $derived(selected.length > 0);
+  const missing = $derived(selected.filter((id) => !entries.has(id)).length);
+  let picker = $state<Side | null>(null);
   let pickerQuery = $state('');
   let pickerInput = $state<HTMLInputElement>();
   let pickerWidth = $state(410);
@@ -84,11 +105,10 @@
   const tooltip = new CatalogTooltipHover();
   $effect(() => {
     const id = tooltip.entry?.id;
-    if (id && !constraints.inputs.includes(id) && !constraints.outputs.includes(id))
-      tooltip.clear();
+    if (id && !selected.includes(id)) tooltip.clear();
   });
 
-  function openPicker(side: 'inputs' | 'outputs', event: MouseEvent) {
+  function openPicker(side: Side, event: MouseEvent) {
     tooltip.clear();
     opener = event.currentTarget as HTMLButtonElement;
     pickerQuery = '';
@@ -99,6 +119,11 @@
   }
   function add(id: string) {
     if (!picker) return;
+    if (picker === 'through') {
+      change({ ...constraints, through: id });
+      closePicker();
+      return;
+    }
     if (!constraints[picker].includes(id))
       trackEvent('finder_ingredient_added', {
         ingredient_id: id,
@@ -110,9 +135,13 @@
     change({ ...constraints, [picker]: [...new Set([...constraints[picker], id])] });
     closePicker();
   }
-  function remove(side: 'inputs' | 'outputs', id: string) {
+  function remove(side: Side, id: string) {
     tooltip.clear();
-    change({ ...constraints, [side]: constraints[side].filter((selected) => selected !== id) });
+    change({
+      ...constraints,
+      [side]:
+        side === 'through' ? undefined : constraints[side].filter((selected) => selected !== id),
+    });
   }
 </script>
 
@@ -124,8 +153,8 @@
           <h1 id="finder-title">{mode === 'chain' ? 'Recipe chain' : 'Recipe finder'}</h1>
           <InfoTip icon label="How this works">
             {#if mode === 'chain'}
-              Add what you want to make. Add what you have too, or leave the inputs empty to see
-              what it comes from. Amounts and machine tiers aren’t checked.
+              Leave the inputs empty to see where something comes from. Routes ignore amounts and
+              machine tiers.
             {:else}
               Matches include every selected input and output. Extra ingredients are allowed;
               amounts are ignored. Interchangeable ingredients are supported.
@@ -139,7 +168,7 @@
         </p>
       </div>
       {#if hasConstraints}<button
-          class="mc-button"
+          class="mc-button small"
           onclick={() => change({ inputs: [], outputs: [] })}>Clear all</button
         >{/if}
     </div>
@@ -151,21 +180,26 @@
         >Recipe chain</button
       >
     </nav>
-    <div class="finder-constraints">
-      {#each ['inputs', 'outputs'] as side (side)}
-        {@const direction = side as 'inputs' | 'outputs'}
+    <div class="finder-constraints" class:three={sides.length > 2}>
+      {#each sides as side (side)}
+        {@const { title, region, one, hint } = SIDES[side]}
+        <!-- On phones, the optional one waits until there is something to look for. -->
         <section
           class="constraint-side"
-          aria-label={side === 'inputs' ? 'Required inputs' : 'Required outputs'}
+          class:later={side === 'through' && !hasConstraints}
+          aria-label={region}
         >
           <div class="side-heading">
-            <h2>{side === 'inputs' ? 'Inputs' : 'Outputs'}</h2>
-            <button class="mc-button" onclick={(event) => openPicker(direction, event)}
-              >+ Add {side === 'inputs' ? 'input' : 'output'}</button
+            <h2>{title}</h2>
+            <button
+              class="mc-button"
+              aria-label={side === 'through' ? `${through ? 'Change' : 'Add'} ${one}` : undefined}
+              onclick={(event) => openPicker(side, event)}
+              >{side !== 'through' ? `+ Add ${one}` : through ? 'Change' : '+ Add'}</button
             >
           </div>
           <div class="ingredient-chips">
-            {#each constraints[direction] as id (id)}
+            {#each chosen(side) as id (id)}
               {@const entry = entries.get(id)}
               <div class="ingredient-chip">
                 {#if entry}<ItemIcon {entry} size={32} />{/if}
@@ -179,15 +213,15 @@
                   ></span
                 >
                 <button
-                  aria-label={`Remove ${entry?.name ?? id} from ${side}`}
+                  aria-label={`Remove ${entry?.name ?? id} from ${title.toLowerCase()}`}
                   title="Remove"
                   onfocus={(event) => tooltip.focus(event, entry)}
                   onblur={() => tooltip.clear()}
-                  onclick={() => remove(direction, id)}><CloseIcon /></button
+                  onclick={() => remove(side, id)}><CloseIcon /></button
                 >
               </div>
             {:else}<p class="side-hint">
-                {side === 'inputs' ? 'What goes in?' : 'What comes out?'} Items and fluids both work.
+                {hint}
               </p>{/each}
           </div>
         </section>
@@ -364,7 +398,7 @@
 {#if picker}
   <Window
     name="finder-picker"
-    title={`Add ${picker === 'inputs' ? 'input' : 'output'}`}
+    title={`Add ${SIDES[picker].one}`}
     width={760}
     fill
     padded={false}
@@ -373,7 +407,7 @@
   >
     <div class="picker-catalog">
       <CatalogPane
-        searchContext={picker === 'inputs' ? 'finder_input' : 'finder_output'}
+        searchContext={picker === 'outputs' ? 'finder_output' : 'finder_input'}
         selected={repository.entries[0]!}
         detailsOpen={false}
         bind:query={pickerQuery}
@@ -426,7 +460,11 @@
   .finder-title {
     display: flex;
     align-items: center;
-    gap: 4px;
+    /* Only the "i" shows, not the room around it to tap. */
+    margin-right: -10px;
+  }
+  h1 {
+    white-space: nowrap;
   }
   .finder-heading p {
     margin: 2px 0 0;
@@ -442,6 +480,9 @@
     grid-template-columns: 1fr 1fr;
     gap: 16px;
     margin-block: 20px 24px;
+  }
+  .three {
+    grid-template-columns: 1fr 1fr 1fr;
   }
   .constraint-side {
     min-width: 0;
@@ -553,11 +594,17 @@
       grid-template-columns: 1fr;
       gap: 12px;
     }
+    .later {
+      display: none;
+    }
     .finder-heading {
       align-items: flex-start;
     }
     .finder-heading p {
       font-size: var(--text-md);
+    }
+    .finder-heading > button {
+      flex: none;
     }
   }
 </style>

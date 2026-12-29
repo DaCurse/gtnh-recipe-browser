@@ -107,6 +107,7 @@ async function sourcesOf(
   sources: string[],
   output: string,
   late: Record<string, number> = {},
+  through?: string,
 ) {
   const ids: string[] = [];
   const nodes = (text: string) =>
@@ -134,7 +135,7 @@ async function sourcesOf(
     stage: late[id] ?? 0,
     places: [place('Ow')],
   }));
-  const ways = await graph.sources(all, output, 12);
+  const ways = await graph.sources(all, output, 12, undefined, through);
   return ways.map(({ machine, from, sources }) =>
     [
       sources.map(({ id }) => id).join(' '),
@@ -161,6 +162,22 @@ describe('where something comes from', () => {
       'i:near < i:crushed',
       'i:far < i:c',
     ]);
+  });
+
+  it('only lists sources of ways that go through something', async () => {
+    const rows: Array<[string, string]> = [
+      ['i:near', 'i:metal'],
+      ['i:near', 'i:salt'],
+      ['i:other', 'i:salt'],
+      ['i:salt', 'i:crystal'],
+      ['i:crystal', 'i:metal'],
+      ['i:else', 'i:metal'],
+    ];
+    const all = ['i:near', 'i:other', 'i:else'];
+    expect(await sourcesOf(rows, all, 'i:metal', {}, 'i:salt')).toEqual([
+      'i:near i:other < i:crystal',
+    ]);
+    expect(await sourcesOf(rows, all, 'i:metal', {}, 'i:unknown')).toEqual([]);
   });
 
   it('puts sources together whose key step takes the same', async () => {

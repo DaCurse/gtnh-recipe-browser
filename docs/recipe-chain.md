@@ -17,6 +17,19 @@ version doesn't have.
 | Shape                 | Follows a consumed starting item through recipes                                              | Includes branches, in the order they depend on each other      |
 | More routes come from | Other ways through other materials                                                            | Leaving out combinations of steps from the first solution      |
 
+## Through an intermediate
+
+An optional intermediate leaves only ways that use it. It works with and without an input. The search remembers whether
+a way has passed it yet, so that whole ways are compared, and none goes through the output to get there.
+
+- Any form of the material will do: the dust, the molten form or a cell of it. If the start or the output is of the same
+  material, it has to be the chosen item.
+- A step may also take it beside what it carries, as platinum powder takes aqua regia. That costs a bit more than going
+  through it, and has to be the chosen item, as a machine casing is no steel ingot.
+- Every way takes other ingredients then. **Allow other ingredients** isn't offered.
+
+`src/lib/finder/recipeChainPassage.ts` decides what counts.
+
 ## Without an input
 
 With one output and no input, the page works back to what the world gives. It lists sources under **Comes from**,

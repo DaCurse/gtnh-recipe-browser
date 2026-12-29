@@ -9,6 +9,7 @@ import {
   type ChainRelevance,
 } from './chainRelevance';
 import type { ChainGraph, ChainMethod, ChainPath, ChainProgress } from './recipeChain';
+import { passageOf } from './recipeChainPassage';
 import type { ChainLine } from './recipeChainSources';
 
 const sorted = (nodes: ReadonlySet<number>) =>
@@ -38,6 +39,8 @@ interface Label {
   way: string;
   /** What the last recipe mostly takes came from outside. */
   aside?: boolean;
+  /** Whether it went through what it has to. */
+  passed: boolean;
 }
 
 interface ShownStep {
@@ -49,6 +52,8 @@ interface ShownStep {
 export interface ExtrasOptions {
   inputs: string[];
   outputs: string[];
+  /** What each route goes through on its way. */
+  through?: string;
   maxDepth: number;
   routeLimit: number;
   /** The route that comes first, if it is known. */
@@ -61,7 +66,7 @@ export async function searchWithExtras(
   graph: ChainGraph,
   relevance: ChainRelevance,
   lookup: ReadonlyMap<string, number>,
-  { inputs, outputs, maxDepth, routeLimit, line, signal, onProgress }: ExtrasOptions,
+  { inputs, outputs, through, maxDepth, routeLimit, line, signal, onProgress }: ExtrasOptions,
 ): Promise<ChainPath[]> {
   const { recipes } = graph;
   const { members, groupsOf, consumers, producers, processors } = relevance.links;
@@ -120,7 +125,15 @@ export async function searchWithExtras(
     limited: boolean;
     farFetched: boolean;
   }> {
-    const hops = await hopsTo(relevance, recipes, target, maxDepth, pause);
+    const middle = through === undefined ? undefined : lookup.get(through);
+    // Whatever makes it gets there anyway.
+    const passage =
+      middle === undefined || middle === target
+        ? undefined
+        : passageOf(relevance, recipes, middle, [...seeds, target]);
+    /** Where the lists for a way keep an item. */
+    const at = (node: number, passed: boolean) => (passed ? node : node + family.length);
+    const hops = await hopsTo(relevance, recipes, target, maxDepth, pause, passage);
     const found: Array<{
       steps: number[];
       nodes: number[];
@@ -134,6 +147,7 @@ export async function searchWithExtras(
     /** Whether an item is hardly good for anything but the line that it belongs to. */
     const purposeMade = (item: number) =>
       uses[item]! <= PURPOSE_MADE ||
+      passage?.forms[item] === 1 ||
       family[item] === family[target] ||
       startFamilies.has(family[item]!);
 
@@ -143,6 +157,7 @@ export async function searchWithExtras(
         ends: seeds,
         known: seeds,
         allowed,
+        passage,
         pause,
       });
 
@@ -151,12 +166,13 @@ export async function searchWithExtras(
       const push = (label: Label) => {
         labels.push(label);
         // The latest machine of both halves counts once.
-        const twice = (1 - weights.again) * Math.min(label.late, latest[label.node]!);
-        frontier.push(labels.length - 1, label.cost + ahead[label.node]! - twice);
+        const place = at(label.node, label.passed);
+        const twice = (1 - weights.again) * Math.min(label.late, latest[place]!);
+        frontier.push(labels.length - 1, label.cost + ahead[place]! - twice);
       };
       for (const node of seeds)
-        if (ahead[node]! < Infinity)
-          push({ node, length: 0, cost: 0, late: 0, way: `${family[node]!}` });
+        if (ahead[at(node, !passage)]! < Infinity)
+          push({ node, length: 0, cost: 0, late: 0, way: `${family[node]!}`, passed: !passage });
       const pops = new Map<number, number>();
       const perNode = routeLimit * 3;
       /** The routes that brought only a side ingredient, which don't keep out the line itself. */
@@ -180,9 +196,9 @@ export async function searchWithExtras(
         const label = labels[frontier.pop()]!;
         const steps: number[] = [];
         const stops: number[] = [];
-        for (let at: Label | undefined = label; at; at = at.before) {
-          if (at.recipe !== undefined) steps.unshift(at.recipe);
-          stops.unshift(at.node);
+        for (let one: Label | undefined = label; one; one = one.before) {
+          if (one.recipe !== undefined) steps.unshift(one.recipe);
+          stops.unshift(one.node);
         }
         const known = new Set(seeds);
         const borrowed = new Set<number>();
@@ -221,17 +237,18 @@ export async function searchWithExtras(
           });
           continue;
         }
-        const signature = `${label.node}:${label.way}`;
+        const place = at(label.node, label.passed);
+        const signature = `${place}:${label.way}`;
         if (expanded.has(signature)) continue;
         expanded.add(signature);
-        const count = pops.get(label.node) ?? 0;
-        const aside = asides.get(label.node) ?? 0;
+        const count = pops.get(place) ?? 0;
+        const aside = asides.get(place) ?? 0;
         if (count >= perNode || (label.aside && aside >= routeLimit)) {
           limited = true;
           continue;
         }
-        pops.set(label.node, count + 1);
-        if (label.aside) asides.set(label.node, aside + 1);
+        pops.set(place, count + 1);
+        if (label.aside) asides.set(place, aside + 1);
         visited++;
         if (visited % 16 === 0) await pause();
         const nextBest = new Map<string, Label>();
@@ -243,7 +260,13 @@ export async function searchWithExtras(
               gainers.has(step) ? [...(gains.get(`${step},${recipe}`) ?? [])] : [],
             );
             const [, , slots, made] = recipes[recipe]!;
-            if (!made.some((output) => members(output).some((node) => ahead[node]! < Infinity)))
+            const pass = label.passed || !passage ? 0 : passage.toll(recipe, label.node);
+            const passed = pass < Infinity;
+            if (
+              !made.some((output) =>
+                members(output).some((node) => ahead[at(node, passed)]! < Infinity),
+              )
+            )
               continue;
             let carried = 0;
             let heavy = 0;
@@ -259,7 +282,10 @@ export async function searchWithExtras(
               }
             const behind = relevance.behind(recipe);
             const plain =
-              label.cost + waits(label.late, behind) + relevance.effortOf(carried, heavy, loads);
+              label.cost +
+              (passed ? pass : 0) +
+              waits(label.late, behind) +
+              relevance.effortOf(carried, heavy, loads);
             const length = label.length + 1;
             // A cell that the route made only carries what is filled into it.
             const carries = slots.every(
@@ -268,14 +294,14 @@ export async function searchWithExtras(
             for (const output of made) {
               const loss = relevance.loss(recipe, output);
               for (const node of members(output)) {
-                if (ahead[node] === Infinity || known.has(node)) continue;
+                if (ahead[at(node, passed)] === Infinity || known.has(node)) continue;
                 if (
                   !more.includes(node) &&
                   (borrowed.has(node) ||
                     extras.some((slot) => slot === node || members(slot).includes(node)))
                 )
                   continue;
-                if (length + hops[node]! > maxDepth) continue;
+                if (length + hops[at(node, passed)]! > maxDepth) continue;
                 if (node !== target && relevance.dissolves(recipe)) continue;
                 const trick =
                   (carries && node !== target && filled.has(node)) ||
@@ -287,7 +313,7 @@ export async function searchWithExtras(
                   plain + loss + toll + (trick ? weights.trick : 0) + 0.1 / (1 + uses[node]!);
                 const needs = materials(extras);
                 // The cell is told apart here: what it holds next can rule out one of the two.
-                const key = `${node}:${needs}:${extras.some((slot) => containers.has(slot))}`;
+                const key = `${at(node, passed)}:${needs}:${extras.some((slot) => containers.has(slot))}`;
                 const other = nextBest.get(key);
                 if (other && other.cost <= cost) continue;
                 nextBest.set(key, {
@@ -298,6 +324,7 @@ export async function searchWithExtras(
                   length,
                   cost,
                   late: Math.max(label.late, behind),
+                  passed,
                   way:
                     family[node] === family[label.node]
                       ? label.way
@@ -463,7 +490,7 @@ export async function searchWithExtras(
       for (const { steps, cost } of variants(route!, target)) {
         const other = method(steps, target);
         if (other === own) steps.forEach(offer);
-        if (ways.has(other)) continue;
+        if (ways.has(other) || passage?.passes(steps, seeds) === false) continue;
         ways.add(other);
         pool.push({ ...route!, steps, cost, line: false, variantOf: way });
       }
@@ -868,7 +895,7 @@ export async function searchWithExtras(
   const paths: ChainPath[] = [];
   for (const targetId of outputs) {
     const target = lookup.get(targetId);
-    if (target === undefined) {
+    if (target === undefined || (through !== undefined && !lookup.has(through))) {
       paths.push({ targetId, status: 'not-found', steps: [] });
       continue;
     }

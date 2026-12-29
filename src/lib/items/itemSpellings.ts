@@ -51,8 +51,15 @@ export async function resolveConstraints(
   const resolve = (ids: string[]) => Promise.all(ids.map((id) => resolveItemId(id, goods)));
   const inputs = await resolve(constraints.inputs);
   const outputs = await resolve(constraints.outputs);
+  const through = constraints.through && (await resolveItemId(constraints.through, goods));
   const same = (now: string[], before: string[]) => now.every((id, index) => id === before[index]);
-  return same(inputs, constraints.inputs) && same(outputs, constraints.outputs)
+  return same(inputs, constraints.inputs) &&
+    same(outputs, constraints.outputs) &&
+    through === constraints.through
     ? constraints
-    : { inputs: [...new Set(inputs)], outputs: [...new Set(outputs)] };
+    : {
+        inputs: [...new Set(inputs)],
+        outputs: [...new Set(outputs)],
+        ...(through ? { through } : {}),
+      };
 }

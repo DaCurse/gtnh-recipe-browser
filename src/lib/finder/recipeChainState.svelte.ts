@@ -211,7 +211,7 @@ export class RecipeChainState {
     });
     $effect(() => {
       if (!this.ready) return;
-      const { inputs, outputs } = context.constraints();
+      const { inputs, outputs, through } = context.constraints();
       const maxDepth = this.maxDepth;
       const output = outputs[0];
       untrack(() => {
@@ -224,16 +224,23 @@ export class RecipeChainState {
         this.paths = [];
         this.error = '';
         this.loading = true;
-        this.worker?.postMessage({ type: 'sources', id: this.request, output, maxDepth });
+        this.worker?.postMessage({
+          type: 'sources',
+          id: this.request,
+          output,
+          maxDepth,
+          through,
+        });
       });
     });
     $effect(() => {
       if (!this.ready) return;
-      const { inputs, outputs } = context.constraints();
+      const { inputs, outputs, through } = context.constraints();
       const starts = inputs.length ? [...inputs] : this.start ? [this.start] : [];
       if (!starts.length) return;
       const maxDepth = this.maxDepth,
-        allowExtras = this.allowExtras;
+        // Without other ingredients, there is no choice of a way.
+        allowExtras = this.allowExtras || !!through;
       void this.searchRevision;
       untrack(() => {
         const key = JSON.stringify([
@@ -242,6 +249,7 @@ export class RecipeChainState {
           [...outputs],
           maxDepth,
           allowExtras,
+          through,
         ]);
         const keepResults = this.requestedMore && key === this.searchKey && this.paths.length > 0;
         if (key !== this.searchKey) {
@@ -266,6 +274,7 @@ export class RecipeChainState {
             outputs: [...outputs],
             maxDepth,
             allowExtras,
+            through,
             routeLimit: this.routeLimit,
             line: inputs.length ? undefined : this.source?.line,
           });

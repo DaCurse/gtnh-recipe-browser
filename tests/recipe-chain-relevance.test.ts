@@ -60,6 +60,19 @@ async function routes(
   );
 }
 
+/** The routes from one item to another that go through a third, as their recipes. */
+async function through(rows: Row[], from: string, middle: string, to: string) {
+  const [path] = await new RecipeChainGraph(graphOf(rows)).search([from], [to], {
+    maxDepth: 12,
+    allowExtras: true,
+    through: middle,
+  });
+  if (path!.status !== 'found') return [];
+  return [path!.steps, ...(path!.alternatives ?? [])].map((steps) =>
+    steps.map(({ record }) => record),
+  );
+}
+
 /** Recipes that make something common, as water or oxygen is in the game. */
 const uses = (item: string, count = 300) =>
   Array.from({ length: count }, (_, index): Row => [`${item} other${index}`, `thing${index}`]);
@@ -69,6 +82,62 @@ const otherCells = ['x', 'y', 'z'].flatMap((name): Row[] => [
   [`f:${name} cell`, `${name}Cell`, 'Canner'],
   [`${name}Cell`, `f:${name} cell`, 'Canner'],
 ]);
+
+describe('recipe chains through something', () => {
+  const rows: Row[] = [
+    ['ore', 'metal'],
+    ['ore', 'salt'],
+    ['salt', 'crystal'],
+    ['crystal', 'metal'],
+  ];
+  it('only finds ways that go through it, however long', async () => {
+    expect((await routes(rows, 'ore', 'metal'))[0]).toEqual([0]);
+    expect(await through(rows, 'ore', 'crystal', 'metal')).toEqual([[1, 2, 3]]);
+    expect(await through(rows, 'ore', 'thing', 'metal')).toEqual([]);
+  });
+
+  it('never gets there by way of the target', async () => {
+    const beyond: Row[] = [
+      ['ore', 'metal'],
+      ['metal', 'salt'],
+      ['salt', 'metal'],
+    ];
+    expect(await through(beyond, 'ore', 'salt', 'metal')).toEqual([]);
+  });
+
+  it('takes any form of the material', async () => {
+    const forms: Row[] = [
+      ['ore', 'metal'],
+      ['ore', 'dust'],
+      ['dust', 'f:melt', 'Fluid Extractor'],
+      ['f:melt', 'dust', 'Fluid Solidifier'],
+      ['dust', 'metal', 'Electrolyzer'],
+    ];
+    expect(await through(forms, 'ore', 'f:melt', 'metal')).toEqual([[1, 4]]);
+  });
+
+  it('counts what a step takes beside, but goes through it rather than that', async () => {
+    const beside: Row[] = [
+      ['ore', 'metal'],
+      ['ore f:acid', 'salt'],
+      ['salt', 'metal'],
+    ];
+    expect((await through(beside, 'ore', 'f:acid', 'metal'))[0]).toEqual([1, 2]);
+    const both: Row[] = [...beside, ['ore', 'f:acid'], ['f:acid', 'melt'], ['melt', 'metal']];
+    expect((await through(both, 'ore', 'f:acid', 'metal'))[0]![0]).toBe(3);
+  });
+
+  it('does not take a finished part for the metal that it is made of', async () => {
+    const parts: Row[] = [
+      ['ingot', 'casing', 'Assembler'],
+      ['casing', 'ingot', 'Macerator'],
+      ['wire casing', 'hull', 'Assembler'],
+      ['ore', 'wire'],
+      ['ore', 'ingot'],
+    ];
+    for (const route of await through(parts, 'ore', 'ingot', 'hull')) expect(route).toContain(4);
+  });
+});
 
 describe('recipe chain relevance', () => {
   it('sees the forms of a material as one, and keeps other materials apart', () => {

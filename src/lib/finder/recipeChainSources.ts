@@ -2,6 +2,7 @@ import { listAt, weights, type ChainRelevance } from './chainRelevance';
 import { dugForms, TERRAIN, type ChainSource } from './chainSources';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
+import type { Passage } from './recipeChainPassage';
 
 /** A route as a plain line through the recipes. */
 export interface ChainLine {
@@ -27,6 +28,8 @@ export interface ChainWay {
 interface SourcesOptions {
   maxDepth: number;
   signal?: AbortSignal;
+  /** What a way has to go through. */
+  passage?: Passage;
 }
 
 /** How many ways to list, and how many sources of each. */
@@ -201,7 +204,7 @@ export async function findSources(
   relevance: ChainRelevance,
   { starts, stages, popular, fluids, solid, foreign, oreForm }: ReturnType<typeof surveySources>,
   target: number,
-  { maxDepth, signal }: SourcesOptions,
+  { maxDepth, signal, passage }: SourcesOptions,
 ): Promise<ChainWay[]> {
   const { recipes, ids, gains = [] } = graph;
   const { members } = relevance.links;
@@ -239,6 +242,7 @@ export async function findSources(
     ends: new Set(starts.keys()),
     known: new Set<number>(),
     spread: SPREAD + JOINS,
+    passage,
     pause,
   };
   let { ahead, via, onto } = await waysTo(relevance, recipes, target, options);
@@ -255,10 +259,18 @@ export async function findSources(
     }
     return false;
   };
+  /** Where the way from a source begins in the lists, which keep those that have to pass apart. */
+  const begin = (start: number) => (passage ? start + family.length : start);
   /** The materials that a way goes through, and whether it is about what it starts with. */
   const follow = (start: number) => {
-    const own = new Set<number>();
-    for (let node = start; node !== target; node = onto[node]!) own.add(family[node]!);
+    const line: Array<{ node: number; recipe: number; next: number }> = [];
+    for (let at = begin(start); at !== target; at = onto[at]!)
+      line.push({
+        node: at % family.length,
+        recipe: via[at]!,
+        next: onto[at]! % family.length,
+      });
+    const own = new Set(line.map(({ node }) => family[node]!));
     const known = new Set([start]);
     const through = [family[start]!];
     const besides = new Set<number>();
@@ -273,10 +285,8 @@ export async function findSources(
     let before: number | undefined;
     /** The last step that makes the output's material from another one. Later ones only shape it. */
     let turn: number | undefined;
-    for (let node = start; node !== target; node = onto[node]!) {
-      const recipe = via[node]!;
+    for (const { node, recipe, next } of line) {
       if (steps.push(recipe) > maxDepth) return;
-      const next = onto[node]!;
       nodes.push(next);
       machines = Math.max(machines, relevance.stageOf(recipe));
       const [, , slots, made] = recipes[recipe]!;
@@ -355,7 +365,7 @@ export async function findSources(
       .map(([node, source]) => ({
         node,
         source,
-        cost: ahead[node]! + extraCost(source, source.stage),
+        cost: ahead[begin(node)]! + extraCost(source, source.stage),
       }))
       .filter(({ cost }) => cost < Infinity)
       .sort((one, other) => one.cost - other.cost);
@@ -365,7 +375,7 @@ export async function findSources(
       const way = follow(node);
       if (!way) continue;
       // What has to be brought along can come later than what it starts with.
-      const own = ahead[node]! + extraCost(source, way.stage);
+      const own = ahead[begin(node)]! + extraCost(source, way.stage);
       if (way.main) {
         found.push({ ...way, source, cost: own });
         best = Math.min(best, own);

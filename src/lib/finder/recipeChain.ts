@@ -2,6 +2,7 @@ import { machineStages } from '../generated/machineStages';
 import { ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
 import { searchWithExtras } from './recipeChainExtras';
+import { passageOf } from './recipeChainPassage';
 import { findSources, surveySources, type ChainLine, type ChainWay } from './recipeChainSources';
 /** Dataset-derived incidence graph. Nodes keep exact IDs, including NBT and fluid identity. */
 export type ChainRecipe = [
@@ -72,6 +73,8 @@ export interface ChainSearchOptions {
   maxDepth: number;
   allowExtras: boolean;
   routeLimit?: number;
+  /** What each route goes through on its way. Only the search with extras can do that. */
+  through?: string;
   /** The route that comes first, if it is known. */
   line?: ChainLine;
 }
@@ -173,14 +176,18 @@ export class RecipeChainGraph {
     output: string,
     maxDepth: number,
     signal?: AbortSignal,
+    through?: string,
   ): Promise<ChainWay[]> {
     const target = this.lookup.get(output);
-    if (target === undefined) return [];
+    const middle = through === undefined || through === output ? target : this.lookup.get(through);
+    if (target === undefined || middle === undefined) return [];
     const relevance = this.ranking();
     this.survey ??= surveySources(this.graph, relevance, this.lookup, all);
     return findSources(this.graph, relevance, this.survey, target, {
       maxDepth,
       signal,
+      passage:
+        middle === target ? undefined : passageOf(relevance, this.graph.recipes, middle, [target]),
     });
   }
 
@@ -204,6 +211,7 @@ export class RecipeChainGraph {
         signal,
         onProgress,
         line: options.line,
+        through: options.through,
       });
     }
     const depth = new Int16Array(this.graph.ids.length).fill(-1);

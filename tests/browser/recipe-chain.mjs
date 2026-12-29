@@ -38,7 +38,7 @@ try {
   // An empty chain explains itself on request and has something to try.
   const info = page.getByRole('button', { name: 'How this works' });
   await info.hover();
-  assert.match(await page.getByRole('tooltip').innerText(), /machine tiers aren’t checked/);
+  assert.match(await page.getByRole('tooltip').innerText(), /ignore amounts and machine tiers/);
   await page.mouse.move(0, 0);
   assert.equal(await page.getByRole('tooltip').count(), 0);
   const examples = page.locator('.empty-state button');
@@ -49,6 +49,25 @@ try {
   const asked = new URL(page.url()).searchParams;
   assert.equal(asked.getAll('input').length, 1);
   assert.equal(asked.getAll('output').length, 1);
+  // An intermediate leaves only the ways that use it, and stays in the address.
+  const through = page.getByRole('region', { name: 'Intermediate', exact: true });
+  await through.getByRole('button', { name: 'Add intermediate', exact: true }).click();
+  const intermediates = page.locator('dialog.finder-picker');
+  await intermediates
+    .getByRole('textbox', { name: 'Search catalog', exact: true })
+    .fill('Brick Dust');
+  await intermediates
+    .getByRole('button', { name: 'Brick Dust', exact: true })
+    .first()
+    .click({ timeout: 60000 });
+  await page.waitForFunction(() => new URL(location.href).searchParams.has('through'));
+  await page
+    .locator('.chain-overview .made', { hasText: 'Brick Dust' })
+    .first()
+    .waitFor({ timeout: 120000 });
+  assert.equal(await page.getByRole('checkbox', { name: 'Allow other ingredients' }).count(), 0);
+  await through.getByRole('button', { name: /^Remove Brick Dust/ }).click();
+  assert.equal(new URL(page.url()).searchParams.has('through'), false);
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   assert.equal(await examples.count(), 3);
   await page.evaluate(
@@ -69,6 +88,13 @@ try {
         timeout: 120000,
       },
     );
+  // A list closes when the page scrolls, so scroll there before the click.
+  const openDepths = async () => {
+    const depths = page.getByRole('button', { name: /^Maximum chain depth/ });
+    await depths.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(500);
+    await depths.click();
+  };
   await page.locator('.chain-status').waitFor({ timeout: 120000 });
   await finish();
   assert.equal(await page.locator('.chain-view [role="alert"]').count(), 0);
@@ -179,7 +205,7 @@ try {
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
   assert.equal(await page.locator('.chain-extras').count(), 0);
-  await page.getByRole('button', { name: /^Maximum chain depth/ }).click();
+  await openDepths();
   await page.getByRole('option', { name: '6 steps' }).click();
   await finish();
   assert.equal(await page.locator('.chain-steps > li').count(), 2);
@@ -198,7 +224,7 @@ try {
   assert.equal(await page.locator('.chain-steps > li').count(), 0);
   assert.match(await page.locator('.chain-empty').innerText(), /No route (yet|found)/);
   // Oil must follow a real refining procedure, not a recovered container filled with borrowed diesel.
-  await page.getByRole('button', { name: /^Maximum chain depth/ }).click();
+  await openDepths();
   await page.getByRole('option', { name: '12 steps' }).click();
   await finish();
   await page.evaluate(() => {

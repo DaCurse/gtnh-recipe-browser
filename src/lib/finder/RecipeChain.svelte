@@ -38,6 +38,8 @@
   const entries = $derived(new Map(repository.entries.map((entry) => [entry.id, entry])));
   const label = (id: string) => entries.get(id)?.name ?? id;
   const inputs = $derived(constraints.inputs.length ? constraints.inputs : [chain.start]);
+  /** What to try if there is no way through what the person asked for. */
+  const missed = $derived(constraints.through ? `go without ${label(constraints.through)}, ` : '');
   const PLACES = 4;
   /** Where a source is found, as the text before and after its name and the names that follow. */
   const whereabouts = ({ places, small, meteors, asteroid, drop }: ChainSource) => {
@@ -100,7 +102,10 @@
 
 <section class="chain-view" aria-label="Recipe chain results">
   <div class="chain-options">
-    <Checkbox bind:checked={chain.allowExtras}>Allow other ingredients</Checkbox>
+    <!-- A way through something nearly always takes more than the inputs. -->
+    {#if !constraints.through}
+      <Checkbox bind:checked={chain.allowExtras}>Allow other ingredients</Checkbox>
+    {/if}
     <div class="chain-depth">
       <span aria-hidden="true">Up to</span>
       <Select
@@ -118,7 +123,10 @@
       <div class="found">{@render where(chain.found)}</div>
     {/if}
   {:else if !constraints.inputs.length && !chain.loading && !chain.error && !chain.ways.length}
-    <EmptyState title="No source found" text="Allow more steps, or add an input you have." />
+    <EmptyState
+      title="No source found"
+      text={`Allow more steps, ${missed}or add an input you have.`}
+    />
   {/if}
   {#if chain.ways.length}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
@@ -307,7 +315,7 @@
           {:else}
             <EmptyState
               title="No route found"
-              text={`Allow more steps${chain.allowExtras ? '' : ' or other ingredients'}, or add more of what you have.`}
+              text={`Allow more steps${chain.allowExtras || missed ? '' : ' or other ingredients'}, ${missed}or add more of what you have.`}
             />
           {/if}
         </div>

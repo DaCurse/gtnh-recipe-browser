@@ -3,6 +3,8 @@ import type { Ingredient, Recipe } from '../types';
 export interface RecipeConstraints {
   inputs: string[];
   outputs: string[];
+  /** What a recipe chain goes through on its way. */
+  through?: string;
 }
 
 function contains(ingredients: readonly Ingredient[], id: string): boolean {

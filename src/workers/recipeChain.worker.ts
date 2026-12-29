@@ -21,8 +21,9 @@ self.onmessage = (
         allowExtras: boolean;
         routeLimit?: number;
         line?: ChainLine;
+        through?: string;
       }
-    | { type: 'sources'; id: number; output: string; maxDepth: number }
+    | { type: 'sources'; id: number; output: string; maxDepth: number; through?: string }
     | { type: 'cancel' }
   >,
 ) => {
@@ -71,10 +72,10 @@ self.onmessage = (
       });
   };
   if (request.type === 'sources') {
-    const { id, output, maxDepth } = request;
+    const { id, output, maxDepth, through } = request;
     void (async () => {
       const all = await loadSources!();
-      const ways = await graph!.sources(all, output, maxDepth, controller.signal);
+      const ways = await graph!.sources(all, output, maxDepth, controller.signal, through);
       const found = all.find((source) => source.id === output);
       if (current === generation) self.postMessage({ type: 'sources', id, ways, found });
     })().catch(fail);

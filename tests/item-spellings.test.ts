@@ -29,6 +29,11 @@ describe('links to items that older datasets listed twice', () => {
       inputs: [first, 'i:a:b:0'],
       outputs: [],
     });
+    expect(await resolveConstraints({ inputs: [], outputs: [], through: second }, goods)).toEqual({
+      inputs: [],
+      outputs: [],
+      through: first,
+    });
     const current = { inputs: ['i:a:b:0'], outputs: [first] };
     expect(await resolveConstraints(current, goods)).toBe(current);
   });

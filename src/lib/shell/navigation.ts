@@ -42,6 +42,7 @@ export function itemListUrl(currentUrl: string | URL): URL {
   url.searchParams.delete('finder-mode');
   url.searchParams.delete('input');
   url.searchParams.delete('output');
+  url.searchParams.delete('through');
   url.searchParams.delete('item');
   url.searchParams.delete('view');
   url.searchParams.delete('special');
@@ -108,9 +109,11 @@ export function finderFromUrl(
   const params =
     currentUrl instanceof URLSearchParams ? currentUrl : new URL(currentUrl).searchParams;
   if (params.get('page') !== 'finder') return null;
+  const through = params.get('finder-mode') === 'chain' && params.get('through');
   return {
     inputs: [...new Set(params.getAll('input').filter(Boolean))],
     outputs: [...new Set(params.getAll('output').filter(Boolean))],
+    ...(through ? { through } : {}),
   };
 }
 
@@ -121,7 +124,10 @@ export function finderUrl(
 ): URL {
   const url = itemListUrl(currentUrl);
   url.searchParams.set('page', 'finder');
-  if (mode === 'chain') url.searchParams.set('finder-mode', 'chain');
+  if (mode === 'chain') {
+    url.searchParams.set('finder-mode', 'chain');
+    if (constraints.through) url.searchParams.set('through', constraints.through);
+  }
   for (const id of new Set(constraints.inputs)) url.searchParams.append('input', id);
   for (const id of new Set(constraints.outputs)) url.searchParams.append('output', id);
   return url;

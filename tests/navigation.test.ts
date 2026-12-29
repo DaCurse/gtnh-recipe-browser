@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  finderUrl,
   catalogSearchFromUrl,
   catalogSearchUrl,
   itemListUrl,
@@ -145,6 +146,17 @@ describe('routes', () => {
     expect(route('?page=finder&finder-mode=chain&input=a&input=a&output=b')).toMatchObject({
       finderMode: 'chain',
       constraints: { inputs: ['a'], outputs: ['b'] },
+    });
+    // Only a chain goes through something.
+    const chain = finderUrl(
+      'https://example.test/',
+      { inputs: [], outputs: ['b'], through: 'c' },
+      'chain',
+    );
+    expect(routeFromUrl(chain).constraints).toEqual({ inputs: [], outputs: ['b'], through: 'c' });
+    expect(route('?page=finder&output=b&through=c').constraints).toEqual({
+      inputs: [],
+      outputs: ['b'],
     });
   });
 });
