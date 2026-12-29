@@ -65,7 +65,10 @@ try {
       .then((v) => v.join(' ')),
     /Fluid Solidifier.*Macerator/,
   );
-  assert.match(await page.locator('.chain-extras').innerText(), /Mold[^]*Not used up/);
+  // One list for the whole route, after its steps.
+  const needs = page.getByRole('region', { name: 'Also needs' });
+  assert.match(await needs.innerText(), /Mold[^]*Not used up/);
+  assert.equal(await page.locator('.chain-steps').getByText('Also needs').count(), 0);
   const machines = await page.locator('.chain-steps .card-head strong').allTextContents();
   readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));

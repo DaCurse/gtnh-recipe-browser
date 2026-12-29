@@ -8,11 +8,11 @@ chance counts as possible, but surer ways come first.
 
 ## Two ways to search
 
-|                       | Allow other ingredients (default)                                   | Off (strict)                                                   |
-| --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Inputs you don't have | Allowed, listed under **Also needs** with molds, circuits and tools | Not allowed. Everything is supplied or made in an earlier step |
-| Shape                 | Follows a consumed starting item through recipes                    | Includes branches, in the order they depend on each other      |
-| More routes come from | Other ways through other materials                                  | Leaving out combinations of steps from the first solution      |
+|                       | Allow other ingredients (default)                                                             | Off (strict)                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Inputs you don't have | Allowed, listed once under **Also needs** after the last step, with molds, circuits and tools | Not allowed. Everything is supplied or made in an earlier step |
+| Shape                 | Follows a consumed starting item through recipes                                              | Includes branches, in the order they depend on each other      |
+| More routes come from | Other ways through other materials                                                            | Leaving out combinations of steps from the first solution      |
 
 ## Without an input
 

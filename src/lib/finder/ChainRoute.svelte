@@ -79,6 +79,14 @@
       return { recipe, extras: [...extras.values()], product: product && entries.get(product.id) };
     });
   });
+  /** What the whole route takes from outside, with what it only borrows, such as molds, at the end. */
+  const extras = $derived.by(() => {
+    const all = new Map<string, Ingredient>();
+    for (const extra of steps.flatMap(({ extras }) => extras))
+      if ((all.get(extra.id) ?? { amount: 0 }).amount === 0) all.set(extra.id, extra);
+    const kept = ({ amount }: Ingredient) => +(amount === 0);
+    return [...all.values()].sort((one, other) => kept(one) - kept(other));
+  });
   /** An ingredient as a player knows it. A group goes by its first item. */
   function shown({ id, amount, alternatives = [] }: Ingredient) {
     const members = alternatives.filter((member) => entries.has(member));
@@ -164,58 +172,62 @@
       {/each}
     </ol>
   </div>
-  <ol class="chain-steps" bind:this={stepList}>
-    {#if origin}
-      <li class="origin">
-        <h3>Find {origin.entry?.name}</h3>
-        {@render origin.page()}
-      </li>
-    {/if}
-    {#each steps as step, index (index)}
-      <li class:key={index === key}>
-        <h3>
-          Step {index + 1}
-        </h3>
-        {#if references[index]?.alsoIn}
-          {@const machine = chosen.get(index)?.machine}
-          <div class="machines" role="group" aria-label={`Machine for step ${index + 1}`}>
-            <button class="mc-button small wrap" aria-pressed={!machine} onclick={() => use(index)}
-              >{recipes[index]!.type}</button
-            >
-            {#each references[index].alsoIn as other (other.machine)}
+  <div>
+    <ol class="chain-steps" bind:this={stepList}>
+      {#if origin}
+        <li class="origin">
+          <h3>Find {origin.entry?.name}</h3>
+          {@render origin.page()}
+        </li>
+      {/if}
+      {#each steps as step, index (index)}
+        <li class:key={index === key}>
+          <h3>
+            Step {index + 1}
+          </h3>
+          {#if references[index]?.alsoIn}
+            {@const machine = chosen.get(index)?.machine}
+            <div class="machines" role="group" aria-label={`Machine for step ${index + 1}`}>
               <button
                 class="mc-button small wrap"
-                aria-pressed={machine === other.machine}
-                onclick={() => use(index, other)}>{other.machine}</button
+                aria-pressed={!machine}
+                onclick={() => use(index)}>{recipes[index]!.type}</button
               >
-            {/each}
-          </div>
-          {#if failed.has(index)}
-            <p class="failed" role="status">That recipe didn’t load. Try again.</p>
-          {/if}
-        {/if}
-        {#if step.extras.length}
-          <div class="chain-extras">
-            <h4 id={`${uid}-extras-${index}`}>Also needs</h4>
-            <ul aria-labelledby={`${uid}-extras-${index}`}>
-              {#each step.extras as extra (extra.id)}
-                {@const { entry, name, note } = shown(extra)}
-                <li>
-                  <button class="row" onclick={() => navigate(extra.id, 'recipes')}>
-                    {#if entry}<ItemIcon {entry} size={32} frame={false} />{/if}
-                    <span class="made"
-                      >{name}{#if note}<small>{note}</small>{/if}</span
-                    >
-                  </button>
-                </li>
+              {#each references[index].alsoIn as other (other.machine)}
+                <button
+                  class="mc-button small wrap"
+                  aria-pressed={machine === other.machine}
+                  onclick={() => use(index, other)}>{other.machine}</button
+                >
               {/each}
-            </ul>
-          </div>
-        {/if}
-        <RecipeCard recipe={step.recipe} {navigate} resolve={(id) => entries.get(id)} />
-      </li>
-    {/each}
-  </ol>
+            </div>
+            {#if failed.has(index)}
+              <p class="failed" role="status">That recipe didn’t load. Try again.</p>
+            {/if}
+          {/if}
+          <RecipeCard recipe={step.recipe} {navigate} resolve={(id) => entries.get(id)} />
+        </li>
+      {/each}
+    </ol>
+    {#if extras.length}
+      <section class="chain-extras" aria-labelledby={`${uid}-extras`}>
+        <h3 id={`${uid}-extras`}>Also needs</h3>
+        <ul>
+          {#each extras as extra (extra.id)}
+            {@const { entry, name, note } = shown(extra)}
+            <li>
+              <button class="row" onclick={() => navigate(extra.id, 'recipes')}>
+                {#if entry}<ItemIcon {entry} size={32} frame={false} />{/if}
+                <span class="made"
+                  >{name}{#if note}<small>{note}</small>{/if}</span
+                >
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -298,8 +310,8 @@
     text-shadow: none;
   }
   .chain-extras {
-    max-width: 548px;
-    margin-bottom: 16px;
+    max-width: 566px;
+    padding-left: 20px;
   }
   .machines {
     display: flex;
@@ -311,11 +323,6 @@
     margin: -4px 0 12px;
     color: var(--color-danger);
     font-size: var(--text-sm);
-  }
-  h4 {
-    margin: 0 0 6px;
-    color: var(--color-text-subtle);
-    font: 400 var(--text-md) / 20px var(--font-sans);
   }
   /* The gaps between the rows are their dividers. */
   .chain-extras ul {
