@@ -444,14 +444,19 @@ export async function findSources(
     // An ore that has the output's material, or only something with it in it, stands for itself.
     const alone = from === undefined || (!machine && whole[from] === whole[one.nodes[0]!]);
     const built = turn !== undefined && !machine && (!alone || relevance.assembles(turn));
-    return { ...one, machine, from: alone ? undefined : from, built };
+    // A bigger machine that takes the same makes no other way of it, with or without cells.
+    const taken = (turn === undefined ? [] : recipes[turn]![2]).filter((slot) => weight[slot]);
+    const needs = new Set(
+      taken.filter((slot) => !containers.has(slot)).map((slot) => whole[slot]!),
+    );
+    const key = alone ? one.source.id : [...needs].sort((a, b) => a - b).join();
+    return { ...one, machine, from: alone ? undefined : from, built, key };
   });
   // Platinum is in a tool that is made of it, but that is no way to come by platinum.
   const real = told.some(({ built }) => !built) ? told.filter(({ built }) => !built) : told;
   const ways = new Map<string, ChainWay>();
-  for (const { source, steps, nodes, cost, machine, from } of real) {
-    // Many ores give molten cobalt, but it is the fusion of that which gives rubidium.
-    const key = from === undefined ? source.id : `${machine}:${whole[from]!}`;
+  // Many ores give molten cobalt, but it is the fusion of that which gives rubidium.
+  for (const { source, steps, nodes, cost, machine, from, key } of real) {
     let way = ways.get(key);
     if (!way) {
       if (ways.size >= WAYS || cost > real[0]!.cost + SPREAD) continue;

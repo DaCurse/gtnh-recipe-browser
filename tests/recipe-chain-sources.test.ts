@@ -191,6 +191,20 @@ describe('where something comes from', () => {
     ]);
   });
 
+  it('puts ways together that only differ in the size of the machine', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:one', 'i:dust'],
+      ['i:two', 'i:ingot'],
+      ['i:dust', 'i:ingot'],
+      ['i:ingot', 'i:dust'],
+      ['i:dust', 'i:metal', 'Chemical%20Reactor'],
+      ['i:ingot', 'i:metal', 'Large%20Chemical%20Reactor'],
+    ];
+    expect(await sourcesOf(rows, ['i:one', 'i:two'], 'i:metal')).toEqual([
+      'i:one i:two < Chemical%20Reactor < i:dust',
+    ]);
+  });
+
   it('leaves out what is only put together while something else is turned into it', async () => {
     const rows: Array<[string, string, string?]> = [
       ['i:stone', 'i:tool', 'Assembler'],

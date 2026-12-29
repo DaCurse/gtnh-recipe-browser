@@ -324,7 +324,8 @@ export async function searchWithExtras(
         found.push(same);
         ways.add(way);
       }
-      lead = same.steps;
+      // The other one may do a step in a bigger machine, which the step offers anyway.
+      lead = same.steps = route.steps;
     }
     onProgress?.({ visited, recipes: work });
     const farFetched =

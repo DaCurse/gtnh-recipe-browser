@@ -31,10 +31,10 @@ selects the first, and searches for routes from it as if it were the input.
   however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
 - **What a way is about.** The last step that turns something else into the output's material says most about a way, as
   those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
-- **Ways.** Sources whose ways put the same material into the same machine in that step share a button with the machine's
-  icon and the name of the material, such as the fusion of molten cobalt for rubidium. A second row shows the sources
-  that it comes from. A single source has its own name on the button. An ore that already has the output's material shows
-  itself. Both rows show six at first.
+- **Ways.** Sources whose ways put the same materials into that step share a button with its machine's icon and the
+  name of the material, such as the fusion of molten cobalt for rubidium. A second row shows the sources that it comes
+  from. A single source has its own name on the button. An ore that already has the output's material shows itself.
+  Both rows show six at first.
 - **Which route opens.** The search from a source gets the very line that put it on the list, and shows that first, even
   if the source has an easier way. A source is left out if that line needs a machine that few have early and costs too
   much to be listed, or only goes on from what the easier one makes.
@@ -66,9 +66,9 @@ The four pages load only when this is used.
   offers to keep looking.
 - A route's recipes load when it is selected.
 - The steps read downward. From 1,000px width an overview of the route stays beside them.
-- **Key step** marks the last step that turns something else into the output's material, such as the fusion that makes
-  europium before it becomes an ingot and a dust. An ore already has its metal, so its own way has none. Neither have
-  things that are only ground, repacked or put together, nor routes of one or two steps.
+- **The key step** has a diamond. It is the last step that turns something else into the output's material, such as
+  the fusion that makes europium before it becomes an ingot and a dust. An ore already has its metal, so its own way
+  has none. Neither have things that are only ground, repacked or put together, nor routes of one or two steps.
 
 ## What counts as a route
 

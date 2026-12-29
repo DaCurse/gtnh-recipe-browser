@@ -175,7 +175,6 @@
       <li class:key={index === key}>
         <h3>
           Step {index + 1}
-          {#if index === key}<span class="note">Key step</span>{/if}
         </h3>
         {#if references[index]?.alsoIn}
           {@const machine = chosen.get(index)?.machine}
@@ -258,11 +257,6 @@
     top: 5px;
     width: 14px;
     height: 14px;
-  }
-  .note {
-    margin-left: 10px;
-    color: var(--color-text-subtle);
-    font-size: 14px;
   }
   .chain-steps > li:last-child {
     border-color: transparent;
