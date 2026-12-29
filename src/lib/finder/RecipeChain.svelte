@@ -223,7 +223,7 @@
           {@const heading = `${uid}-${position}`}
           {@const alike = methods.every(({ machine }) => machine === methods[0]!.machine)}
           <h3 id={heading}>
-            {methods.length} ways {chain.source ? `from ${label(chain.source.id)}` : 'to make it'}
+            {methods.length} routes{chain.source ? ` from ${label(chain.source.id)}` : ''}
           </h3>
           <ChoiceRow labelledby={heading}>
             {#each methods as other (other.routes[0])}
@@ -258,11 +258,11 @@
           <button
             class="mc-button small more"
             disabled={chain.loading}
-            onclick={() => chain.searchMore()}>+ Find more ways</button
+            onclick={() => chain.searchMore()}>+ Find more routes</button
           >
         {/if}
         <div class="chain-expanding" role="status">
-          {#if chain.expanding}<ProgressBar thin label="Looking for more ways" />{/if}
+          {#if chain.expanding}<ProgressBar thin label="Looking for more routes" />{/if}
         </div>
       {/if}
       {#snippet header()}
@@ -278,7 +278,7 @@
               change={(next) => open(variations[next]!)}
             >
               <InfoTip label="Variation">
-                The same way, but with some steps or ingredients swapped. The first is usually the
+                The same route, but with some steps or ingredients swapped. The first is usually the
                 best.
               </InfoTip>
               {variation + 1} of {variations.length}

@@ -154,14 +154,14 @@ try {
     (properties) =>
       properties.input_names === 'Molten Iron' && properties.output_names === 'Iron Dust',
   );
-  const findMore = page.getByRole('button', { name: '+ Find more ways', exact: true });
+  const findMore = page.getByRole('button', { name: '+ Find more routes', exact: true });
   await findMore.click();
   await page.getByRole('button', { name: 'Stop looking', exact: true }).click();
   await waitEvent('chain_more_requested');
   await waitEvent('chain_more_stopped');
   await findMore.click();
   const another = page
-    .getByRole('group', { name: /^\d+ ways to make it/ })
+    .getByRole('group', { name: /^\d+ routes/ })
     .getByRole('button', { pressed: false, disabled: false });
   await another.first().click({ timeout: 120000 });
   await waitEvent('chain_route_viewed', (properties) => properties.route_number > 1);

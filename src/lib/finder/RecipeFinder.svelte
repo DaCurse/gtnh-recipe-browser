@@ -78,7 +78,7 @@
       title: 'Through',
       region: 'Intermediate',
       one: 'intermediate',
-      hint: 'Optional. Only shows ways that use this.',
+      hint: 'Optional. Only shows routes that use this.',
     },
     outputs: {
       title: 'Outputs',

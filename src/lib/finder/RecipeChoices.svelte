@@ -93,7 +93,7 @@
             <span
               >{option.text ||
                 option.ingredients.map((own) => entryOf(own)?.name ?? own.id).join(' + ') ||
-                'Another way'}</span
+                'Another recipe'}</span
             >
           </button>
         {/each}

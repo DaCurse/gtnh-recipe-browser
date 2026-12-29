@@ -117,13 +117,13 @@ try {
   readOnce();
   console.log(JSON.stringify({ phase: 'route-ready' }));
   const link = page.url();
-  const methods = page.getByRole('group', { name: /^\d+ ways to make it/ });
+  const methods = page.getByRole('group', { name: /^\d+ routes/ });
   // With no other material in between, a way goes by what its machine takes.
   const direct = methods.getByRole('button', { name: 'Iron Plate', exact: true });
   const detour = methods.getByRole('button', { name: /^(?!Iron Plate$)/ }).first();
   // The other methods are clearly worse, so they wait until more are asked for.
   assert.equal(await detour.count(), 0);
-  await page.getByRole('button', { name: '+ Find more ways', exact: true }).click();
+  await page.getByRole('button', { name: '+ Find more routes', exact: true }).click();
   await detour.waitFor({ timeout: 120000 });
   await finish();
   assert.equal(await direct.getAttribute('aria-pressed'), 'true');
@@ -276,10 +276,10 @@ try {
   const beforeMore = await methodCount();
   const beforeVariations = await variations();
   await oilChoices.getByRole('button', { name: 'Variation', exact: true }).hover();
-  assert.match(await page.getByRole('tooltip').innerText(), /same way/);
+  assert.match(await page.getByRole('tooltip').innerText(), /same route/);
   await page.mouse.move(0, 0);
   const beforeSteps = await page.locator('.chain-steps > li').count();
-  await page.getByRole('button', { name: '+ Find more ways', exact: true }).click();
+  await page.getByRole('button', { name: '+ Find more routes', exact: true }).click();
   await page.getByRole('button', { name: 'Stop looking', exact: true }).waitFor();
   assert.equal(
     await page.locator('.chain-steps > li').count(),
@@ -293,7 +293,7 @@ try {
   await oilChoices
     .getByText(`Variation 2 of ${beforeVariations}`, { exact: true })
     .waitFor({ timeout: 120000 });
-  await page.getByRole('button', { name: '+ Find more ways', exact: true }).click();
+  await page.getByRole('button', { name: '+ Find more routes', exact: true }).click();
   await finish();
   const afterMore = await methodCount();
   assert(afterMore > beforeMore, 'Broader oil search must reveal additional methods');
