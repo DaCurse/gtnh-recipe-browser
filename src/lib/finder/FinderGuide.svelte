@@ -87,8 +87,8 @@
 {#if step === 1}
   {@render bubble(
     '.finder-modes button:last-child',
-    'Find production lines',
-    'Recipe chain works out every step from one item to another.',
+    'Recipe Finder, revamped',
+    'Recipe chain now finds much better routes from one item to another.',
   )}
 {:else if step === 2}
   {@render bubble(
