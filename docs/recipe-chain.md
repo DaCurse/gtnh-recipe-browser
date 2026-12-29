@@ -201,6 +201,11 @@ every number from the graph:
   a line in the game mostly has one way that anyone uses. **Find more routes** goes further.
 - Another method has less room: at first it may only cost one step and a third more than the first one. Charcoal to carbon takes two steps, so a
   way through soda ash isn't worth a look, but for a platinum line of ten steps the Quantum Force Transformer is.
+- What itself comes after stage 5 may have a later machine for it, such as the plasma forge (DTPF) for infinity. Its
+  lateness then says nothing against it. `laterFor` in `chainRelevance.ts` tells these machines, and the best route
+  through each is a method of its own behind the others. It may fall 7 behind the first one, with the cost of coming
+  late left out for both. The ways without an input get them too, if they cost at most one step and a third more by
+  that count. Machines that put parts together or only melt a dust don't count.
 
 `src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out
 from the newest dataset: a machine's stage follows from the parts that its cheapest recipe needs. Run it after an

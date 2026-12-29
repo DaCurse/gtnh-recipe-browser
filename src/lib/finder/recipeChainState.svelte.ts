@@ -18,12 +18,16 @@ function joinMethods(
   for (const path of paths) {
     if (path?.status !== 'found') continue;
     const all = [path.steps, ...(path.alternatives ?? [])];
+    // One search only tells apart what differs, though two machines may take the same.
+    const shown = joined.slice();
     for (const method of path.methods ?? []) {
       const own = method.routes.map((index) => routes.get(JSON.stringify(all[index]))!);
       const known = own.find((index) => placed.has(index));
       let target =
         known === undefined
-          ? joined.find(({ through }) => through === method.through)
+          ? shown.find(
+              ({ through, machine }) => through === method.through && machine === method.machine,
+            )
           : placed.get(known);
       if (!target) joined.push((target = { ...method, routes: [] }));
       for (const index of own)

@@ -1,5 +1,6 @@
 import { listAt, weights, type ChainRelevance } from './chainRelevance';
 import { dugForms, TERRAIN, type ChainSource } from './chainSources';
+import { NEVER, stagesFrom } from './chainStages';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
 import type { Passage } from './recipeChainPassage';
@@ -61,53 +62,10 @@ const ORE = /^i:.*(blockores|metaitem\.03:5\d{3}$|oreRaw|RawOre|rawOre)/;
 const RAW_ORE = /^i:gregtech:gt\.metaitem\.03:5\d{3}$/;
 /** What the ore dictionary calls one. */
 const ORE_NAME = /^o:ore[A-Z]/;
-const NEVER = 13;
 /** When to expect what the graph doesn't say the origin of, such as crops and combs. */
 const UNKNOWN = 4;
 const isOre = ({ id, places, meteors, asteroid }: ChainSource) =>
   id.startsWith('i:') && (places.length > 0 || !!meteors || !!asteroid);
-
-/** The stage of the game that each item is within reach at, by the latest thing it can't avoid. */
-function stagesFrom(
-  { recipes, ids }: ChainGraph,
-  relevance: ChainRelevance,
-  sources: ReadonlyMap<number, ChainSource>,
-): Uint8Array {
-  const { members, groupsOf, consumers } = relevance.links;
-  const made = new Uint8Array(ids.length);
-  for (const [, , , outputs] of recipes)
-    for (const output of outputs) for (const item of members(output)) made[item] = 1;
-  const stages = new Uint8Array(ids.length).fill(NEVER);
-  const missing = Uint8Array.from(recipes, ([, , inputs]) => inputs.length);
-  const layers = Array.from({ length: NEVER + 1 }, (): number[] => []);
-  let stage = 0;
-  const reach = (node: number, at: number) => {
-    if (at >= stages[node]!) return;
-    stages[node] = at;
-    layers[at]!.push(node);
-  };
-  ids.forEach((id, node) => {
-    const source = sources.get(node);
-    if (source) reach(node, source.stage);
-    else if (!made[node] && !ORE.test(id)) reach(node, UNKNOWN);
-  });
-  const finish = (recipe: number) => {
-    const at = Math.min(NEVER - 1, Math.max(stage, Math.ceil(relevance.stageOf(recipe))));
-    for (const output of recipes[recipe]![3]) for (const item of members(output)) reach(item, at);
-  };
-  recipes.forEach(([, , inputs], recipe) => {
-    if (!inputs.length) finish(recipe);
-  });
-  const done = new Uint8Array(ids.length);
-  for (; stage < NEVER; stage++)
-    for (const node of layers[stage]!) {
-      if (done[node]) continue;
-      done[node] = 1;
-      for (const group of listAt(groupsOf, node)) reach(group, stage);
-      for (const recipe of listAt(consumers, node)) if (--missing[recipe]! === 0) finish(recipe);
-    }
-  return stages;
-}
 
 /** What only ever comes out of an ore, such as the crushed and the washed form of it. */
 function oreForms(
@@ -183,7 +141,11 @@ export function surveySources(
     );
     if (!named || [node, ...gives].some((item) => dug.has(whole[item]!))) starts.delete(node);
   }
-  const stages = stagesFrom(graph, relevance, starts);
+  const stages = stagesFrom(
+    graph,
+    relevance,
+    (node, made) => starts.get(node)?.stage ?? (made || ORE.test(ids[node]!) ? undefined : UNKNOWN),
+  );
   // A meteor is as late as what it takes.
   for (const [node, source] of starts) {
     if (!source.meteors) continue;
@@ -243,6 +205,7 @@ export async function findSources(
   const multiplies = (recipe: number, slot: number) =>
     grows.has(recipe) && members(slot).every((item) => family[item] === family[target]);
   const whole = relevance.materials();
+  const isLater = relevance.laterFor(target);
   /** What goes into a step, and the ingredient of it that could do without. */
   const helped = new Set<string>();
   const helpedSlots = new Set<number>();
@@ -284,7 +247,7 @@ export async function findSources(
   /** Where the way from a source begins in the lists, which keep those that have to pass apart. */
   const begin = (start: number) => (passage ? start + family.length : start);
   /** The materials that a way goes through, and whether it is about what it starts with. */
-  const follow = (start: number) => {
+  const follow = (start: number, lenient = false) => {
     const line: Array<{ node: number; recipe: number; next: number }> = [];
     for (let at = begin(start); at !== target; at = onto[at]!)
       line.push({
@@ -345,7 +308,12 @@ export async function findSources(
           }
           stage = Math.max(stage, extra);
         }
-      main &&= refined || heaviest <= MAIN * carried || relevance.assembles(recipe);
+      // The catalyst of a plasma forge weighs more than what it is for.
+      main &&=
+        refined ||
+        heaviest <= MAIN * carried ||
+        relevance.assembles(recipe) ||
+        (lenient && family[next] === family[target] && !utility(family[node]!));
       if (before !== undefined && relevance.undoes(node, next, recipe, before)) main = false;
       const entered = family[next]!;
       if (entered !== through.at(-1)) {
@@ -451,6 +419,37 @@ export async function findSources(
     }
     if (short.size === before) break;
   }
+  // What only comes late in the game may have a later machine for it, which is no detour then.
+  let later: Found[] = [];
+  if (isLater && best < Infinity) {
+    ({ ahead, via, onto } = await waysTo(relevance, recipes, target, {
+      ...options,
+      idle: (recipe, slot, output) =>
+        (family[output] === family[target] &&
+          family[slot] !== family[target] &&
+          !isLater(recipe)) ||
+        options.idle(recipe, slot, output),
+    }));
+    /** What a way costs besides coming late. */
+    const detour = ({ cost, stage, steps }: Pick<Found, 'cost' | 'stage' | 'steps'>) =>
+      cost - relevance.lateAt(stage) - relevance.lateness(steps);
+    const early = Math.min(...found.map(detour));
+    for (const [node, source] of starts) {
+      const way = node !== target && ahead[begin(node)]! < Infinity && follow(node, true);
+      const turn = way && way.main ? relevance.turnOf(way.steps, target, whole) : undefined;
+      if (!way || turn === undefined || !isLater(turn)) continue;
+      const cost = ahead[begin(node)]! + extraCost(source, way.stage);
+      if (detour({ ...way, cost }) <= relevance.methodLimit(early))
+        later.push({ ...way, source, cost });
+    }
+    const least = new Map<string, number>();
+    for (const { turn, cost } of later)
+      least.set(
+        relevance.machine(turn!),
+        Math.min(cost, least.get(relevance.machine(turn!)) ?? cost),
+      );
+    later = later.filter(({ turn, cost }) => cost <= least.get(relevance.machine(turn!))! + JOINS);
+  }
   // Coke and cactus charcoal make steel alike, but none without iron: it comes from the iron.
   // Far worse ways don't count for that, however many there are.
   const close = found.filter(({ cost }) => cost <= best + weights.behind);
@@ -503,7 +502,11 @@ export async function findSources(
       );
     })
     .map((one) => ({ ...one, line: false }));
-  const told = [...listed, ...lines.map((one) => ({ ...one, line: true }))].map((one) => {
+  const told = [
+    ...listed.map((one) => ({ ...one, rank: 0 })),
+    ...lines.map((one) => ({ ...one, line: true, rank: 0 })),
+    ...later.map((one) => ({ ...one, line: true, rank: 1 })),
+  ].map((one) => {
     const turn = relevance.turnOf(one.steps, target, whole);
     const from = turn === undefined ? undefined : one.nodes[one.steps.lastIndexOf(turn)]!;
     const machine = named(relevance.keyStep(one.steps, target));
@@ -518,15 +521,26 @@ export async function findSources(
     const key = alone ? one.source.id : [...needs].sort((a, b) => a - b).join();
     return { ...one, machine, from: alone ? undefined : from, built, key };
   });
+  // A later machine that takes the same as a sooner one is still worth a look of its own.
+  for (const one of told)
+    if (
+      one.rank &&
+      told.some(({ rank, key, machine }) => !rank && key === one.key && machine !== one.machine)
+    )
+      one.key += `:${one.machine}`;
   // A short way from a far planet is of no use to who can take a longer one long before.
   const sooner = (one: Found, other: Found) => +one.late - +other.late || one.cost - other.cost;
   // As in a search from an ore, the best line comes second at worst.
   const plain = new Set(told.filter(({ line }) => !line).map(({ key }) => key));
-  const [lead] = told.filter(({ line, key }) => line && !plain.has(key)).sort(sooner);
+  const [lead] = told
+    .filter(({ line, rank, key }) => line && !rank && !plain.has(key))
+    .sort(sooner);
   if (lead) lead.cost = Math.min(lead.cost, ...told.map(({ cost }) => cost + weights.line));
-  told.sort(sooner);
+  told.sort((one, other) => one.rank - other.rank || sooner(one, other));
   // Platinum is in a tool that is made of it, but that is no way to come by platinum.
-  const real = told.some(({ built }) => !built) ? told.filter(({ built }) => !built) : told;
+  const real = told.some(({ built, rank }) => !built && !rank)
+    ? told.filter(({ built }) => !built)
+    : told;
   const ways = new Map<string, ChainWay>();
   // Many ores give molten cobalt, but it is the fusion of that which gives rubidium.
   for (const { source, steps, nodes, cost, machine, from, key, line } of real) {

@@ -348,6 +348,41 @@ export async function searchWithExtras(
     };
     await explore();
     await explore(purposeMade);
+    // What only comes late in the game may have a later machine for it, which is no detour then.
+    const isLater = relevance.laterFor(target);
+    /** The later machine that a route turns something into the target's material with. */
+    const laterMachine = (steps: readonly number[]) => {
+      const turn = isLater && relevance.turnOf(steps, target, oreMaterials);
+      return turn !== undefined && isLater!(turn) ? relevance.machine(turn) : undefined;
+    };
+    if (isLater && found.length) {
+      const { ahead, via, onto } = await waysTo(relevance, recipes, target, {
+        ends: seeds,
+        known: seeds,
+        idle: (recipe, slot, output) =>
+          family[output] === family[target] && family[slot] !== family[target] && !isLater(recipe),
+        passage,
+        pause,
+      });
+      const start = [...seeds].reduce((one, other) =>
+        ahead[at(other, !passage)]! < ahead[at(one, !passage)]! ? other : one,
+      );
+      if (ahead[at(start, !passage)]! < Infinity) {
+        const steps: number[] = [];
+        const nodes = [start];
+        for (let place = at(start, !passage); place !== target; place = onto[place]!) {
+          steps.push(via[place]!);
+          nodes.push(onto[place]! % family.length);
+        }
+        const plain = { steps, cost: ahead[at(start, !passage)]! };
+        const route = [completed(plain), plain].find((one) => !hasIdleStep(one.steps, target));
+        const way = route && method(route.steps, target);
+        if (route && steps.length <= maxDepth && laterMachine(steps) && !ways.has(way!)) {
+          ways.add(way!);
+          found.push({ ...route, nodes, stops: nodes.map((node) => family[node]!), line: false });
+        }
+      }
+    }
     /** The steps of the route that comes first, whatever it costs. */
     let lead: number[] | undefined;
     if (line) {
@@ -408,6 +443,7 @@ export async function searchWithExtras(
           nodes,
           uses: made.filter((item) => taken.has(item)),
           mains: borrowedMains(steps),
+          apart: laterMachine(steps),
         };
       },
     );
@@ -450,9 +486,15 @@ export async function searchWithExtras(
     };
     let first = Infinity;
     const costs: number[] = [];
+    const detour = ({ cost, steps }: { cost: number; steps: readonly number[] }) =>
+      cost - relevance.lateness(steps);
+    const direct = Math.min(...pool.map(detour));
+    /** Whether a route is only so costly as its machine comes late, and the first one with it. */
+    const special = (route: (typeof pool)[number]) =>
+      !!laterMachine(route.steps) && !methods.of(route) && detour(route) <= direct + weights.behind;
     // A method that is clearly worse than the first one waits until more are asked for.
     const tooFar = (route: (typeof pool)[number], score: number) =>
-      share <= 1 && score > relevance.methodLimit(first) && !methods.of(route);
+      share <= 1 && score > relevance.methodLimit(first) && !methods.of(route) && !special(route);
     while (pool.length) {
       let pick = -1;
       let lowest = Infinity;
@@ -475,7 +517,7 @@ export async function searchWithExtras(
       }
       if (pick < 0) break;
       first = Math.min(first, lowest);
-      if (lowest >= first + weights.behind * share) break;
+      if (lowest >= first + weights.behind * share && !special(pool[pick]!)) break;
       const [route] = pool.splice(pick, 1);
       const shown = route!.steps.map((recipe): ShownStep => ({ recipe, machines: new Map() }));
       methods.add(route!, routes.length);

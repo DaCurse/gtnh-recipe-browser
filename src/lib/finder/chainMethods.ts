@@ -68,6 +68,8 @@ export interface MethodRoute {
   uses: readonly number[];
   /** The materials that it takes from outside and is mostly made of. */
   mains: ReadonlySet<number>;
+  /** A machine that makes it a method of its own, whatever it goes through. */
+  apart?: string;
 }
 
 /** What decides which method a route follows. */
@@ -78,6 +80,7 @@ interface Shape {
   /** The same with side branches. */
   all: ReadonlySet<number>;
   mains: ReadonlySet<number>;
+  apart?: string;
 }
 
 export interface Method {
@@ -111,21 +114,28 @@ export class ChainMethods<Route extends object> {
   private shape(route: Route): Shape {
     let shape = this.shapes.get(route);
     if (!shape) {
-      const { nodes, uses, mains } = this.describe(route);
+      const { nodes, uses, mains, apart } = this.describe(route);
       const materials = (items: readonly number[]) => {
         const result = new Set(items.map((item) => this.material[item]!));
         result.delete(this.material[nodes[0]!]!);
         result.delete(this.material[nodes.at(-1)!]!);
         return result;
       };
-      shape = { nodes, between: materials(nodes), all: materials([...nodes, ...uses]), mains };
+      shape = {
+        nodes,
+        between: materials(nodes),
+        all: materials([...nodes, ...uses]),
+        mains,
+        apart,
+      };
       this.shapes.set(route, shape);
     }
     return shape;
   }
 
   /** Whether a route is only a variation of a method. */
-  private varies({ between, all, mains }: Shape, { first }: Method): boolean {
+  private varies({ between, all, mains, apart }: Shape, { first }: Method): boolean {
+    if (apart !== first.apart) return false;
     // It borrows what the method makes, so it is only the end of it.
     for (const main of mains) if (first.between.has(this.material[main]!)) return true;
     const longer = Math.max(between.size, first.between.size);

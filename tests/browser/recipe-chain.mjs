@@ -448,6 +448,15 @@ try {
   );
   assert.equal(await second.getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // Who gets to infinity is late enough for the plasma forge, which takes the same catalyst.
+  await open([
+    ['input', 'i:Avaritia:Resource:5'],
+    ['output', 'i:Avaritia:Resource:6'],
+  ]);
+  await methods
+    .getByRole('button', { name: 'Infinity Catalyst', exact: true })
+    .waitFor({ timeout: 120000 });
+  assert.equal(await methods.getByRole('button').count(), 2);
   // No recipe makes the air of the Nether, so the route begins with the hatch that takes it in.
   await open([['output', 'f:gregtech:nethersemifluid']]);
   await origin.getByRole('heading', { name: 'Find Nether Air' }).waitFor({ timeout: 120000 });

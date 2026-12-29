@@ -1,5 +1,6 @@
 import { wholeMaterials } from './chainMethods';
 import { COLLECTED, TERRAIN } from './chainSources';
+import { NEVER, stagesFrom } from './chainStages';
 import type { ChainGraph } from './recipeChain';
 
 /** Lists of numbers by node, packed into two arrays. */
@@ -267,6 +268,10 @@ const TINY =
   /^i:(gregtech:gt\.metaitem\.01:(\d{1,3}|9\d{3})$|bartworks:.*dustTiny:|miscutils:itemDustTiny|IC2:itemDustSmall:)/;
 const SHAPES = /:(Lathe|Fluid%20Solidifier|Cutting%20Machine|Bending%20Machine|Forming%20Press)$/;
 const RECYCLES = /:gregtech:(Macerator|Arc%20Furnace|Fluid%20Extractor)$/;
+/** What veins, small ores and meteors give. */
+const RAW_ORES = /blockores|metaitem\.03:5\d{3}$|oreRaw|RawOre|rawOre/;
+/** What only melts the dust of something. */
+const MELTS = /:Helioflux%20Melting%20Core$/;
 const ASPECTS = 'recipeType:thaumcraft:Item%20aspects';
 
 export class ChainRelevance {
@@ -591,6 +596,34 @@ export class ChainRelevance {
   /** Whether a stage of the game comes after the usual ones. */
   isLate(stage: number): boolean {
     return stage > MIDGAME;
+  }
+
+  private due: Uint8Array | undefined;
+  /**
+   * Which recipes turn other things into an item in a machine that comes later than the item does, if
+   * that itself comes late.
+   * Who wants infinity has long left the first machines behind, and may well have the last ones.
+   */
+  laterFor(target: number): ((recipe: number) => boolean) | undefined {
+    if (!this.due) {
+      const whole = this.materials();
+      const forms = new Map<number, number>();
+      for (const material of whole) forms.set(material, (forms.get(material) ?? 0) + 1);
+      // A hammer head of infinity that nothing makes says nothing about when a player has infinity.
+      this.due = stagesFrom(this.graph, this, (node, made) =>
+        made || (forms.get(whole[node]!)! > 1 && !RAW_ORES.test(this.graph.ids[node]!))
+          ? undefined
+          : 0,
+      );
+    }
+    const due = this.due[target]!;
+    if (due <= MIDGAME || due >= NEVER) return;
+    const whole = this.materials();
+    return (recipe) =>
+      this.machineStageOf(recipe) > due &&
+      !this.assembles(recipe) &&
+      !MELTS.test(this.machine(recipe)) &&
+      !this.graph.recipes[recipe]![2].some((slot) => whole[slot] === whole[target]);
   }
 
   /** Whether a machine only comes when a player has long had the other one. */

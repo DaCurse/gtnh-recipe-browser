@@ -366,6 +366,27 @@ describe('where something comes from', () => {
     ]);
   });
 
+  it('adds a later machine for what itself comes late, after the sooner one', async () => {
+    const rows = (press: string): Array<[string, string, string?]> => [
+      ['i:ore', 'i:crushed', 'Macerator'],
+      ['i:crushed', 'i:impure', 'Forge%20Hammer'],
+      ['i:impure', 'i:dust', 'Centrifuge'],
+      ['i:dust', 'i:catalyst', press],
+      ['i:catalyst', 'i:infinity', 'Autoclave'],
+      ['i:catalyst', 'f:infinity', 'DTPF'],
+      ['f:infinity', 'i:infinity', 'Fluid%20Solidifier'],
+      ['i:infinity', 'f:infinity', 'Fluid%20Extractor'],
+    ];
+    expect(await sourcesOf(rows('Neutronium%20Compressor'), ['i:ore'], 'i:infinity')).toEqual([
+      'i:ore < Autoclave < i:catalyst',
+      'i:ore < DTPF < i:catalyst',
+    ]);
+    // Who can make it early needs no plasma forge for it.
+    expect(await sourcesOf(rows('Press'), ['i:ore'], 'i:infinity')).toEqual([
+      'i:ore < Autoclave < i:catalyst',
+    ]);
+  });
+
   it('leaves out what only helps the ore along', async () => {
     const rows: Array<[string, string]> = [
       ['i:ore', 'i:crushed'],

@@ -558,6 +558,28 @@ describe('recipe chain relevance', () => {
     expect(late).toContainEqual(short);
   });
 
+  it('shows a later machine for what itself comes late', async () => {
+    const search = async (compressor: string) => {
+      const graph = new RecipeChainGraph(
+        graphOf([
+          ['dust', 'catalyst', compressor],
+          ['catalyst frame', 'infinity', 'Autoclave'],
+          ['catalyst f:excited', 'f:infinity', 'DTPF'],
+          ['f:infinity', 'infinity', 'Fluid Solidifier'],
+          ['infinity', 'f:infinity', 'Fluid Extractor'],
+        ]),
+      );
+      const [path] = await graph.search(['dust'], ['infinity'], {
+        maxDepth: 12,
+        allowExtras: true,
+      });
+      return path!.methods!.map(({ machine }) => machine?.split(':').at(-1));
+    };
+    expect(await search('Neutronium Compressor')).toEqual(['Autoclave', 'DTPF']);
+    // Who can make it early needs no plasma forge for it.
+    expect(await search('Compressor')).toEqual(['Autoclave']);
+  });
+
   it('puts the route first that was asked for, even one that it would not find', async () => {
     const rows: Row[] = [
       ['ore', 'dust', 'Macerator'],
