@@ -410,6 +410,38 @@ describe('recipe chain relevance', () => {
       'Large Chemical Reactor',
     ]);
   });
+  it('swaps a machine that takes a fluid in cells for one that takes it plain', async () => {
+    const rows: Row[] = [
+      ['ore acidCell', 'glueCell', 'Chemical Reactor'],
+      ['ore f:acid', 'f:glue', 'Large Chemical Reactor'],
+      ['glueCell salt', 'product cell', 'Chemical Reactor'],
+      ['f:glue salt', 'product', 'Large Chemical Reactor'],
+      // Other ingredients make it another step.
+      ['f:glue sugar', 'product', 'Mixer'],
+      ...['acid', 'glue', 'water', 'air'].flatMap((name): Row[] => [
+        [`f:${name} cell`, `${name}Cell`, 'Canner'],
+        [`${name}Cell`, `f:${name} cell`, 'Canner'],
+      ]),
+    ];
+    const graph = new RecipeChainGraph(graphOf(rows));
+    const lookup = graphOf(rows).ids;
+    const [path] = await graph.search(['ore'], ['product'], {
+      maxDepth: 12,
+      allowExtras: true,
+      line: {
+        steps: [0, 2],
+        nodes: ['ore', 'glueCell', 'product'].map((id) => lookup.indexOf(id)),
+        cost: 5,
+      },
+    });
+    expect(path!.steps.map(({ record }) => record)).toEqual([0, 2]);
+    const large = { machine: 'Large Chemical Reactor', shardId: 'Large Chemical Reactor' };
+    expect(path!.steps.map(({ alsoIn }) => alsoIn)).toEqual([
+      [{ ...large, record: 1 }],
+      // The route has the glue already, only in cells.
+      [{ ...large, record: 3, carried: ['f:glue'] }],
+    ]);
+  });
   it('charges for power only when it comes after the usual stages', async () => {
     const rows: Row[] = [
       ['ore', 'milled', 'Mill'],

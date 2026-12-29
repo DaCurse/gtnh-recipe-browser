@@ -45,6 +45,8 @@ export interface ChainReplacement {
   machine: string;
   shardId: string;
   record: number;
+  /** The fluids it takes that the route has in cells, or the other way round. */
+  carried?: string[];
 }
 /** Routes that go about it in the same way. */
 export interface ChainMethod {

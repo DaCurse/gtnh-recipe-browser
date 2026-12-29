@@ -205,6 +205,21 @@ describe('where something comes from', () => {
     ]);
   });
 
+  it('names the fluid instead of the cell that it is in', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:one', 'i:glueCell'],
+      ['i:two', 'i:glueCell'],
+      ['i:glueCell', 'i:metal i:cell', 'Chemical%20Reactor'],
+      ...['glue', 'water', 'air'].flatMap((name): Array<[string, string]> => [
+        [`f:${name} i:cell`, `i:${name}Cell`],
+        [`i:${name}Cell`, `f:${name} i:cell`],
+      ]),
+    ];
+    expect(await sourcesOf(rows, ['i:one', 'i:two'], 'i:metal')).toEqual([
+      'i:one i:two < Chemical%20Reactor < f:glue',
+    ]);
+  });
+
   it('leaves out what is only put together while something else is turned into it', async () => {
     const rows: Array<[string, string, string?]> = [
       ['i:stone', 'i:tool', 'Assembler'],

@@ -462,7 +462,11 @@ export async function findSources(
       if (ways.size >= WAYS || cost > real[0]!.cost + SPREAD) continue;
       ways.set(
         key,
-        (way = { machine, from: from === undefined ? undefined : ids[from], sources: [] }),
+        (way = {
+          machine,
+          from: from === undefined ? undefined : ids[relevance.bare(from)],
+          sources: [],
+        }),
       );
     }
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });

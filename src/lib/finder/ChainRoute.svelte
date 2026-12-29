@@ -34,7 +34,7 @@
     ingredient.id === id || Boolean(ingredient.alternatives?.includes(id));
   const key = $derived(references.findIndex((reference) => reference.key));
   /** Steps that the person switched to another machine. */
-  const chosen = new SvelteMap<number, { machine: string; recipe: Recipe }>();
+  const chosen = new SvelteMap<number, ChainReplacement & { recipe: Recipe }>();
   const failed = new SvelteSet<number>();
   /** The last switch of each step, so that a slow one doesn't undo it. */
   const wanted = new Map<number, ChainReplacement | undefined>();
@@ -47,8 +47,7 @@
     }
     try {
       const recipe = await load(replacement);
-      if (wanted.get(index) === replacement)
-        chosen.set(index, { machine: replacement.machine, recipe });
+      if (wanted.get(index) === replacement) chosen.set(index, { ...replacement, recipe });
     } catch {
       if (wanted.get(index) === replacement) failed.add(index);
     }
@@ -56,10 +55,11 @@
   const steps = $derived.by(() => {
     const available = new Set(inputs);
     return recipes.map((own, index) => {
-      const recipe = chosen.get(index)?.recipe ?? own;
+      const { recipe = own, carried = [] } = chosen.get(index) ?? {};
+      const has = (id: string) => available.has(id) || carried.includes(id);
       const extras = new Map<string, Ingredient>();
       for (const input of recipe.inputs)
-        if (!available.has(input.id) && !input.alternatives?.some((id) => available.has(id)))
+        if (!has(input.id) && !input.alternatives?.some(has))
           if (!extras.get(input.id)?.amount) extras.set(input.id, input);
       // Another machine gives whatever the route goes on with, and sometimes different leftovers.
       for (const output of new Set([...own.outputs, ...recipe.outputs]))

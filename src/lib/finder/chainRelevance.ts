@@ -135,6 +135,8 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
   containers: ReadonlySet<number>;
   /** What gives back a container when it is emptied. */
   filled: ReadonlySet<number>;
+  /** The fluid in each cell. */
+  contents: ReadonlyMap<number, number>;
 } {
   const size = ids.length;
   const groups = new Map(list);
@@ -221,17 +223,21 @@ export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
     else family[find(node)] = find(first);
   });
   // A filled cell goes with the fluid in it, not with the empty cell.
+  const contents = new Map<number, number>();
   for (const [content, container, full] of cells)
-    if (containers.has(container)) family[find(content)] = find(full);
+    if (containers.has(container)) {
+      family[find(content)] = find(full);
+      contents.set(full, content);
+    }
   for (let node = 0; node < size; node++) family[node] = find(node);
   for (const [group, items] of list) {
     const first = items.length ? family[items[0]!]! : group;
     family[group] = items.every((item) => family[item] === first) ? first : group;
   }
   const filled = new Set<number>();
-  for (const [full, contents] of emptied)
-    if ([...contents].some((content) => containers.has(content % size))) filled.add(full);
-  return { family, containers, filled };
+  for (const [full, turns] of emptied)
+    if ([...turns].some((turn) => containers.has(turn % size))) filled.add(full);
+  return { family, containers, filled, contents };
 }
 
 const GRINDS = /:Macerator$/;
@@ -270,6 +276,8 @@ export class ChainRelevance {
   readonly family: Uint32Array;
   readonly containers: ReadonlySet<number>;
   readonly filled: ReadonlySet<number>;
+  private readonly contents: ReadonlyMap<number, number>;
+  private cells: Map<number, number[]> | undefined;
   /** The materials that lie around everywhere. */
   private readonly terrain: ReadonlySet<number>;
   /** What they are ground to, such as stone dust. Nearly every ore gives that too. */
@@ -327,6 +335,7 @@ export class ChainRelevance {
       family: this.family,
       containers: this.containers,
       filled: this.filled,
+      contents: this.contents,
     } = materialFamilies(graph));
     const family = this.family;
     // A cell of acid is as common as the acid, though few recipes take the cell.
@@ -546,6 +555,21 @@ export class ChainRelevance {
   /** When a player has the machine, whatever power the recipe takes. */
   machineStageOf(recipe: number): number {
     return this.machineStages[this.graph.recipes[recipe]![0]] ?? 0;
+  }
+
+  /** A fluid and the cells of it. */
+  carriers(fluid: number): number[] {
+    if (!this.cells) {
+      this.cells = new Map();
+      for (const [cell, content] of this.contents)
+        this.cells.set(content, [...(this.cells.get(content) ?? [content]), cell]);
+    }
+    return this.cells.get(fluid) ?? [fluid];
+  }
+
+  /** An item without the cell that it may be in. */
+  bare(item: number): number {
+    return this.contents.get(item) ?? item;
   }
 
   machine(recipe: number): string {

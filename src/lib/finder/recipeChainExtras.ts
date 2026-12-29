@@ -449,24 +449,27 @@ export async function searchWithExtras(
         way = chosen.push(new Set(route!.stops)) - 1;
         repeats.push(0);
       }
+      const offer = (recipe: number, index: number) => {
+        const step = shown[index]!;
+        const machine = relevance.machine(recipe);
+        if (
+          machine &&
+          machine !== relevance.machine(step.recipe) &&
+          !step.machines.has(machine) &&
+          !relevance.outgrown(recipe, step.recipe)
+        )
+          step.machines.set(machine, recipe);
+      };
       for (const { steps, cost } of variants(route!, target)) {
         const other = method(steps, target);
-        if (other === own)
-          steps.forEach((recipe, index) => {
-            const step = shown[index]!;
-            const machine = relevance.machine(recipe);
-            if (
-              machine &&
-              machine !== relevance.machine(step.recipe) &&
-              !step.machines.has(machine) &&
-              !relevance.outgrown(recipe, step.recipe)
-            )
-              step.machines.set(machine, recipe);
-          });
+        if (other === own) steps.forEach(offer);
         if (ways.has(other)) continue;
         ways.add(other);
         pool.push({ ...route!, steps, cost, line: false, variantOf: way });
       }
+      route!.steps.forEach((_, index) => {
+        for (const recipe of twins(route!.steps, index, target)) offer(recipe, index);
+      });
     }
     limited ||= pool.length > 0;
     const names = methods.names();
@@ -477,7 +480,7 @@ export async function searchWithExtras(
         const steps = routes[own[0]!]!.map(({ recipe }) => recipe);
         const turn = relevance.turnOf(steps, target);
         return {
-          through: name === undefined ? undefined : graph.ids[name],
+          through: name === undefined ? undefined : graph.ids[relevance.bare(name)],
           machine: relevance.machine(turn ?? steps.at(-1)!) || undefined,
           routes: own,
         };
@@ -519,6 +522,56 @@ export async function searchWithExtras(
       else turns.push([start, `${needs}`, end]);
     });
     return turns.map(([from, needs, to]) => `${from}+${needs}=${to}`).join('>');
+  }
+
+  /** The ingredients of a recipe that the route has too, but in cells or out of them. */
+  function carriedBy(recipe: number, known: ReadonlySet<number>): { carried?: string[] } {
+    const carried = recipes[recipe]![2].filter((slot) => !known.has(slot) && !containers.has(slot))
+      .flatMap((slot) =>
+        members(slot).filter((item) =>
+          relevance.carriers(relevance.bare(item)).some((form) => known.has(form)),
+        ),
+      )
+      .map((item) => graph.ids[item]!);
+    return carried.length ? { carried } : {};
+  }
+
+  /** Whether two ingredients can be the same thing, in a cell or not. */
+  function same(one: number, other: number): boolean {
+    const items = new Set(members(one).map((item) => relevance.bare(item)));
+    return members(other).some((item) => items.has(relevance.bare(item)));
+  }
+
+  /**
+   * The recipes that do a step of a route in another machine with the same ingredients, where one may
+   * take a fluid as it is and the other one in cells. Filling and emptying those is no step of its own.
+   */
+  function twins(steps: readonly number[], index: number, target: number): number[] {
+    const own = recipes[steps[index]!]!;
+    const needs = (recipe: number) => recipes[recipe]![2].filter((slot) => !containers.has(slot));
+    const later = new Set(steps.slice(index + 1).flatMap(inputsOf));
+    const used = own[3].flatMap(members).filter((item) => item === target || later.has(item));
+    const [item] = used;
+    if (item === undefined) return [];
+    const taken = needs(steps[index]!);
+    return relevance
+      .carriers(relevance.bare(item))
+      .flatMap((form) => [form, ...listAt(groupsOf, form)])
+      .flatMap((maker) => [...listAt(producers, maker)])
+      .filter((recipe) => {
+        const slots = needs(recipe);
+        const made = recipes[recipe]![3];
+        return (
+          slots.length === taken.length &&
+          slots.every((slot) => taken.some((other) => same(slot, other))) &&
+          taken.every((slot) => slots.some((other) => same(slot, other))) &&
+          used.every((need) =>
+            made.some((output) =>
+              need === target ? members(output).includes(need) : same(output, need),
+            ),
+          )
+        );
+      });
   }
 
   /** The route with one of its steps done by another recipe. */
@@ -834,6 +887,7 @@ export async function searchWithExtras(
               route.map(({ recipe }) => recipe),
               target,
             );
+      const known = new Set(seeds);
       return route.map(({ recipe, machines }) => {
         const at = (index: number) => {
           const [shard, record] = recipes[index]!;
@@ -843,8 +897,10 @@ export async function searchWithExtras(
           .map(([machine, index]) => ({
             machine: machineName(machine),
             ...at(index),
+            ...carriedBy(index, known),
           }))
           .sort((one, other) => (one.machine < other.machine ? -1 : 1));
+        for (const item of recipes[recipe]![3].flatMap(members)) add(known, item);
         return {
           ...at(recipe),
           ...(alsoIn.length ? { alsoIn } : {}),
