@@ -122,7 +122,7 @@
       <div>
         <div class="finder-title">
           <h1 id="finder-title">{mode === 'chain' ? 'Recipe chain' : 'Recipe finder'}</h1>
-          <InfoTip label="How this works">
+          <InfoTip icon label="How this works">
             {#if mode === 'chain'}
               Add what you want to make. Add what you have too, or leave the inputs empty to see
               what it comes from. Amounts and machine tiers aren’t checked.
@@ -424,7 +424,6 @@
     line-height: 1.5;
   }
   .finder-title {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 4px;
