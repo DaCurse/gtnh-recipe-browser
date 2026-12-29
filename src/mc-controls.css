@@ -112,7 +112,7 @@
 }
 /* On phones, two stand beside each other and names need the room. */
 @media (max-width: 520px) {
-  :root .mc-theme .mc-button.small.wrap:has(> .slot) {
+  :root .mc-theme .mc-button.small.wrap:has(.slot) {
     gap: 6px;
     padding-inline: 4px 0;
   }

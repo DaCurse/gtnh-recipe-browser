@@ -4,6 +4,7 @@
   import ChainOrigin from './ChainOrigin.svelte';
   import ChainRoute from './ChainRoute.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import WayIcon from './WayIcon.svelte';
   import Checkbox from '../ui/Checkbox.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
   import LoadingProgress from '../ui/LoadingProgress.svelte';
@@ -129,14 +130,13 @@
         {#each ways as other (other.sources[0]!.id)}
           <!-- Sources that meet on the way have one button, and more of them show below it. -->
           {@const id = other.sources.length > 1 && other.from ? other.from : other.sources[0]!.id}
-          {@const entry = machineOf(other.machine)?.icon ?? entries.get(id)}
           <button
             class="mc-button small wrap"
             title={other.machine && hint(other)}
             aria-pressed={other === way}
             onclick={() => other !== way && chain.startWith(other.sources[0]!.id)}
           >
-            {#if entry}<ItemIcon {entry} size={32} />{/if}
+            <WayIcon entry={entries.get(id)} machine={machineOf(other.machine)?.icon} />
             <span>{label(id)}</span>
           </button>
         {/each}
@@ -223,7 +223,6 @@
             {#each methods as other (other.routes[0])}
               <!-- What tells them apart is the machine, if they need different ones. -->
               {@const machine = alike ? undefined : machineOf(other.machine)}
-              {@const entry = machine?.icon ?? entries.get(other.through ?? '')}
               <button
                 class="mc-button small wrap"
                 title={machine?.name}
@@ -231,7 +230,7 @@
                 disabled={other !== method && closed(other.routes[0])}
                 onclick={() => other !== method && open(other.routes[0]!)}
               >
-                {#if entry}<ItemIcon {entry} size={32} />{/if}
+                <WayIcon entry={entries.get(other.through ?? '')} machine={machine?.icon} />
                 <span>{methodTitle(other)}</span>
               </button>
             {/each}
