@@ -9,6 +9,10 @@ let graph: RecipeChainGraph | undefined;
 let loadSources: (() => Promise<ChainSource[]>) | undefined;
 let generation = 0;
 let pending: AbortController | undefined;
+const describe = (error: unknown) =>
+  error instanceof Error
+    ? { name: error.name, message: error.message }
+    : { name: 'Error', message: String(error) };
 self.onmessage = (
   event: MessageEvent<
     | { type: 'init'; datasetId: string; description: StoreVersion; url: string }
@@ -52,11 +56,7 @@ self.onmessage = (
       };
       self.postMessage({ type: 'ready', recipes: value.recipes.length });
     })().catch((error: unknown) => {
-      if (current === generation)
-        self.postMessage({
-          type: 'error',
-          message: error instanceof Error ? error.message : String(error),
-        });
+      if (current === generation) self.postMessage({ type: 'error', ...describe(error) });
     });
     return;
   }
@@ -65,11 +65,7 @@ self.onmessage = (
   pending = controller;
   const fail = (error: unknown) => {
     if (current === generation)
-      self.postMessage({
-        type: 'error',
-        id: request.id,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      self.postMessage({ type: 'error', id: request.id, ...describe(error) });
   };
   if (request.type === 'sources') {
     const { id, output, maxDepth, through } = request;

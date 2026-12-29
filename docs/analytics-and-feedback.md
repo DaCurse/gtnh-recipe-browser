@@ -65,6 +65,30 @@ that has them, on a page under `VITE_SITE_URL`. Everything that can reach PostHo
 `tests/reporting-isolation.test.ts` covers the official site, forks with and without a project, a copied build, another
 project on the official address, and local development. It also fails when a `phc_` token appears in `src/`.
 
+## Recipe Finder and Recipe Chain
+
+| Event                     | Tells                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `finder_ingredient_added` | What was picked, and for which `side`: `inputs`, `outputs` or `through`                                             |
+| `chain_example_opened`    | Which example was clicked                                                                                           |
+| `chain_search_completed`  | What was asked and what came out, also if that is nothing                                                           |
+| `chain_source_selected`   | Which starting point replaced the suggested one, from the `ways` or the `sources` of one                            |
+| `chain_route_viewed`      | Which route or variation was opened                                                                                 |
+| `chain_machine_switched`  | Which machine a step was switched from and to                                                                       |
+| `chain_more_requested`    | That more routes were wanted, and how many there were                                                               |
+| `finder_machine_selected` | Which machine the matches were narrowed to                                                                          |
+| `finder_choice_picked`    | Which recipe of a group was picked, and in which `row`                                                              |
+| `finder_search_failed`    | What failed in which `mode` and `stage`: `load` (the recipes for chains), `sources`, `search`, `route` or `machine` |
+
+`chain_search_completed` has these properties that need explaining:
+
+- `method_count` is the number of routes on the page. `route_count` also counts their variations.
+- `start_name`, `way_number` and `source_number` are there without an input. `start_picked` is `false` for the start that
+  the page suggests. Without any start, `found_in_world` tells whether the output is simply found.
+- `duration_ms` is what the person waited, with the search for starting points. `load_ms` comes on top: the recipes load
+  once, before the first search.
+- `expanded` marks a search for more routes. Its counts include the routes from before.
+
 ## Feedback worker
 
 `tools/feedback-worker/` is a Cloudflare Worker for browsers that can't reach PostHog. It passes on feedback and records
@@ -82,5 +106,5 @@ npx wrangler deploy --var SITE_ORIGIN:https://you.github.io
 
 ## Test it locally
 
-`npm run test:browser -- analytics feature-analytics feedback` builds the app with made-up settings and opens it at the official address
+`npm run test:browser -- analytics feature-analytics finder-analytics feedback` builds the app with made-up settings and opens it at the official address
 from local files. It intercepts every request to PostHog and the worker.

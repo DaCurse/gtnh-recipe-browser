@@ -140,7 +140,7 @@
             class="mc-button small wrap"
             title={other.machine && hint(other)}
             aria-pressed={other === way}
-            onclick={() => other !== way && chain.startWith(other.sources[0]!.id)}
+            onclick={() => other !== way && chain.startWith(other.sources[0]!.id, 'ways')}
           >
             <WayIcon entry={entries.get(id)} machine={machineOf(other.machine)?.icon} />
             <span>{label(id)}</span>
@@ -157,7 +157,7 @@
             <button
               class="mc-button small wrap"
               aria-pressed={source === chain.source}
-              onclick={() => chain.startWith(source.id)}
+              onclick={() => chain.startWith(source.id, 'sources')}
             >
               {#if entry}<ItemIcon {entry} size={32} />{/if}
               <span>{label(source.id)}</span>
@@ -197,8 +197,8 @@
     {@const method = methods.find(({ routes }) => routes.includes(routeIndex))}
     {@const variations = method?.routes ?? path.routes.map((_, index) => index)}
     {@const variation = variations.indexOf(routeIndex)}
-    {@const open = async (next: number) => {
-      if (await chain.loadRoute(repository, path.targetId, next))
+    {@const open = async (next: number, picked: 'route' | 'variation') => {
+      if (await chain.loadRoute(repository, path.targetId, next, picked))
         selectedRoutes[path.targetId] = next;
     }}
     <!-- While looking for more, only routes whose recipes are here can open. -->
@@ -239,7 +239,7 @@
                 title={machine?.name}
                 aria-pressed={other === method}
                 disabled={other !== method && closed(other.routes[0])}
-                onclick={() => other !== method && open(other.routes[0]!)}
+                onclick={() => other !== method && open(other.routes[0]!, 'route')}
               >
                 <WayIcon
                   entry={byMachine ? undefined : entries.get(other.through)}
@@ -275,7 +275,7 @@
               noun="variation"
               previousDisabled={closed(variations[variation - 1])}
               nextDisabled={closed(variations[variation + 1])}
-              change={(next) => open(variations[next]!)}
+              change={(next) => open(variations[next]!, 'variation')}
             >
               <InfoTip label="Variation">
                 The same route with some different steps or ingredients. The first is usually the
@@ -302,6 +302,8 @@
             {entries}
             {navigate}
             load={async (reference) => (await repository.chainRecipes([reference]))[0]!}
+            switched={(step, from, to) => chain.reportSwitch(step, from, to)}
+            failure={(error) => chain.reportFailure(error, 'machine')}
           />
         {/key}
       {:else}

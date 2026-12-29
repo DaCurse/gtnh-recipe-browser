@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackEvent } from '../analytics';
   import ItemIcon from '../items/ItemIcon.svelte';
   import type { CatalogEntry } from '../types';
   import type { RecipeConstraints } from './recipeFinder';
@@ -32,7 +33,13 @@
       <button
         class="mc-button small"
         aria-label={from ? `${from.name} to ${to.name}` : undefined}
-        onclick={() => open({ inputs: from ? [from.id] : [], outputs: [to.id] })}
+        onclick={() => {
+          trackEvent('chain_example_opened', {
+            input_name: from?.name ?? '',
+            output_name: to.name,
+          });
+          open({ inputs: from ? [from.id] : [], outputs: [to.id] });
+        }}
       >
         {#if from}
           <ItemIcon entry={from} size={32} />

@@ -119,12 +119,7 @@
   }
   function add(id: string) {
     if (!picker) return;
-    if (picker === 'through') {
-      change({ ...constraints, through: id });
-      closePicker();
-      return;
-    }
-    if (!constraints[picker].includes(id))
+    if (!chosen(picker).includes(id))
       trackEvent('finder_ingredient_added', {
         ingredient_id: id,
         ingredient_name: entries.get(id)?.name ?? id,
@@ -132,7 +127,10 @@
         mode,
         dataset_version: repository.gtnhVersion,
       });
-    change({ ...constraints, [picker]: [...new Set([...constraints[picker], id])] });
+    change({
+      ...constraints,
+      [picker]: picker === 'through' ? id : [...new Set([...constraints[picker], id])],
+    });
     closePicker();
   }
   function remove(side: Side, id: string) {
@@ -315,6 +313,13 @@
               aria-label={machine.name}
               title={`${machine.name} (${machine.count.toLocaleString()})`}
               onclick={() => {
+                if (!active)
+                  trackEvent('finder_machine_selected', {
+                    machine: machine.name,
+                    result_count: machine.count,
+                    machine_count: machines.length,
+                    dataset_version: repository.gtnhVersion,
+                  });
                 finderState.machine = machine.name;
                 finderState.page = 0;
               }}

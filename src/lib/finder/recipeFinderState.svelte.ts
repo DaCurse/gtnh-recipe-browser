@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { trackEvent } from '../analytics';
+import { loadFailure } from '../dataset/loadDiagnostics';
 import type { DatasetRepository } from '../dataset/dataset';
 import { matchesRecipeConstraints, type RecipeConstraints } from './recipeFinder';
 import type { Recipe } from '../types';
@@ -40,19 +41,21 @@ export class RecipeFinderState {
         this.loading = enabled && constraints.inputs.length + constraints.outputs.length > 0;
         if (!this.loading) return;
         const started = performance.now();
+        const names = (ids: readonly string[]) =>
+          ids
+            .map((id) => context.ingredientName?.(id) ?? 'Unknown ingredient')
+            .join(' + ')
+            .slice(0, 500);
+        const asked = {
+          dataset_version: repository.gtnhVersion,
+          input_names: names(constraints.inputs),
+          output_names: names(constraints.outputs),
+        };
         const report = (count: number, cached: boolean) =>
           trackEvent('recipe_search_completed', {
-            dataset_version: repository.gtnhVersion,
+            ...asked,
             input_count: constraints.inputs.length,
             output_count: constraints.outputs.length,
-            input_names: constraints.inputs
-              .map((id) => context.ingredientName?.(id) ?? 'Unknown ingredient')
-              .join(' + ')
-              .slice(0, 500),
-            output_names: constraints.outputs
-              .map((id) => context.ingredientName?.(id) ?? 'Unknown ingredient')
-              .join(' + ')
-              .slice(0, 500),
             result_count: count,
             cached,
             duration_ms: Math.round(performance.now() - started),
@@ -93,6 +96,12 @@ export class RecipeFinderState {
           })
           .catch((error: unknown) => {
             if (controller.signal.aborted) return;
+            trackEvent('finder_search_failed', {
+              ...asked,
+              mode: 'recipes',
+              stage: 'search',
+              ...loadFailure(error),
+            });
             this.error = error instanceof Error ? error.message : String(error);
             this.loading = false;
           });

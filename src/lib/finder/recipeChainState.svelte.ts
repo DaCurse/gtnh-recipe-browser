@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { trackEvent } from '../analytics';
+import { loadFailure } from '../dataset/loadDiagnostics';
 import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
 import type { ChainSource } from './chainSources';
@@ -35,6 +36,12 @@ function joinMethods(
   return joined;
 }
 
+interface ChainContext {
+  repository: () => DatasetRepository;
+  constraints: () => RecipeConstraints;
+  ingredientName: (id: string) => string;
+}
+
 export class RecipeChainState {
   ready = $state(false);
   loading = $state(true);
@@ -56,20 +63,24 @@ export class RecipeChainState {
   private searchKey = '';
   private requestedMore = false;
   private searchStarted = 0;
+  /** How long the first search had to wait for the recipes, until an event has told. */
+  private loadedIn?: number;
+  /** The person waits for the first search from a source since the sources were asked for. */
+  private suggesting = false;
+  private startPicked = false;
   private worker?: Worker;
   private request = 0;
   private resolveController?: AbortController;
   private revision = $state(0);
+  private context: ChainContext;
 
-  constructor(context: {
-    repository: () => DatasetRepository;
-    constraints: () => RecipeConstraints;
-    ingredientName?: (id: string) => string;
-  }) {
+  constructor(context: ChainContext) {
+    this.context = context;
     $effect(() => {
       const repository = context.repository();
       void this.revision;
       const controller = new AbortController();
+      const started = performance.now();
       const worker = new Worker(new URL('../../workers/recipeChain.worker.ts', import.meta.url), {
         type: 'module',
       });
@@ -82,23 +93,20 @@ export class RecipeChainState {
       });
       worker.onerror = () => {
         if (controller.signal.aborted) return;
-        this.error = 'The recipe chain worker could not run. Try again.';
-        this.loading = false;
-        this.expanding = false;
+        this.fail(new Error('The recipe chain worker could not run. Try again.'));
         this.routeLimit = this.completedLimit;
       };
       worker.onmessage = (event: MessageEvent) => {
         const message = event.data;
         if (controller.signal.aborted) return;
         if (message.type === 'ready') {
+          this.loadedIn = Math.round(performance.now() - started);
           this.ready = true;
           return;
         }
         if (message.id !== undefined && message.id !== this.request) return;
         if (message.type === 'error') {
-          this.error = message.message;
-          this.loading = false;
-          this.expanding = false;
+          this.fail(Object.assign(new Error(message.message), { name: message.name }));
           this.routeLimit = this.completedLimit;
           return;
         }
@@ -106,7 +114,9 @@ export class RecipeChainState {
           this.ways = message.ways;
           this.found = message.found;
           this.start = this.ways[0]?.sources[0]?.id ?? '';
-          if (!this.start) this.loading = false;
+          if (this.start) return;
+          this.loading = false;
+          this.reportSearch([]);
           return;
         }
         if (message.type !== 'results') return;
@@ -158,32 +168,7 @@ export class RecipeChainState {
               id !== this.request
             )
               return;
-            trackEvent('chain_search_completed', {
-              dataset_version: repository.gtnhVersion,
-              target_count: paths.length,
-              input_names: context
-                .constraints()
-                .inputs.map((id) => context.ingredientName?.(id) ?? 'Unknown ingredient')
-                .join(' + ')
-                .slice(0, 500),
-              output_names: context
-                .constraints()
-                .outputs.map((id) => context.ingredientName?.(id) ?? 'Unknown ingredient')
-                .join(' + ')
-                .slice(0, 500),
-              route_count: paths.reduce(
-                (count, path) => count + (path.status === 'found' ? path.routes.length : 0),
-                0,
-              ),
-              limited: paths.some(
-                (path) =>
-                  path.limited || path.status === 'search-limit' || path.status === 'proof-limit',
-              ),
-              max_depth: this.maxDepth,
-              allow_extras: this.allowExtras,
-              expanded: this.expanding,
-              duration_ms: Math.round(performance.now() - this.searchStarted),
-            });
+            this.reportSearch(paths);
             this.paths = paths;
             this.completedLimit = this.routeLimit;
             this.loading = false;
@@ -196,9 +181,7 @@ export class RecipeChainState {
               id !== this.request
             )
               return;
-            this.error = error instanceof Error ? error.message : String(error);
-            this.loading = false;
-            this.expanding = false;
+            this.fail(error);
           });
       };
       worker.postMessage({ type: 'init', ...repository.location });
@@ -221,6 +204,9 @@ export class RecipeChainState {
         if (inputs.length || !output) return;
         this.resolveController?.abort();
         this.request++;
+        this.searchStarted = performance.now();
+        this.suggesting = true;
+        this.startPicked = false;
         this.paths = [];
         this.error = '';
         this.loading = true;
@@ -261,7 +247,8 @@ export class RecipeChainState {
         this.expanding = keepResults;
         this.resolveController?.abort();
         this.request++;
-        this.searchStarted = performance.now();
+        if (!this.suggesting || inputs.length) this.searchStarted = performance.now();
+        this.suggesting = false;
         if (!keepResults) this.paths = [];
         this.error = '';
         this.loading = true;
@@ -279,8 +266,7 @@ export class RecipeChainState {
             line: inputs.length ? undefined : this.source?.line,
           });
         } catch (error) {
-          this.error = error instanceof Error ? error.message : String(error);
-          this.loading = false;
+          this.fail(error);
         }
       });
       // The worker drops what it is doing for the next request, which can be sent before this runs.
@@ -291,13 +277,106 @@ export class RecipeChainState {
   get source(): ChainStart | undefined {
     return this.ways.flatMap(({ sources }) => sources).find(({ id }) => id === this.start);
   }
-  startWith(source: string) {
+  startWith(source: string, list: 'ways' | 'sources') {
+    if (source === this.start) return;
     this.start = source;
+    this.startPicked = true;
+    trackEvent('chain_source_selected', { ...this.asked, ...this.started, list });
+  }
+  /** What the person asked for, as events tell it. */
+  private get asked() {
+    const { inputs, outputs, through } = this.context.constraints();
+    const names = (ids: readonly string[]) =>
+      ids.map(this.context.ingredientName).join(' + ').slice(0, 500);
+    return {
+      dataset_version: this.context.repository().gtnhVersion,
+      input_names: names(inputs),
+      output_names: names(outputs),
+      ...(through && { through_name: names([through]) }),
+    };
+  }
+  /** Where the routes start if the person has nothing, as events tell it. */
+  private get started() {
+    const { source } = this;
+    const way = this.ways.findIndex(({ sources }) => sources.includes(source!));
+    if (!source || way < 0) return {};
+    const { sources, from, machine } = this.ways[way]!;
+    const maker = machine && this.context.repository().machineOf(machine)?.name;
+    return {
+      start_name: this.context.ingredientName(source.id),
+      start_picked: this.startPicked,
+      way_number: way + 1,
+      way_count: this.ways.length,
+      ...(from && { way_name: this.context.ingredientName(from) }),
+      ...(maker && { way_machine: maker }),
+      source_number: sources.indexOf(source) + 1,
+      source_count: sources.length,
+    };
+  }
+  private reportSearch(paths: ReadonlyArray<ChainPath & { routes: unknown[] }>) {
+    const { inputs, through } = this.context.constraints();
+    const found = paths.filter(({ status }) => status === 'found');
+    const count = (of: (path: (typeof found)[number]) => number) =>
+      found.reduce((sum, path) => sum + of(path), 0);
+    trackEvent('chain_search_completed', {
+      ...this.asked,
+      ...this.started,
+      input_count: inputs.length,
+      target_count: paths.length,
+      found_count: found.length,
+      route_count: count(({ routes }) => routes.length),
+      method_count: count(({ methods }) => methods?.length || 1),
+      step_count: found[0]?.steps.length ?? 0,
+      far_fetched: found.some(({ farFetched }) => farFetched),
+      ...(!inputs.length && { found_in_world: !!this.found }),
+      limited: paths.some(
+        ({ limited, status }) => limited || status === 'search-limit' || status === 'proof-limit',
+      ),
+      max_depth: this.maxDepth,
+      allow_extras: this.allowExtras || !!through,
+      expanded: this.expanding,
+      duration_ms: Math.round(performance.now() - this.searchStarted),
+      ...(this.loadedIn !== undefined && { load_ms: this.loadedIn }),
+    });
+    this.loadedIn = undefined;
+  }
+  reportSwitch(step: number, from: string, to: string) {
+    trackEvent('chain_machine_switched', {
+      ...this.asked,
+      step_number: step,
+      previous_machine: from,
+      machine: to,
+    });
+  }
+  private fail(error: unknown) {
+    this.reportFailure(
+      error,
+      !this.ready
+        ? 'load'
+        : this.ways.length || this.context.constraints().inputs.length
+          ? 'search'
+          : 'sources',
+    );
+    this.error = error instanceof Error ? error.message : String(error);
+    this.loading = false;
+    this.expanding = false;
+  }
+  /** What didn't work, for the parts of the page that can fail on their own too. */
+  reportFailure(error: unknown, stage: 'load' | 'sources' | 'search' | 'route' | 'machine') {
+    trackEvent('finder_search_failed', {
+      ...this.asked,
+      mode: 'chain',
+      stage,
+      ...loadFailure(error),
+    });
   }
   searchMore() {
     if (this.loading || this.completedLimit >= 50) return;
     this.routeLimit = this.completedLimit < 25 ? 25 : 50;
-    trackEvent('chain_more_requested', { requested_routes: this.routeLimit });
+    trackEvent('chain_more_requested', {
+      requested_routes: this.routeLimit,
+      method_count: this.paths[0]?.methods?.length ?? 0,
+    });
     this.requestedMore = true;
     this.searchRevision += 1;
   }
@@ -319,11 +398,32 @@ export class RecipeChainState {
     repository: DatasetRepository,
     targetId: string,
     index: number,
+    picked: 'route' | 'variation',
   ): Promise<boolean> {
     const path = this.paths.find((path) => path.targetId === targetId);
     if (!path) return false;
+    const viewed = (cached: boolean) => {
+      const methods = path.methods ?? [];
+      const number = methods.findIndex(({ routes }) => routes.includes(index));
+      const method = methods[number];
+      const machine = method?.machine && repository.machineOf(method.machine)?.name;
+      trackEvent('chain_route_viewed', {
+        ...this.asked,
+        route_number: index + 1,
+        picked,
+        ...(method && {
+          method_name: this.context.ingredientName(method.through),
+          ...(machine && { method_machine: machine }),
+          method_number: number + 1,
+          method_count: methods.length,
+          variation_number: method.routes.indexOf(index) + 1,
+          variation_count: method.routes.length,
+        }),
+        cached,
+      });
+    };
     if (path.routes[index]) {
-      trackEvent('chain_route_viewed', { route_number: index + 1, cached: true });
+      viewed(true);
       return true;
     }
     const references = [path.steps, ...(path.alternatives ?? [])][index];
@@ -344,11 +444,13 @@ export class RecipeChainState {
               ),
             },
       );
-      trackEvent('chain_route_viewed', { route_number: index + 1, cached: false });
+      viewed(false);
       return true;
     } catch (error) {
-      if (request === this.request && !controller?.signal.aborted)
+      if (request === this.request && !controller?.signal.aborted) {
+        this.reportFailure(error, 'route');
         this.error = error instanceof Error ? error.message : String(error);
+      }
       return false;
     } finally {
       if (request === this.request) this.routeLoading = false;

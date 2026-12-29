@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { trackEvent } from '../analytics';
   import ItemIcon from '../items/ItemIcon.svelte';
   import ChoiceRow from './ChoiceRow.svelte';
   import RecipeCard from '../recipes/RecipeCard.svelte';
@@ -54,7 +55,9 @@
   const swaps = $derived(
     choice.recipes.map((recipe, index): Option => ({ recipe, ingredients: choice.swaps[index]! })),
   );
-  function pick({ recipe }: Option, button: HTMLElement) {
+  function pick(row: string, number: number, { recipe }: Option, button: HTMLElement) {
+    if (button.ariaPressed !== 'true')
+      trackEvent('finder_choice_picked', { row, number, machine, wanted });
     picked = recipe.id;
     // It can stick out of a row that scrolls sideways.
     button.scrollIntoView({
@@ -87,7 +90,7 @@
           <button
             class="mc-button small wrap"
             aria-pressed={selected(option)}
-            onclick={(event) => pick(option, event.currentTarget)}
+            onclick={(event) => pick(key, options.indexOf(option) + 1, option, event.currentTarget)}
           >
             {#if entry}<ItemIcon {entry} size={32} />{/if}
             <span

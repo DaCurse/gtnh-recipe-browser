@@ -15,6 +15,8 @@
     origin,
     navigate,
     load,
+    switched,
+    failure,
   }: {
     recipes: Recipe[];
     /** Where each recipe came from in the search, with what can take its place. */
@@ -28,6 +30,8 @@
     origin?: { entry?: CatalogEntry; page: Snippet };
     navigate: (id: string, view: RecipeView) => void;
     load: (reference: ChainReplacement) => Promise<Recipe>;
+    switched: (step: number, from: string, to: string) => void;
+    failure: (error: unknown) => void;
   } = $props();
   const uid = $props.id();
   const accepts = (ingredient: Ingredient, id: string) =>
@@ -39,6 +43,9 @@
   /** The last switch of each step, so that a slow one doesn't undo it. */
   const wanted = new Map<number, ChainReplacement | undefined>();
   async function use(index: number, replacement?: ChainReplacement) {
+    const machine = (of?: ChainReplacement) => of?.machine ?? recipes[index]!.type;
+    const previous = wanted.get(index);
+    if (replacement !== previous) switched(index + 1, machine(previous), machine(replacement));
     wanted.set(index, replacement);
     failed.delete(index);
     if (!replacement) {
@@ -48,7 +55,8 @@
     try {
       const recipe = await load(replacement);
       if (wanted.get(index) === replacement) chosen.set(index, { ...replacement, recipe });
-    } catch {
+    } catch (error) {
+      failure(error);
       if (wanted.get(index) === replacement) failed.add(index);
     }
   }
