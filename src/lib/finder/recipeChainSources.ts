@@ -115,10 +115,12 @@ export function surveySources(
   const popular = new Float64Array(family.length);
   const fluids = new Set<number>();
   const solid = new Set<number>();
+  const { groupsOf, processors, members } = relevance.links;
   family.forEach((material, node) => {
     popular[material] = Math.max(popular[material]!, uses[node]!);
     if (ids[node]!.startsWith('f:')) fluids.add(material);
-    else if (!filled.has(node) && !containers.has(node) && node < ids.length) solid.add(material);
+    else if (members(node).some((item) => !filled.has(item) && !containers.has(item)))
+      solid.add(material);
   });
   const starts = new Map<number, ChainSource>();
   for (const source of sources) {
@@ -127,7 +129,6 @@ export function surveySources(
   }
   // Meteors also bring whole landscapes, glass and blocks of metal. Of those only an ore counts, and
   // only if it gives something that no ore from elsewhere does.
-  const { groupsOf, processors, members } = relevance.links;
   const whole = relevance.materials();
   const placed = ({ meteors, id }: ChainSource) => !meteors || RAW_ORE.test(id);
   const dug = new Set(
@@ -242,6 +243,10 @@ export async function findSources(
         (helped.has(`${slot}>${output}`) ||
           recipes[recipe]![2].some((other) => helped.has(`${slot}+${other}`)))) ||
       (containers.has(slot) && family[slot] !== family[output]) ||
+      // An old motor gives the steel that it is made of, not the oxygen that melts it down.
+      (ids[slot]!.startsWith('f:') &&
+        recipes[recipe]![2].length > 1 &&
+        relevance.recycles(recipe)) ||
       (!grows.has(recipe) &&
         recipes[recipe]![2].some(
           (other) =>
@@ -339,7 +344,13 @@ export async function findSources(
         heaviest <= MAIN * carried ||
         relevance.assembles(recipe) ||
         (lenient && family[next] === family[target] && !utility(family[node]!));
-      if (before !== undefined && relevance.undoes(node, next, recipe, before)) main = false;
+      // Sand and air can make an ore, but nobody starts there who can dig it up.
+      if (ORE.test(ids[next]!) && !oreForm[node]) main = false;
+      if (
+        before !== undefined &&
+        (relevance.undoes(node, next, recipe, before) || relevance.swaps(before, next))
+      )
+        main = false;
       const entered = family[next]!;
       if (entered !== through.at(-1)) {
         // Bone makes a tank gauge, but the steel that it is melted to came from elsewhere.
@@ -389,7 +400,8 @@ export async function findSources(
       .sort((one, other) => one.cost - other.cost);
     let again = false;
     for (const { node, source, cost } of candidates) {
-      if (cost > best + SPREAD + JOINS) break;
+      // The ore of the output itself is always worth a mention, however far away it is.
+      if (cost > best + SPREAD + JOINS && whole[node] !== whole[target]) continue;
       const way = follow(node);
       if (!way) continue;
       // What has to be brought along can come later than what it starts with.
@@ -575,7 +587,8 @@ export async function findSources(
     const material = own === undefined ? undefined : whole[own];
     let way = ways.get(key);
     if (!way) {
-      if (ways.size >= WAYS || (!line && cost > real[0]!.cost + SPREAD)) continue;
+      const far = cost > real[0]!.cost + SPREAD && whole[nodes[0]!] !== whole[target];
+      if (ways.size >= WAYS || (!line && far)) continue;
       way = { machine, from: own === undefined ? undefined : ids[own], sources: [] };
       ways.set(key, way);
       taken.set(way, material);

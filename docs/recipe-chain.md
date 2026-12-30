@@ -66,8 +66,10 @@ selects the first, and searches for routes from it as if it were the input.
   much to be listed, or only goes on from what the easier one makes.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
   can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
-  a crop's leaf. If the best way from an ore is like that, the next best is tried, up to three times.
+  a crop's leaf. The gas that melts an old motor down doesn't give its steel either. If the best way from an ore is like that, the next best is tried, up to three times.
   Ways that only craft or unpack something go too, if any other one turns something into the output's material.
+- **What always stays.** The ore of the output itself is listed however late it comes, but only as an ore that is dug up:
+  what makes an ore from sand is no source of it.
 - **What it does badly.** Assembled items such as circuits need many sources at once, so the first one says little.
 
 The four pages load only when this is used.
@@ -152,10 +154,11 @@ every number from the graph:
   within the step limit and guides the search.
 - Taking an item apart into Thaumcraft aspects can end a route but not carry it on. Nearly every item has the common
   ones, so what follows has nothing to do with the start.
-- Tricks cost 4 more steps. One is to recycle an item that the route just made: a cell takes one steel but always melts to
+- Tricks cost 4 more steps. One is to swap something for another of its kind: any basic circuit makes a programmed circuit,
+  which turns back into a plain one. Another is to recycle an item that the route just made: a cell takes one steel but always melts to
   two tin, a wand of iron is ground to iron and wood, and a bucket gives back its iron. NEI has categories of its own for
   recipes that recycle. Grinding an ingot is in them too, so only what gives another material than the item itself counts.
-  The other trick is to go on with what fills a cell that the route made. The recipes are real, so steel to tin does show
+  The last trick is to go on with what fills a cell that the route made. The recipes are real, so steel to tin does show
   the cell, but nobody who looks for a machine hull means that.
 - A route that goes on as something the ground is made of, such as sand, stone or water, no longer needs its start. Dirt
   gives sand, sand gives stone dust and that gives bauxite, but nobody needs dirt for it. The dust of such ground counts

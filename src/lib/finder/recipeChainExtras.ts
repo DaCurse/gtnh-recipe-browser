@@ -316,7 +316,8 @@ export async function searchWithExtras(
                 const trick =
                   (carries && node !== target && filled.has(node)) ||
                   (label.recipe !== undefined &&
-                    relevance.undoes(label.node, node, recipe, label.recipe));
+                    (relevance.undoes(label.node, node, recipe, label.recipe) ||
+                      relevance.swaps(label.recipe, node)));
                 const toll = node === target || family[from] === family[node] ? 0 : hub[node]!;
                 // Of two forms that cost the same, the one that more recipes take.
                 const cost =

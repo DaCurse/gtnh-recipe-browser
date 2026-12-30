@@ -454,8 +454,19 @@ export class ChainRelevance {
     );
   }
 
+  /**
+   * Whether a recipe takes any of several things, one of which is what the next step gives. Any
+   * circuit makes a programmed one, which turns back into a plain one. That makes no circuit.
+   */
+  swaps(recipe: number, next: number): boolean {
+    const { members } = this.links;
+    return this.graph.recipes[recipe]![2].some(
+      (slot) => slot !== next && members(slot).includes(next),
+    );
+  }
+
   /** Whether NEI lists a recipe as recycling. Older downloads don't say, so there it is a guess. */
-  private recycles(recipe: number): boolean {
+  recycles(recipe: number): boolean {
     return this.recycling.size ? this.recycling.has(recipe) : RECYCLES.test(this.machine(recipe));
   }
 

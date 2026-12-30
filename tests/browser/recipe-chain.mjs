@@ -457,6 +457,20 @@ try {
     .getByRole('button', { name: 'Infinity Catalyst', exact: true })
     .waitFor({ timeout: 120000 });
   assert.equal(await methods.getByRole('button').count(), 2);
+  // A casing is made of steel, and steel of iron. A gas or coal alone makes neither.
+  await open([['output', 'i:gregtech:gt.blockcasings:1']]);
+  await sources
+    .getByRole('button', { name: 'Iron Dust', exact: true })
+    .waitFor({ timeout: 120000 });
+  assert.equal(
+    await sources.getByRole('button').first().getAttribute('title'),
+    'Blast Furnace from Iron Dust',
+  );
+  // Any circuit makes a programmed one, which turns back into this one. That makes no circuit.
+  await open([['output', 'i:IC2:itemPartCircuit:0']]);
+  await sources
+    .getByRole('button', { name: 'Circuit Board', exact: true })
+    .waitFor({ timeout: 120000 });
   // A meteor brings the ore of a far planet sooner than a rocket gets there. Both are on offer.
   await open([['output', 'i:gregtech:gt.metaitem.03:5394']]);
   const places = page.locator('.found-page');

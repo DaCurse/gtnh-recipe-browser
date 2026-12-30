@@ -77,6 +77,7 @@ export async function waysTo(
     if (end && (own || !passage)) enough = Math.min(enough, cost + (spread ?? slack(cost) + 4));
   };
   const visit = (from: number, base: number) => {
+    const next = base ? onto[place]! % count : -1;
     for (const recipe of listAt(producers, from)) {
       if (base && relevance.dissolves(recipe)) continue;
       const slots = recipes[recipe]![2];
@@ -89,15 +90,15 @@ export async function waysTo(
           loads += burden[slot]!;
         }
       const behind = relevance.behind(recipe);
-      const wait = waits(late, behind);
+      const wait =
+        waits(late, behind) + (next >= 0 && relevance.swaps(recipe, next) ? weights.trick : 0);
       for (const slot of slots) {
         if (idle?.(recipe, slot, from)) continue;
         const there = known.has(slot);
         const own = weight[slot]!;
-        const cost =
+        const plain =
           base +
           loss +
-          (family[slot] === entered ? 0 : toll) +
           wait +
           relevance.effortOf(
             own,
@@ -106,6 +107,8 @@ export async function waysTo(
           );
         for (const item of members(slot))
           if (!allowed || ends.has(item) || allowed(item)) {
+            // A plate of steel or refined iron comes from steel without a change of material.
+            const cost = plain + (family[item] === entered ? 0 : toll);
             reach(item, half, cost, recipe, behind);
             if (passage && !half)
               reach(item, count, cost + passage.toll(recipe, item), recipe, behind);

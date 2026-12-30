@@ -110,6 +110,7 @@ async function sourcesOf(
   output: string,
   late: Record<string, number> = {},
   through?: string,
+  groups: Record<string, string> = {},
 ) {
   const ids: string[] = [];
   const nodes = (text: string) =>
@@ -127,7 +128,7 @@ async function sourcesOf(
   ]);
   const graph = new RecipeChainGraph({
     recipes,
-    groups: [],
+    groups: Object.entries(groups).map(([group, items]) => [nodes(group)[0]!, nodes(items)]),
     ids,
     shards: machines.map((machine) => machine.toLowerCase()),
     machines: machines.map((machine) =>
@@ -386,6 +387,56 @@ describe('where something comes from', () => {
     expect(await sourcesOf(rows('Press'), ['i:ore'], 'i:infinity')).toEqual([
       'i:ore < Autoclave < i:catalyst',
     ]);
+  });
+
+  it('makes nothing by swapping one of a kind for another', async () => {
+    const rows: Array<[string, string]> = [
+      ['i:ore', 'i:chip'],
+      ['o:circuit', 'i:programmed'],
+      ['i:programmed', 'i:tube'],
+      ['i:resin', 'i:coated'],
+      ['i:coated', 'i:board'],
+      ['i:board', 'i:tube'],
+    ];
+    const groups = { 'o:circuit': 'i:chip i:tube' };
+    expect(await sourcesOf(rows, ['i:ore', 'i:resin'], 'i:tube', {}, undefined, groups)).toEqual([
+      'i:resin < i:board',
+    ]);
+  });
+
+  it('leaves out the gas that melts something down', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:salt', 'f:oxygen'],
+      ['i:motor f:oxygen', 'i:steel', 'Arc%20Furnace'],
+      ['i:iron', 'i:dust'],
+      ['i:dust f:oxygen', 'i:steel', 'Blast%20Furnace'],
+    ];
+    expect(await sourcesOf(rows, ['i:salt', 'i:iron'], 'i:steel')).toEqual([
+      'i:iron < Blast%20Furnace < i:dust',
+    ]);
+  });
+
+  it('lists the ore of the output itself, however late it comes', async () => {
+    const ore = 'i:gregtech:gt.metaitem.03:5395';
+    const metal = 'i:gregtech:gt.metaitem.01:11395';
+    const rows: Array<[string, string]> = [
+      [ore, metal],
+      ['i:gem', metal],
+    ];
+    expect(await sourcesOf(rows, [ore, 'i:gem'], metal, { [ore]: 12 })).toEqual([
+      'i:gem < i:gem',
+      ore,
+    ]);
+  });
+
+  it('digs an ore up rather than making it', async () => {
+    const ore = 'i:gregtech:gt.metaitem.03:5036';
+    const rows: Array<[string, string]> = [
+      ['i:sand', ore],
+      [ore, 'i:dust'],
+      ['i:dust', 'i:metal'],
+    ];
+    expect(await sourcesOf(rows, ['i:sand', ore], 'i:metal')).toEqual([`${ore} < i:dust`]);
   });
 
   it('leaves out what only helps the ore along', async () => {
