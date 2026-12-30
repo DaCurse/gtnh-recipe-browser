@@ -94,6 +94,16 @@ try {
   await waitEvent('finder_ingredient_added', (p) => p.side === 'through' && p.mode === 'chain');
   await waitEvent('chain_search_completed', (p) => p.through_name === 'Clay Dust');
 
+  // Going on to something that the route also needs tells what it was and where it was needed.
+  await page.goto(`${SITE_URL}?page=finder&finder-mode=chain&output=i:gregtech:gt.blockcasings:1`);
+  const needed = page.getByRole('button', { name: /^Routes to / }).first();
+  const ingredient = (await needed.getAttribute('aria-label', TIMEOUT)).replace('Routes to ', '');
+  await needed.click();
+  const followed = (await waitEvent('chain_ingredient_followed')).properties;
+  assert.equal(followed.ingredient_name, ingredient);
+  assert.equal(followed.output_names, 'LV Machine Casing');
+  await waitEvent('chain_search_completed', (p) => p.output_names === ingredient);
+
   // Nothing found counts too.
   await page.goto(`${SITE_URL}?page=finder&finder-mode=chain&output=i:minecraft:bedrock:0`);
   await page.locator('.chain-view .empty-state').waitFor(TIMEOUT);

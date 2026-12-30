@@ -338,7 +338,10 @@
             {entries}
             machineIcon={(typeId) => machineOf(typeId)?.icon}
             {navigate}
-            {make}
+            make={(id) => {
+              chain.reportFollow(id);
+              make(id);
+            }}
             load={async (reference) => (await repository.chainRecipes([reference]))[0]!}
             switched={(step, from, to) => chain.reportSwitch(step, from, to)}
             failure={(error) => chain.reportFailure(error, 'machine')}

@@ -26,6 +26,7 @@ const EVENT_NAMES = [
   'chain_example_opened',
   'chain_source_selected',
   'chain_machine_switched',
+  'chain_ingredient_followed',
   'questbook_loaded',
   'questbook_load_failed',
   'quest_version_changed',
