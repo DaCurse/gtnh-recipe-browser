@@ -63,6 +63,7 @@ describe('what the world gives', () => {
       stage: 0,
       places: [place('Ow'), place('Ma')],
       pages: [{ viewType: 'gt-ore-vein', id: 'vein' }],
+      falls: [{ focus: 'i:test:common:0', page: { viewType: 'meteor-ritual', id: 'common' } }],
     });
   });
 
@@ -502,6 +503,48 @@ describe('where something comes from', () => {
       (await graph.sources(all, output, 12)).flatMap(({ sources }) => sources.map(({ id }) => id));
     expect(await found('i:scrap')).toEqual(['i:debris']);
     expect(await found('i:iron')).toEqual(['i:raw']);
+  });
+
+  it('offers planets and meteors for an ore, what comes sooner first', async () => {
+    const graph: ChainGraph = {
+      recipes: [
+        [0, 0, [0], [1], []],
+        [1, 1, [2], [3], []],
+      ],
+      groups: [],
+      ids: ['i:raw', 'i:metal', 'i:parts', 'i:late'],
+      shards: ['press', 'forge'],
+      machines: ['recipeType:gregtech:Press', 'recipeType:gregtech:DTPF'],
+    };
+    const found = async (stage: number) => {
+      const meteor = (focus: string) => ({ focus, page: { viewType: 'meteor', id: focus } });
+      const ore: ChainSource = {
+        id: 'i:raw',
+        stage,
+        places: [place('Ow')],
+        pages: [{ viewType: 'vein', id: 'vein' }],
+        falls: [meteor('i:late'), meteor('i:parts')],
+      };
+      const search = new RecipeChainGraph(graph);
+      const [way] = await search.sources([ore], 'i:metal', 12);
+      const [source] = way!.sources;
+      expect(search.sourceOf('i:raw')!.pages).toEqual(source!.pages);
+      return [source!.stage, ...source!.pages!.map(({ id }) => id)];
+    };
+    expect(await found(0)).toEqual([0, 'vein', 'i:parts', 'i:late']);
+    expect(await found(9)).toEqual([6, 'i:parts', 'vein', 'i:late']);
+  });
+
+  it('lists a source only for the ingredient that it gives', async () => {
+    const rows: Array<[string, string, string]> = [
+      ['i:oreA', 'i:gem', 'Press'],
+      ['i:oreB', 'i:lump', 'Press'],
+      ['i:lump', 'i:star', 'Press'],
+      ['i:gem i:star', 'i:ingot', 'Fusion%20Reactor'],
+    ];
+    expect(await sourcesOf(rows, ['i:oreA', 'i:oreB'], 'i:ingot')).toEqual([
+      'i:oreB < Fusion%20Reactor < i:star',
+    ]);
   });
 
   it('finds nothing for what nothing gives', async () => {

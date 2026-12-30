@@ -72,7 +72,7 @@ self.onmessage = (
     void (async () => {
       const all = await loadSources!();
       const ways = await graph!.sources(all, output, maxDepth, controller.signal, through);
-      const found = all.find((source) => source.id === output);
+      const found = graph!.sourceOf(output) ?? all.find((source) => source.id === output);
       if (current === generation) self.postMessage({ type: 'sources', id, ways, found });
     })().catch(fail);
     return;

@@ -1,5 +1,5 @@
 import { listAt, weights, type ChainRelevance } from './chainRelevance';
-import { dugForms, TERRAIN, type ChainSource } from './chainSources';
+import { dugForms, METEOR, TERRAIN, type ChainSource } from './chainSources';
 import { NEVER, stagesFrom } from './chainStages';
 import type { ChainGraph } from './recipeChain';
 import { waysTo } from './recipeChainAhead';
@@ -141,11 +141,36 @@ export function surveySources(
     );
     if (!named || [node, ...gives].some((item) => dug.has(whole[item]!))) starts.delete(node);
   }
-  const stages = stagesFrom(
-    graph,
-    relevance,
-    (node, made) => starts.get(node)?.stage ?? (made || ORE.test(ids[node]!) ? undefined : UNKNOWN),
-  );
+  const reckon = () =>
+    stagesFrom(
+      graph,
+      relevance,
+      (node, made) =>
+        starts.get(node)?.stage ?? (made || ORE.test(ids[node]!) ? undefined : UNKNOWN),
+    );
+  let stages = reckon();
+  // The ore of a far planet may fall from the sky long before a rocket gets there.
+  for (const [node, { falls, ...source }] of starts) {
+    if (!falls) continue;
+    const meteors = falls
+      .map(({ focus, page }) => ({
+        page,
+        stage: Math.max(METEOR, stages[lookup.get(focus)!] ?? NEVER),
+      }))
+      .sort((one, other) => one.stage - other.stage);
+    const sooner = meteors.filter(({ stage }) => stage < source.stage);
+    const later = meteors.slice(sooner.length);
+    starts.set(node, {
+      ...source,
+      stage: sooner[0]?.stage ?? source.stage,
+      pages: [
+        ...sooner.map(({ page }) => page),
+        ...(source.pages ?? []),
+        ...later.map(({ page }) => page),
+      ],
+    });
+  }
+  stages = reckon();
   // A meteor is as late as what it takes.
   for (const [node, source] of starts) {
     if (!source.meteors) continue;
@@ -542,21 +567,21 @@ export async function findSources(
     ? told.filter(({ built }) => !built)
     : told;
   const ways = new Map<string, ChainWay>();
+  /** The material of what the step of each takes. */
+  const taken = new Map<ChainWay, number | undefined>();
   // Many ores give molten cobalt, but it is the fusion of that which gives rubidium.
   for (const { source, steps, nodes, cost, machine, from, key, line } of real) {
+    const own = from === undefined ? undefined : relevance.bare(from);
+    const material = own === undefined ? undefined : whole[own];
     let way = ways.get(key);
     if (!way) {
       if (ways.size >= WAYS || (!line && cost > real[0]!.cost + SPREAD)) continue;
-      ways.set(
-        key,
-        (way = {
-          machine,
-          from: from === undefined ? undefined : ids[relevance.bare(from)],
-          sources: [],
-        }),
-      );
+      way = { machine, from: own === undefined ? undefined : ids[own], sources: [] };
+      ways.set(key, way);
+      taken.set(way, material);
     }
-    if (way.sources.some(({ id }) => id === source.id)) continue;
+    // One of the other ingredients of that step isn't where this one comes from.
+    if (taken.get(way) !== material || way.sources.some(({ id }) => id === source.id)) continue;
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
   return [...ways.values()];

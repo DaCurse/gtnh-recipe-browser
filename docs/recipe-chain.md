@@ -38,9 +38,9 @@ selects the first, and searches for routes from it as if it were the input.
 - **What counts as a source.** The ores and fluids on NEI's pages about veins, small ores, underground fluids and meteors,
   the ores of Space Mining, and a short list in `src/lib/finder/chainSources.ts` of what is everywhere, grows or drops
   from mobs. The route begins with NEI's own page about it, such as its vein, the nearest first. Only a source without
-  such a page gets a sentence about where it is found. Meteors and asteroids only add ores that no planet has. Meteors
-  also bring rock, glass and blocks of metal, so of other blocks only those count that the ore dictionary calls an ore,
-  such as ancient debris.
+  such a page gets a sentence about where it is found. Asteroids only add ores that no planet has. An ore that planets
+  and meteors both have offers the pages of both, and starts with what comes sooner. Meteors also bring rock, glass and
+  blocks of metal, so of other blocks only those count that the ore dictionary calls an ore, such as ancient debris.
 - **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
   some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
 - **Air from other places.** Nether air and toxic air have no recipe or page either, as only the code of the Air Intake

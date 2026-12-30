@@ -16,6 +16,8 @@ export interface ChainSource {
   small?: true;
   /** What the meteors take that it comes with, the one with the most of it first. Not all are ores. */
   meteors?: string[];
+  /** The meteors that bring what a planet has too, by what they take. */
+  falls?: Array<{ focus: string; page: SourcePage }>;
   /** Whether it comes from asteroids, if no place has it. */
   asteroid?: true;
   /** Whether mobs drop it. */
@@ -69,7 +71,7 @@ const DROPS = [
 ].map((name) => `i:minecraft:${name}:0`);
 
 /** Each meteor takes an awakened crystal, a lot of LP and an item that is often a late machine. */
-const METEOR = 6;
+export const METEOR = 6;
 
 /** What whole landscapes are made of. Nobody needs anything else to get more of it. */
 export const TERRAIN = [
@@ -213,6 +215,7 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
       .filter(([id]) => !BASICS.includes(id))
       .map(([id, all]) => {
         const places = [...all].sort((one, other) => stageAt(one) - stageAt(other));
+        const takes = fallen.get(id) ?? fallen.get(id.replace('.01:', '.03:'));
         return {
           id,
           places,
@@ -222,6 +225,7 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
             .map(({ viewType, id }) => ({ viewType, id })),
           stage: places.length ? stageAt(places[0]!) : 9,
           ...(small.has(id) && { small: true as const }),
+          ...(takes && { falls: takes.map(({ focus, page }) => ({ focus, page })) }),
         };
       }),
     ...[...fallen]

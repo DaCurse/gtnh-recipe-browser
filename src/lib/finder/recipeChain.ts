@@ -215,6 +215,11 @@ export class RecipeChainGraph {
     });
   }
 
+  /** Where to find an item itself, once a search for sources has sorted them. */
+  sourceOf(output: string): ChainSource | undefined {
+    return this.survey?.starts.get(this.lookup.get(output) ?? -1);
+  }
+
   async search(
     inputs: string[],
     outputs: string[],

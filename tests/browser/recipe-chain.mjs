@@ -457,6 +457,12 @@ try {
     .getByRole('button', { name: 'Infinity Catalyst', exact: true })
     .waitFor({ timeout: 120000 });
   assert.equal(await methods.getByRole('button').count(), 2);
+  // A meteor brings the ore of a far planet sooner than a rocket gets there. Both are on offer.
+  await open([['output', 'i:gregtech:gt.metaitem.03:5394']]);
+  const places = page.locator('.found-page');
+  await places.getByText('Meteor Ritual').waitFor({ timeout: 120000 });
+  await places.getByRole('button', { name: /^Next/ }).click();
+  await places.getByText('Vein Stats').waitFor();
   // No recipe makes the air of the Nether, so the route begins with the hatch that takes it in.
   await open([['output', 'f:gregtech:nethersemifluid']]);
   await origin.getByRole('heading', { name: 'Find Nether Air' }).waitFor({ timeout: 120000 });
