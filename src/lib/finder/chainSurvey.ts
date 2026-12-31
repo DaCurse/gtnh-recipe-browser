@@ -1,5 +1,6 @@
 import { listAt } from './chainLists';
 import type { ChainRelevance } from './chainRelevance';
+import { asideSources } from './chainAsides';
 import { dugForms, METEOR, type ChainSource } from './chainSources';
 import { NEVER, stagesFrom } from './chainStages';
 import type { ChainGraph } from './recipeChain';
@@ -61,15 +62,11 @@ export function surveySources(
   });
   const made = new Set(recipes.flatMap(([, , , outputs]) => outputs.flatMap(members)));
   const { whole } = relevance;
-  const known = new Set([...made].map((item) => whole[item]!));
   const starts = new Map<number, ChainSource>();
-  /** What only bees make. A nugget of theirs is just another bit of a metal that others make. */
-  const combs = new Map<number, ChainSource>();
   for (const source of sources) {
     const node = lookup.get(source.id);
     if (node === undefined) continue;
-    if (!source.bees) starts.set(node, source);
-    else if (!known.has(whole[node]!)) combs.set(node, source);
+    if (!source.aside) starts.set(node, source);
   }
   // Meteors also bring whole landscapes, glass and blocks of metal. Of those only an ore counts, and
   // only if it gives something that no ore from elsewhere does.
@@ -142,7 +139,8 @@ export function surveySources(
   /** Neither made nor found, such as the combs of bees and the leaves of crops. */
   const foreign = (item: number) => !made.has(item) && !starts.has(item) && !ores.has(item);
   const oreForm = oreForms(graph, relevance, foreign);
-  return { starts, combs, gathered, stages, popular, fluids, solid, foreign, oreForm };
+  const asides = asideSources(graph, relevance, lookup, sources, starts, stages);
+  return { starts, asides, gathered, stages, popular, fluids, solid, foreign, oreForm };
 }
 
 export type SourceSurvey = ReturnType<typeof surveySources>;

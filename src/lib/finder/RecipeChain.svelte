@@ -123,6 +123,7 @@
       <ChainOrigin
         {repository}
         pages={source.pages!}
+        aside={source.aside ?? (source.drop && 'mobs')}
         name={label(source.id)}
         {entries}
         {navigate}
@@ -162,20 +163,25 @@
   {#if chain.ways.length}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
       <h2 id="chain-sources-title">Made from</h2>
-      {#if chain.found}{@render where(chain.found)}{/if}
+      {#if chain.found && !chain.ways.some(({ mobs }) => mobs)}{@render where(chain.found)}{/if}
       <ChoiceRow labelledby="chain-sources-title">
         {@const ways = shown(chain.ways, way)}
         {#each ways as other (other)}
           <!-- Sources that meet on the way have one button, and more of them show below it. -->
           {@const id = other.collector ?? (byMaterial(other) ? other.from! : other.sources[0]!.id)}
+          {@const maker = machineOf(other.maker)}
           <button
             class="mc-button small wrap"
-            title={other.machine && hint(other)}
+            title={maker ? undefined : other.machine && hint(other)}
             aria-pressed={other === way}
             onclick={() => other !== way && chain.startWith(other.sources[0]!, 'ways')}
           >
-            <WayIcon entry={entries.get(id)} machine={machineOf(other.machine)?.icon} />
-            <span>{label(id)}</span>
+            {#if maker}
+              <WayIcon machine={maker.icon} />
+            {:else}
+              <WayIcon entry={entries.get(id)} machine={machineOf(other.machine)?.icon} />
+            {/if}
+            <span>{maker?.name ?? (other.mobs ? 'Mobs' : label(id))}</span>
           </button>
         {/each}
         {@render more(chain.ways, ways)}

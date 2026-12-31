@@ -1,3 +1,4 @@
+import { asideWays, type AsideWays } from './chainAsides';
 import { listAt } from './chainLists';
 import { pauses } from './chainPause';
 import { weights, type ChainRelevance } from './chainRelevance';
@@ -94,8 +95,7 @@ export async function findSources(
   /** Those that only help something else along: water washes an ore, but gives no metal. */
   const helpers: SourceWay[] = [];
   let best = Infinity;
-  /** The easiest way from what bees make, if the output's material is in it. */
-  let bred: SourceWay | undefined;
+  let asides: AsideWays = { last: [], itself: [], spare: [] };
   const left = new Map(starts);
   left.delete(target);
   for (let round = 0, again = true; again && round < ROUNDS; round++) {
@@ -109,15 +109,14 @@ export async function findSources(
       .filter(({ cost }) => cost < Infinity)
       .sort((one, other) => one.cost - other.cost);
     if (!round)
-      for (const [node, source] of survey.combs) {
-        const way = wayOf(ways, node, source);
-        if (way?.turn === undefined) continue;
-        const [first, given] = [way.steps[0]!, way.nodes[1]!];
-        // Some combs have a bit of everything in them.
-        const meant = !relevance.loss(first, given) || graph.recipes[first]![3][0] === given;
-        if (!meant || whole[given] !== whole[target]) continue;
-        if (way.cost < (bred?.cost ?? Infinity)) bred = way;
-      }
+      asides = asideWays({
+        graph,
+        relevance,
+        survey,
+        target,
+        ahead: (node) => ways.ahead[begin(node)]!,
+        wayOf: (node, source) => wayOf(ways, node, source),
+      });
     again = false;
     for (const { node, source, cost } of candidates) {
       // The ore of the output itself is always worth a mention, however far away it is.
@@ -202,7 +201,6 @@ export async function findSources(
     helpers,
     lines,
     later,
-    bred,
-    gathered: passage ? undefined : survey.gathered.get(target),
+    asides: passage ? { ...asides, itself: [] } : asides,
   });
 }

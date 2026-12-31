@@ -408,6 +408,19 @@ try {
   await siphon.click();
   await page.locator('.chain-route').getByText('Neptune').waitFor({ timeout: 120000 });
   assert.equal(await page.locator('.chain-steps').count(), 0);
+  // A machine that takes nothing is the first step of its route.
+  await open([['output', 'f:IC2:ic2uumatter']]);
+  await sources.getByRole('button', { name: 'Mass Fabrication' }).waitFor({ timeout: 120000 });
+  await page.locator('.chain-steps').getByText('Mass Fabrication').waitFor({ timeout: 120000 });
+  assert.equal(await page.locator('.chain-steps > li').count(), 1);
+  // The Wither comes before what takes a rocket, a crop or a bee.
+  await open([['output', 'i:minecraft:nether_star:0']]);
+  const mobs = sources.getByRole('button', { name: 'Mobs' });
+  await mobs.waitFor({ timeout: 120000 });
+  assert.equal(await mobs.getAttribute('aria-pressed'), 'true');
+  await page.locator('.chain-route').getByText('Wither').first().waitFor({ timeout: 120000 });
+  await sources.getByRole('button', { name: 'Star Wart' }).click();
+  await page.locator('.chain-steps').getByText('Find Star Wart').waitFor({ timeout: 120000 });
   // The three boxes keep their buttons inside at every width.
   for (const width of [700, 760, 888, 1000, 1024]) {
     await page.setViewportSize({ width, height: 900 });

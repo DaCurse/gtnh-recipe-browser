@@ -2,7 +2,7 @@
 import { openDatasetSource } from '../lib/dataset/datasetSource';
 import type { StoreVersion } from '../lib/dataset/store/storeFormat';
 import { chainSources, isSourcePage, type ChainSource } from '../lib/finder/chainSources';
-import { RecipeChainGraph } from '../lib/finder/recipeChain';
+import { RecipeChainGraph, type ChainReference } from '../lib/finder/recipeChain';
 import type { ChainLine } from '../lib/finder/chainSourceWays';
 
 let graph: RecipeChainGraph | undefined;
@@ -25,6 +25,7 @@ self.onmessage = (
         allowExtras: boolean;
         routeLimit?: number;
         line?: ChainLine;
+        first?: ChainReference;
         through?: string;
       }
     | { type: 'sources'; id: number; output: string; maxDepth: number; through?: string }

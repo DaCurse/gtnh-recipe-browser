@@ -271,6 +271,24 @@ describe('recipe chain reachability', () => {
     });
     expect(1 + path!.alternatives!.length).toBe(15);
   });
+  it('begins every route with the recipe that gives the start out of nothing', async () => {
+    const graph = fixture(
+      ['matter', 'target'],
+      [
+        [[], [0]],
+        [[0], [1]],
+      ],
+    );
+    const first = { shardId: 'shard', record: 0 };
+    const [itself, further, missing] = await graph.search(
+      ['matter'],
+      ['matter', 'target', 'missing'],
+      { ...options, first },
+    );
+    expect(itself!.steps).toEqual([first]);
+    expect(records([further!])).toEqual([0, 1]);
+    expect(missing!.steps).toEqual([]);
+  });
   it('handles cycles, supplied outputs, depth bounds, unknown identities, and multiple targets', async () => {
     const graph = fixture(
       ['a', 'b', 'c'],

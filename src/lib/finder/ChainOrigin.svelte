@@ -4,22 +4,31 @@
   import LoadingProgress from '../ui/LoadingProgress.svelte';
   import SpecialCard from '../special/SpecialCard.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
-  import type { SourcePage } from './chainSources';
+  import type { Aside, SourcePage } from './chainSources';
   import type { CatalogEntry, RecipeView } from '../types';
   /** Shows where something is found on NEI's own pages, such as its ore veins. */
   let {
     repository,
     pages,
+    aside,
     name,
     entries,
     navigate,
   }: {
     repository: DatasetRepository;
     pages: readonly SourcePage[];
+    /** What the pages are about, if that is no place. */
+    aside?: Aside;
     name: string;
     entries: ReadonlyMap<string, CatalogEntry>;
     navigate: (id: string, view: RecipeView) => void;
   } = $props();
+  const NOUNS: Record<Aside, string> = {
+    bees: 'bee',
+    crops: 'crop',
+    mobs: 'mob',
+    trades: 'trade',
+  };
   let index = $state(0);
   let attempt = $state(0);
   const page = $derived(pages[index]!);
@@ -37,7 +46,7 @@
       page={index}
       pages={pages.length}
       label={`Places to find ${name}`}
-      noun="place"
+      noun={aside ? NOUNS[aside] : 'place'}
       change={(next) => (index = next)}
     />
   </div>

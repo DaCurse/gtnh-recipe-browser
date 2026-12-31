@@ -243,6 +243,7 @@ export class RecipeChainState {
           context.repository().datasetId,
           starts,
           source?.line.steps,
+          source?.first,
           [...outputs],
           maxDepth,
           allowExtras,
@@ -278,6 +279,7 @@ export class RecipeChainState {
             through,
             routeLimit: this.routeLimit,
             line: source?.line,
+            first: source?.first,
           });
         } catch (error) {
           this.fail(error);
@@ -310,10 +312,11 @@ export class RecipeChainState {
     const { source } = this;
     const way = this.ways.findIndex(({ sources }) => sources.includes(source!));
     if (!source || way < 0) return {};
-    const { sources, from, machine, collector } = this.ways[way]!;
+    const { sources, from, machine, maker: gives, collector } = this.ways[way]!;
+    const type = gives ?? machine;
     const maker = collector
       ? this.context.ingredientName(collector)
-      : machine && this.context.repository().machineOf(machine)?.name;
+      : type && this.context.repository().machineOf(type)?.name;
     return {
       start_name: this.context.ingredientName(source.id),
       start_picked: this.startPicked,

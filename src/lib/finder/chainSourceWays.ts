@@ -1,7 +1,9 @@
+import type { AsideWays } from './chainAsides';
+import { NEVER } from './chainStages';
 import { weights, type ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
 import type { JudgedWay } from './chainWayJudge';
-import type { ChainGraph } from './recipeChain';
+import type { ChainGraph, ChainReference } from './recipeChain';
 
 /** A route as a plain line through the recipes. */
 export interface ChainLine {
@@ -14,6 +16,8 @@ export interface ChainLine {
 export interface ChainStart extends ChainSource {
   /** The way from it that is meant. It may not be its easiest one. */
   line: ChainLine;
+  /** The recipe that gives it without taking anything. */
+  first?: ChainReference;
 }
 /** Sources that meet in what the same machine turns into the output's material. */
 export interface ChainWay {
@@ -21,8 +25,12 @@ export interface ChainWay {
   machine?: string;
   /** What the step takes. */
   from?: string;
-  /** The machine that gathers the output from afar, if there is nothing else to do. */
+  /** The item that stands for where the output comes from, if there is nothing else to do. */
   collector?: string;
+  /** Whether that is any mob. */
+  mobs?: true;
+  /** The recipe type of a machine that takes no items. It goes by that if it gives many things. */
+  maker?: string;
   sources: ChainStart[];
 }
 
@@ -45,6 +53,12 @@ export interface SourceWay extends JudgedWay {
   cost: number;
 }
 
+/** A way that is listed after the others, by when it comes. */
+export interface LastWay {
+  stage: number;
+  way: ChainWay;
+}
+
 interface Found {
   graph: ChainGraph;
   relevance: ChainRelevance;
@@ -59,10 +73,8 @@ interface Found {
   lines: readonly SourceWay[];
   /** Ways with a machine that comes later than the output does. */
   later: readonly SourceWay[];
-  /** The easiest way from what bees make. */
-  bred?: SourceWay;
-  /** Where to find the output itself, if machines gather it from afar. */
-  gathered?: ChainSource;
+  /** Ways that work, but that few players have before one of the others. */
+  asides: AsideWays;
 }
 
 /** Leaves out the sources of what others need too, and of what only helps them along. */
@@ -94,7 +106,7 @@ function relevantOf({ utility, found }: Found) {
 
 /** Puts the sources together that meet in what the same machine turns into the output's material. */
 export function groupWays(all: Found): ChainWay[] {
-  const { graph, relevance, target, helpers, lines, later, bred, gathered } = all;
+  const { graph, relevance, target, helpers, lines, later, asides } = all;
   const { recipes, ids } = graph;
   const { whole, containers, weight } = relevance;
   const own = relevantOf(all);
@@ -174,22 +186,24 @@ export function groupWays(all: Found): ChainWay[] {
     if (taken.get(way) !== material || way.sources.some(({ id }) => id === source.id)) continue;
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
-  // These work, but few players have them before one of the others.
-  const last: Array<{ stage: number; way: ChainWay }> = [];
-  if (bred) {
-    const { source, steps, nodes, cost, stage } = bred;
-    const machine = named(relevance.keyStep(steps, target));
-    last.push({ stage, way: { machine, sources: [{ ...source, line: { steps, nodes, cost } }] } });
+  const { last, itself, spare } = asides;
+  const others = [...last, ...itself];
+  if (!others.length && !own.length) others.push(...spare);
+  if (!ways.size && !last.length && itself.length) {
+    // Oil is in the ground, and a bee makes its comb. Where to find it is all there is to say.
+    const { aside, places, drop } = itself[0]!.way.sources[0]!;
+    const only = itself.length === 1 && (drop || (aside && aside !== 'trades'));
+    if (places.length || only) return [];
   }
-  // Oil is in the ground too. Without anything to make it from, that is all there is to say.
-  if (gathered && (!gathered.places.length || ways.size || bred))
-    for (const { machine, stage, pages } of gathered.collectors ?? []) {
-      const line = { steps: [], nodes: [target], cost: 0 };
-      last.push({
-        stage,
-        way: { collector: machine, sources: [{ ...gathered, stage, pages, line }] },
-      });
-    }
-  last.sort((one, other) => one.stage - other.stage);
-  return [...ways.values(), ...last.map(({ way }) => way)];
+  others.sort((one, other) => one.stage - other.stage);
+  // What everybody hunts mobs for comes before what a factory, or another planet, has to offer.
+  const first = ways.values().next().value?.sources[0]!.stage ?? NEVER;
+  const hunted = others.filter(
+    ({ way, stage }) => way.mobs && (way.sources[0]!.drop || stage <= first),
+  );
+  return [
+    ...hunted.map(({ way }) => way),
+    ...ways.values(),
+    ...others.filter((one) => !hunted.includes(one)).map(({ way }) => way),
+  ];
 }

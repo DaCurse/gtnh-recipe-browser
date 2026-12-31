@@ -140,8 +140,54 @@ describe('what the world gives', () => {
     expect(
       chainSources([
         page({ id: 'queen', category: hive, productionGoodsIds: ['i:comb', 'i:minecraft:egg:0'] }),
-      ]).filter(({ bees }) => bees),
-    ).toEqual([{ id: 'i:comb', stage: 4, places: [], bees: true, pages }]);
+      ]).filter(({ id, aside }) => id === 'i:comb' && aside),
+    ).toEqual([
+      { id: 'i:comb', stage: 4, places: [], aside: 'bees', by: 'i:Forestry:apiculture:0', pages },
+    ]);
+  });
+
+  it('knows what mobs drop whoever kills them, those of the game itself first', () => {
+    const drop = (name: string, ...tooltipNotes: string[]) => ({
+      goodsId: `i:${name}`,
+      amount: 1,
+      tooltipNotes,
+    });
+    const mob = (id: string, mod: string, outputs: object[]) =>
+      page({ id, category: 'mob-info', payload: { mod }, outputs });
+    const drops = chainSources([
+      mob('odd', 'SpecialMobs', [drop('star', '§rChance: 100.00%')]),
+      mob('wither', 'minecraft', [
+        drop('star', '§rChance: 50.00%'),
+        drop('rare', '§rChance: 2.00%'),
+        drop('shard', '§rChance: 100.00%', 'Drops only when killed with a scythe'),
+      ]),
+    ]).filter(({ aside }) => aside === 'mobs');
+    expect(drops.map(({ id, pages }) => [id, pages!.map((one) => one.id).join()])).toEqual([
+      ['i:star', 'wither,odd'],
+    ]);
+  });
+
+  it('knows what crops are grown for, and what is sold', () => {
+    const seeds = 'i:cropsnh:genericSeed:0:tree';
+    const found = chainSources([
+      page({
+        id: 'tree',
+        category: 'crop-output',
+        usageGoodsIds: ['i:cropsnh:cropSticks:0', seeds],
+        payload: {
+          drops: [
+            { goodsId: 'i:log', chance: 0.7 },
+            { goodsId: 'i:sapling', chance: 0.3 },
+          ],
+        },
+      }),
+      page({ id: 'trade', category: 'vending-trade', productionGoodsIds: ['i:log'] }),
+    ]).filter(({ aside }) => aside);
+    expect(found.map(({ id, aside, by, byproduct }) => [id, aside, by, byproduct])).toEqual([
+      ['i:log', 'crops', seeds, undefined],
+      ['i:sapling', 'crops', seeds, true],
+      ['i:log', 'trades', 'i:gregtech:gt.blockmachines:2741', undefined],
+    ]);
   });
 
   it('includes what there is everywhere', () => {
@@ -151,7 +197,7 @@ describe('what the world gives', () => {
   it('reads only the pages about ores and fluids', () => {
     expect(isSourcePage('special-gt-ore-vein-root')).toBe(true);
     expect(isSourcePage('special-meteor-ritual-root')).toBe(true);
-    for (const category of [siphon, pump, hive])
+    for (const category of [siphon, pump, hive, 'crop-output', 'mob-info', 'vending-trade'])
       expect(isSourcePage(`special-${category}-root`)).toBe(true);
     expect(isSourcePage('special-thaumcraft-aspect-000')).toBe(false);
   });
@@ -176,7 +222,7 @@ async function sourcesOf(
   const recipes: ChainGraph['recipes'] = rows.map(([inputs, outputs, machine = 'Press'], index) => [
     machines.includes(machine) ? machines.indexOf(machine) : machines.push(machine) - 1,
     index,
-    nodes(inputs),
+    inputs ? nodes(inputs) : [],
     nodes(outputs),
     [],
   ]);
@@ -193,10 +239,10 @@ async function sourcesOf(
     typeof id === 'string' ? { id, stage: late[id] ?? 0, places: [place('Ow')] } : id,
   );
   const ways = await graph.sources(all, output, 12, undefined, through);
-  return ways.map(({ machine, from, sources, collector }) =>
+  return ways.map(({ machine, from, sources, collector, maker }) =>
     [
       sources.map(({ id }) => id).join(' '),
-      collector,
+      collector ?? maker?.split(':').at(-1),
       ...(machine?.endsWith(':Press') ? [] : [machine?.split(':').at(-1)]),
       from,
     ]
@@ -223,7 +269,7 @@ describe('where something comes from', () => {
   });
 
   it('puts bees and machines in orbit behind every other way', async () => {
-    const comb = (id: string): ChainSource => ({ id, stage: 4, places: [], bees: true });
+    const comb = (id: string): ChainSource => ({ id, stage: 4, places: [], aside: 'bees' });
     const gathered = (places: string[] = []): ChainSource => ({
       id: 'f:gas',
       stage: places.length ? 0 : 8,
@@ -255,6 +301,58 @@ describe('where something comes from', () => {
     expect(await sourcesOf([['f:gas', 'f:product']], [gathered([place('Ow')])], 'f:gas')).toEqual(
       [],
     );
+  });
+
+  it('lists what crops, trades and machines without inputs give behind every other way', async () => {
+    const aside = (id: string, kind: ChainSource['aside']): ChainSource => ({
+      id,
+      stage: 4,
+      places: [],
+      aside: kind,
+      by: `i:${kind}`,
+    });
+    const rows: Array<[string, string, string?]> = [
+      ['i:ore', 'i:a'],
+      ['i:a', 'i:metal'],
+      ['i:leaf', 'i:metal', 'Hammer'],
+      ['i:cell', 'i:metal', 'Extractor'],
+      ['', 'f:matter', 'Mass%20Fabrication'],
+      ['f:matter', 'i:metal', 'Replicator'],
+      ['', 'i:rubble i:metal', 'Void%20Miner'],
+      ['', 'i:a i:junk', 'Algae%20Pond'],
+    ];
+    const all = ['i:ore', aside('i:leaf', 'crops'), aside('i:cell', 'trades')];
+    const late = { 'i:ore': 1 };
+    expect(await sourcesOf(rows, all, 'i:metal', late)).toEqual([
+      'i:ore < i:a',
+      'f:matter < Replicator',
+      // Its material comes from the crop alone. What is for sale is only of use as it is.
+      'i:leaf < Hammer',
+      'i:metal < Void%20Miner',
+    ]);
+    const sold = await sourcesOf(rows, [...all, aside('i:metal', 'trades')], 'i:metal', late);
+    expect(sold.slice(-2)).toEqual(['i:metal < i:trades', 'i:metal < Void%20Miner']);
+    // Nobody needs any of that for what is at hand from the start.
+    expect(await sourcesOf(rows, all, 'i:metal')).not.toContain('i:metal < Void%20Miner');
+    expect(await sourcesOf(rows, all, 'f:matter')).toEqual(['f:matter < Mass%20Fabrication']);
+  });
+
+  it('puts mobs first for what they drop, and last for what is made sooner', async () => {
+    const drop: ChainSource = { id: 'i:star', stage: 4, places: [], aside: 'mobs', by: 'i:sword' };
+    const rows: Array<[string, string]> = [
+      ['i:ore', 'i:a'],
+      ['i:a', 'i:star'],
+    ];
+    expect(await sourcesOf(rows, ['i:ore', drop], 'i:star', { 'i:ore': 6 })).toEqual([
+      'i:star < i:sword',
+      'i:ore < i:a',
+    ]);
+    expect(await sourcesOf(rows, ['i:ore', drop], 'i:star', { 'i:ore': 1 })).toEqual([
+      'i:ore < i:a',
+      'i:star < i:sword',
+    ]);
+    // Where to find it is all there is to say if nothing makes it.
+    expect(await sourcesOf([['i:star', 'i:b']], [drop], 'i:star')).toEqual([]);
   });
 
   it('only lists sources of ways that go through something', async () => {

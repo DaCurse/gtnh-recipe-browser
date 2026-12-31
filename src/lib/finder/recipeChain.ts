@@ -79,6 +79,8 @@ export interface ChainSearchOptions {
   through?: string;
   /** The route that comes first, if it is known. */
   line?: ChainLine;
+  /** The recipe that gives the input out of nothing, so that each route begins with it. */
+  first?: ChainReference;
 }
 export interface ChainProgress {
   visited: number;
@@ -180,6 +182,17 @@ function withExactOutputs(graph: ChainGraph): ChainGraph {
   };
 }
 
+/** Puts a recipe before all routes that were found. */
+function beginWith(first: ChainReference, path: ChainPath): ChainPath {
+  if (path.status !== 'found') return path;
+  const longer = (steps: ChainReference[]) => [first, ...steps];
+  return {
+    ...path,
+    steps: longer(path.steps),
+    ...(path.alternatives && { alternatives: path.alternatives.map(longer) }),
+  };
+}
+
 /** Reachability, not a quantity/energy planner. Never invents edges between material forms. */
 export class RecipeChainGraph {
   private readonly lookup: Map<string, number>;
@@ -240,6 +253,18 @@ export class RecipeChainGraph {
   }
 
   async search(
+    inputs: string[],
+    outputs: string[],
+    options: ChainSearchOptions,
+    signal?: AbortSignal,
+    onProgress?: (progress: ChainProgress) => void,
+  ): Promise<ChainPath[]> {
+    const paths = await this.searchFrom(inputs, outputs, options, signal, onProgress);
+    const { first } = options;
+    return first ? paths.map((path) => beginWith(first, path)) : paths;
+  }
+
+  private async searchFrom(
     inputs: string[],
     outputs: string[],
     options: ChainSearchOptions,
@@ -378,7 +403,7 @@ export class RecipeChainGraph {
             seen.add(key);
             attempts++;
             active();
-            const [alternative] = await this.search(
+            const [alternative] = await this.searchFrom(
               inputs,
               [path.targetId],
               options,

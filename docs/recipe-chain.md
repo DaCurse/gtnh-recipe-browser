@@ -46,10 +46,23 @@ selects the first, and searches for routes from it as if it were the input.
 - **Air from other places.** Nether air and toxic air have no recipe or page either, as only the code of the Air Intake
   Hatch knows of them. `COLLECTED` in `chainSources.ts` names both, with the hatch and the dimension. They are the only
   exceptions of this kind.
-- **What comes last.** The Planetary Gas Siphon and the Space Pumping Module bring fluids from other planets, and combs
-  come from bees. Their NEI pages say so, but few players have them before one of the other ways, so they follow all of
-  those: the easiest comb that is mainly made of the output, then each machine with its pages. A machine has no steps to
-  show. Nothing else starts from them, unless a fluid can't be made any sooner.
+- **What comes last.** Some ways work, but few players have them before one of the others. They follow all others, by
+  when they come, and `src/lib/finder/chainAsides.ts` finds them:
+  - Bees, crops, mob drops and the trades of the vending machine, from their NEI pages. A mob counts if it drops the item
+    at least every fourth time, whoever kills it and wherever. Those of the game itself come first on its pages.
+  - Machines with recipes that take nothing, such as the Mass Fabricator, the Void Miner, the Eye of Harmony, the Algae
+    Farm and the Zhuhai Fishing Port. That recipe is the first step of the route.
+  - The Planetary Gas Siphon and the Space Pumping Module, which bring fluids from other planets.
+
+  Each kind gets one button, for its easiest way. It has to be about the output: it starts with the same material, or
+  with something that has no other origin and mainly gives the output, as a silver comb does. If one gives the output
+  itself, the button leads to its page, and there are no steps to show. A trade only counts if it sells the output, or a
+  cell of it. What a player has from the start without digging, such as wood, needs none of these. If nothing else leads
+  to an output, looser ways from them are better than none.
+
+  Mobs come first instead if players hunt them for the item, or if they are there before the first of the other ways: a
+  nether star comes from the Wither, not from an ore on a far planet. Nobody hunts mobs for the metal of a common ore.
+
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
   the item that it takes, and an ore that several bring starts with the soonest of them. What takes a source or a
@@ -235,6 +248,7 @@ All of it is in `src/lib/finder/`, and all of it but the search itself is shared
 | `chainRanking.ts`, `chainMethods.ts`        | Which routes are shown, in which order and under which method          |
 | `chainSources.ts`, `chainSurvey.ts`         | What the world gives, and when                                         |
 | `recipeChainSources.ts`, `chainWayJudge.ts` | The search without an input, and what a way from a source is about     |
+| `chainAsides.ts`                            | What bees, crops, mobs, trades and machines without inputs add         |
 | `chainSourceWays.ts`                        | Which sources are listed, and which of them share a button             |
 
 `src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out

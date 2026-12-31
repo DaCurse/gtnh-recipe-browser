@@ -12,6 +12,9 @@ interface Collector {
   pages: SourcePage[];
 }
 
+/** Ways to come by something that few players think of first. */
+export type Aside = 'bees' | 'crops' | 'mobs' | 'trades';
+
 /** Something that a player gathers in the world rather than makes. */
 export interface ChainSource {
   id: string;
@@ -27,8 +30,12 @@ export interface ChainSource {
   asteroid?: true;
   /** Whether mobs drop it. */
   drop?: true;
-  /** Whether bees make it. */
-  bees?: true;
+  /** What else gives it. It may be found or made as well, so these come apart from the rest. */
+  aside?: Aside;
+  /** What stands for that: the seeds of its crop, or what bees, mobs or trades go by. */
+  by?: string;
+  /** Whether a crop is grown for something else. */
+  byproduct?: true;
   /** The machines that gather it from afar, the first one a player gets first. */
   collectors?: Collector[];
   /**
@@ -100,9 +107,36 @@ function powerStage({ texts = [] }: { texts?: Array<{ text: string }> }): number
   return power ? Math.max(0, Math.ceil(Math.log2(Number(power.replaceAll(',', '')) / 8) / 2)) : 0;
 }
 
-/** Bees are bred long before most of what they make is of use. What takes it tells when. */
-const BEES = 4;
-const BEE_PRODUCE = 'nei-net.bdew.neiaddons.forestry.bees.BeeProduceHandler';
+/** The pages about the other ways. Those are there long before most of what they give is of use. */
+const ASIDES: Record<string, Aside> = {
+  'nei-net.bdew.neiaddons.forestry.bees.BeeProduceHandler': 'bees',
+  'crop-output': 'crops',
+  'mob-info': 'mobs',
+  'vending-trade': 'trades',
+};
+const ASIDE_STAGE = 4;
+const SEEDS = 'i:cropsnh:genericSeed:';
+const VENDING_MACHINE = 'i:gregtech:gt.blockmachines:2741';
+const APIARY = 'i:Forestry:apiculture:0';
+const SWORD = 'i:minecraft:diamond_sword:0';
+interface AsidePage extends SourcePage {
+  rank: number;
+  by?: string;
+  byproduct?: boolean;
+}
+/** How often a mob has to drop something for a farm of it, in percent. */
+const DROP_CHANCE = 25;
+/** What a mob drops whoever kills it, wherever and with whatever. */
+function dropsOf(record: PackedSpecialRecord): Array<{ id: string; chance: number }> {
+  const outputs = (record.outputs ?? []) as Array<{ goodsId?: string; tooltipNotes?: string[] }>;
+  return outputs.flatMap(({ goodsId, tooltipNotes = [] }) => {
+    const text = tooltipNotes.join('\n').replace(/§./g, '');
+    const chance = Number(/^Chance: ([\d.]+)%/m.exec(text)?.[1] ?? 0);
+    return goodsId && chance >= DROP_CHANCE && !/\bonly (when|in|if)\b/i.test(text)
+      ? [{ id: goodsId, chance }]
+      : [];
+  });
+}
 
 /** Each meteor takes an awakened crystal, a lot of LP and an item that is often a late machine. */
 export const METEOR = 6;
@@ -163,7 +197,9 @@ export const isSourcePage = (logicalId: string) =>
   /^special-(gt-ore-vein|gt-small-ore|meteor-ritual|nei-gtneioreplugin\..*UndergroundFluid)-/.test(
     logicalId,
   ) ||
-  [BEE_PRODUCE, ...Object.keys(COLLECTORS)].some((id) => logicalId.startsWith(`special-${id}-`));
+  [...Object.keys(ASIDES), ...Object.keys(COLLECTORS)].some((id) =>
+    logicalId.startsWith(`special-${id}-`),
+  );
 
 interface OrePayload {
   dimensionGoodsIds?: Record<string, string>;
@@ -205,8 +241,14 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
   > = [];
   const fallen = new Map<string, Array<{ focus: string; amount: number; page: SourcePage }>>();
   const collected = new Map<string, Collector[]>();
-  const hives = new Map<string, SourcePage[]>();
-  for (const { id: record, category, payload, productionGoodsIds, usageGoodsIds } of records) {
+  /** What the other ways give, each on its pages, with how well each page fits. */
+  const asides = new Map<string, { id: string; aside: Aside; pages: AsidePage[] }>();
+  const addAside = (id: string, aside: Aside, page: AsidePage) => {
+    const key = `${aside} ${id}`;
+    asides.set(key, { id, aside, pages: [...(asides.get(key)?.pages ?? []), page] });
+  };
+  for (const special of records) {
+    const { id: record, category, payload, productionGoodsIds, usageGoodsIds } = special;
     const page = { viewType: category, id: record };
     const ore = (payload ?? {}) as OrePayload;
     const places = Object.values(ore.dimensionGoodsIds ?? {});
@@ -229,8 +271,24 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         takes.push({ focus: ore.focusGoodsId, amount: estimatedAmount, page });
         fallen.set(raw, takes);
       }
-    else if (category === BEE_PRODUCE)
-      for (const id of productionGoodsIds ?? []) hives.set(id, [...(hives.get(id) ?? []), page]);
+    else if (category === 'mob-info') {
+      // The mobs of the game itself are the ones that a player knows.
+      const known = payload?.mod === 'minecraft' ? 100 : 0;
+      for (const { id, chance } of dropsOf(special))
+        addAside(id, 'mobs', { ...page, rank: known + chance, by: SWORD });
+    } else if (category === 'crop-output') {
+      const by = usageGoodsIds?.find((id) => id.startsWith(SEEDS));
+      const drops = payload?.drops as Array<{ goodsId: string; chance: number }>;
+      const most = Math.max(...drops.map(({ chance }) => chance));
+      for (const { goodsId, chance } of drops)
+        addAside(goodsId, 'crops', { ...page, rank: chance, by, byproduct: chance < most });
+    } else if (ASIDES[category])
+      for (const id of productionGoodsIds ?? [])
+        addAside(id, ASIDES[category], {
+          ...page,
+          rank: 0,
+          by: ASIDES[category] === 'trades' ? VENDING_MACHINE : APIARY,
+        });
     else if (COLLECTORS[category])
       for (const id of productionGoodsIds ?? []) {
         const { machine, stage = powerStage(payload ?? {}) } = COLLECTORS[category];
@@ -263,10 +321,28 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
   }
   for (const all of collected.values()) all.sort((one, other) => one.stage - other.stage);
   const known = new Set([...BASICS, ...DROPS, ...found.keys(), ...COLLECTED.keys()]);
+  const others = [...asides.values()].map(({ id, aside, pages }): ChainSource => {
+    pages.sort((page, other) => other.rank - page.rank);
+    return {
+      id,
+      stage: ASIDE_STAGE,
+      places: [],
+      aside,
+      by: pages[0]!.by,
+      ...(pages.every(({ byproduct }) => byproduct) && { byproduct: true as const }),
+      pages: pages.map(({ viewType, id }) => ({ viewType, id })),
+    };
+  });
+  const mobs = new Map(
+    others.flatMap((one) => (one.aside === 'mobs' ? [[one.id, one.pages]] : [])),
+  );
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
     ...[...COLLECTED].map(([id, { place }]) => ({ id, stage: stageAt(place), places: [place] })),
-    ...DROPS.map((id) => ({ id, stage: MOB_FARM, places: [], drop: true as const })),
+    ...DROPS.map((id) => {
+      const pages = mobs.get(id);
+      return { id, stage: MOB_FARM, places: [], drop: true as const, ...(pages && { pages }) };
+    }),
     ...[...found]
       .filter(([id]) => !BASICS.includes(id))
       .map(([id, all]) => {
@@ -300,8 +376,6 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         collectors,
         pages: collectors.flatMap(({ pages }) => pages),
       })),
-    ...[...hives]
-      .filter(([id]) => !known.has(id) && !collected.has(id))
-      .map(([id, pages]) => ({ id, stage: BEES, places: [], bees: true as const, pages })),
+    ...others,
   ];
 }
