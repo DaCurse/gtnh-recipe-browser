@@ -116,14 +116,19 @@ const headStart = (base: string, title: string, description: string, url: string
 <meta name="description" content="${escape(description)}" />
 <link rel="canonical" href="${url}" />`;
 
-/** A page without the app. It has the styles of the app but none of its scripts. */
+/**
+ * A page without the app. It has the styles of the app but none of its scripts. The `reporter`
+ * counts the page view, if the build has one.
+ */
 export function renderListPage(
   { path, title, isGone, content: { group, heading, summary } }: ListPage,
   body: string,
   index: string,
+  reporter?: string,
 ): string {
   const url = SITE + path;
   const files = appFiles(index).filter((file) => !/<script|modulepreload/.test(file));
+  if (reporter) files.push(`<script type="module" crossorigin src="./${reporter}"></script>`);
   const steps = group ? listSteps(group) : [GLOSSARY_STEP];
   if (isGone) steps.push([heading, url]);
   return `<!doctype html>

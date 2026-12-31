@@ -98,6 +98,25 @@ describe('dataset session', () => {
     expect(mocks.load.mock.calls.map(([id]) => id)).toEqual(['wanted', 'wanted']);
   });
 
+  it('tries again by itself only after a failure of the connection', async () => {
+    mocks.load
+      .mockRejectedValueOnce(new Error('page-7: integrity check failed'))
+      .mockRejectedValueOnce(new TypeError('Error in input stream'))
+      .mockResolvedValueOnce(dataset('wanted'));
+    const current = session();
+    await current.load('wanted');
+    current.reconnect();
+    expect(mocks.load).toHaveBeenCalledTimes(1);
+    await current.retry();
+    expect(current.status).toBe('error');
+    current.reconnect();
+    // It is loading already.
+    current.reconnect();
+    await vi.waitFor(() => expect(current.status).toBe('ready'));
+    current.reconnect();
+    expect(mocks.load.mock.calls.map(([id]) => id)).toEqual(['wanted', 'wanted', 'wanted']);
+  });
+
   it('does not take a retry after a failed start for a choice of version', async () => {
     const decision = deferred<unknown>();
     mocks.rollout.mockReturnValue(decision.promise);

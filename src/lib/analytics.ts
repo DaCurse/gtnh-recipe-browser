@@ -185,6 +185,19 @@ function sanitizeUrlProperties(properties: Record<string, unknown>) {
   delete properties.$set_once;
 }
 
+const FALLBACK_VISIT_KEY = 'gtnh-fallback-visit';
+
+/** A visit can open several documents, such as the glossary, a topic and the app. */
+function claimFallbackVisit(): boolean {
+  try {
+    if (sessionStorage.getItem(FALLBACK_VISIT_KEY)) return false;
+    sessionStorage.setItem(FALLBACK_VISIT_KEY, '1');
+  } catch {
+    /* Without storage, each document counts. */
+  }
+  return true;
+}
+
 async function canReachPostHog({ host, workerUrl: worker }: ReportingConfig): Promise<boolean> {
   const offline = () => navigator.onLine === false;
   if (!worker || offline()) return true;
@@ -203,12 +216,13 @@ async function canReachPostHog({ host, workerUrl: worker }: ReportingConfig): Pr
     return true;
   } catch {
     if (signal.aborted || !enabled() || offline()) return true;
-    void fetch(new URL('/visit', worker), {
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      cache: 'no-store',
-      keepalive: true,
-    }).catch(() => {});
+    if (claimFallbackVisit())
+      void fetch(new URL('/visit', worker), {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        keepalive: true,
+      }).catch(() => {});
     return false;
   }
 }

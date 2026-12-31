@@ -30,6 +30,7 @@ import {
   sitemap,
 } from '../tools/topic-pages/lists';
 import { pageProblems } from '../tools/topic-pages/verify';
+import { renderListPage } from '../tools/topic-pages/render';
 import { pageBuilder, SHAPERS, type TopicPage } from '../tools/topic-pages/pages';
 import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
 import { recipeTypeCrafters } from '../src/lib/recipes/recipePresentation';
@@ -643,6 +644,18 @@ describe('lists', () => {
     expect(forward('i:gt:motor:1')).toContain('content="0; url=../../?item=i:gt:motor:1"');
     expect(forward('i:gt:motor:1')).toMatch(/<title>Motor &#38; Co<.*noindex/s);
     expect(forward()).toBeUndefined();
+  });
+
+  it('work without a script, and have one only in a build that reports', () => {
+    const index =
+      '<script type="module" src="./assets/index-1.js"></script>' +
+      '<link rel="modulepreload" href="./assets/shared-1.js"><link rel="stylesheet" href="./a.css">';
+    const list = groupList('components', [page('Pump')], version);
+    const silent = renderListPage(list, '<a href="components/pump/">Pump</a>', index);
+    expect(silent).not.toMatch(/<script type="module"|\.js/);
+    const reporting = renderListPage(list, '<p></p>', index, 'assets/glossary-1.js');
+    expect(reporting.match(/[^"]*\.js/g)).toEqual(['./assets/glossary-1.js']);
+    expect(silent).toContain('<a href="components/pump/">Pump</a>');
   });
 
   it('make the sitemap', () => {

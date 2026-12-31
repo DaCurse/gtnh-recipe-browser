@@ -77,6 +77,24 @@ From CropsNH 2.0.140, in pixels of the page:
   (5,11,166,87) or (5,11,166,85). Their license is in `assets/source/machine-ui`. To make them again:
   `npm run ui:special-backgrounds -- <Shadow.UI.v5.47.zip>`
 
+## Loot bags
+
+From [EnhancedLootBags](https://github.com/GTNewHorizons/EnhancedLootBags/tree/1.3.4/src/main/java/eu/usrv/enhancedlootbags)
+1.3.4. `lootBags.ts` and `lootBag` in `nativePages.ts` do this without data of their own.
+
+- **Two pools.** A bag draws from its own drops. If `combineWithTrash` is set, it also draws from those of one other bag,
+  `trashGroup`. That is often the tier below and not Trash, and it doesn't chain further.
+- **Fortune.** Level III leaves out the other bag, so the Fortune III pool is the bag's own drops. Levels I and II make
+  the other bag's drops 33% and 66% rarer. A bag without a second pool ignores Fortune.
+- **Pages.** The exported drops are always the bag's own, with NEI's chances for Fortune 0 to III in `fortune`. The
+  checkbox "Fortune III" shows the page NEI opens for the enchanted bag. The enchanted bags in the catalog open that page
+  too, because NEI compares bags without their enchantment.
+- **Groups.** Drops with the same `group` are won together. They share a slot, and their chances add up.
+- **Limits.** `limitedDropCount` is how often one player can get a drop. After that the bag draws again, which NEI's
+  chances ignore. Zero means no limit.
+- **Rounding.** The game rounds the weight of every drop of the other bag, NEI only their sum. So NEI's chances for
+  Fortune I and II are slightly off, by up to 1.6 points for a bag's own drops together. Fortune 0 and III are exact.
+
 ## Ore processing
 
 - It comes from **NEI Custom Diagram**.

@@ -1,5 +1,5 @@
 import { isLegacyDatasetState, isOutdatedDatasetState } from './datasetVersions';
-import { cacheMetadata, cachedAssetSizes, getCachedMetadata } from './storage';
+import { cachedAssetSizes, getCachedMetadata, updateMetadata } from './storage';
 import type { DatasetState, DatasetVersion } from '../types';
 
 /** Outdated data that is deleted. Complete downloads are replaced with new ones. */
@@ -23,14 +23,14 @@ export async function savedRenewal(): Promise<Renewal | undefined> {
   return (await getCachedMetadata<Renewal>(KEY))?.value;
 }
 
-export function saveRenewal(renewal: Renewal): Promise<void> {
-  return cacheMetadata(KEY, '', renewal);
+/** Changes what is saved, if anything is. */
+function changeRenewal(change: (saved: Renewal) => Renewal): Promise<void> {
+  return updateMetadata<Renewal>(KEY, (saved) => saved && change(saved));
 }
 
 /** The visitor confirmed what they were told about their old data. */
-export async function confirmRenewal(): Promise<void> {
-  const saved = await savedRenewal();
-  if (saved) await saveRenewal({ ...saved, notice: undefined });
+export function confirmRenewal(): Promise<void> {
+  return changeRenewal((saved) => ({ ...saved, notice: undefined }));
 }
 
 /** Only visitors from before the move have old data. One message shows at a time. */
@@ -39,19 +39,17 @@ export async function shouldExplainMove(): Promise<boolean> {
   return saved !== undefined && !saved.notice && !saved.knowsMove;
 }
 
-export async function confirmMove(): Promise<void> {
-  const saved = await savedRenewal();
-  if (saved) await saveRenewal({ ...saved, knowsMove: true });
+export function confirmMove(): Promise<void> {
+  return changeRenewal((saved) => ({ ...saved, knowsMove: true }));
 }
 
 /** A version that was downloaded again, or that the visitor doesn't want anymore. */
-export async function settleRenewal(gtnhVersion: string): Promise<void> {
-  const saved = await savedRenewal();
-  if (saved?.pending.includes(gtnhVersion))
-    await saveRenewal({
-      ...saved,
-      pending: saved.pending.filter((name) => name !== gtnhVersion),
-    });
+export function settleRenewal(gtnhVersion: string): Promise<void> {
+  return changeRenewal((saved) =>
+    saved.pending.includes(gtnhVersion)
+      ? { ...saved, pending: saved.pending.filter((name) => name !== gtnhVersion) }
+      : saved,
+  );
 }
 
 const fileName = (url: string) => url.slice(url.lastIndexOf('/') + 1);
@@ -75,9 +73,11 @@ async function noteGrownData(
       ),
   );
   if (!grown.length) return;
-  const saved = (await savedRenewal()) ?? { pending: [], knowsMove: true };
   const versions = grown.map((state) => state.gtnhVersion);
-  await saveRenewal({ ...saved, pending: [...new Set([...saved.pending, ...versions])] });
+  await updateMetadata<Renewal>(KEY, (saved = { pending: [], knowsMove: true }) => ({
+    ...saved,
+    pending: [...new Set([...saved.pending, ...versions])],
+  }));
 }
 
 /**
@@ -96,18 +96,25 @@ export async function noteOldData(
     .sort((left, right) => Number(right.active) - Number(left.active));
   // Whoever only browsed notices nothing of new data in the same format.
   if (!old.length || (sameFormat && !downloads.length)) return;
-  const earlier = await savedRenewal();
   const versions = downloads.map((state) => state.gtnhVersion);
-  if (earlier && versions.every((version) => earlier.pending.includes(version))) return;
+  const isNoted = (saved?: Renewal) =>
+    saved !== undefined && versions.every((version) => saved.pending.includes(version));
+  if (isNoted(await savedRenewal())) return;
   const sizes = await cachedAssetSizes();
   const hashes = new Set(downloads.flatMap((state) => state.assetHashes ?? []));
-  await saveRenewal({
-    ...(earlier ?? (sameFormat && { knowsMove: true })),
-    pending: [...new Set([...versions, ...(earlier?.pending ?? [])])],
-    notice: {
-      versions,
-      storedBytes: [...hashes].reduce((sum, hash) => sum + (sizes.get(hash) ?? 0), 0),
-      ...(sameFormat && { sameFormat }),
-    },
-  });
+  const notice = {
+    versions,
+    storedBytes: [...hashes].reduce((sum, hash) => sum + (sizes.get(hash) ?? 0), 0),
+    ...(sameFormat && { sameFormat }),
+  };
+  // Another tab can have noted the same meanwhile.
+  await updateMetadata<Renewal>(KEY, (earlier) =>
+    isNoted(earlier)
+      ? earlier
+      : {
+          ...(earlier ?? (sameFormat && { knowsMove: true })),
+          pending: [...new Set([...versions, ...(earlier?.pending ?? [])])],
+          notice,
+        },
+  );
 }

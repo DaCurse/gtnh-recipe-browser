@@ -96,11 +96,15 @@ export const glossary = (
   },
 });
 
+/** Nobody reads a page that forwards, so the next one doesn't count it as where they came from. */
+const UNSEEN = '<meta name="referrer" content="origin" />';
+
 /** Sends visitors who shorten the address of a topic to the list of its group. */
 export const forwardToList = (group: TopicGroup, site: string) =>
   `<!doctype html>
 <html lang="en">
 <meta charset="UTF-8" />
+${UNSEEN}
 <title>${groupLabel(group)}</title>
 <link rel="canonical" href="${site}${listPath(group)}" />
 <meta http-equiv="refresh" content="0; url=../${listPath(group)}" />
@@ -119,6 +123,7 @@ export function forwardToItem(
   return `<!doctype html>
 <html lang="en">
 <meta charset="UTF-8" />
+${UNSEEN}
 <title>${escape(name)}</title>
 <meta name="robots" content="noindex" />
 <meta http-equiv="refresh" content="0; url=${address}" />

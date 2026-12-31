@@ -6,7 +6,6 @@ import {
   confirmRenewal,
   noteOldData,
   savedRenewal,
-  saveRenewal,
   settleRenewal,
   shouldExplainMove,
 } from '../src/lib/dataset/renewal';
@@ -49,7 +48,7 @@ it('tells a visitor who only browsed once, and downloads nothing', async () => {
   await noteOldData(browsed, []);
   expect(await savedRenewal()).toEqual({ pending: [], notice: { versions: [], storedBytes: 0 } });
 
-  await saveRenewal({ pending: [] });
+  await cacheMetadata('download-renewal', '', { pending: [] });
   await noteOldData(browsed, []);
   expect(await savedRenewal()).toEqual({ pending: [] });
 });
@@ -68,7 +67,7 @@ it('remembers old downloads until they are replaced', async () => {
   expect(await savedRenewal()).toEqual({ pending, notice: { versions: pending, storedBytes: 7 } });
 
   // A visitor who confirmed it is not told again when the replacement was interrupted.
-  await saveRenewal({ pending });
+  await cacheMetadata('download-renewal', '', { pending });
   await noteOldData(old, []);
   expect(await savedRenewal()).toEqual({ pending });
 

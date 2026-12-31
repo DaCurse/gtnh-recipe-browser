@@ -44,7 +44,7 @@
   import { initializeShellUpdate } from './lib/shell/shellUpdate';
   import { specialContextEntry } from './lib/special/specialContext';
   import { appAddress, isTopicOf, shownAddress, topicPage } from './lib/topics/topicPage';
-  import { groupOfPath } from './lib/topics/topicGroups';
+  import { pageOrigins } from './lib/topics/pageOrigin';
   import TopicTab from './lib/topics/TopicTab.svelte';
   import type { CatalogEntry, DatasetVersion, RecipeView, SpecialScope } from './lib/types';
   import BackIcon from './lib/ui/BackIcon.svelte';
@@ -150,16 +150,16 @@
 
   let analyticsPage = '';
   let analyticsItem = '';
+  const nextOrigin = pageOrigins();
   $effect(() => {
     const page = screen === 'finder' && finderMode === 'chain' ? 'chain' : screen;
     const key = [page, detailsOpen ? selectedId : '', detailsOpen ? mode : ''].join('|');
     if (key !== analyticsPage) {
-      const isFirst = !analyticsPage;
       analyticsPage = key;
       trackEvent('$pageview', {
         screen: page,
         ...(repository && { dataset_version: repository.gtnhVersion }),
-        ...(isFirst && topicPage && { topic_group: groupOfPath(topicPage.path) }),
+        ...nextOrigin(),
       });
     }
     if (detailsOpen && selected && repository) {
@@ -402,11 +402,15 @@
     const refreshVisible = () => {
       if (document.visibilityState === 'visible') void datasetManager.refreshAvailability();
     };
+    const reconnectVisible = () => {
+      if (document.visibilityState === 'visible') session.reconnect();
+    };
+    const reconnect = () => session.reconnect();
     document.addEventListener('visibilitychange', refreshVisible);
-    const availabilityTimer = window.setInterval(
-      () => void datasetManager.refreshAvailability(),
-      15 * 60 * 1_000,
-    );
+    document.addEventListener('visibilitychange', reconnectVisible);
+    window.addEventListener('online', reconnect);
+    // A hidden page looks again once the visitor is back.
+    const availabilityTimer = window.setInterval(refreshVisible, 15 * 60 * 1_000);
     let disposed = false;
     void initializeShellUpdate(() => (shellUpdating = true))
       .then(async () => {
@@ -416,6 +420,8 @@
     return () => {
       disposed = true;
       document.removeEventListener('visibilitychange', refreshVisible);
+      document.removeEventListener('visibilitychange', reconnectVisible);
+      window.removeEventListener('online', reconnect);
       window.clearInterval(availabilityTimer);
     };
   });

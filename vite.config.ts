@@ -105,6 +105,11 @@ function reportingSettings(): Plugin {
         if (url.protocol !== 'https:' || url.href !== url.origin + '/')
           throw new Error(`${name} must be an HTTPS origin`);
       }
+      // Only a deployment that reports has a script for the glossary, which works without any.
+      if (config.build?.rollupOptions?.input) return;
+      return {
+        build: { rollupOptions: { input: { index: 'index.html', glossary: 'src/glossary.ts' } } },
+      };
     },
   };
 }
@@ -173,6 +178,8 @@ export default defineConfig(({ mode }) => ({
         clientsClaim: false,
         skipWaiting: true,
         globPatterns: ['**/*.{js,css,html,otf,woff2}'],
+        // Its pages are not available offline either.
+        globIgnores: ['assets/glossary-*.js'],
         navigateFallback: 'index.html',
         // App routes use root query parameters. Static documents must reach the server.
         navigateFallbackAllowlist: [/^\/(?:gtnh-recipe-browser\/)?(?:index\.html)?(?:\?.*)?$/],
