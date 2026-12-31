@@ -638,6 +638,7 @@
     {#each visibleSpecialRecords as record (record.id)}
       <SpecialCard
         {record}
+        itemId={selected.id}
         handler={specialHandler}
         viewType={specialTypes.find((tab) => tab.id === browserState.specialType)}
         resolve={(id) => entryById.get(id) ?? questLinks?.items.get(id)}

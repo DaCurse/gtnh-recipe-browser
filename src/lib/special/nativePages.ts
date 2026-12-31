@@ -10,6 +10,7 @@ import {
   toSpecialGoods,
   toSpecialGoodsList,
   type SpecialCategory,
+  type SpecialDrop,
   type SpecialGoods,
   type SpecialRecord,
   type SpecialResolver,
@@ -217,21 +218,66 @@ function smallOre(record: SpecialRecord, resolve: SpecialResolver): NeiPage {
   };
 }
 
+/** One slot of a loot bag. Drops of a group are won together, so their weights and chances add up. */
+function lootSlot(drops: SpecialDrop[]): SpecialDrop {
+  const [first] = drops as [SpecialDrop];
+  const sum = (value: (drop: SpecialDrop) => number | undefined) =>
+    drops.reduce((total, drop) => total + (value(drop) ?? 0), 0);
+  const same = drops.every(
+    ({ amount, randomAmount }) => amount === first.amount && randomAmount === first.randomAmount,
+  );
+  const random = first.randomAmount && (first.amount ?? 1) > 1;
+  return {
+    ...first,
+    amount: same && !random ? first.amount : undefined,
+    // Zero stands for no limit, which NEI doesn't mention.
+    limit: first.limit || undefined,
+    alternatives: drops.length > 1 ? drops.map(({ goodsId }) => goodsId) : undefined,
+    alternativeAmounts: drops.map(({ amount }) => amount ?? 1),
+    chance: first.chance === undefined ? undefined : sum(({ chance }) => chance),
+    weight: first.weight === undefined ? undefined : sum(({ weight }) => weight),
+    fortune:
+      first.fortune &&
+      (first.fortune.map((_, level) =>
+        sum(({ fortune }) => fortune?.[level]),
+      ) as typeof first.fortune),
+    tooltipNotes: [
+      ...(drops.length > 1 ? [`All ${drops.length} items drop together`] : []),
+      ...(same && random ? [`Amount: 1–${first.amount}`] : []),
+    ],
+  };
+}
+
+/** LootBagRecipeHandler.getDropGroups, then its order: the likeliest slot first. */
+function lootSlots(drops: readonly SpecialDrop[]): SpecialDrop[] {
+  const groups = new Map<unknown, SpecialDrop[]>();
+  for (const drop of drops) {
+    const key = drop.groupId?.toLowerCase() ?? drop;
+    const group = groups.get(key);
+    if (group) group.push(drop);
+    else groups.set(key, [drop]);
+  }
+  return [...groups.values()]
+    .map(lootSlot)
+    .sort((left, right) => (right.weight ?? 0) - (left.weight ?? 0));
+}
+
 // EnhancedLootBags LootBagRecipeHandler
 function lootBag(record: SpecialRecord): NeiPage {
   const payload = record.payload as unknown as Payload;
   const bag = toSpecialGoods(payload.bagGoodsId ?? payload.bag);
-  const drops = toSpecialDrops(payload.drops ?? record.outputs ?? []);
+  const drops = lootSlots(toSpecialDrops(payload.drops ?? record.outputs ?? []));
   const rows = Math.max(1, Math.ceil(drops.length / 9));
   return {
     width: WIDTH,
     height: 38 + 18 * rows,
+    picker: 'Items that drop together',
     grids: [
       { x: 2, y: 3, columns: 1, rows: 1 },
       { x: 2, y: 32, columns: 9, rows },
     ],
     slots: [...(bag ? [slot(3, 4, bag)] : []), ...row(3, 33, drops)],
-    // The record already merges the trash group NEI shows on a second page.
+    // As in NEI, the drops of that other bag are on its own page.
     texts:
       payload.combineWithTrash === true
         ? [

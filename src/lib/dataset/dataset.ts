@@ -76,6 +76,7 @@ import type {
   Recipe,
   RecipeView,
 } from '../types';
+import { lootBagPayload, plainLootBag } from '../special/lootBags';
 import { mobInfoId, type SpecialRecord, type SpecialViewType } from '../special/specialData';
 import { parseMinecraftCodes } from '../ui/minecraftText';
 import {
@@ -310,6 +311,7 @@ export class DatasetRepository {
   >();
   private readonly shards = new Map<string, Promise<PackedRecipe[]>>();
   private readonly specialShards = new Map<string, Promise<PackedSpecialRecord[]>>();
+  private fortuneBags?: Promise<ReadonlyMap<string, string>>;
   private get assets(): readonly DatasetAsset[] {
     return this.source.assets;
   }
@@ -705,8 +707,20 @@ export class DatasetRepository {
 
   /** Resolve the requested entry from its shared detail partition. */
   async entryFor(id: string, signal?: AbortSignal): Promise<CatalogEntry | undefined> {
-    const entry = await this.loadEntry(id, signal);
+    let entry = await this.loadEntry(id, signal);
     if (!entry) return undefined;
+    const plainBag = plainLootBag(id);
+    if (plainBag && !entry.specialUsageCounts?.['loot-bag']) {
+      const pages = (await this.loadEntry(plainBag, signal))?.specialUsageCounts?.['loot-bag'];
+      if (pages) {
+        entry = {
+          ...this.entriesById.get(id)!,
+          specialUsageCounts: { ...entry.specialUsageCounts, 'loot-bag': pages },
+          specialUsageCount: (entry.specialUsageCount ?? 0) + pages,
+        };
+        this.entriesById.set(id, entry);
+      }
+    }
     let additional = this.additionalMachineCapabilities.get(id);
     if (!additional && entry.members) {
       const members = new Map(
@@ -1020,6 +1034,27 @@ export class DatasetRepository {
     };
   }
 
+  /** Tells each loot bag its stack with Fortune III, the one with a recipe if there are several. */
+  private async addFortuneBags(records: SpecialRecord[]): Promise<void> {
+    this.fortuneBags ??= (async () => {
+      const bags = new Map<string, string>();
+      for (const id of [...this.entriesById.keys()].filter(plainLootBag)) {
+        const plain = plainLootBag(id)!;
+        const crafted = (await this.source.details(id)).get(id)?.productionCount;
+        if (crafted || !bags.has(plain)) bags.set(plain, id);
+      }
+      return bags;
+    })();
+    const bags = await this.fortuneBags.catch((error: unknown) => {
+      this.fortuneBags = undefined;
+      throw error;
+    });
+    for (const record of records) {
+      const { bagGoodsId = '' } = lootBagPayload(record);
+      record.payload = { ...record.payload, fortuneBagGoodsId: bags.get(bagGoodsId) };
+    }
+  }
+
   private async specialFromShards(
     shardIds: readonly string[],
     view: RecipeView,
@@ -1052,6 +1087,7 @@ export class DatasetRepository {
             .filter((id) => this.ingredientGroups.has(id)),
         );
         await Promise.all([...groups].map((id) => this.entryFor(id, signal)));
+        if (viewType === 'loot-bag') await this.addFortuneBags(batch);
         await yieldToBrowser();
         return batch;
       },
@@ -1100,6 +1136,9 @@ export class DatasetRepository {
     }) => void,
     signal?: AbortSignal,
   ): Promise<SpecialRecord[]> {
+    // LootBagRecipeHandler.loadUsageRecipes compares bags without their enchantment.
+    const plainBag = view === 'usages' && viewType === 'loot-bag' && plainLootBag(entryId);
+    if (plainBag) return this.specialFor(plainBag, view, viewType, onProgress, signal);
     await this.entryFor(entryId, signal);
     const fallbackId =
       view === 'recipes' ? this.goodsDetails.get(entryId)?.productionOreDictionaryId : undefined;

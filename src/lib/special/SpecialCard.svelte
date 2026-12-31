@@ -8,6 +8,8 @@
     type SpecialResolver,
     type SpecialViewType,
   } from './specialData';
+  import { lootBagPayload, plainLootBag, withFortune } from './lootBags';
+  import Checkbox from '../ui/Checkbox.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { parseMinecraftCodes } from '../ui/minecraftText';
   import type { RecipeView } from '../types';
@@ -20,6 +22,7 @@
 
   let {
     record,
+    itemId = '',
     handler,
     viewType,
     resolve,
@@ -33,6 +36,8 @@
     filter = '',
   }: {
     record: SpecialRecord;
+    /** The item whose page this is on. */
+    itemId?: string;
     handler?: PackedNeiHandler;
     viewType?: SpecialViewType;
     resolve: SpecialResolver;
@@ -46,6 +51,12 @@
     filter?: string;
   } = $props();
   const category = $derived(specialCategory(record.category) ?? record.category);
+  const lootBag = $derived(category === 'lootBag' ? lootBagPayload(record) : undefined);
+  const enchantedBag = $derived(
+    lootBag && (plainLootBag(itemId) === lootBag.bagGoodsId ? itemId : lootBag.fortuneBagGoodsId),
+  );
+  let fortune = $derived(enchantedBag === itemId);
+  const shown = $derived(fortune && enchantedBag ? withFortune(record, enchantedBag) : record);
   // NEI heads a page with its handler's name. The world-gen tables of datasets
   // exported before their native scenes also need their own title.
   const title = $derived(
@@ -98,6 +109,9 @@
       {/if}
       {#if record.subtitle}<p>{record.subtitle}</p>{/if}
     </div>
+    {#if lootBag?.combineWithTrash && enchantedBag}
+      <Checkbox bind:checked={fortune}>Fortune III</Checkbox>
+    {/if}
   </header>
   <div class="special-card-body">
     {#if multiblock}
@@ -121,7 +135,7 @@
       {/await}
     {:else}
       <NeiHandlerPage
-        {record}
+        record={shown}
         {category}
         {iconLabel}
         {resolve}

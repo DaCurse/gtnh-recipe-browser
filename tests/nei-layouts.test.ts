@@ -62,9 +62,8 @@ describe('special pages next to the NEI pages they copy', () => {
     const expected = native.slots.map(({ x, y, tank }) => (tank ? [x, y] : [x - 1, y - 1]));
     const position = (slot: readonly unknown[]) =>
       `${Math.round(Number(slot[0]) * 100) / 100},${Math.round(Number(slot[1]) * 100) / 100}`;
-    // NEI puts the trash drops of a loot bag on a second page. The record merges them.
     // The meteor page draws its info icons without slots of their own.
-    if (['loot-bag', 'meteor-ritual'].includes(category)) drawn.length = expected.length;
+    if (category === 'meteor-ritual') drawn.length = expected.length;
     expect(drawn.map(position).sort()).toEqual(expected.map(position).sort());
   });
 

@@ -130,15 +130,52 @@ async function checkCatalyst() {
   await page.close();
 }
 
+/** Fortune III leaves out the drops of the other bag, on the plain bag's page and on its own. */
+async function checkFortuneBag() {
+  const page = await newPage(390);
+  await page.goto(itemUrl('i:enhancedlootbags:lootbag:6', 'usages'));
+  await page
+    .locator('.special-tab')
+    .filter({ hasText: /LootBag/i })
+    .click(TIMEOUT);
+  const card = page.locator('.special-card').first();
+  const fortune = card.getByRole('checkbox', { name: 'Fortune III' });
+  const otherBag = card.getByText('Also has loot from:');
+  await otherBag.waitFor(TIMEOUT);
+  const plain = await card.locator('.special-good-cell').count();
+  await fortune.check();
+  await otherBag.waitFor({ state: 'detached' });
+  assert.equal(await card.locator('.special-good-cell').count(), plain);
+  await assertNoOverflow(page, 'fortune-bag');
+  if (screenshots) await page.screenshot({ path: `${screenshots}/fortune-bag-phone.png` });
+  // The enchanted bag is an item of its own. NEI opens the same page for it.
+  await card.locator('.special-good').first().click();
+  await page.waitForURL((url) => /:lootbag:6:\w+$/.test(url.searchParams.get('item')));
+  await page.goto(itemUrl(new URL(page.url()).searchParams.get('item'), 'usages'));
+  await page
+    .locator('.special-tab')
+    .filter({ hasText: /LootBag/i })
+    .click(TIMEOUT);
+  await fortune.waitFor(TIMEOUT);
+  assert(await fortune.isChecked());
+  assert.equal(await otherBag.count(), 0);
+  await page.close();
+}
+
 try {
-  const queue = [checkTotals, checkCatalyst, ...PAGES.map((page) => () => checkPage(page))];
+  const queue = [
+    checkTotals,
+    checkCatalyst,
+    checkFortuneBag,
+    ...PAGES.map((page) => () => checkPage(page)),
+  ];
   await Promise.all(
     Array.from({ length: 3 }, async () => {
       for (let check = queue.shift(); check; check = queue.shift()) await check();
     }),
   );
   console.log(
-    `${PAGES.length} page designs, item sprites, tooltips, tab totals, machine lists and phone width passed.`,
+    `${PAGES.length} page designs, item sprites, tooltips, tab totals, machine lists, Fortune III bags and phone width passed.`,
   );
 } finally {
   await browser.close();
