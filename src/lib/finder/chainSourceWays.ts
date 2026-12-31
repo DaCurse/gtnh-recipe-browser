@@ -1,4 +1,5 @@
 import type { AsideWays } from './chainAsides';
+import type { Materials } from './chainMaterials';
 import { NEVER } from './chainStages';
 import { weights, type ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
@@ -53,6 +54,10 @@ export interface SourceWay extends JudgedWay {
   cost: number;
 }
 
+/** Whether a way only digs the output up on a far planet. That makes no other way a detour. */
+export const isAfar = ({ late, nodes }: SourceWay, whole: Materials['whole'], target: number) =>
+  late && whole[nodes[0]!] === whole[target];
+
 /** A way that is listed after the others, by when it comes. */
 export interface LastWay {
   stage: number;
@@ -63,8 +68,6 @@ interface Found {
   graph: ChainGraph;
   relevance: ChainRelevance;
   target: number;
-  /** Whether a material is a fluid that is there in any factory. */
-  utility: (material: number) => boolean;
   /** The easiest way from each source, if it needs the source. */
   found: readonly SourceWay[];
   /** Those that only help something else along: water washes an ore, but gives no metal. */
@@ -80,7 +83,11 @@ interface Found {
 }
 
 /** Tells the sources of what others need too, and of what only helps them along, from the rest. */
-function pointless({ utility, found }: Found) {
+export function pointless(
+  found: readonly SourceWay[],
+  /** Whether a material is a fluid that is there in any factory. */
+  utility: (material: number) => boolean,
+) {
   // Coke and cactus charcoal make steel alike, but none without iron: it comes from the iron.
   // Far worse ways don't count for that, however many there are.
   const best = Math.min(...found.map(({ cost }) => cost));
@@ -106,17 +113,15 @@ function pointless({ utility, found }: Found) {
 
 /** Puts the sources together that meet in what the same machine turns into the output's material. */
 export function groupWays(all: Found): ChainWay[] {
-  const { graph, relevance, target, helpers, lines, others, later, asides } = all;
+  const { graph, relevance, target, found, helpers, lines, others, later, asides } = all;
   const { ids } = graph;
   const { whole } = relevance;
-  const helps = pointless(all);
-  const own = all.found.filter((one) => !helps(one));
   const named = (recipe?: number) => (recipe === undefined ? undefined : relevance.machine(recipe));
   const notable = ({ turn }: { turn?: number }) =>
     turn !== undefined && relevance.notable(turn) ? named(turn) : undefined;
   // The route from a source takes its easiest way, unless the list names the machine of another one.
   const easiest = new Map(helpers.map((one) => [one.source, one]));
-  const listed = (own.length ? own : helpers)
+  const listed = (found.length ? found : helpers)
     .filter((one) => {
       const first = easiest.get(one.source) ?? one;
       if (notable(one) === notable(first)) return true;
@@ -130,7 +135,7 @@ export function groupWays(all: Found): ChainWay[] {
     .map((one) => ({ ...one, line: false }));
   const told = [
     ...listed.map((one) => ({ ...one, rank: 0 })),
-    ...others.flatMap((one) => (helps(one) ? [] : [{ ...one, line: false, rank: 0 }])),
+    ...others.map((one) => ({ ...one, line: false, rank: 0 })),
     ...lines.map((one) => ({ ...one, line: true, rank: 0 })),
     ...later.map((one) => ({ ...one, line: true, rank: 1 })),
   ].map((one) => {
@@ -164,6 +169,7 @@ export function groupWays(all: Found): ChainWay[] {
   const real = told.some(({ built, rank }) => !built && !rank)
     ? told.filter(({ built }) => !built)
     : told;
+  const [first] = real.filter((one) => !isAfar(one, whole, target)).concat(real);
   const ways = new Map<string, ChainWay>();
   /** The material of what the step of each takes. */
   const taken = new Map<ChainWay, number | undefined>();
@@ -173,7 +179,7 @@ export function groupWays(all: Found): ChainWay[] {
     const material = own === undefined ? undefined : whole[own];
     let way = ways.get(key);
     if (!way) {
-      const far = cost > real[0]!.cost + SPREAD && whole[nodes[0]!] !== whole[target];
+      const far = cost > first!.cost + SPREAD && whole[nodes[0]!] !== whole[target];
       if (ways.size >= WAYS || (!line && far)) continue;
       way = { machine, from: own === undefined ? undefined : ids[own], sources: [] };
       ways.set(key, way);
@@ -185,7 +191,7 @@ export function groupWays(all: Found): ChainWay[] {
   }
   const { last, itself, spare } = asides;
   const rest = [...last, ...itself, ...(ways.size ? [] : asides.lines())];
-  if (!rest.length && !own.length) rest.push(...spare);
+  if (!rest.length && !found.length) rest.push(...spare);
   if (!ways.size && !last.length && itself.length) {
     // Oil is in the ground, and a bee makes its comb. Where to find it is all there is to say.
     const { aside, places, drop } = itself[0]!.way.sources[0]!;
@@ -194,9 +200,9 @@ export function groupWays(all: Found): ChainWay[] {
   }
   rest.sort((one, other) => one.stage - other.stage);
   // What everybody hunts mobs for comes before what a factory, or another planet, has to offer.
-  const first = ways.values().next().value?.sources[0]!.stage ?? NEVER;
+  const soonest = ways.values().next().value?.sources[0]!.stage ?? NEVER;
   const hunted = rest.filter(
-    ({ way, stage }) => way.mobs && (way.sources[0]!.drop || stage <= first),
+    ({ way, stage }) => way.mobs && (way.sources[0]!.drop || stage <= soonest),
   );
   return [
     ...hunted.map(({ way }) => way),

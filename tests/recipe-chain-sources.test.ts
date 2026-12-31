@@ -374,8 +374,8 @@ describe('where something comes from', () => {
       ['i:tungsten', 'i:metal', 'Blast%20Furnace'],
       ['i:tungsten', 'f:tungsten'],
       ['f:tungsten', 'i:tungsten'],
+      // Harder to make than what it is added to.
       ['i:cell', 'f:helium'],
-      ['f:helium', 'i:laser'],
       ['f:tungsten f:helium', 'f:metal', machine],
       ['f:metal', 'i:metal'],
       ['i:metal', 'f:metal'],
@@ -385,6 +385,20 @@ describe('where something comes from', () => {
       'i:ore < Fusion%20Reactor < f:tungsten',
     ]);
     expect(await sourcesOf(rows('Mixer'), ['i:ore'], 'i:metal')).toHaveLength(1);
+  });
+
+  it('measures no way by an ore on a far planet', async () => {
+    const [own, metal] = ['i:oreMetal', 'i:ingotMetal'];
+    const long = Array.from({ length: 11 }, (_, index): [string, string] => [
+      `i:${index}`,
+      `i:${index + 1}`,
+    ]);
+    const rows: Array<[string, string]> = [...long, ['i:11', metal], [own, metal]];
+    const names = dictionary(own, metal);
+    const find = (stage: number) =>
+      sourcesOf(rows, [own, 'i:0'], metal, { [own]: stage, 'i:0': 9 }, undefined, names);
+    expect(await find(6)).toEqual([own, 'i:0 < i:11']);
+    expect(await find(0)).toEqual([own]);
   });
 
   it('puts mobs first for what they drop, and last for what is made sooner', async () => {

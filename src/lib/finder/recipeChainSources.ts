@@ -3,7 +3,15 @@ import { listAt } from './chainLists';
 import { pauses } from './chainPause';
 import { weights, type ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
-import { groupWays, isOre, SPREAD, type ChainWay, type SourceWay } from './chainSourceWays';
+import {
+  groupWays,
+  isAfar,
+  isOre,
+  pointless,
+  SPREAD,
+  type ChainWay,
+  type SourceWay,
+} from './chainSourceWays';
 import type { SourceSurvey } from './chainSurvey';
 import { wayJudge } from './chainWayJudge';
 import type { ChainGraph } from './recipeChain';
@@ -125,7 +133,7 @@ export async function findSources(
       if (!way) continue;
       if (way.main) {
         found.push(way);
-        best = Math.min(best, way.cost);
+        if (!isAfar(way, whole, target)) best = Math.min(best, way.cost);
         left.delete(node);
       } else {
         if (!round) helpers.push(way);
@@ -141,6 +149,8 @@ export async function findSources(
   // What goes into the easiest step to the output's material may get there by another machine too: a
   // reactor turns tungsten to osmium, and so does fusion with helium.
   const others: SourceWay[] = [];
+  const helps = pointless(found, utility);
+  const own = found.filter((way) => !helps(way));
   /** What goes into the steps that ways are known for, or that any common machine does. */
   const turned = new Set(
     graph.recipes.flatMap(([, , , outputs], recipe) =>
@@ -154,7 +164,7 @@ export async function findSources(
   const methods = new Set<string>();
   const methodOf = ({ turn, through }: SourceWay) =>
     `${relevance.machine(turn!)} ${through.at(-2)!}`;
-  for (let round = 0, fresh = found; fresh.length && round < ROUNDS; round++) {
+  for (let round = 0, fresh = own; fresh.length && round < ROUNDS; round++) {
     for (const way of fresh)
       if (way.turn !== undefined) {
         turned.add(relevance.needsOf(way.turn));
@@ -163,26 +173,27 @@ export async function findSources(
       }
     const ways = await waysTo(relevance, target, {
       ...options,
-      idle: (recipe, slot, output) =>
-        (family[output] === family[target] &&
-          family[slot] !== family[target] &&
-          (!relevance.notable(recipe) ||
-            relevance.assembles(recipe) ||
-            turned.has(relevance.needsOf(recipe)))) ||
-        options.idle(recipe, slot, output),
+      idle: (recipe, slot, output) => {
+        const [own, made] = [family[slot]!, family[output]!];
+        if (own !== family[target] && made === family[target]) {
+          if (!relevance.notable(recipe) || relevance.assembles(recipe)) return true;
+          if (turned.has(relevance.needsOf(recipe))) return true;
+          // Going on from what turns into the output at once is only a longer form of that.
+        } else if (own !== made && direct.has(own)) return true;
+        return options.idle(recipe, slot, output);
+      },
     });
     fresh = [...starts].flatMap(([node, source]) => {
-      const way = node === target ? undefined : wayOf(ways, node, source);
-      return way?.main && way.turn !== undefined && way.cost <= best + SPREAD ? [way] : [];
+      if (node === target) return [];
+      const way = wayOf(ways, node, source);
+      // Of what turns into the output anyway, the other ingredient may well be the harder one.
+      const known = way && !way.main && direct.has(way.through.at(-2)!);
+      const one = known ? wayOf(ways, node, source, true) : way;
+      return one?.main && one.turn !== undefined && one.cost <= best + SPREAD && !helps(one)
+        ? [one]
+        : [];
     });
-    others.push(
-      ...fresh.filter(
-        (way) =>
-          !methods.has(methodOf(way)) &&
-          // One that goes on from what another one turns at once is only a longer form of that.
-          !way.through.slice(0, -2).some((material) => direct.has(material)),
-      ),
-    );
+    others.push(...fresh.filter((way) => !methods.has(methodOf(way))));
   }
   // The easiest way from an ore hides the line that the pack has for it, which is worth a look too.
   const lines: SourceWay[] = [];
@@ -242,8 +253,7 @@ export async function findSources(
     graph,
     relevance,
     target,
-    utility,
-    found,
+    found: own,
     helpers,
     lines,
     others,

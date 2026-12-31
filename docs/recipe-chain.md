@@ -78,7 +78,8 @@ selects the first, and searches for routes from it as if it were the input.
 - **Other machines.** The easiest step into the output's material can hide another one that takes the same: a reactor turns
   tungsten to osmium, and so does fusion with helium. Up to four more searches back leave out the steps known so far and
   look for machines that few players have early. They skip what a common machine does as well, what is put together, and
-  ways that only go on from a material that turns into the output at once.
+  ways that only go on from a material that turns into the output at once. The other ingredient may be the harder one
+  then: helium plasma turns glowstone to sunnarium.
 - **What a way is about.** The last step that turns something else into the output's material says most about a way, as
   those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
 - **Ways.** Sources whose ways put the same materials into that step share a button with the name and icon of the
