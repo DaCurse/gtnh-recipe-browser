@@ -23,7 +23,7 @@
     entries: ReadonlyMap<string, CatalogEntry>;
     navigate: (id: string, view: RecipeView) => void;
   } = $props();
-  const NOUNS: Record<Aside, string> = {
+  const NOUNS: Partial<Record<Aside, string>> = {
     bees: 'bee',
     crops: 'crop',
     mobs: 'mob',
@@ -46,7 +46,7 @@
       page={index}
       pages={pages.length}
       label={`Places to find ${name}`}
-      noun={aside ? NOUNS[aside] : 'place'}
+      noun={(aside && NOUNS[aside]) ?? 'place'}
       change={(next) => (index = next)}
     />
   </div>

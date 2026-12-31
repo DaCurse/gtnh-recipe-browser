@@ -182,7 +182,7 @@ describe('what the world gives', () => {
         },
       }),
       page({ id: 'trade', category: 'vending-trade', productionGoodsIds: ['i:log'] }),
-    ]).filter(({ aside }) => aside);
+    ]).filter(({ aside }) => aside && aside !== 'scrap');
     expect(found.map(({ id, aside, by, byproduct }) => [id, aside, by, byproduct])).toEqual([
       ['i:log', 'crops', seeds, undefined],
       ['i:sapling', 'crops', seeds, true],
@@ -335,6 +335,56 @@ describe('where something comes from', () => {
     // Nobody needs any of that for what is at hand from the start.
     expect(await sourcesOf(rows, all, 'i:metal')).not.toContain('i:metal < Void%20Miner');
     expect(await sourcesOf(rows, all, 'f:matter')).toEqual(['f:matter < Mass%20Fabrication']);
+    // What lies around, or is made of it, may still be sold.
+    const grown: ChainSource = { id: 'i:metal', stage: 0, places: [] };
+    expect(await sourcesOf([], [grown], 'i:metal')).toEqual([]);
+    const trade = aside('i:metal', 'trades');
+    expect(await sourcesOf(rows, [grown, trade], 'i:metal')).toContain('i:metal < i:trades');
+    expect(await sourcesOf(rows, ['i:ore', trade], 'i:metal')).toContain('i:metal < i:trades');
+  });
+
+  it('lists the lines that nothing dug up leads to, with all that they start with', async () => {
+    const scrap = chainSources([]).find(({ aside }) => aside === 'scrap')!;
+    const berry: ChainSource = { id: 'i:berry', stage: 4, places: [], aside: 'crops' };
+    const flower: ChainSource = { id: 'i:flower', stage: 4, places: [], aside: 'crops' };
+    const rows: Array<[string, string, string?]> = [
+      ['', 'f:matter', 'Mass%20Fabrication'],
+      ['f:amplifier', 'f:matter', 'Mass%20Fabrication'],
+      ['i:berry', 'f:amplifier', 'Extractor'],
+      ['i:flower', 'f:matter', 'Extractor'],
+      [scrap.id, 'f:amplifier', 'Matter%20Amplifier'],
+      [`${scrap.id} f:matter`, 'f:amplifier', 'Matter%20Amplifier'],
+    ];
+    const all = [scrap, berry, flower];
+    expect(await sourcesOf(rows, all, 'f:matter')).toEqual([
+      'f:matter < Mass%20Fabrication',
+      `${scrap.id} i:berry < Mass%20Fabrication < f:amplifier`,
+      'i:flower < Extractor',
+    ]);
+    // The machine does without the matter, so that is no way to come by amplifier.
+    expect(await sourcesOf(rows, all, 'f:amplifier')).toEqual([
+      `${scrap.id} < Matter%20Amplifier`,
+      'i:berry < Extractor',
+    ]);
+  });
+
+  it('lists another machine for what an easier one hides, if few have it early', async () => {
+    const rows = (machine: string): Array<[string, string, string?]> => [
+      ['i:ore', 'i:tungsten'],
+      ['i:tungsten', 'i:metal', 'Blast%20Furnace'],
+      ['i:tungsten', 'f:tungsten'],
+      ['f:tungsten', 'i:tungsten'],
+      ['i:cell', 'f:helium'],
+      ['f:helium', 'i:laser'],
+      ['f:tungsten f:helium', 'f:metal', machine],
+      ['f:metal', 'i:metal'],
+      ['i:metal', 'f:metal'],
+    ];
+    expect(await sourcesOf(rows('Fusion%20Reactor'), ['i:ore'], 'i:metal')).toEqual([
+      'i:ore < Blast%20Furnace < i:tungsten',
+      'i:ore < Fusion%20Reactor < f:tungsten',
+    ]);
+    expect(await sourcesOf(rows('Mixer'), ['i:ore'], 'i:metal')).toHaveLength(1);
   });
 
   it('puts mobs first for what they drop, and last for what is made sooner', async () => {
@@ -441,6 +491,7 @@ describe('where something comes from', () => {
     expect(await sourcesOf(rows, ['i:one', 'i:two', 'i:three'], 'i:metal')).toEqual([
       'i:one i:three < Electrolyzer < i:between',
       'i:two < Electrolyzer < i:middle',
+      'i:three < Fusion%20Reactor < f:gas',
     ]);
   });
 

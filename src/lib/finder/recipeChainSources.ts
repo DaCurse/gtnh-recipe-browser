@@ -95,7 +95,7 @@ export async function findSources(
   /** Those that only help something else along: water washes an ore, but gives no metal. */
   const helpers: SourceWay[] = [];
   let best = Infinity;
-  let asides: AsideWays = { last: [], itself: [], spare: [] };
+  let asides: AsideWays = { last: [], itself: [], spare: [], lines: () => [] };
   const left = new Map(starts);
   left.delete(target);
   for (let round = 0, again = true; again && round < ROUNDS; round++) {
@@ -137,6 +137,52 @@ export async function findSources(
         }
       }
     }
+  }
+  // What goes into the easiest step to the output's material may get there by another machine too: a
+  // reactor turns tungsten to osmium, and so does fusion with helium.
+  const others: SourceWay[] = [];
+  /** What goes into the steps that ways are known for, or that any common machine does. */
+  const turned = new Set(
+    graph.recipes.flatMap(([, , , outputs], recipe) =>
+      !relevance.notable(recipe) && outputs.some((output) => family[output] === family[target])
+        ? [relevance.needsOf(recipe)]
+        : [],
+    ),
+  );
+  /** The material that each of them carries, by itself and with the machine. */
+  const direct = new Set<number>();
+  const methods = new Set<string>();
+  const methodOf = ({ turn, through }: SourceWay) =>
+    `${relevance.machine(turn!)} ${through.at(-2)!}`;
+  for (let round = 0, fresh = found; fresh.length && round < ROUNDS; round++) {
+    for (const way of fresh)
+      if (way.turn !== undefined) {
+        turned.add(relevance.needsOf(way.turn));
+        direct.add(way.through.at(-2)!);
+        methods.add(methodOf(way));
+      }
+    const ways = await waysTo(relevance, target, {
+      ...options,
+      idle: (recipe, slot, output) =>
+        (family[output] === family[target] &&
+          family[slot] !== family[target] &&
+          (!relevance.notable(recipe) ||
+            relevance.assembles(recipe) ||
+            turned.has(relevance.needsOf(recipe)))) ||
+        options.idle(recipe, slot, output),
+    });
+    fresh = [...starts].flatMap(([node, source]) => {
+      const way = node === target ? undefined : wayOf(ways, node, source);
+      return way?.main && way.turn !== undefined && way.cost <= best + SPREAD ? [way] : [];
+    });
+    others.push(
+      ...fresh.filter(
+        (way) =>
+          !methods.has(methodOf(way)) &&
+          // One that goes on from what another one turns at once is only a longer form of that.
+          !way.through.slice(0, -2).some((material) => direct.has(material)),
+      ),
+    );
   }
   // The easiest way from an ore hides the line that the pack has for it, which is worth a look too.
   const lines: SourceWay[] = [];
@@ -200,6 +246,7 @@ export async function findSources(
     found,
     helpers,
     lines,
+    others,
     later,
     asides: passage ? { ...asides, itself: [] } : asides,
   });

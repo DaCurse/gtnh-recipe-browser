@@ -13,7 +13,7 @@ interface Collector {
 }
 
 /** Ways to come by something that few players think of first. */
-export type Aside = 'bees' | 'crops' | 'mobs' | 'trades';
+export type Aside = 'bees' | 'crops' | 'mobs' | 'trades' | 'scrap';
 
 /** Something that a player gathers in the world rather than makes. */
 export interface ChainSource {
@@ -32,7 +32,7 @@ export interface ChainSource {
   drop?: true;
   /** What else gives it. It may be found or made as well, so these come apart from the rest. */
   aside?: Aside;
-  /** What stands for that: the seeds of its crop, or what bees, mobs or trades go by. */
+  /** What stands for that: the seeds of its crop, or what the others go by. */
   by?: string;
   /** Whether a crop is grown for something else. */
   byproduct?: true;
@@ -151,22 +151,29 @@ export const TERRAIN = [
   ),
 ];
 
+/** What no recipe makes, as only the code of the game knows of it, and what a machine takes it from. */
+interface Collected {
+  machine: string;
+  /** Where it has to be. */
+  place?: string;
+}
+
 /**
- * The air of these places. No recipe makes it, as only the hatch's code knows of it. The recipes
- * that empty a cell of it say nothing about where it came from.
+ * The air of two places, which hatches take in, and scrap, which nearly any item turns to. The
+ * recipes that empty a cell of such air say nothing about where it came from.
  */
-export const COLLECTED: ReadonlyMap<string, { machine: string; place: string }> = new Map(
-  [
-    ['netherair', 'Ne'],
-    ['toxicair', 'Eg'],
-  ].map(([air, place]) => [
-    `f:gregtech:${air}`,
+export const COLLECTED: ReadonlyMap<string, Collected> = new Map<string, Collected>([
+  ...['Ne', 'Eg'].map((place, index): [string, Collected] => [
+    `f:gregtech:${['netherair', 'toxicair'][index]}`,
     {
       machine: 'i:gregtech:gt.blockmachines:861',
       place: `i:gtneioreplugin:blockDimensionDisplay_${place}:0`,
     },
   ]),
-);
+  ['i:IC2:itemScrap:0', { machine: 'i:gregtech:gt.blockmachines:331' }],
+]);
+/** The first recycler is a machine of the first power tier. */
+const RECYCLER_STAGE = 1;
 
 /** What there is everywhere, or grows. */
 const BASICS = [
@@ -338,7 +345,11 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
   );
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
-    ...[...COLLECTED].map(([id, { place }]) => ({ id, stage: stageAt(place), places: [place] })),
+    ...[...COLLECTED].map(([id, { machine, place }]): ChainSource =>
+      place
+        ? { id, stage: stageAt(place), places: [place] }
+        : { id, stage: RECYCLER_STAGE, places: [], aside: 'scrap', by: machine },
+    ),
     ...DROPS.map((id) => {
       const pages = mobs.get(id);
       return { id, stage: MOB_FARM, places: [], drop: true as const, ...(pages && { pages }) };

@@ -413,6 +413,17 @@ try {
   await sources.getByRole('button', { name: 'Mass Fabrication' }).waitFor({ timeout: 120000 });
   await page.locator('.chain-steps').getByText('Mass Fabrication').waitFor({ timeout: 120000 });
   assert.equal(await page.locator('.chain-steps > li').count(), 1);
+  // Amplifier is made of scrap, which only the recycler gives.
+  await sources.getByRole('button', { name: 'UU Amplifier' }).click();
+  await page
+    .locator('.chain-route')
+    .getByText('Turns most items into Scrap')
+    .waitFor({ timeout: 120000 });
+  await sources.getByRole('button', { name: 'UUA Berry' }).waitFor({ timeout: 120000 });
+  // What grows on trees needs no recipe, but is sold too.
+  await open([['output', 'i:IC2:itemHarz:0']]);
+  await sources.getByRole('button', { name: 'Vending Machine' }).click();
+  await page.locator('.chain-route').getByText('Sticky Resin').first().waitFor({ timeout: 120000 });
   // The Wither comes before what takes a rocket, a crop or a bee.
   await open([['output', 'i:minecraft:nether_star:0']]);
   const mobs = sources.getByRole('button', { name: 'Mobs' });

@@ -346,6 +346,14 @@ export class ChainRelevance {
     });
   }
 
+  /** The materials that a recipe takes. A bigger machine takes the same, with or without cells. */
+  needsOf(recipe: number): string {
+    const taken = this.graph.recipes[recipe]![2].filter(
+      (slot) => this.weight[slot] && !this.containers.has(slot),
+    );
+    return [...new Set(taken.map((slot) => this.whole[slot]!))].sort((a, b) => a - b).join();
+  }
+
   private readonly forOneLine = new Map<number, boolean>();
   /**
    * Whether an item is hardly good for anything but the line that it belongs to, by how many

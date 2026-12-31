@@ -114,7 +114,9 @@
     <div class="collector">
       <ItemActionRow
         entry={machine}
-        note={`Collects ${label(source.id)} in the ${label(source.places[0]!).replace(/^The /, '')}`}
+        note={source.places[0]
+          ? `Collects ${label(source.id)} in the ${label(source.places[0]).replace(/^The /, '')}`
+          : `Turns most items into ${label(source.id)}`}
         actions={[{ label: 'Recipes', run: () => navigate(machine.id, 'recipes') }]}
       />
     </div>

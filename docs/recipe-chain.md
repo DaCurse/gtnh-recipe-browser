@@ -43,9 +43,9 @@ selects the first, and searches for routes from it as if it were the input.
   blocks of metal, so of other blocks only those count that the ore dictionary calls an ore, such as ancient debris.
 - **What the data lacks.** Many ores exist only as items, such as rubidium ore, and are never offered. Other mods place
   some ores that no NEI page mentions, such as cobalt in the Nether. They are missing, and not added by hand.
-- **Air from other places.** Nether air and toxic air have no recipe or page either, as only the code of the Air Intake
-  Hatch knows of them. `COLLECTED` in `chainSources.ts` names both, with the hatch and the dimension. They are the only
-  exceptions of this kind.
+- **Air from other places, and scrap.** Nether air, toxic air and scrap have no recipe or page either, as only the code of
+  the Air Intake Hatch and the recycler knows of them. `COLLECTED` in `chainSources.ts` names all three, with the machine
+  and the dimension. They are the only exceptions of this kind.
 - **What comes last.** Some ways work, but few players have them before one of the others. They follow all others, by
   when they come, and `src/lib/finder/chainAsides.ts` finds them:
   - Bees, crops, mob drops and the trades of the vending machine, from their NEI pages. A mob counts if it drops the item
@@ -57,8 +57,11 @@ selects the first, and searches for routes from it as if it were the input.
   Each kind gets one button, for its easiest way. It has to be about the output: it starts with the same material, or
   with something that has no other origin and mainly gives the output, as a silver comb does. If one gives the output
   itself, the button leads to its page, and there are no steps to show. A trade only counts if it sells the output, or a
-  cell of it. What a player has from the start without digging, such as wood, needs none of these. If nothing else leads
-  to an output, looser ways from them are better than none.
+  cell of it. What a player has from the start without digging, such as wood, needs none of these, unless one gives just
+  that: sticky resin is sold. If nothing else leads to an output, looser ways from them are better than none.
+
+  An output that nothing dug up leads to also gets the lines of materials made for it. UU-Matter takes amplifier, which is
+  made of scrap or UUA berries, so both share a button.
 
   Mobs come first instead if players hunt them for the item, or if they are there before the first of the other ways: a
   nether star comes from the Wither, not from an ore on a far planet. Nobody hunts mobs for the metal of a common ore.
@@ -72,6 +75,10 @@ selects the first, and searches for routes from it as if it were the input.
   steps. A few more searches back go only through purpose-made materials and set shorter ways aside, whichever gas or
   machine they take. An ore counts as the point of a way to its own metal, however much work the acids on it are:
   naquadah goes through nine steps that way. The best line that isn't listed yet comes second at worst.
+- **Other machines.** The easiest step into the output's material can hide another one that takes the same: a reactor turns
+  tungsten to osmium, and so does fusion with helium. Up to four more searches back leave out the steps known so far and
+  look for machines that few players have early. They skip what a common machine does as well, what is put together, and
+  ways that only go on from a material that turns into the output at once.
 - **What a way is about.** The last step that turns something else into the output's material says most about a way, as
   those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
 - **Ways.** Sources whose ways put the same materials into that step share a button with the name and icon of the

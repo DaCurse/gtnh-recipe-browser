@@ -1,10 +1,10 @@
 import type { ChainRelevance } from './chainRelevance';
-import type { ChainSource } from './chainSources';
+import { TERRAIN, type ChainSource } from './chainSources';
 import type { ChainWay, LastWay, SourceWay } from './chainSourceWays';
 import type { SourceSurvey } from './chainSurvey';
 import type { ChainGraph, ChainReference } from './recipeChain';
 
-/** Something that bees, crops, mobs, trades or a machine without inputs give. */
+/** Something that bees, crops, mobs, trades, recyclers or a machine without inputs give. */
 interface AsideStart {
   node: number;
   source: ChainSource;
@@ -49,8 +49,8 @@ export function asideSources(
       if (!inputs.some((slot) => whole[slot] === whole[output])) elsewhere.add(whole[output]!);
   const add = (group: string, start: AsideStart) => {
     const own = !elsewhere.has(whole[start.node]!);
-    // Nobody fishes for sticks.
-    if (!own && hand.has(whole[start.node]!)) return;
+    // Nobody fishes for sticks, but who asks for something that is sold may want to buy it.
+    if (!own && hand.has(whole[start.node]!) && start.source.aside !== 'trades') return;
     groups.set(group, [...(groups.get(group) ?? []), { own, ...start }]);
   };
   const made = new Set(
@@ -116,6 +116,8 @@ export interface AsideWays {
   itself: LastWay[];
   /** Ways that say less about the output, for when there is no other. */
   spare: LastWay[];
+  /** More ways of the same kinds, for when an output has no ore or plant to start with. */
+  lines: () => LastWay[];
 }
 
 export function asideWays({
@@ -146,6 +148,15 @@ export function asideWays({
             (item) => starts.has(item) && !relevance.ores.has(item) && !starts.get(item)!.stage,
           ),
     );
+  /** Whether a machine does the same without something, as only scrap is needed for amplifier. */
+  const needless = (step: number, node: number) =>
+    recipes.some(
+      ([, , inputs, outputs], recipe) =>
+        inputs.length > 0 &&
+        outputs.some((output) => recipes[step]![3].includes(output)) &&
+        relevance.machine(recipe) === relevance.machine(step) &&
+        inputs.every((slot) => slot !== node && recipes[step]![2].includes(slot)),
+    );
   /** Whether a way is about what it starts with, as some combs have a bit of everything in them. */
   const meant = (
     { steps, nodes, turn }: SourceWay,
@@ -160,9 +171,17 @@ export function asideWays({
       turn !== undefined &&
       whole[given] === whole[target] &&
       (!relevance.loss(step, given) || recipes[step]![3][0] === given) &&
-      (source.aside === 'bees' || !byAnything(step, given))
+      (source.aside === 'bees' || !(needless(step, node) || byAnything(step, given)))
     );
   };
+  /** Whether a way only goes through what is made for the output, as amplifier is for UU-Matter. */
+  const madeFor = ({ main, nodes, turn }: SourceWay) =>
+    main &&
+    turn !== undefined &&
+    whole[nodes[1]!] !== whole[target] &&
+    nodes
+      .slice(0, -1)
+      .every((node) => whole[node] === whole[target] || relevance.purposeMade(node));
   const listed = ({ source, maker }: AsideStart, one: SourceWay): LastWay => {
     const { steps, nodes, cost, stage, turn } = one;
     const key = relevance.keyStep(steps, target);
@@ -195,7 +214,8 @@ export function asideWays({
         ({ node, source }) =>
           !starts.has(node) &&
           ahead(node) < Infinity &&
-          (source.aside !== 'trades' || relevance.bare(node) === target),
+          (source.aside !== 'trades' ||
+            (relevance.bare(node) === target && !hand.has(whole[node]!))),
       )
       .sort(
         (one, other) =>
@@ -211,9 +231,32 @@ export function asideWays({
       if (way.main && spare.length < LOOSE) spare.push({ start, way });
     }
   }
+  const linesOf = () => {
+    const lines = new Map<string, LastWay>();
+    for (const start of plenty ? [] : asides.flat()) {
+      const { node, source, maker, own, byproduct } = start;
+      if (!own || byproduct || maker !== undefined || node === target) continue;
+      if (starts.has(node) || ahead(node) === Infinity || !relevance.purposeMade(node)) continue;
+      const way = wayOf(node, source);
+      if (!way || !madeFor(way)) continue;
+      const turn = way.turn!;
+      const from = relevance.bare(way.nodes[way.steps.lastIndexOf(turn)]!);
+      const one = listed(start, way);
+      const key = relevance.needsOf(turn);
+      const other = lines.get(key);
+      if (!other) {
+        lines.set(key, { ...one, way: { ...one.way, from: ids[from]! } });
+        continue;
+      }
+      other.way.sources.push(...one.way.sources);
+      other.way.sources.sort((one, other) => one.stage - other.stage);
+      other.stage = Math.min(other.stage, one.stage);
+    }
+    return [...lines.values()];
+  };
   const itself: LastWay[] = [];
   const line = { steps: [], nodes: [target], cost: 0 };
-  if (!found || found.drop || found.collectors) {
+  if (!TERRAIN.includes(ids[target]!) && (!found?.places.length || found.collectors)) {
     for (const { source, maker } of asides.flat().filter(({ node }) => node === target)) {
       const { aside, stage, by } = source;
       const own: Partial<ChainWay> =
@@ -243,5 +286,10 @@ export function asideWays({
       stage,
       way: { collector: machine, sources: [{ ...afar!, stage, pages, line }] },
     });
-  return { last, itself, spare: spare.map(({ start, way }) => listed(start, way)) };
+  return {
+    last,
+    itself,
+    lines: linesOf,
+    spare: spare.map(({ start, way }) => listed(start, way)),
+  };
 }

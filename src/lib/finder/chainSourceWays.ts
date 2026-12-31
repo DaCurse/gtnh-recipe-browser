@@ -71,14 +71,16 @@ interface Found {
   helpers: readonly SourceWay[];
   /** The lines that the pack has for an ore. */
   lines: readonly SourceWay[];
+  /** Ways by another step into the output's material than the easiest ones. */
+  others: readonly SourceWay[];
   /** Ways with a machine that comes later than the output does. */
   later: readonly SourceWay[];
   /** Ways that work, but that few players have before one of the others. */
   asides: AsideWays;
 }
 
-/** Leaves out the sources of what others need too, and of what only helps them along. */
-function relevantOf({ utility, found }: Found) {
+/** Tells the sources of what others need too, and of what only helps them along, from the rest. */
+function pointless({ utility, found }: Found) {
   // Coke and cactus charcoal make steel alike, but none without iron: it comes from the iron.
   // Far worse ways don't count for that, however many there are.
   const best = Math.min(...found.map(({ cost }) => cost));
@@ -97,19 +99,18 @@ function relevantOf({ utility, found }: Found) {
     .filter(([material, share]) => share >= ESSENTIAL * close.length && !utility(material))
     .map(([material]) => material);
   const essential = common.filter((material) => (given.get(material) ?? 0) >= GIVEN * close.length);
-  return found.filter(
-    ({ through, besides }) =>
-      common.some((material) => through.includes(material)) ||
-      !essential.some((material) => besides.has(material)),
-  );
+  return ({ through, besides }: SourceWay) =>
+    !common.some((material) => through.includes(material)) &&
+    essential.some((material) => besides.has(material));
 }
 
 /** Puts the sources together that meet in what the same machine turns into the output's material. */
 export function groupWays(all: Found): ChainWay[] {
-  const { graph, relevance, target, helpers, lines, later, asides } = all;
-  const { recipes, ids } = graph;
-  const { whole, containers, weight } = relevance;
-  const own = relevantOf(all);
+  const { graph, relevance, target, helpers, lines, others, later, asides } = all;
+  const { ids } = graph;
+  const { whole } = relevance;
+  const helps = pointless(all);
+  const own = all.found.filter((one) => !helps(one));
   const named = (recipe?: number) => (recipe === undefined ? undefined : relevance.machine(recipe));
   const notable = ({ turn }: { turn?: number }) =>
     turn !== undefined && relevance.notable(turn) ? named(turn) : undefined;
@@ -129,6 +130,7 @@ export function groupWays(all: Found): ChainWay[] {
     .map((one) => ({ ...one, line: false }));
   const told = [
     ...listed.map((one) => ({ ...one, rank: 0 })),
+    ...others.flatMap((one) => (helps(one) ? [] : [{ ...one, line: false, rank: 0 }])),
     ...lines.map((one) => ({ ...one, line: true, rank: 0 })),
     ...later.map((one) => ({ ...one, line: true, rank: 1 })),
   ].map((one) => {
@@ -138,12 +140,7 @@ export function groupWays(all: Found): ChainWay[] {
     // An ore that has the output's material, or only something with it in it, stands for itself.
     const alone = from === undefined || (!machine && whole[from] === whole[one.nodes[0]!]);
     const built = turn !== undefined && !machine && (!alone || relevance.assembles(turn));
-    // A bigger machine that takes the same makes no other way of it, with or without cells.
-    const taken = (turn === undefined ? [] : recipes[turn]![2]).filter((slot) => weight[slot]);
-    const needs = new Set(
-      taken.filter((slot) => !containers.has(slot)).map((slot) => whole[slot]!),
-    );
-    const key = alone ? one.source.id : [...needs].sort((a, b) => a - b).join();
+    const key = alone || turn === undefined ? one.source.id : relevance.needsOf(turn);
     return { ...one, machine, from: alone ? undefined : from, built, key };
   });
   // A later machine that takes the same as a sooner one is still worth a look of its own.
@@ -187,23 +184,23 @@ export function groupWays(all: Found): ChainWay[] {
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
   const { last, itself, spare } = asides;
-  const others = [...last, ...itself];
-  if (!others.length && !own.length) others.push(...spare);
+  const rest = [...last, ...itself, ...(ways.size ? [] : asides.lines())];
+  if (!rest.length && !own.length) rest.push(...spare);
   if (!ways.size && !last.length && itself.length) {
     // Oil is in the ground, and a bee makes its comb. Where to find it is all there is to say.
     const { aside, places, drop } = itself[0]!.way.sources[0]!;
     const only = itself.length === 1 && (drop || (aside && aside !== 'trades'));
     if (places.length || only) return [];
   }
-  others.sort((one, other) => one.stage - other.stage);
+  rest.sort((one, other) => one.stage - other.stage);
   // What everybody hunts mobs for comes before what a factory, or another planet, has to offer.
   const first = ways.values().next().value?.sources[0]!.stage ?? NEVER;
-  const hunted = others.filter(
+  const hunted = rest.filter(
     ({ way, stage }) => way.mobs && (way.sources[0]!.drop || stage <= first),
   );
   return [
     ...hunted.map(({ way }) => way),
     ...ways.values(),
-    ...others.filter((one) => !hunted.includes(one)).map(({ way }) => way),
+    ...rest.filter((one) => !hunted.includes(one)).map(({ way }) => way),
   ];
 }

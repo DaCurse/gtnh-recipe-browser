@@ -110,11 +110,13 @@
     const others = members.length - 1;
     const collected = COLLECTED.get(entry?.id ?? id);
     const machine = collected && entries.get(collected.machine);
-    const place = collected && entries.get(collected.place);
+    const place = collected?.place && entries.get(collected.place);
     const notes = [
       ...(others > 0 ? [`Or ${others} ${others === 1 ? 'other' : 'others'}`] : []),
       ...(amount === 0 ? ['Not used up'] : []),
-      ...(machine && place ? [`${machine.name} in the ${place.name.replace(/^The /, '')}`] : []),
+      ...(machine
+        ? [machine.name + (place ? ` in the ${place.name.replace(/^The /, '')}` : '')]
+        : []),
     ];
     return { entry, machine, name: entry?.name ?? id, note: notes.join(' · ') };
   }
