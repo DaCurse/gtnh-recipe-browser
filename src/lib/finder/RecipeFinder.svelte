@@ -458,6 +458,7 @@
   .finder-content {
     max-width: 1120px;
     margin: auto;
+    container-type: inline-size;
   }
   .finder-heading,
   .side-heading {
@@ -506,6 +507,16 @@
   }
   .three {
     grid-template-columns: 1fr 1fr 1fr;
+  }
+  /* Three boxes need the room for their names. The optional one goes below the others. */
+  @container (min-width: 640px) and (max-width: 960px) {
+    .three {
+      grid-template-columns: 1fr 1fr;
+    }
+    .three > [data-side='through'] {
+      order: 1;
+      grid-column: 1 / -1;
+    }
   }
   .constraint-side {
     min-width: 0;

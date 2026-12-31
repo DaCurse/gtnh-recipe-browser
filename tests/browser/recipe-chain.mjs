@@ -397,6 +397,32 @@ try {
       .count(),
     0,
   );
+  // What bees and machines in orbit bring comes last. A machine has no steps, only its page.
+  await open([['output', 'f:miscutils:xenon']]);
+  const siphon = sources.getByRole('button', { name: 'Planetary Gas Siphon' });
+  await siphon.waitFor({ timeout: 120000 });
+  const offers = (await sources.getByRole('button').allInnerTexts()).map((text) => text.trim());
+  assert(offers.indexOf('Xenon Comb') > 0);
+  assert(offers.indexOf('Planetary Gas Siphon') > offers.indexOf('Xenon Comb'));
+  assert(offers.indexOf('Space Pumping Module Mk-I') > offers.indexOf('Planetary Gas Siphon'));
+  await siphon.click();
+  await page.locator('.chain-route').getByText('Neptune').waitFor({ timeout: 120000 });
+  assert.equal(await page.locator('.chain-steps').count(), 0);
+  // The three boxes keep their buttons inside at every width.
+  for (const width of [700, 760, 888, 1000, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const room = await page
+      .locator('.constraint-side')
+      .evaluateAll((boxes) =>
+        boxes.map(
+          (box) =>
+            box.getBoundingClientRect().right -
+            box.querySelector('.side-heading button').getBoundingClientRect().right,
+        ),
+      );
+    assert(Math.min(...room) >= 14, `${width}: ${room}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
   // Another output replaces the sources, and another source the routes.
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   const lead = sources.getByRole('button', { name: 'Raw Lead Ore' });
