@@ -78,7 +78,7 @@ project on the official address, and local development. It also fails when a `ph
 | `chain_ingredient_followed` | Which ingredient under Also needs someone asked routes for, and from which search                                   |
 | `chain_more_requested`      | That more routes were wanted, and how many there were                                                               |
 | `finder_machine_selected`   | Which machine the matches were narrowed to                                                                          |
-| `finder_choice_picked`      | Which recipe of a group was picked, and in which `row`                                                              |
+| `finder_choice_picked`      | Which recipe of a machine was picked, and what sets it apart (`row`: `choices`, `swaps` or `batches`)               |
 | `finder_search_failed`      | What failed in which `mode` and `stage`: `load` (the recipes for chains), `sources`, `search`, `route` or `machine` |
 
 `chain_search_completed` has these properties that need explaining:

@@ -21,8 +21,6 @@ export interface RecipeChoice {
   swaps: Ingredient[][];
   /** Each of the recipes and the same in larger batches, the smallest first. */
   batches: Batch[][];
-  /** Whether it only takes something apart that was made from the result. */
-  recycles: boolean;
 }
 
 export interface MachineChoices {
@@ -264,11 +262,41 @@ function recipeChoices(
       }
     }
   }
-  return choices.map(({ recipes, swaps, recycles }, index) => ({
+  return choices.map(({ recipes, swaps }, index) => ({
     names: names[index]!,
     recipes,
     swaps,
     batches: recipes.map((recipe) => batches.get(recipe)!),
-    recycles,
   }));
+}
+
+/** A recipe in the row of a machine, by what tells it from the others there. */
+export interface RecipeOption {
+  recipe: Recipe;
+  /** What it does differently from the one before it. */
+  kind: 'choices' | 'swaps' | 'batches';
+  /** What names it, the most telling first. */
+  ingredients: Ingredient[];
+  times: number;
+}
+
+/** Every recipe of a machine in one row: one of each choice first, then what those swap. */
+export function recipeOptions(choices: readonly RecipeChoice[]): RecipeOption[] {
+  const first: RecipeOption[] = [];
+  const rest: RecipeOption[] = [];
+  for (const { names, recipes, swaps, batches } of choices)
+    for (const [index, sizes] of batches.entries())
+      for (const [size, { recipe, times }] of sizes.entries()) {
+        // A single choice names nothing that its recipes don't share.
+        const own = choices.length > 1 ? names : [];
+        const swap = recipes.length > 1 && (index || !own.length) ? swaps[index]! : [];
+        const ingredients = [...own.slice(0, swap.length ? 1 : 2), ...swap];
+        (index || size ? rest : first).push({
+          recipe,
+          kind: size ? 'batches' : index || choices.length < 2 ? 'swaps' : 'choices',
+          ingredients: ingredients.length ? ingredients : names,
+          times,
+        });
+      }
+  return [...first, ...rest];
 }

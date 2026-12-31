@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choicesByMachine } from '../src/lib/finder/recipeChoices';
+import { choicesByMachine, recipeOptions } from '../src/lib/finder/recipeChoices';
 import type { RecipeConstraints } from '../src/lib/finder/recipeFinder';
 import type { Ingredient, Recipe } from '../src/lib/types';
 
@@ -56,9 +56,30 @@ describe('recipe choices', () => {
       'Arc: iron | gear',
       'Extractor: gear | wire',
     ]);
-    const [arc, extractor] = choicesByMachine(recipes, outputs('steel'));
-    expect(arc!.choices.map(({ recycles }) => recycles)).toEqual([false, true]);
-    expect(extractor!.choices.every(({ recycles }) => recycles)).toBe(true);
+  });
+  it('puts every recipe in one row, one of each choice first', () => {
+    const row = (recipes: Recipe[], constraints: RecipeConstraints) =>
+      recipeOptions(choicesByMachine(recipes, constraints)[0]!.choices).map(
+        ({ ingredients, kind, times }) =>
+          [ingredients.map(({ id }) => id).join('+'), kind, times].join(' '),
+      );
+    const blast = [
+      recipe('Blast', ['iron', 'coal'], ['steel', 'ash']),
+      recipe('Blast', ['iron', 'coke'], ['steel', 'ash']),
+      recipe('Blast', ['dust', 'coal'], ['steel', 'ash']),
+      recipe('Blast', ['dust', 'coke'], ['steel', 'ash']),
+    ];
+    expect(row(blast, outputs('steel'))).toEqual([
+      'coal choices 1',
+      'coke choices 1',
+      'coal+dust swaps 1',
+      'coke+dust swaps 1',
+    ]);
+    // With one choice, only what is swapped tells anything.
+    expect(row(blast.slice(0, 2), outputs('steel'))).toEqual(['coal swaps 1', 'coke swaps 1']);
+    const cast = (times: number) =>
+      recipe('Cast', [item('iron', { amount: times })], [item('steel', { amount: times })]);
+    expect(row([cast(1), cast(9)], outputs('steel'))).toEqual(['iron swaps 1', 'iron batches 9']);
   });
   it('names the ingredient that tells recipes apart, and puts swapped fuel under it', () => {
     const recipes = [

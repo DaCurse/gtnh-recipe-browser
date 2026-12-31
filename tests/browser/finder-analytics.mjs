@@ -114,7 +114,7 @@ try {
   // The recipe finder: a machine, and one recipe of several.
   await page.goto(`${SITE_URL}?page=finder&output=i:gregtech:gt.metaitem.01:2032`);
   await waitEvent('recipe_search_completed');
-  const choice = page.locator('.machine-recipes .choices button[aria-pressed="false"]').first();
+  const choice = page.locator('.machine-recipes .strip button[aria-pressed="false"]').first();
   await choice.click(TIMEOUT);
   const chosen = (await waitEvent('finder_choice_picked')).properties;
   assert.ok(chosen.machine && chosen.number > 1 && chosen.wanted === true);

@@ -103,21 +103,18 @@ try {
   const sections = page.locator('.machine-recipes');
   assert.equal(await sections.count(), Math.min(20, machines.size));
   assert.equal(await sections.locator('article').count(), await sections.count());
-  const label = await sections
-    .getByRole('group', { name: 'Made with', exact: true })
-    .filter({ has: page.getByRole('button', { name: /^[\d,]+ more$/ }) })
-    .first()
-    .getAttribute('aria-labelledby');
-  const choices = page.locator(`[aria-labelledby="${label}"]`);
-  const section = sections.filter({ has: page.locator(`[id="${label}"]`) });
-  const choice = choices.locator('[aria-pressed]');
-  assert.equal(await choice.count(), 4);
+  // The row of the machine with the most recipes grows as it scrolls.
+  const [busiest] = [...machines].sort((one, other) => other[1].length - one[1].length)[0];
+  const section = page.getByRole('region', { name: busiest, exact: true });
+  const choices = section.getByRole('group', { name: `${busiest} recipes`, exact: true });
+  const choice = choices.getByRole('button');
+  assert.equal(await choice.count(), 32);
   assert.equal(await choice.first().getAttribute('aria-pressed'), 'true');
-  const more = choices.getByRole('button', { name: /^[\d,]+ more$/ });
-  await more.click();
-  assert((await choice.count()) > 4);
+  assert.match(await choice.first().getAttribute('aria-label'), /\w/);
+  await choices.evaluate((row) => row.scrollTo(row.scrollWidth, 0));
+  await choice.nth(32).waitFor();
   const shown = await section.locator('article').innerHTML();
-  const last = choice.last();
+  const last = choice.nth(40);
   await last.focus();
   await page.keyboard.press('Space');
   assert.equal(await last.getAttribute('aria-pressed'), 'true');
@@ -129,7 +126,7 @@ try {
     await page.screenshot({ path: `${screenshotDirectory}/finder-choices-desktop.png` });
   }
   // One machine lists all of its recipes.
-  const [largest, own] = [...machines].sort((one, other) => other[1].length - one[1].length)[0];
+  const [largest, own] = [busiest, machines.get(busiest)];
   assert(own.length > 20, 'Need a machine with enough recipes to exercise pagination');
   await ruler.getByRole('button', { name: largest, exact: true }).click();
   assert.equal(await sections.count(), 0);
@@ -193,9 +190,9 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  // On phones the buttons over a recipe take one line each, and picking one brings it into view.
-  const rows = page.locator('.machine-recipes .choices');
-  for (const row of await rows.all()) assert((await row.boundingBox()).height < 70);
+  // The icons over a recipe take one line, and picking one brings it into view.
+  for (const row of await page.locator('.machine-recipes .strip').all())
+    assert((await row.boundingBox()).height < 70);
   const strip = page.locator('.strip.fade-right').first();
   await strip.locator('[aria-pressed]').last().click();
   await strip.and(page.locator('.fade-left')).waitFor();
