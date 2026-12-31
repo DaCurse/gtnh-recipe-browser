@@ -136,7 +136,7 @@ try {
         );
         throw error;
       });
-    await page.locator('.item-tile').first().waitFor({ timeout: 60_000 });
+    await page.getByText('This item isn’t in').waitFor({ timeout: 60_000 });
   }
   assert(
     navigations.slice(before).some((search) => search === `?${params}`),
@@ -148,7 +148,7 @@ try {
   assert.equal(navigations.length, settled, 'No reload loop after takeover');
   await context.setOffline(true);
   await pages[0].reload({ waitUntil: 'domcontentloaded' });
-  await pages[0].locator('.item-tile').first().waitFor({ timeout: 60_000 });
+  await pages[0].getByText('This item isn’t in').waitFor({ timeout: 60_000 });
   console.log(
     JSON.stringify(
       {
