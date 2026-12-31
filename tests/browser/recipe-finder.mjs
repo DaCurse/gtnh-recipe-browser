@@ -104,7 +104,7 @@ try {
   assert.equal(await sections.count(), Math.min(20, machines.size));
   assert.equal(await sections.locator('article').count(), await sections.count());
   const label = await sections
-    .getByRole('group', { name: 'Made from', exact: true })
+    .getByRole('group', { name: 'Made with', exact: true })
     .filter({ has: page.getByRole('button', { name: /^[\d,]+ more$/ }) })
     .first()
     .getAttribute('aria-labelledby');

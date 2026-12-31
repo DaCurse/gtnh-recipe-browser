@@ -50,7 +50,12 @@
   }
   const title = $derived.by(() => {
     if (!wanted) return 'Makes';
-    return choices.every(({ recycles }) => recycles) ? 'Recycled from' : 'Made from';
+    return choices.every(({ recycles }) => recycles) ? 'Recycled from' : 'Made with';
+  });
+  /** The only row goes by the same words, whichever ingredient it is about. */
+  const swapsTitle = $derived.by(() => {
+    if (!wanted) return 'From';
+    return choices.length > 1 ? 'And' : title;
   });
   const swaps = $derived(
     choice.recipes.map((recipe, index): Option => ({ recipe, ingredients: choice.swaps[index]! })),
@@ -127,7 +132,7 @@
     {#key choice.recipes[0]!.id}
       {@render row(
         'swaps',
-        wanted ? 'With' : 'From',
+        swapsTitle,
         swaps,
         count,
         (option) => option.recipe === batches[0]!.recipe,
