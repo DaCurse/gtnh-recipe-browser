@@ -16,13 +16,11 @@ export interface ChainSource {
   small?: true;
   /** What the meteors take that it comes with, the one with the most of it first. Not all are ores. */
   meteors?: string[];
-  /** The meteors that bring what a planet has too, by what they take. */
-  falls?: Array<{ focus: string; page: SourcePage }>;
   /** Whether it comes from asteroids, if no place has it. */
   asteroid?: true;
   /** Whether mobs drop it. */
   drop?: true;
-  /** NEI's pages about finding it, the nearest first. Those of meteors go with `meteors`. */
+  /** NEI's pages about finding it: the nearest place first, then one for each of `meteors`. */
   pages?: SourcePage[];
 }
 
@@ -207,6 +205,11 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
     if (id && !vein) small.add(id);
     add(vein ? raw : id, places, page);
   }
+  // Whatever only meteors bring. Those bring what a planet has too, as raw ore or crushed.
+  for (const [raw, takes] of fallen) {
+    takes.sort((one, other) => other.amount - one.amount);
+    if (!found.has(raw) && !found.has(raw.replace('.03:', '.01:'))) add(raw, []);
+  }
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
     ...[...COLLECTED].map(([id, { place }]) => ({ id, stage: stageAt(place), places: [place] })),
@@ -215,29 +218,19 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
       .filter(([id]) => !BASICS.includes(id))
       .map(([id, all]) => {
         const places = [...all].sort((one, other) => stageAt(one) - stageAt(other));
-        const takes = fallen.get(id) ?? fallen.get(id.replace('.01:', '.03:'));
+        const takes = fallen.get(id) ?? fallen.get(id.replace('.01:', '.03:')) ?? [];
+        const own = [...(pages.get(id) ?? [])].sort((one, other) => one.stage - other.stage);
         return {
           id,
           places,
           // A vein beats a small ore, and both come before what is farther away.
-          pages: (pages.get(id) ?? [])
-            .sort((one, other) => one.stage - other.stage)
-            .map(({ viewType, id }) => ({ viewType, id })),
-          stage: places.length ? stageAt(places[0]!) : 9,
+          pages: [...own, ...takes.map(({ page }) => page)].map(({ viewType, id }) => ({
+            viewType,
+            id,
+          })),
+          stage: places.length ? stageAt(places[0]!) : takes.length ? METEOR : 9,
           ...(small.has(id) && { small: true as const }),
-          ...(takes && { falls: takes.map(({ focus, page }) => ({ focus, page })) }),
-        };
-      }),
-    ...[...fallen]
-      .filter(([raw]) => !found.has(raw) && !found.has(raw.replace('.03:', '.01:')))
-      .map(([id, takes]) => {
-        takes.sort((one, other) => other.amount - one.amount);
-        return {
-          id,
-          stage: METEOR,
-          places: [],
-          meteors: takes.map(({ focus }) => focus),
-          pages: takes.map(({ page }) => page),
+          ...(takes.length && { meteors: takes.map(({ focus }) => focus) }),
         };
       }),
   ];

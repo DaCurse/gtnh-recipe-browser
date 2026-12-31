@@ -6,61 +6,6 @@ const ALIKE = 2 / 3;
 const WITHIN = 1 / 2;
 const SEVERAL = 2;
 
-/** Ores until they are dusts. */
-const ORES = [
-  /^i:(gregtech):gt\.metaitem\.0(?:1:[3-7]|3:5)(\d{3})$/,
-  /^i:(bartworks):gt\.bwMetaGenerated(?:crushed\w*|dustImpure|dustPure|rawOre):(\d+)$/,
-  /^i:(miscutils):(?:crushedPurified|crushedCentrifuged|crushed|dustImpure|dustPure|oreRaw)(\w+)/,
-];
-/**
- * Items that differ only in how far something was taken: ores until they are dusts, and cracked
- * fuels. The numbered parts of a material are one thing too, whatever their shape.
- */
-const STAGES = [
-  ...ORES,
-  /^i:(gregtech:gt)\.metaitem\.0(?:1:(?:[0-289]|1\d|2\d|3[01])?|2:\d{0,2})(\d{3})$/,
-  /^i:(bartworks:gt)\.bwMetaGenerated[a-z]\w*:(\d+)$/,
-  /^f:(gregtech):(?:lightly|moderately|severely)(\w+cracked\.\w+)$/,
-];
-
-/** A stage says less about a method than what it was made from: variations take it further or less. */
-const PASSING = [...ORES, /^f:gregtech:(?:lightly|moderately|severely)\w+cracked\./];
-
-/** Everything that is made of a material, from its ore on. */
-const WHOLE = [
-  /^i:(gregtech):gt\.metaitem\.0(?:[12]:(?:\d|[12]\d|3[01])?|3:5)(\d{3})$/,
-  /^i:(bartworks):gt\.bwMetaGenerated[a-z]\w*:(\d+)$/,
-  /^i:(miscutils):(?:crushed(?:Purified|Centrifuged)?|dustImpure|dustPure|oreRaw|ore|itemDust(?:Small|Tiny)?)([A-Z]\w*)/,
-];
-
-/** The material of each item, with all stages of an ore or of a cracked fuel as one. */
-export const methodMaterials = (ids: readonly string[], family: Uint32Array) =>
-  joinMaterials(ids, family, STAGES);
-/** The material of each item, with an ore and what it is the ore of as one. */
-export const wholeMaterials = (ids: readonly string[], family: Uint32Array) =>
-  joinMaterials(ids, family, WHOLE);
-
-function joinMaterials(
-  ids: readonly string[],
-  family: Uint32Array,
-  stages: readonly RegExp[],
-): Uint32Array {
-  const first = new Map<string, number>();
-  const joined = new Map<number, number>();
-  ids.forEach((id, node) => {
-    for (const pattern of stages) {
-      const match = pattern.exec(id);
-      if (!match) continue;
-      const key = `${match[1]}:${match[2]}`;
-      const other = first.get(key);
-      if (other === undefined) first.set(key, family[node]!);
-      else joined.set(family[node]!, other);
-      return;
-    }
-  });
-  return family.map((material) => joined.get(material) ?? material);
-}
-
 export interface MethodRoute {
   /** What the route goes through, from the start to the target. */
   nodes: readonly number[];
@@ -106,8 +51,9 @@ export class ChainMethods<Route extends object> {
   private readonly known = new Map<Route, { method?: Method; compared: number }>();
 
   constructor(
-    private readonly ids: readonly string[],
     private readonly material: Uint32Array,
+    /** Whether something only says how far another thing was taken, not what a method is about. */
+    private readonly passing: (node: number) => boolean,
     private readonly describe: (route: Route) => MethodRoute,
   ) {}
 
@@ -187,7 +133,7 @@ export class ChainMethods<Route extends object> {
         .map(([material, node]) => ({
           material,
           node,
-          rank: others(material) + (PASSING.some((stage) => stage.test(this.ids[node]!)) ? 0.5 : 0),
+          rank: others(material) + (this.passing(node) ? 0.5 : 0),
         }))
         .sort((one, other) => one.rank - other.rank);
       const option = options.find(({ material }) => !taken.has(material)) ?? options[0];

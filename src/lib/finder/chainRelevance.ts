@@ -1,77 +1,15 @@
-import { wholeMaterials } from './chainMethods';
+import { materialsOf, pileOf, type Materials } from './chainMaterials';
 import { COLLECTED, TERRAIN } from './chainSources';
+import { listAt, packLists, Queue, type Lists } from './chainLists';
 import { NEVER, stagesFrom } from './chainStages';
 import type { ChainGraph } from './recipeChain';
 
-/** Lists of numbers by node, packed into two arrays. */
-export interface Lists {
-  start: Uint32Array;
-  items: Uint32Array;
-}
-
-export const listAt = ({ start, items }: Lists, node: number) =>
-  items.subarray(start[node]!, start[node + 1]!);
-
-export function packLists(
-  size: number,
-  each: (add: (node: number, item: number) => void) => void,
-): Lists {
-  const start = new Uint32Array(size + 1);
-  each((node) => start[node + 1]!++);
-  for (let node = 0; node < size; node++) start[node + 1]! += start[node]!;
-  const items = new Uint32Array(start[size]!);
-  const next = start.slice();
-  each((node, item) => (items[next[node]!++] = item));
-  return { start, items };
-}
-
-/** A binary heap of numbers with a score. */
-export class Queue {
-  private readonly values: number[] = [];
-  private readonly scores: number[] = [];
-  get size() {
-    return this.values.length;
-  }
-  get score() {
-    return this.scores[0]!;
-  }
-  push(value: number, score: number) {
-    let child = this.values.length;
-    while (child > 0) {
-      const parent = (child - 1) >> 1;
-      if (this.scores[parent]! <= score) break;
-      this.values[child] = this.values[parent]!;
-      this.scores[child] = this.scores[parent]!;
-      child = parent;
-    }
-    this.values[child] = value;
-    this.scores[child] = score;
-  }
-  pop(): number {
-    const first = this.values[0]!;
-    const value = this.values.pop()!;
-    const score = this.scores.pop()!;
-    const size = this.values.length;
-    if (size) {
-      let parent = 0;
-      for (;;) {
-        let child = parent * 2 + 1;
-        if (child >= size) break;
-        if (child + 1 < size && this.scores[child + 1]! < this.scores[child]!) child++;
-        if (this.scores[child]! >= score) break;
-        this.values[parent] = this.values[child]!;
-        this.scores[parent] = this.scores[child]!;
-        parent = child;
-      }
-      this.values[parent] = value;
-      this.scores[parent] = score;
-    }
-    return first;
-  }
-}
-
 export interface ChainLinks {
   members(node: number): readonly number[];
+  /** Which of them are groups. */
+  groups: Uint8Array;
+  /** What each recipe takes, side by side in memory, as a search goes through all of them. */
+  slots: Lists;
   groupsOf: Lists;
   consumers: Lists;
   producers: Lists;
@@ -91,6 +29,8 @@ const LINE = 5;
 
 /** What makes a route less relevant, in steps: a cost of 1 is as bad as one more step. */
 export const weights = {
+  /** Any step. */
+  step: 1.15,
   /** For each stage of the game that a machine is behind the first ones. */
   stage: 1,
   /** For each of those stages after the fifth, when a player has long had another way. */
@@ -130,121 +70,6 @@ export const weights = {
   method: 1 / 3,
 };
 
-/**
- * Which items are forms of one material: those that recipes turn into each other and back, such as
- * an ingot, its dust and its molten form, or a fluid and a cell of it.
- */
-export function materialFamilies({ ids, recipes, groups: list }: ChainGraph): {
-  family: Uint32Array;
-  /** What a recipe takes but doesn't put into its result: empty cells and hand tools. */
-  containers: ReadonlySet<number>;
-  /** What gives back a container when it is emptied. */
-  filled: ReadonlySet<number>;
-  /** The fluid in each cell. */
-  contents: ReadonlyMap<number, number>;
-} {
-  const size = ids.length;
-  const groups = new Map(list);
-  const family = Uint32Array.from({ length: size }, (_, node) => node);
-  const find = (node: number) => {
-    while (family[node] !== node) node = family[node] = family[family[node]!]!;
-    return node;
-  };
-  const key = (from: number, to: number) => from * size + to;
-  const turns = new Set<number>();
-  const fillings: Array<[content: number, container: number, full: number]> = [];
-  const emptied = new Map<number, Set<number>>();
-  const each = (node: number, visit: (item: number) => void) => {
-    const items = groups.get(node);
-    if (items) items.forEach(visit);
-    else visit(node);
-  };
-  for (const [, , inputs, outputs] of recipes) {
-    if (inputs.length === 1 && outputs.length === 1)
-      each(inputs[0]!, (from) =>
-        each(outputs[0]!, (to) => {
-          if (from !== to) turns.add(key(from, to));
-        }),
-      );
-    else if (inputs.length + outputs.length === 3 && outputs.length) {
-      const [one, other] = inputs.length === 2 ? inputs : outputs;
-      const fluid = ids[one!]!.startsWith('f:') ? one! : other!;
-      if (!ids[fluid]!.startsWith('f:')) continue;
-      const container = fluid === one ? other! : one!;
-      if (inputs.length === 2) fillings.push([fluid, container, outputs[0]!]);
-      else
-        each(inputs[0]!, (full) => {
-          const contents = emptied.get(full);
-          if (contents) contents.add(key(fluid, container));
-          else emptied.set(full, new Set([key(fluid, container)]));
-        });
-    }
-  }
-  // What gives back a fluid that went into it is no cell yet: hydrogen and chlorine make an acid
-  // that splits up again.
-  const cells = fillings.filter(([content, container, full]) =>
-    emptied.get(full)?.has(key(content, container)),
-  );
-  const held = new Map<number, Set<number>>();
-  for (const [content, container] of cells)
-    if (held.has(container)) held.get(container)!.add(content);
-    else held.set(container, new Set([content]));
-  const containers = new Set(list.flatMap(([group]) => (HAND_TOOL.test(ids[group]!) ? group : [])));
-  for (const [container, contents] of held)
-    if (!ids[container]!.startsWith('f:') && contents.size >= FLUIDS_HELD)
-      containers.add(container);
-  // An empty cell is no form of tin: other metals make it too.
-  for (const turn of turns)
-    if (containers.has(Math.floor(turn / size)) || containers.has(turn % size)) turns.delete(turn);
-  for (const turn of turns) {
-    const from = Math.floor(turn / size);
-    const to = turn % size;
-    if (from < to && turns.has(key(to, from))) family[find(from)] = find(to);
-  }
-  // Some forms only close a loop, such as a rod that is made from an ingot and ground to dust.
-  // Only single items join this way: whole materials would grow into each other.
-  const alone = new Uint8Array(size).fill(1);
-  for (let node = 0; node < size; node++)
-    if (family[node] !== node) alone[node] = alone[find(node)] = 0;
-  const into = new Set<number>();
-  for (const turn of turns) {
-    const from = Math.floor(turn / size);
-    const to = turn % size;
-    if (alone[from] && !alone[to]) into.add(key(from, find(to)));
-  }
-  for (const turn of turns) {
-    const from = Math.floor(turn / size);
-    const to = turn % size;
-    if (alone[to] && !alone[from] && into.has(key(to, find(from)))) family[to] = find(from);
-  }
-  // GregTech numbers the forms of a material alike. A gem never comes back from its dust, but
-  // going through a rod is still no other way. Ore on its way to a dust is.
-  const numbered = new Map<number, number>();
-  ids.forEach((id, node) => {
-    const form = /^i:gregtech:gt\.metaitem\.01:(\d+)$/.exec(id)?.[1];
-    if (form === undefined || +form >= 32000 || (+form >= 3000 && +form < 8000)) return;
-    const first = numbered.get(+form % 1000);
-    if (first === undefined) numbered.set(+form % 1000, node);
-    else family[find(node)] = find(first);
-  });
-  // A filled cell goes with the fluid in it, not with the empty cell.
-  const contents = new Map<number, number>();
-  for (const [content, container, full] of cells)
-    if (containers.has(container)) {
-      family[find(content)] = find(full);
-      contents.set(full, content);
-    }
-  for (let node = 0; node < size; node++) family[node] = find(node);
-  for (const [group, items] of list) {
-    const first = items.length ? family[items[0]!]! : group;
-    family[group] = items.every((item) => family[item] === first) ? first : group;
-  }
-  const filled = new Set<number>();
-  for (const [full, turns] of emptied)
-    if ([...turns].some((turn) => containers.has(turn % size))) filled.add(full);
-  return { family, containers, filled, contents };
-}
-
 const GRINDS = /:Macerator$/;
 /** What gives a thing another shape, or gets it out of what it was packed in. */
 const REPACKS = /:(Macerator|Packager|Unpackager|Canner|Fluid%20Canning)$/;
@@ -258,34 +83,29 @@ const NOTABLE = 2;
 
 /** A recipe type as NEI names it. */
 export const machineName = (id: string) => decodeURIComponent(id.slice(id.lastIndexOf(':') + 1));
-/** A container holds at least this many fluids. */
-const FLUIDS_HELD = 3;
-const HAND_TOOL = /^o:craftingTool/;
-/** Four small piles make a dust, or nine tiny ones. Nine nuggets make an ingot. */
-const SMALL =
-  /^i:(gregtech:gt\.metaitem\.01:1\d{3}$|bartworks:.*dustSmall:|miscutils:itemDustSmall)/;
-const TINY =
-  /^i:(gregtech:gt\.metaitem\.01:(\d{1,3}|9\d{3})$|bartworks:.*dustTiny:|miscutils:itemDustTiny|IC2:itemDustSmall:)/;
 const SHAPES = /:(Lathe|Fluid%20Solidifier|Cutting%20Machine|Bending%20Machine|Forming%20Press)$/;
 const RECYCLES = /:gregtech:(Macerator|Arc%20Furnace|Fluid%20Extractor)$/;
-/** What veins, small ores and meteors give. */
-const RAW_ORES = /blockores|metaitem\.03:5\d{3}$|oreRaw|RawOre|rawOre/;
 /** What only melts the dust of something. */
 const MELTS = /:Helioflux%20Melting%20Core$/;
-const ASPECTS = 'recipeType:thaumcraft:Item%20aspects';
+const ASPECTS = /^recipeType:thaumcraft:Item%20aspects$/;
 
 export class ChainRelevance {
   readonly links: ChainLinks;
+  readonly isFluid: Uint8Array;
   /** How many recipes take an item. */
   readonly uses: Float64Array;
   readonly effort: Float64Array;
   readonly weight: Float64Array;
   readonly burden: Float64Array;
   readonly hub: Float64Array;
-  readonly family: Uint32Array;
-  readonly containers: ReadonlySet<number>;
-  readonly filled: ReadonlySet<number>;
-  private readonly contents: ReadonlyMap<number, number>;
+  readonly family: Materials['family'];
+  readonly staged: Materials['staged'];
+  readonly whole: Materials['whole'];
+  readonly containers: Materials['containers'];
+  readonly filled: Materials['filled'];
+  readonly named: Materials['named'];
+  readonly ores: Materials['ores'];
+  private readonly contents: Materials['contents'];
   private cells: Map<number, number[]> | undefined;
   /** The materials that lie around everywhere. */
   private readonly terrain: ReadonlySet<number>;
@@ -299,11 +119,20 @@ export class ChainRelevance {
   ) {
     const { recipes, ids } = graph;
     const size = ids.length;
-    const groups = new Map(graph.groups);
-    const alone: number[][] = [];
-    const members = (node: number) => groups.get(node) ?? (alone[node] ??= [node]);
+    this.isFluid = Uint8Array.from(ids, (id) => (id.startsWith('f:') ? 1 : 0));
+    const lists = ids.map((_, node) => [node]);
+    const groups = new Uint8Array(size);
+    for (const [group, items] of graph.groups) {
+      lists[group] = items;
+      groups[group] = 1;
+    }
+    const members = (node: number) => lists[node]!;
     this.links = {
       members,
+      groups,
+      slots: packLists(recipes.length, (add) =>
+        recipes.forEach(([, , inputs], recipe) => inputs.forEach((input) => add(recipe, input))),
+      ),
       groupsOf: packLists(size, (add) => {
         for (const [group, items] of graph.groups) for (const item of items) add(item, group);
       }),
@@ -323,13 +152,26 @@ export class ChainRelevance {
         }),
       ),
     };
-    this.recycling = new Set(graph.recycling);
-    this.machineStages = (graph.machines ?? []).map((machine) => stages[machine] ?? 0);
+    const machineStages = (graph.machines ?? []).map((machine) => stages[machine] ?? 0);
+    this.machineStage = Uint8Array.from(recipes, ([shard]) => machineStages[shard] ?? 0);
+    const like = (pattern: RegExp) =>
+      Uint8Array.from(recipes, ([shard]) => (pattern.test(graph.machines?.[shard] ?? '') ? 1 : 0));
+    this.assembling = like(ASSEMBLES);
+    this.shaping = like(SHAPES);
+    this.mining = like(MINES);
+    this.dissolving = like(ASPECTS);
+    // Older downloads don't say what recycles, so there it is a guess.
+    this.recycling = graph.recycling?.length ? new Uint8Array(recipes.length) : like(RECYCLES);
+    for (const recipe of graph.recycling ?? []) this.recycling[recipe] = 1;
     // Up to there the tiers follow each other quickly, and saving one is not worth a longer way.
     const late = (tier: number) => (tier > MIDGAME ? tier : 0);
-    this.stage = Uint8Array.from(recipes, ([shard], recipe) =>
-      Math.max(this.machineStages[shard] ?? 0, late(graph.tiers?.[recipe] ?? 0)),
+    this.stage = this.machineStage.map((stage, recipe) =>
+      Math.max(stage, late(graph.tiers?.[recipe] ?? 0)),
     );
+    this.waiting = Float64Array.from(this.stage, (stage, recipe) =>
+      this.lateAt(stage, this.machineStage[recipe]),
+    );
+    this.chancy = Uint8Array.from(recipes, ([, , , , , chances]) => (chances ? 1 : 0));
     this.uses = new Float64Array(size);
     const { consumers, groupsOf } = this.links;
     const direct = (node: number) => consumers.start[node + 1]! - consumers.start[node]!;
@@ -341,10 +183,14 @@ export class ChainRelevance {
       this.uses[group] = items.reduce((most, item) => Math.max(most, this.uses[item]!), 0);
     ({
       family: this.family,
+      staged: this.staged,
+      whole: this.whole,
       containers: this.containers,
       filled: this.filled,
       contents: this.contents,
-    } = materialFamilies(graph));
+      named: this.named,
+      ores: this.ores,
+    } = materialsOf(graph));
     const family = this.family;
     this.effort = this.efforts();
     // A cell of acid is as common as the acid, though few recipes take the cell.
@@ -381,7 +227,7 @@ export class ChainRelevance {
       (_, node) =>
         weights.uses * Math.max(0, Math.log2(1 + most[family[node]!]!) - 4) +
         weights.origins * Math.max(0, Math.log2(1 + this.origins[family[node]!]!) - 3) +
-        weights.loss * Math.log2(TINY.test(ids[node]!) ? 9 : SMALL.test(ids[node]!) ? 4 : 1),
+        weights.loss * Math.log2(pileOf(this.named.get(node))),
     );
     this.burden = this.effort.map(
       (effort) => weights.extra + weights.burden * Math.log2(Math.min(2 ** 20, effort)),
@@ -390,9 +236,17 @@ export class ChainRelevance {
 
   /** When a player can run each recipe: once the machine is there, and the power that it takes. */
   private readonly stage: Uint8Array;
-  /** When a player has the machine of each shard. */
-  private readonly machineStages: readonly number[];
-  private readonly recycling: ReadonlySet<number>;
+  /** The same for the machine alone, whatever power the recipe takes. */
+  private readonly machineStage: Uint8Array;
+  private readonly waiting: Float64Array;
+  /** Which recipes give something only now and then. */
+  private readonly chancy: Uint8Array;
+  /** Which recipes do what, by the kind of machine. */
+  private readonly assembling: Uint8Array;
+  private readonly shaping: Uint8Array;
+  private readonly mining: Uint8Array;
+  private readonly dissolving: Uint8Array;
+  private readonly recycling: Uint8Array;
 
   /** What it takes to make each item: the cheapest recipe, with everything it needs. */
   private efforts(): Float64Array {
@@ -438,7 +292,7 @@ export class ChainRelevance {
    * so a route that goes on with them no longer has to do with where it started.
    */
   dissolves(recipe: number): boolean {
-    return this.machine(recipe) === ASPECTS;
+    return this.dissolving[recipe] === 1;
   }
 
   /**
@@ -446,11 +300,11 @@ export class ChainRelevance {
    * it is made of. That gives back what went in, or invents what never did: a wand that takes only
    * iron to make is ground to iron and wood.
    */
-  undoes(item: number, output: number, recipe: number, before: number): boolean {
+  private undoes(item: number, output: number, recipe: number, before: number): boolean {
     return (
       this.recycles(recipe) &&
       this.family[item] !== this.family[output] &&
-      (ASSEMBLES.test(this.machine(before)) || SHAPES.test(this.machine(before)))
+      (this.assembles(before) || this.shaping[before] === 1)
     );
   }
 
@@ -459,15 +313,22 @@ export class ChainRelevance {
    * circuit makes a programmed one, which turns back into a plain one. That makes no circuit.
    */
   swaps(recipe: number, next: number): boolean {
-    const { members } = this.links;
-    return this.graph.recipes[recipe]![2].some(
-      (slot) => slot !== next && members(slot).includes(next),
+    const { groupsOf, slots } = this.links;
+    const groups = listAt(groupsOf, next);
+    return groups.length > 0 && listAt(slots, recipe).some((slot) => groups.includes(slot));
+  }
+
+  /** Whether going on from one step to the next is possible, but hardly what anyone means. */
+  tricks(item: number, output: number, recipe: number, before: number | undefined): boolean {
+    return (
+      before !== undefined &&
+      (this.undoes(item, output, recipe, before) || this.swaps(before, output))
     );
   }
 
-  /** Whether NEI lists a recipe as recycling. Older downloads don't say, so there it is a guess. */
+  /** Whether NEI lists a recipe as recycling. */
   recycles(recipe: number): boolean {
-    return this.recycling.size ? this.recycling.has(recipe) : RECYCLES.test(this.machine(recipe));
+    return this.recycling[recipe] === 1;
   }
 
   /** Whether few have a recipe's machine early, so that it says more about a way than what goes in. */
@@ -485,18 +346,20 @@ export class ChainRelevance {
     });
   }
 
-  private readonly purposeCounts = new Map<number, number>();
+  private readonly forOneLine = new Map<number, boolean>();
   /**
-   * How many different things an item turns into. The same recipe in another machine adds nothing
-   * to that, and neither does packing the item into piles.
+   * Whether an item is hardly good for anything but the line that it belongs to, by how many
+   * different things it turns into. The same recipe in another machine adds nothing to that, and
+   * neither does packing the item into piles.
    */
-  private purposes(item: number): number {
-    const counted = this.purposeCounts.get(item);
-    if (counted !== undefined) return counted;
+  purposeMade(item: number): boolean {
+    const known = this.forOneLine.get(item);
+    if (known !== undefined) return known;
     const { members, consumers, groupsOf } = this.links;
     const results = new Set<string>();
     for (const node of [item, ...listAt(groupsOf, item)])
       for (const recipe of listAt(consumers, node)) {
+        if (results.size > PURPOSE_MADE) break;
         // Nearly every item has aspects.
         if (this.dissolves(recipe)) continue;
         const made = this.graph.recipes[recipe]![3].flatMap(members)
@@ -505,13 +368,9 @@ export class ChainRelevance {
           .filter((material) => material !== this.family[item]);
         if (made.length) results.add([...new Set(made)].sort((one, two) => one - two).join());
       }
-    this.purposeCounts.set(item, results.size);
-    return results.size;
-  }
-
-  /** Whether an item is hardly good for anything but the line that it belongs to. */
-  purposeMade(item: number): boolean {
-    return this.purposes(item) <= PURPOSE_MADE;
+    const made = results.size <= PURPOSE_MADE;
+    this.forOneLine.set(item, made);
+    return made;
   }
 
   /**
@@ -520,8 +379,7 @@ export class ChainRelevance {
    * one material.
    */
   isLine(nodes: readonly number[], starts: ReadonlySet<number>): boolean {
-    const whole = this.materials();
-    const materials = nodes.map((node) => whole[node]!);
+    const materials = nodes.map((node) => this.whole[node]!);
     const left = materials.findIndex((material) => !starts.has(material));
     const end = materials.findLastIndex((material) => material !== materials.at(-1));
     return (
@@ -530,33 +388,29 @@ export class ChainRelevance {
     );
   }
 
-  private whole: Uint32Array | undefined;
-  /** The material of each item, with an ore and what it is the ore of as one. */
-  materials(): Uint32Array {
-    return (this.whole ??= wholeMaterials(this.graph.ids, this.family));
-  }
   /**
    * The step that a route is all about: the one that turns something else into the target's
    * material. An ore already has it, and what is only ground, packed or put together isn't turned.
    */
   keyStep(steps: readonly number[], target: number): number | undefined {
-    const turn = this.turnOf(steps, target, this.materials());
+    const turn = this.turnOf(steps, target, this.whole);
     if (turn === undefined || this.assembles(turn)) return;
     if (!REPACKS.test(this.machine(turn))) return turn;
   }
 
   /** Whether a recipe puts parts together, none of which is more to the point than another. */
   assembles(recipe: number): boolean {
-    return ASSEMBLES.test(this.machine(recipe));
+    return this.assembling[recipe] === 1;
   }
 
   /** Whether a recipe digs something up, whatever it takes to do so. */
   mines(recipe: number): boolean {
-    return MINES.test(this.machine(recipe));
+    return this.mining[recipe] === 1;
   }
 
   /** The cost of getting an output that a recipe gives only now and then. */
   loss(recipe: number, output: number): number {
+    if (!this.chancy[recipe]) return 0;
     const [, , , outputs, , chances] = this.graph.recipes[recipe]!;
     const chance = chances?.[outputs.indexOf(output)] ?? 1;
     return chance < 1 ? weights.loss * -Math.log2(chance) : 0;
@@ -576,15 +430,12 @@ export class ChainRelevance {
 
   /** The cost of a machine that comes late in the game, or of the power that a recipe takes. */
   behind(recipe: number): number {
-    return (
-      weights.stage * this.machineStageOf(recipe) +
-      weights.late * Math.max(0, this.stageOf(recipe) - MIDGAME)
-    );
+    return this.waiting[recipe]!;
   }
 
-  /** The cost of a stage of the game. */
-  lateAt(stage: number): number {
-    return weights.stage * stage + weights.late * Math.max(0, stage - MIDGAME);
+  /** The cost of a stage of the game, and of a machine that may come sooner than its power. */
+  lateAt(stage: number, machine = stage): number {
+    return weights.stage * machine + weights.late * Math.max(0, stage - MIDGAME);
   }
 
   /** What the late machines of a route cost together. */
@@ -599,9 +450,14 @@ export class ChainRelevance {
     return most + weights.again * (all - most);
   }
 
+  /** What a route costs besides coming late, which is no detour. */
+  detour(steps: readonly number[], cost: number): number {
+    return cost - this.lateness(steps);
+  }
+
   /** How much a method may cost to be shown beside one that costs `first`. */
   methodLimit(first: number): number {
-    return first + 1 + first * weights.method;
+    return first + weights.step + first * weights.method;
   }
 
   /** Whether a stage of the game comes after the usual ones. */
@@ -617,19 +473,18 @@ export class ChainRelevance {
    */
   laterFor(target: number): ((recipe: number) => boolean) | undefined {
     if (!this.due) {
-      const whole = this.materials();
-      const forms = new Map<number, number>();
-      for (const material of whole) forms.set(material, (forms.get(material) ?? 0) + 1);
-      // A hammer head of infinity that nothing makes says nothing about when a player has infinity.
-      this.due = stagesFrom(this.graph, this, (node, made) =>
-        made || (forms.get(whole[node]!)! > 1 && !RAW_ORES.test(this.graph.ids[node]!))
-          ? undefined
-          : 0,
-      );
+      const { whole, ores } = this;
+      // What nothing makes is simply there. A hammer head that nothing makes is not: its metal is
+      // made. Neither is what only a cell of it gives.
+      const made = new Set([...ores].map((ore) => whole[ore]!));
+      for (const [, , inputs, outputs] of this.graph.recipes)
+        for (const output of outputs)
+          if (!inputs.some((slot) => whole[slot] === whole[output])) made.add(whole[output]!);
+      this.due = stagesFrom(this.graph, this, (node) => (made.has(whole[node]!) ? undefined : 0));
     }
     const due = this.due[target]!;
     if (due <= MIDGAME || due >= NEVER) return;
-    const whole = this.materials();
+    const whole = this.whole;
     return (recipe) =>
       this.machineStageOf(recipe) > due &&
       !this.assembles(recipe) &&
@@ -648,7 +503,7 @@ export class ChainRelevance {
 
   /** When a player has the machine, whatever power the recipe takes. */
   machineStageOf(recipe: number): number {
-    return this.machineStages[this.graph.recipes[recipe]![0]] ?? 0;
+    return this.machineStage[recipe]!;
   }
 
   /** A fluid and the cells of it. */
@@ -659,6 +514,11 @@ export class ChainRelevance {
         this.cells.set(content, [...(this.cells.get(content) ?? [content]), cell]);
     }
     return this.cells.get(fluid) ?? [fluid];
+  }
+
+  /** Everything that a recipe can take. */
+  inputsOf(recipe: number): number[] {
+    return this.graph.recipes[recipe]![2].flatMap(this.links.members);
   }
 
   /** An item without the cell that it may be in. */
@@ -672,7 +532,7 @@ export class ChainRelevance {
 
   /** The cost of any recipe that takes `carried` and also needs `extras`. */
   effortOf(carried: number, extras: number, burden: number): number {
-    return 1 + weights.share * Math.log2(1 + extras / carried) + burden;
+    return weights.step + weights.share * Math.log2(1 + extras / carried) + burden;
   }
 
   /** The cost of carrying on `carried` through a recipe that also needs `extras`. */

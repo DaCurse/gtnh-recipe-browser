@@ -1,5 +1,5 @@
-import { listAt, Queue, weights, type ChainRelevance } from './chainRelevance';
-import type { ChainRecipe } from './recipeChain';
+import { listAt, Queue } from './chainLists';
+import { weights, type ChainRelevance } from './chainRelevance';
 import type { Passage } from './recipeChainPassage';
 
 /** How much worse than the best route others may be. Long lines differ by more. */
@@ -39,15 +39,27 @@ interface AheadOptions {
   pause: () => Promise<void>;
 }
 
+/** The way from an item, as the steps and what it goes through. */
+export function wayFrom({ via, onto }: Ways, start: number, target: number, passage?: Passage) {
+  // The lists keep those that still have to go through something apart.
+  const size = passage ? onto.length / 2 : onto.length;
+  const steps: number[] = [];
+  const nodes = [start];
+  for (let place = passage ? start + size : start; place !== target; place = onto[place]!) {
+    steps.push(via[place]!);
+    nodes.push(onto[place]! % size);
+  }
+  return { steps, nodes };
+}
+
 /** The cheapest way from every item to the target, as if nothing on the way were known. */
 export async function waysTo(
   relevance: ChainRelevance,
-  recipes: readonly ChainRecipe[],
   target: number,
   { ends, known, allowed, idle, spread, passage, pause }: AheadOptions,
 ): Promise<Ways> {
   const { weight, burden, hub, family } = relevance;
-  const { members, groupsOf, producers } = relevance.links;
+  const { members, groupsOf, producers, slots, groups } = relevance.links;
   const count = family.length;
   const size = passage ? 2 * count : count;
   const ahead = new Float64Array(size).fill(Infinity);
@@ -76,29 +88,41 @@ export async function waysTo(
     if (!end || spread !== undefined) queue.push(at, cost);
     if (end && (own || !passage)) enough = Math.min(enough, cost + (spread ?? slack(cost) + 4));
   };
+  /** Whether a way that costs this much at least could be better than what there is. */
+  const open = (item: number, least: number) =>
+    ahead[item + half]! > least || (passage !== undefined && ahead[item + count]! > least);
+  const better = (slot: number, least: number) =>
+    groups[slot] ? members(slot).some((item) => open(item, least)) : open(slot, least);
   const visit = (from: number, base: number) => {
     const next = base ? onto[place]! % count : -1;
+    const least = base + weights.step;
     for (const recipe of listAt(producers, from)) {
-      if (base && relevance.dissolves(recipe)) continue;
-      const slots = recipes[recipe]![2];
-      const loss = relevance.loss(recipe, from);
+      const first = slots.start[recipe]!;
+      const last = slots.start[recipe + 1]!;
+      // Most recipes only take what has a better way already.
+      let useful = false;
+      for (let at = first; at < last && !useful; at++) useful = better(slots.items[at]!, least);
+      if (!useful || (base && relevance.dissolves(recipe))) continue;
       let heavy = 0;
       let loads = 0;
-      for (const slot of slots)
-        if (!known.has(slot)) {
-          heavy += weight[slot]!;
-          loads += burden[slot]!;
-        }
+      for (let at = first; at < last; at++) {
+        const slot = slots.items[at]!;
+        if (known.has(slot)) continue;
+        heavy += weight[slot]!;
+        loads += burden[slot]!;
+      }
       const behind = relevance.behind(recipe);
       const wait =
-        waits(late, behind) + (next >= 0 && relevance.swaps(recipe, next) ? weights.trick : 0);
-      for (const slot of slots) {
-        if (idle?.(recipe, slot, from)) continue;
+        relevance.loss(recipe, from) +
+        waits(late, behind) +
+        (next >= 0 && relevance.swaps(recipe, next) ? weights.trick : 0);
+      for (let at = first; at < last; at++) {
+        const slot = slots.items[at]!;
+        if (!better(slot, least) || idle?.(recipe, slot, from)) continue;
         const there = known.has(slot);
         const own = weight[slot]!;
         const plain =
           base +
-          loss +
           wait +
           relevance.effortOf(
             own,
@@ -134,19 +158,34 @@ export async function waysTo(
   return { ahead, latest, via, onto };
 }
 
+/** The same with only later machines to turn other things into the target's material. */
+export function laterWaysTo(
+  relevance: ChainRelevance,
+  target: number,
+  isLater: (recipe: number) => boolean,
+  options: AheadOptions,
+): Promise<Ways> {
+  const { family } = relevance;
+  return waysTo(relevance, target, {
+    ...options,
+    idle: (recipe, slot, output) =>
+      (family[output] === family[target] && family[slot] !== family[target] && !isLater(recipe)) ||
+      !!options.idle?.(recipe, slot, output),
+  });
+}
+
 /**
  * How many steps each item is away from the target at least, with 255 for those out of reach. As in
  * `Ways`, the second half is for those that still have to go through something.
  */
 export async function hopsTo(
   relevance: ChainRelevance,
-  recipes: readonly ChainRecipe[],
   target: number,
   maxDepth: number,
   pause: () => Promise<void>,
   passage?: Passage,
 ): Promise<Uint8Array> {
-  const { members, groupsOf, producers } = relevance.links;
+  const { members, groupsOf, producers, slots } = relevance.links;
   const count = relevance.family.length;
   const hops = new Uint8Array(passage ? 2 * count : count).fill(255);
   const queue: number[] = [];
@@ -165,11 +204,12 @@ export async function hopsTo(
     const visit = (from: number) => {
       for (const recipe of listAt(producers, from))
         if (node === target || !relevance.dissolves(recipe))
-          for (const item of recipes[recipe]![2].flatMap(members)) {
-            reach(item + half, next);
-            if (passage && !half && passage.toll(recipe, item) < Infinity)
-              reach(item + count, next);
-          }
+          for (const slot of listAt(slots, recipe))
+            for (const item of members(slot)) {
+              reach(item + half, next);
+              if (passage && !half && passage.toll(recipe, item) < Infinity)
+                reach(item + count, next);
+            }
     };
     visit(node);
     for (const group of listAt(groupsOf, node)) visit(group);

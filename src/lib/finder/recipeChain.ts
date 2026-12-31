@@ -3,7 +3,9 @@ import { ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
 import { searchWithExtras } from './recipeChainExtras';
 import { passageOf } from './recipeChainPassage';
-import { findSources, surveySources, type ChainLine, type ChainWay } from './recipeChainSources';
+import { surveySources, type SourceSurvey } from './chainSurvey';
+import type { ChainLine, ChainWay } from './chainSourceWays';
+import { findSources } from './recipeChainSources';
 /** Dataset-derived incidence graph. Nodes keep exact IDs, including NBT and fluid identity. */
 export type ChainRecipe = [
   shard: number,
@@ -161,6 +163,23 @@ function withoutResearch(graph: ChainGraph): ChainGraph {
   };
 }
 
+/** A recipe that gives any of a group gives each item of it. No dataset has one so far. */
+function withExactOutputs(graph: ChainGraph): ChainGraph {
+  const groups = new Map(graph.groups);
+  if (!graph.recipes.some(([, , , outputs]) => outputs.some((output) => groups.has(output))))
+    return graph;
+  return {
+    ...graph,
+    recipes: graph.recipes.map(([shard, record, inputs, outputs, tools]) => [
+      shard,
+      record,
+      inputs,
+      outputs.flatMap((output) => groups.get(output) ?? output),
+      tools,
+    ]),
+  };
+}
+
 /** Reachability, not a quantity/energy planner. Never invents edges between material forms. */
 export class RecipeChainGraph {
   private readonly lookup: Map<string, number>;
@@ -168,10 +187,10 @@ export class RecipeChainGraph {
   private readonly memberOf = new Map<number, number[]>();
   private readonly consumers = new Map<number, number[]>();
   private relevance?: ChainRelevance;
-  private survey?: ReturnType<typeof surveySources>;
+  private survey?: SourceSurvey;
   private readonly graph: ChainGraph;
   constructor(everything: ChainGraph) {
-    const graph = (this.graph = withoutResearch(everything));
+    const graph = (this.graph = withExactOutputs(withoutResearch(everything)));
     this.lookup = new Map(graph.ids.map((id, index) => [id, index]));
     this.members = new Map(graph.groups);
     for (const [group, members] of graph.groups)
@@ -247,7 +266,6 @@ export class RecipeChainGraph {
     const via = new Int32Array(this.graph.ids.length).fill(-1);
     const representative = new Int32Array(this.graph.ids.length).fill(-1);
     const fired = new Uint8Array(this.graph.recipes.length);
-    const trigger = new Int32Array(this.graph.recipes.length).fill(-1);
     const queue: number[] = [];
     let considered = 0;
     const mark = (id: number, level: number, recipe: number, actual = id) => {
@@ -282,16 +300,13 @@ export class RecipeChainGraph {
         if (fired[index] || excluded.has(index)) continue;
         considered++;
         const recipe = this.graph.recipes[index]!;
-        if (options.allowExtras) {
-          if (!recipe[2].includes(current)) continue; // Tools/circuits are not conversion sources.
-        } else if (
+        if (
           ![...recipe[2], ...recipe[4]].every(
             (id) => depth[id]! >= 0 && depth[id]! <= depth[current]!,
           )
         )
           continue;
         fired[index] = 1;
-        trigger[index] = current;
         for (const output of recipe[3]) publish(output, depth[current]! + 1, index);
       }
       if (head % 2048 === 0) {
@@ -312,8 +327,7 @@ export class RecipeChainGraph {
         if (index < 0 || steps.has(index)) return true;
         if (steps.size >= 128) return false;
         const recipe = this.graph.recipes[index]!;
-        const dependencies = options.allowExtras ? [trigger[index]!] : [...recipe[2], ...recipe[4]];
-        for (const input of dependencies) {
+        for (const input of [...recipe[2], ...recipe[4]]) {
           const actual = representative[input]!;
           if (!visit(actual < 0 ? input : actual)) return false;
         }

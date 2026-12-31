@@ -58,7 +58,7 @@ try {
   // An intermediate counts like an input or output.
   const chainOf = (input, output) =>
     `${SITE_URL}?page=finder&finder-mode=chain&input=${input}&output=${output}`;
-  await page.goto(chainOf('i:minecraft:dirt:0', 'i:gregtech:gt.metaitem.01:2019'));
+  await page.goto(chainOf('i:gregtech:gt.metaitem.03:5822', 'i:gregtech:gt.metaitem.01:2375'));
   await steps.waitFor(TIMEOUT);
   const direct = (await waitEvent('chain_search_completed', (p) => p.input_count === 1)).properties;
   assert.equal(direct.start_name, undefined);
@@ -89,10 +89,10 @@ try {
 
   await page.getByRole('button', { name: 'Add intermediate', exact: true }).click();
   const picker = page.locator('dialog.finder-picker');
-  await picker.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('Clay Dust');
-  await picker.getByRole('button', { name: 'Clay Dust', exact: true }).first().click(TIMEOUT);
+  await picker.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('Bauxite Dust');
+  await picker.getByRole('button', { name: 'Bauxite Dust', exact: true }).first().click(TIMEOUT);
   await waitEvent('finder_ingredient_added', (p) => p.side === 'through' && p.mode === 'chain');
-  await waitEvent('chain_search_completed', (p) => p.through_name === 'Clay Dust');
+  await waitEvent('chain_search_completed', (p) => p.through_name === 'Bauxite Dust');
 
   // Going on to something that the route also needs tells what it was and where it was needed.
   await page.goto(`${SITE_URL}?page=finder&finder-mode=chain&output=i:gregtech:gt.blockcasings:1`);

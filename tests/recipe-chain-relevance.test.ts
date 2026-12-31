@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ChainRelevance, materialFamilies } from '../src/lib/finder/chainRelevance';
+import { materialsOf } from '../src/lib/finder/chainMaterials';
+import { ChainRelevance } from '../src/lib/finder/chainRelevance';
 import { RecipeChainGraph, type ChainGraph } from '../src/lib/finder/recipeChain';
 import { machineStages } from '../tools/build-machine-stages';
+import { dictionary } from './dictionary-names';
 
 type Row = [inputs: string, outputs: string, machine?: string, chances?: number[]];
 
@@ -158,7 +160,7 @@ describe('recipe chain relevance', () => {
       ['f:hydrogen f:chlorine', 'f:acid'],
       ['f:acid', 'f:hydrogen f:chlorine'],
     ]);
-    const { family } = materialFamilies(graph);
+    const { family } = materialsOf(graph);
     const of = (id: string) => family[graph.ids.indexOf(id)];
     expect(of('dust')).toBe(of('ingot'));
     expect(of('rod')).toBe(of('ingot'));
@@ -436,19 +438,17 @@ describe('recipe chain relevance', () => {
     expect((await routes(ways(0.1).slice(0, 1), 'ore', 'product'))[0]).toEqual([0]);
   });
   it('does not go on with a tiny pile when there is a way to whole dusts', async () => {
-    const [clay, tiny] = ['i:gregtech:gt.metaitem.01:2805', 'i:gregtech:gt.metaitem.01:805'];
     const rows = (pile: string): Row[] => [
       ['dirt', `sand ${pile}`, 'Centrifuge'],
-      [pile, clay, 'Packager'],
+      [pile, 'dustClay', 'Packager'],
       ['dirt', 'mud', 'Mixer'],
       ['mud', 'ball', 'Extractor'],
-      ['ball', clay, 'Macerator'],
+      ['ball', 'dustClay', 'Macerator'],
     ];
-    expect((await routes(rows(tiny), 'dirt', clay))[0]).toEqual([2, 3, 4]);
-    // An ingot whose number only starts like that of a pile.
-    expect((await routes(rows('i:gregtech:gt.metaitem.01:11805'), 'dirt', clay))[0]).toEqual([
-      0, 1,
-    ]);
+    const first = async (pile: string) =>
+      (await routes(rows(pile), 'dirt', 'dustClay', dictionary('dustClay', pile)))[0];
+    expect(await first('dustTinyClay')).toEqual([2, 3, 4]);
+    expect(await first('ingotClay')).toEqual([0, 1]);
   });
   it('shows one route for a way and names the other machines in it', async () => {
     const rows: Row[] = [
@@ -660,19 +660,18 @@ describe('recipe chain relevance', () => {
     expect(await key([['ore', 'ingot', 'Electrolyzer'], ...shapes], 'plate')).toBe(-1);
   });
   it('sees that an ore already has its metal', async () => {
-    const [raw, crushed, dust, ingot, plate] = ['03:5028', '01:5028', '01:2028', '01:11028']
-      .map((id) => `i:gregtech:gt.metaitem.${id}`)
-      .concat('plate') as [string, string, string, string, string];
+    const [raw, crushed, dust, ingot] = ['rawOreIron', 'crushedIron', 'dustIron', 'ingotIron'];
     const key = async (from: string) => {
       const rows: Row[] = [
         [raw, crushed, 'Macerator'],
-        ['lead', crushed.replace('5028', '5089'), 'Macerator'],
-        [crushed.replace('5028', '5089'), dust, 'Centrifuge'],
+        ['lead', 'crushedLead', 'Macerator'],
+        ['crushedLead', dust, 'Centrifuge'],
         [crushed, dust, 'Centrifuge'],
         [dust, ingot, 'Blast Furnace'],
-        [ingot, plate, 'Bending Machine'],
+        [ingot, 'plate', 'Bending Machine'],
       ];
-      const [path] = await new RecipeChainGraph(graphOf(rows)).search([from], [ingot], {
+      const names = dictionary(raw, crushed, 'crushedLead', dust, ingot);
+      const [path] = await new RecipeChainGraph(graphOf(rows, names)).search([from], [ingot], {
         maxDepth: 12,
         allowExtras: true,
       });
@@ -732,6 +731,20 @@ describe('recipe chain relevance', () => {
     expect(await names(10)).toEqual(['coalDust']);
     expect(await names(25)).toHaveLength(2);
   });
+  it('holds no part that a method shares with the first one against it', async () => {
+    const rows: Row[] = [
+      ['i:ore', 'i:crushed', 'Mill'],
+      ['i:crushed', 'i:washed', 'Mill'],
+      ['i:washed', 'i:pure', 'Mill'],
+      ['i:pure', 'i:out', 'Mill'],
+      ['i:washed', 'i:dust', 'Mill'],
+      ['i:dust', 'i:slag', 'Mill'],
+      ['i:slag', 'i:ash', 'Mill'],
+      ['i:ash', 'i:out', 'Mill'],
+    ];
+    expect(await routes(rows, 'i:ore', 'i:out')).toHaveLength(2);
+  });
+
   it('leaves out ways that are far worse than the first until more are asked for', async () => {
     const rows: Row[] = [
       ['ore', 'product'],
@@ -832,16 +845,16 @@ describe('recipe chain relevance', () => {
     expect(await lengths([...short, ...many.flatMap(steps)])).toEqual([2, 6]);
   });
   it('finds the line of an ore from its raw form on', async () => {
-    const [raw, crushed] = ['03:5520', '01:5520'].map((id) => `i:gregtech:gt.metaitem.${id}`);
-    const line = [crushed!, 'mud', 'filtrate', 'cake', 'hydroxide', 'chloride', 'metal'];
+    const line = ['crushedIron', 'mud', 'filtrate', 'cake', 'hydroxide', 'chloride', 'metal'];
     const rows: Row[] = [
-      [raw!, crushed!, 'Macerator'],
-      ...Array.from({ length: 9 }, (_, index): Row => [crushed!, `other${index}`]),
-      [crushed!, 'plasma', 'Fusion Reactor'],
+      ['rawOreIron', 'crushedIron', 'Macerator'],
+      ...Array.from({ length: 9 }, (_, index): Row => ['crushedIron', `other${index}`]),
+      ['crushedIron', 'plasma', 'Fusion Reactor'],
       ['plasma', 'metal', 'Press'],
       ...line.slice(1).map((made, index): Row => [`${line[index]!} reagent${index}`, made]),
     ];
-    const found = await routes(rows, raw!, 'metal');
+    const names = dictionary('rawOreIron', 'crushedIron');
+    const found = await routes(rows, 'rawOreIron', 'metal', names);
     expect(found.slice(0, 2).map((route) => route.length)).toEqual([3, 7]);
   });
   it('shows another way before a third variant of the same one', async () => {

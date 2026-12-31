@@ -3,6 +3,7 @@ import { chainSources, isSourcePage, type ChainSource } from '../src/lib/finder/
 import { ChainRelevance } from '../src/lib/finder/chainRelevance';
 import { RecipeChainGraph, type ChainGraph } from '../src/lib/finder/recipeChain';
 import type { PackedSpecialRecord } from '../src/lib/dataset/datasetSchema';
+import { dictionary } from './dictionary-names';
 
 const place = (name: string) => `i:gtneioreplugin:blockDimensionDisplay_${name}:0`;
 const page = (record: Partial<PackedSpecialRecord>) => record as PackedSpecialRecord;
@@ -62,8 +63,11 @@ describe('what the world gives', () => {
       id: 'i:gregtech:gt.metaitem.03:5089',
       stage: 0,
       places: [place('Ow'), place('Ma')],
-      pages: [{ viewType: 'gt-ore-vein', id: 'vein' }],
-      falls: [{ focus: 'i:test:common:0', page: { viewType: 'meteor-ritual', id: 'common' } }],
+      pages: [
+        { viewType: 'gt-ore-vein', id: 'vein' },
+        { viewType: 'meteor-ritual', id: 'common' },
+      ],
+      meteors: ['i:test:common:0'],
     });
   });
 
@@ -85,7 +89,6 @@ describe('what the world gives', () => {
         { viewType: 'meteor-ritual', id: 'common' },
       ],
     });
-    expect(source('i:gregtech:gt.metaitem.03:5089')?.meteors).toBeUndefined();
   });
 
   it('puts underground fluids at the rocket that reaches them', () => {
@@ -200,7 +203,8 @@ describe('where something comes from', () => {
     ]);
   });
   it('lists the line that refines an ore to its own metal', async () => {
-    const [raw, metal] = ['03:5324', '01:2324'].map((id) => `i:gregtech:gt.metaitem.${id}`);
+    const [raw, metal] = ['i:rawOreIron', 'i:dustIron'];
+    const names = dictionary(raw, metal);
     const line = ['oxide', 'emulsion', 'solution', 'salt'].map((item) => `i:${item}`);
     // The acid takes more work than the ore.
     const acid = Array.from({ length: 6 }, (_, index) => `i:acid${index}`);
@@ -209,22 +213,22 @@ describe('where something comes from', () => {
       ['i:stuff', `${acid[0]!} i:soda i:silicon`],
       ['i:stuff', 'i:powder'],
       ['i:powder', line.at(-1)!],
-      [raw!, line[0]!],
+      [raw, line[0]!],
       // The same shortcut with many gases.
       ...Array.from({ length: 6 }, (_, index): [string, string, string] => [
         `${line[0]!} i:gas${index}`,
-        metal!,
+        metal,
         'Furnace',
       ]),
       ...acid.slice(1).map((made, index): [string, string] => [acid[index]!, made]),
       [`${line[0]!} ${acid.at(-1)!}`, line[1]!],
       ...line.slice(2).map((made, index): [string, string] => [line[index + 1]!, made]),
-      [line.at(-1)!, metal!, 'Electrolyzer'],
-      [`${line.at(-1)!} i:soda`, `${metal!} i:ash`, 'Electrolyzer'],
+      [line.at(-1)!, metal, 'Electrolyzer'],
+      [`${line.at(-1)!} i:soda`, `${metal} i:ash`, 'Electrolyzer'],
       [`${line.at(-1)!} i:silicon`, 'i:wafer'],
       [line.at(-1)!, 'i:aer', 'recipeType:thaumcraft:Item%20aspects'],
     ];
-    expect(await sourcesOf(rows, [raw!], metal!)).toEqual([
+    expect(await sourcesOf(rows, [raw], metal, {}, undefined, names)).toEqual([
       `${raw} < Furnace < i:oxide`,
       `${raw} < Electrolyzer < i:salt`,
     ]);
@@ -416,27 +420,49 @@ describe('where something comes from', () => {
     ]);
   });
 
+  it('takes what is in everything for no less of an alloy', async () => {
+    const uses = Array.from({ length: 40 }, (_, index): [string, string] => [
+      'i:iron-dust',
+      `i:part${index}`,
+    ]);
+    const alloy: Array<[string, string]> = [
+      ['i:iron', 'i:iron-dust'],
+      ['i:tree', 'i:wood'],
+      ['i:wood', 'i:plank'],
+      ['i:plank', 'i:log'],
+      ['i:log', 'i:charcoal'],
+      ['i:coal', 'i:coal-dust'],
+      ['i:charcoal', 'i:coal-dust'],
+      ['i:iron-dust i:coal-dust', 'i:steel'],
+    ];
+    expect(await sourcesOf([...uses, ...alloy], ['i:iron', 'i:tree'], 'i:steel')).toEqual([
+      'i:iron < i:iron-dust',
+    ]);
+  });
+
   it('lists the ore of the output itself, however late it comes', async () => {
-    const ore = 'i:gregtech:gt.metaitem.03:5395';
-    const metal = 'i:gregtech:gt.metaitem.01:11395';
+    const [ore, metal] = ['i:rawOreIron', 'i:ingotIron'];
+    const names = dictionary(ore, metal);
     const rows: Array<[string, string]> = [
       [ore, metal],
       ['i:gem', metal],
     ];
-    expect(await sourcesOf(rows, [ore, 'i:gem'], metal, { [ore]: 12 })).toEqual([
+    expect(await sourcesOf(rows, [ore, 'i:gem'], metal, { [ore]: 12 }, undefined, names)).toEqual([
       'i:gem < i:gem',
       ore,
     ]);
   });
 
   it('digs an ore up rather than making it', async () => {
-    const ore = 'i:gregtech:gt.metaitem.03:5036';
+    const ore = 'i:rawOreIron';
     const rows: Array<[string, string]> = [
       ['i:sand', ore],
       [ore, 'i:dust'],
       ['i:dust', 'i:metal'],
     ];
-    expect(await sourcesOf(rows, ['i:sand', ore], 'i:metal')).toEqual([`${ore} < i:dust`]);
+    const names = dictionary(ore);
+    const found = await sourcesOf(rows, ['i:sand', ore], 'i:metal', {}, undefined, names);
+    expect(found).toEqual([`${ore} < i:dust`]);
   });
 
   it('leaves out what only helps the ore along', async () => {
@@ -568,13 +594,13 @@ describe('where something comes from', () => {
       machines: ['recipeType:gregtech:Press', 'recipeType:gregtech:DTPF'],
     };
     const found = async (stage: number) => {
-      const meteor = (focus: string) => ({ focus, page: { viewType: 'meteor', id: focus } });
+      const meteors = ['i:late', 'i:parts'];
       const ore: ChainSource = {
         id: 'i:raw',
         stage,
         places: [place('Ow')],
-        pages: [{ viewType: 'vein', id: 'vein' }],
-        falls: [meteor('i:late'), meteor('i:parts')],
+        pages: ['vein', ...meteors].map((id) => ({ viewType: 'page', id })),
+        meteors,
       };
       const search = new RecipeChainGraph(graph);
       const [way] = await search.sources([ore], 'i:metal', 12);

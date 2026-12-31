@@ -460,11 +460,11 @@ try {
   // A casing is made of steel, and steel of iron. A gas or coal alone makes neither.
   await open([['output', 'i:gregtech:gt.blockcasings:1']]);
   await sources
-    .getByRole('button', { name: 'Iron Dust', exact: true })
+    .getByRole('button', { name: 'Iron Ingot', exact: true })
     .waitFor({ timeout: 120000 });
   assert.equal(
     await sources.getByRole('button').first().getAttribute('title'),
-    'Blast Furnace from Iron Dust',
+    'Bricked Blast Furnace from Iron Ingot',
   );
   // Any circuit makes a programmed one, which turns back into this one. That makes no circuit.
   await open([['output', 'i:IC2:itemPartCircuit:0']]);

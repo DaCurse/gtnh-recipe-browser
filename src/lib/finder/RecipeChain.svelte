@@ -15,7 +15,7 @@
   import Select from '../ui/Select.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
   import { COLLECTED, type ChainSource } from './chainSources';
-  import type { ChainWay } from './recipeChainSources';
+  import type { ChainWay } from './chainSourceWays';
   import type { RecipeConstraints } from './recipeFinder';
   import type { RecipeView } from '../types';
   let {
@@ -52,10 +52,10 @@
   const PLACES = 4;
   /** Where a source is found, as the text before and after its name and the names that follow. */
   const whereabouts = ({ places, small, meteors, asteroid, drop }: ChainSource) => {
-    if (meteors) return { after: 'falls with a meteor that takes', links: meteors.slice(0, 1) };
     if (asteroid) return { before: 'Asteroids have' };
     if (drop) return { before: 'Mobs drop' };
-    if (!places.length) return;
+    if (!places.length)
+      return meteors && { after: 'falls with a meteor that takes', links: meteors.slice(0, 1) };
     const all = places.length <= PLACES + 1;
     return {
       after: small ? 'is found only as small ore in' : 'is found in',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ChainMethods, methodMaterials } from '../src/lib/finder/chainMethods';
+import { ChainMethods } from '../src/lib/finder/chainMethods';
 
 interface Route {
   /** What the route goes through, separated by spaces. */
@@ -30,11 +30,16 @@ function methodsOf(...routes: Route[]) {
       },
     ]),
   );
-  const materials = methodMaterials(
-    ids,
-    Uint32Array.from(ids, (_, index) => index),
+  // Crushed and purified iron are stages of one ore.
+  const stage = (id: string) => /^(?:crushed|purified)(.+)/.exec(id)?.[1];
+  const materials = Uint32Array.from(ids, (id) =>
+    ids.findIndex((other) => (stage(other) ?? other) === (stage(id) ?? id)),
   );
-  const methods = new ChainMethods<Route>(ids, materials, (route) => shapes.get(route)!);
+  const methods = new ChainMethods<Route>(
+    materials,
+    (node) => stage(ids[node]!) !== undefined,
+    (route) => shapes.get(route)!,
+  );
   routes.forEach((route, index) => methods.add(route, index));
   const names = methods.names();
   return methods.found.map(({ routes }, index) => [ids[names[index]!], routes]);
@@ -72,20 +77,12 @@ describe('methods of a chain', () => {
     ]);
   });
 
-  it('counts all stages of an ore, and of cracking a fuel, as one', () => {
-    const cracked = (how: string, fuel: string) => `f:gregtech:${how}steamcracked.${fuel}`;
+  it('counts all stages of an ore as one', () => {
     expect(
       methodsOf(
-        { way: 'i:gregtech:gt.metaitem.01:5070' },
-        { way: 'i:gregtech:gt.metaitem.01:6070 i:gregtech:gt.metaitem.01:3070' },
-        { way: 'i:gregtech:gt.metaitem.01:6089' },
-      ).map(([, routes]) => routes),
-    ).toEqual([[0, 1], [2]]);
-    expect(
-      methodsOf(
-        { way: cracked('lightly', 'butane') },
-        { way: cracked('severely', 'butane') },
-        { way: cracked('lightly', 'propane') },
+        { way: 'crushedIron' },
+        { way: 'crushedIron purifiedIron' },
+        { way: 'crushedLead' },
       ).map(([, routes]) => routes),
     ).toEqual([[0, 1], [2]]);
   });
@@ -97,10 +94,9 @@ describe('methods of a chain', () => {
   });
 
   it('names a method by what gives an ore, not by how far the ore was taken', () => {
-    expect(
-      methodsOf({ way: 'a' }, { way: 'b plasma i:gregtech:gt.metaitem.01:6070' }).map(
-        ([name]) => name,
-      ),
-    ).toEqual(['a', 'plasma']);
+    expect(methodsOf({ way: 'a' }, { way: 'b plasma crushedIron' }).map(([name]) => name)).toEqual([
+      'a',
+      'plasma',
+    ]);
   });
 });

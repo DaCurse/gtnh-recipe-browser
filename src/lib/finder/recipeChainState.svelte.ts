@@ -5,7 +5,7 @@ import type { DatasetRepository } from '../dataset/dataset';
 import type { RecipeConstraints } from './recipeFinder';
 import type { ChainSource } from './chainSources';
 import type { ChainMethod, ChainPath } from './recipeChain';
-import type { ChainStart, ChainWay } from './recipeChainSources';
+import type { ChainStart, ChainWay } from './chainSourceWays';
 import type { Recipe } from '../types';
 
 /** The methods of a wider search, added to those shown so that nothing moves. */

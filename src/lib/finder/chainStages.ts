@@ -1,4 +1,5 @@
-import { listAt, type ChainRelevance } from './chainRelevance';
+import { listAt } from './chainLists';
+import type { ChainRelevance } from './chainRelevance';
 import type { ChainGraph } from './recipeChain';
 
 /** After the last stage of the game: out of reach. */

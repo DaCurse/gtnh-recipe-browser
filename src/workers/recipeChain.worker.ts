@@ -3,7 +3,7 @@ import { openDatasetSource } from '../lib/dataset/datasetSource';
 import type { StoreVersion } from '../lib/dataset/store/storeFormat';
 import { chainSources, isSourcePage, type ChainSource } from '../lib/finder/chainSources';
 import { RecipeChainGraph } from '../lib/finder/recipeChain';
-import type { ChainLine } from '../lib/finder/recipeChainSources';
+import type { ChainLine } from '../lib/finder/chainSourceWays';
 
 let graph: RecipeChainGraph | undefined;
 let loadSources: (() => Promise<ChainSource[]>) | undefined;

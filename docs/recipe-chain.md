@@ -48,7 +48,7 @@ selects the first, and searches for routes from it as if it were the input.
   exceptions of this kind.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
-  the item that it takes. What takes a source or a machine from past the middle of the game comes after all others,
+  the item that it takes, and an ore that several bring starts with the soonest of them. What takes a source or a machine from past the middle of the game comes after all others,
   however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
 - **Lines.** The easiest way from an ore can hide the line that the pack has for it, such as monazite to samarium in 19
   steps. A few more searches back go only through purpose-made materials and set shorter ways aside, whichever gas or
@@ -66,7 +66,9 @@ selects the first, and searches for routes from it as if it were the input.
   much to be listed, or only goes on from what the easier one makes.
 - **What is left out.** Sources that only help. Water washes an ore but gives no metal, and coal turns iron to steel but
   can't do without the iron. The same goes for steps whose metal may be in something else: another ore, a bee's comb or
-  a crop's leaf. The gas that melts an old motor down doesn't give its steel either. If the best way from an ore is like that, the next best is tried, up to three times.
+  a crop's leaf. The gas that melts an old motor down doesn't give its steel either. If the best way from an ore is like
+  that, the next best is tried, up to three times. An ingredient helps if it weighs less than another one, but not if
+  that is about as easy to make: so much takes iron that it weighs little, but steel is made of it all the same.
   Ways that only craft or unpack something go too, if any other one turns something into the output's material.
 - **What always stays.** The ore of the output itself is listed however late it comes, but only as an ore that is dug up:
   what makes an ore from sand is no source of it.
@@ -149,7 +151,10 @@ every number from the graph:
 - The toll for a hub applies when a route _continues_ as it. Oxygen that joins a step from outside is a cheap
   ingredient.
 - Changing the form of a material, such as grinding an ingot, has no toll. Items that recipes turn into each other and
-  back are one material.
+  back are one material. So are those that the ore dictionary names after it, whichever mod they are from, such as
+  `o:dustTinyIron` and `o:plateIron`. What such names begin with counts as a form if at least 12 materials have it.
+  `src/lib/finder/chainMaterials.ts` works this out, along with the stages of an ore, the cells and the piles.
+- Any step costs 1.15, so of two ways that cost about the same the shorter one is first.
 - A reverse search from the target first works out the least cost from every item. It drops directions that can't arrive
   within the step limit and guides the search.
 - Taking an item apart into Thaumcraft aspects can end a route but not carry it on. Nearly every item has the common
@@ -203,12 +208,29 @@ every number from the graph:
 - The list ends when the next route, counting its repeats, falls 7 behind the first. Often that leaves one route, because
   a line in the game mostly has one way that anyone uses. **Find more routes** goes further.
 - Another method has less room: at first it may only cost one step and a third more than the first one. Charcoal to carbon takes two steps, so a
-  way through soda ash isn't worth a look, but for a platinum line of ten steps the Quantum Force Transformer is.
+  way through soda ash isn't worth a look, but for a platinum line of ten steps the Quantum Force Transformer is. Only its
+  own cost counts there, not what it shares with others.
 - What itself comes after stage 5 may have a later machine for it, such as the plasma forge (DTPF) for infinity. Its
   lateness then says nothing against it. `laterFor` in `chainRelevance.ts` tells these machines, and the best route
   through each is a method of its own behind the others. It may fall 7 behind the first one, with the cost of coming
   late left out for both. The ways without an input get them too, if they cost at most one step and a third more by
   that count. Machines that put parts together or only melt a dust don't count.
+
+### Where the code is
+
+All of it is in `src/lib/finder/`, and all of it but the search itself is shared by searches with and without an input.
+
+| File                                        | What it does                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| `chainMaterials.ts`                         | Which items are the same material, a stage of an ore, a cell or a pile |
+| `chainRelevance.ts`                         | The weights, and what they need to know about each item and recipe     |
+| `chainStages.ts`                            | How late in the game each item is within reach                         |
+| `recipeChainAhead.ts`                       | The search back from the target, for the cheapest way from every item  |
+| `recipeChainExtras.ts`, `chainRoute.ts`     | The search from an input, and what can be said of a single route       |
+| `chainRanking.ts`, `chainMethods.ts`        | Which routes are shown, in which order and under which method          |
+| `chainSources.ts`, `chainSurvey.ts`         | What the world gives, and when                                         |
+| `recipeChainSources.ts`, `chainWayJudge.ts` | The search without an input, and what a way from a source is about     |
+| `chainSourceWays.ts`                        | Which sources are listed, and which of them share a button             |
 
 `src/lib/generated/machineStages.ts` says when each machine is available. `npm run build:machine-stages` works it out
 from the newest dataset: a machine's stage follows from the parts that its cheapest recipe needs. Run it after an

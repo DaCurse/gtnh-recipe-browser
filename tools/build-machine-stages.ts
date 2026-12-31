@@ -6,7 +6,7 @@
  * consumes can be there, so an endgame machine with cheap recipes still counts as endgame.
  */
 import { writeFile } from 'node:fs/promises';
-import { listAt, packLists, Queue } from '../src/lib/finder/chainRelevance';
+import { listAt, packLists, Queue } from '../src/lib/finder/chainLists';
 import type { ChainGraph } from '../src/lib/finder/recipeChain';
 import { readChainData } from './chain-benchmark/data';
 import { readPublishedDataset } from './topic-pages/dataset';
