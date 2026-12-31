@@ -5,6 +5,13 @@ export interface SourcePage {
   id: string;
 }
 
+/** A machine that gathers a fluid from other planets. */
+interface Collector {
+  machine: string;
+  stage: number;
+  pages: SourcePage[];
+}
+
 /** Something that a player gathers in the world rather than makes. */
 export interface ChainSource {
   id: string;
@@ -20,7 +27,14 @@ export interface ChainSource {
   asteroid?: true;
   /** Whether mobs drop it. */
   drop?: true;
-  /** NEI's pages about finding it: the nearest place first, then one for each of `meteors`. */
+  /** Whether bees make it. */
+  bees?: true;
+  /** The machines that gather it from afar, the first one a player gets first. */
+  collectors?: Collector[];
+  /**
+   * NEI's pages about finding it: the nearest place first, then one for each of `meteors`, then
+   * those of the collectors.
+   */
   pages?: SourcePage[];
 }
 
@@ -67,6 +81,28 @@ const DROPS = [
   'ghast_tear',
   'wool',
 ].map((name) => `i:minecraft:${name}:0`);
+
+/** What gathers fluids from afar, by the category of its NEI pages. */
+const COLLECTORS: Record<string, { machine: string; stage?: number }> = {
+  // It draws the power that its page says.
+  'nei-gtnhintergalactic.nei.GasSiphonRecipeHandler': {
+    machine: 'i:gregtech:gt.blockmachines:15559',
+  },
+  'nei-gtnhintergalactic.nei.SpacePumpModuleRecipeHandler': {
+    machine: 'i:gregtech:gt.blockmachines:14010',
+    // The space elevator is built that late.
+    stage: 9,
+  },
+};
+/** The voltage tier that a page asks for, such as `16,384 (LuV)`. */
+function powerStage({ texts = [] }: { texts?: Array<{ text: string }> }): number {
+  const power = texts.map(({ text }) => /^([\d,]+) \(/.exec(text)?.[1]).find(Boolean);
+  return power ? Math.max(0, Math.ceil(Math.log2(Number(power.replaceAll(',', '')) / 8) / 2)) : 0;
+}
+
+/** Bees are bred long before most of what they make is of use. What takes it tells when. */
+const BEES = 4;
+const BEE_PRODUCE = 'nei-net.bdew.neiaddons.forestry.bees.BeeProduceHandler';
 
 /** Each meteor takes an awakened crystal, a lot of LP and an item that is often a late machine. */
 export const METEOR = 6;
@@ -126,7 +162,8 @@ const CRUSHED = /^i:(gregtech:gt\.metaitem\.01:5\d{3}|bartworks:gt\.bwMetaGenera
 export const isSourcePage = (logicalId: string) =>
   /^special-(gt-ore-vein|gt-small-ore|meteor-ritual|nei-gtneioreplugin\..*UndergroundFluid)-/.test(
     logicalId,
-  );
+  ) ||
+  [BEE_PRODUCE, ...Object.keys(COLLECTORS)].some((id) => logicalId.startsWith(`special-${id}-`));
 
 interface OrePayload {
   dimensionGoodsIds?: Record<string, string>;
@@ -146,8 +183,8 @@ export function dugForms(block: string): string[] {
 }
 
 /**
- * What the world gives, from NEI's pages about ore veins, small ores and underground fluids. Many
- * ores exist only as items: no vein has them, so no route can start with them.
+ * What the world gives, from NEI's pages about ore veins, small ores, fluids and bees. Many ores
+ * exist only as items: no vein has them, so no route can start with them.
  */
 export function chainSources(records: readonly PackedSpecialRecord[]): ChainSource[] {
   const found = new Map<string, Set<string>>();
@@ -167,6 +204,8 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
     [raw: string | undefined, id: string | undefined, places: string[], page: SourcePage]
   > = [];
   const fallen = new Map<string, Array<{ focus: string; amount: number; page: SourcePage }>>();
+  const collected = new Map<string, Collector[]>();
+  const hives = new Map<string, SourcePage[]>();
   for (const { id: record, category, payload, productionGoodsIds, usageGoodsIds } of records) {
     const page = { viewType: category, id: record };
     const ore = (payload ?? {}) as OrePayload;
@@ -190,6 +229,18 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
         takes.push({ focus: ore.focusGoodsId, amount: estimatedAmount, page });
         fallen.set(raw, takes);
       }
+    else if (category === BEE_PRODUCE)
+      for (const id of productionGoodsIds ?? []) hives.set(id, [...(hives.get(id) ?? []), page]);
+    else if (COLLECTORS[category])
+      for (const id of productionGoodsIds ?? []) {
+        const { machine, stage = powerStage(payload ?? {}) } = COLLECTORS[category];
+        const all = collected.get(id) ?? [];
+        const own = all.find((one) => one.machine === machine);
+        if (!own) all.push({ machine, stage, pages: [page] });
+        else if (stage >= own.stage) own.pages.push(page);
+        else Object.assign(own, { stage, pages: [page, ...own.pages] });
+        collected.set(id, all);
+      }
     else
       for (const id of productionGoodsIds ?? [])
         add(
@@ -210,6 +261,8 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
     takes.sort((one, other) => other.amount - one.amount);
     if (!found.has(raw) && !found.has(raw.replace('.03:', '.01:'))) add(raw, []);
   }
+  for (const all of collected.values()) all.sort((one, other) => one.stage - other.stage);
+  const known = new Set([...BASICS, ...DROPS, ...found.keys(), ...COLLECTED.keys()]);
   return [
     ...BASICS.map((id) => ({ id, stage: 0, places: [] })),
     ...[...COLLECTED].map(([id, { place }]) => ({ id, stage: stageAt(place), places: [place] })),
@@ -219,19 +272,36 @@ export function chainSources(records: readonly PackedSpecialRecord[]): ChainSour
       .map(([id, all]) => {
         const places = [...all].sort((one, other) => stageAt(one) - stageAt(other));
         const takes = fallen.get(id) ?? fallen.get(id.replace('.01:', '.03:')) ?? [];
+        const collectors = collected.get(id);
         const own = [...(pages.get(id) ?? [])].sort((one, other) => one.stage - other.stage);
         return {
           id,
           places,
           // A vein beats a small ore, and both come before what is farther away.
-          pages: [...own, ...takes.map(({ page }) => page)].map(({ viewType, id }) => ({
-            viewType,
-            id,
-          })),
+          pages: [
+            ...[...own, ...takes.map(({ page }) => page)].map(({ viewType, id }) => ({
+              viewType,
+              id,
+            })),
+            ...(collectors ?? []).flatMap(({ pages }) => pages),
+          ],
           stage: places.length ? stageAt(places[0]!) : takes.length ? METEOR : 9,
+          ...(collectors && { collectors }),
           ...(small.has(id) && { small: true as const }),
           ...(takes.length && { meteors: takes.map(({ focus }) => focus) }),
         };
       }),
+    ...[...collected]
+      .filter(([id]) => !known.has(id))
+      .map(([id, collectors]) => ({
+        id,
+        stage: collectors[0]!.stage,
+        places: [],
+        collectors,
+        pages: collectors.flatMap(({ pages }) => pages),
+      })),
+    ...[...hives]
+      .filter(([id]) => !known.has(id) && !collected.has(id))
+      .map(([id, pages]) => ({ id, stage: BEES, places: [], bees: true as const, pages })),
   ];
 }

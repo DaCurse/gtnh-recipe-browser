@@ -54,7 +54,7 @@ export async function findSources(
     lenient?: boolean,
   ): SourceWay | undefined => {
     const ahead = ways.ahead[begin(node)]!;
-    const way = ahead < Infinity ? judge(ways, node, lenient) : undefined;
+    const way = ahead < Infinity ? judge(ways, node, source.stage, lenient) : undefined;
     return way && { ...way, source, cost: ahead + extraCost(source, way.stage) };
   };
   /** What goes into a step that could do without, and the ingredient that it is for or its result. */
@@ -94,6 +94,8 @@ export async function findSources(
   /** Those that only help something else along: water washes an ore, but gives no metal. */
   const helpers: SourceWay[] = [];
   let best = Infinity;
+  /** The easiest way from what bees make, if the output's material is in it. */
+  let bred: SourceWay | undefined;
   const left = new Map(starts);
   left.delete(target);
   for (let round = 0, again = true; again && round < ROUNDS; round++) {
@@ -106,6 +108,16 @@ export async function findSources(
       }))
       .filter(({ cost }) => cost < Infinity)
       .sort((one, other) => one.cost - other.cost);
+    if (!round)
+      for (const [node, source] of survey.combs) {
+        const way = wayOf(ways, node, source);
+        if (way?.turn === undefined) continue;
+        const [first, given] = [way.steps[0]!, way.nodes[1]!];
+        // Some combs have a bit of everything in them.
+        const meant = !relevance.loss(first, given) || graph.recipes[first]![3][0] === given;
+        if (!meant || whole[given] !== whole[target]) continue;
+        if (way.cost < (bred?.cost ?? Infinity)) bred = way;
+      }
     again = false;
     for (const { node, source, cost } of candidates) {
       // The ore of the output itself is always worth a mention, however far away it is.
@@ -181,5 +193,16 @@ export async function findSources(
       );
     later = later.filter(({ turn, cost }) => cost <= least.get(relevance.machine(turn!))! + JOINS);
   }
-  return groupWays({ graph, relevance, target, utility, found, helpers, lines, later });
+  return groupWays({
+    graph,
+    relevance,
+    target,
+    utility,
+    found,
+    helpers,
+    lines,
+    later,
+    bred,
+    gathered: passage ? undefined : survey.gathered.get(target),
+  });
 }

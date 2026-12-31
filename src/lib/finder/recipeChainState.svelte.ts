@@ -310,8 +310,10 @@ export class RecipeChainState {
     const { source } = this;
     const way = this.ways.findIndex(({ sources }) => sources.includes(source!));
     if (!source || way < 0) return {};
-    const { sources, from, machine } = this.ways[way]!;
-    const maker = machine && this.context.repository().machineOf(machine)?.name;
+    const { sources, from, machine, collector } = this.ways[way]!;
+    const maker = collector
+      ? this.context.ingredientName(collector)
+      : machine && this.context.repository().machineOf(machine)?.name;
     return {
       start_name: this.context.ingredientName(source.id),
       start_picked: this.startPicked,

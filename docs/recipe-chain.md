@@ -46,10 +46,15 @@ selects the first, and searches for routes from it as if it were the input.
 - **Air from other places.** Nether air and toxic air have no recipe or page either, as only the code of the Air Intake
   Hatch knows of them. `COLLECTED` in `chainSources.ts` names both, with the hatch and the dimension. They are the only
   exceptions of this kind.
+- **What comes last.** The Planetary Gas Siphon and the Space Pumping Module bring fluids from other planets, and combs
+  come from bees. Their NEI pages say so, but few players have them before one of the other ways, so they follow all of
+  those: the easiest comb that is mainly made of the output, then each machine with its pages. A machine has no steps to
+  show. Nothing else starts from them, unless a fluid can't be made any sooner.
 - **How they are found.** One search back from the output gives the cheapest way from every item, with the costs below.
   Sources from later planets cost more, and so do ways that borrow an ingredient that comes late. A meteor is as late as
-  the item that it takes, and an ore that several bring starts with the soonest of them. What takes a source or a machine from past the middle of the game comes after all others,
-  however short it is: europium comes from fusion long before a player can call down the meteor with its ore.
+  the item that it takes, and an ore that several bring starts with the soonest of them. What takes a source or a
+  machine from past the middle of the game comes after all others, however short it is: europium comes from fusion long
+  before a player can call down the meteor with its ore.
 - **Lines.** The easiest way from an ore can hide the line that the pack has for it, such as monazite to samarium in 19
   steps. A few more searches back go only through purpose-made materials and set shorter ways aside, whichever gas or
   machine they take. An ore counts as the point of a way to its own metal, however much work the acids on it are:

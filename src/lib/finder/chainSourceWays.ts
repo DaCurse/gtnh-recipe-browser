@@ -21,6 +21,8 @@ export interface ChainWay {
   machine?: string;
   /** What the step takes. */
   from?: string;
+  /** The machine that gathers the output from afar, if there is nothing else to do. */
+  collector?: string;
   sources: ChainStart[];
 }
 
@@ -57,6 +59,10 @@ interface Found {
   lines: readonly SourceWay[];
   /** Ways with a machine that comes later than the output does. */
   later: readonly SourceWay[];
+  /** The easiest way from what bees make. */
+  bred?: SourceWay;
+  /** Where to find the output itself, if machines gather it from afar. */
+  gathered?: ChainSource;
 }
 
 /** Leaves out the sources of what others need too, and of what only helps them along. */
@@ -88,7 +94,7 @@ function relevantOf({ utility, found }: Found) {
 
 /** Puts the sources together that meet in what the same machine turns into the output's material. */
 export function groupWays(all: Found): ChainWay[] {
-  const { graph, relevance, target, helpers, lines, later } = all;
+  const { graph, relevance, target, helpers, lines, later, bred, gathered } = all;
   const { recipes, ids } = graph;
   const { whole, containers, weight } = relevance;
   const own = relevantOf(all);
@@ -168,5 +174,22 @@ export function groupWays(all: Found): ChainWay[] {
     if (taken.get(way) !== material || way.sources.some(({ id }) => id === source.id)) continue;
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
-  return [...ways.values()];
+  // These work, but few players have them before one of the others.
+  const last: Array<{ stage: number; way: ChainWay }> = [];
+  if (bred) {
+    const { source, steps, nodes, cost, stage } = bred;
+    const machine = named(relevance.keyStep(steps, target));
+    last.push({ stage, way: { machine, sources: [{ ...source, line: { steps, nodes, cost } }] } });
+  }
+  // Oil is in the ground too. Without anything to make it from, that is all there is to say.
+  if (gathered && (!gathered.places.length || ways.size || bred))
+    for (const { machine, stage, pages } of gathered.collectors ?? []) {
+      const line = { steps: [], nodes: [target], cost: 0 };
+      last.push({
+        stage,
+        way: { collector: machine, sources: [{ ...gathered, stage, pages, line }] },
+      });
+    }
+  last.sort((one, other) => one.stage - other.stage);
+  return [...ways.values(), ...last.map(({ way }) => way)];
 }

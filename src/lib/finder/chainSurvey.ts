@@ -59,14 +59,20 @@ export function surveySources(
     else if (members(node).some((item) => !filled.has(item) && !containers.has(item)))
       solid.add(material);
   });
+  const made = new Set(recipes.flatMap(([, , , outputs]) => outputs.flatMap(members)));
+  const { whole } = relevance;
+  const known = new Set([...made].map((item) => whole[item]!));
   const starts = new Map<number, ChainSource>();
+  /** What only bees make. A nugget of theirs is just another bit of a metal that others make. */
+  const combs = new Map<number, ChainSource>();
   for (const source of sources) {
     const node = lookup.get(source.id);
-    if (node !== undefined) starts.set(node, source);
+    if (node === undefined) continue;
+    if (!source.bees) starts.set(node, source);
+    else if (!known.has(whole[node]!)) combs.set(node, source);
   }
   // Meteors also bring whole landscapes, glass and blocks of metal. Of those only an ore counts, and
   // only if it gives something that no ore from elsewhere does.
-  const whole = relevance.whole;
   const placed = ({ meteors, places }: ChainSource) => !meteors || places.length > 0;
   const dug = new Set(
     [...starts].filter(([, source]) => placed(source)).map(([node]) => whole[node]!),
@@ -88,10 +94,17 @@ export function surveySources(
   // A meteor is as late as what it takes, and may still bring the ore of a far planet long before a
   // rocket gets there.
   const at = reckon();
+  /** What machines gather from afar. */
+  const gathered = new Map([...starts].filter(([, { collectors }]) => collectors));
+  // Nobody waits for a machine in orbit to bring what others make long before.
+  for (const [node, { places, stage }] of gathered)
+    if (!places.length && at[node]! < stage) starts.delete(node);
   for (const [node, source] of starts) {
-    const { meteors, places, pages = [] } = source;
+    const { meteors, places, pages: every = [], collectors = [] } = source;
     if (!meteors) continue;
     const nearest = places.length ? source.stage : Infinity;
+    const afar = collectors.flatMap(({ pages }) => pages);
+    const pages = every.slice(0, every.length - afar.length);
     const landed = pages.slice(0, -meteors.length);
     const falls = meteors
       .map((focus, index) => ({
@@ -108,6 +121,7 @@ export function surveySources(
         ...sooner.map(({ page }) => page),
         ...landed,
         ...falls.slice(sooner.length).map(({ page }) => page),
+        ...afar,
       ],
       stage: Math.min(nearest, falls[0]!.stage),
     });
@@ -125,11 +139,10 @@ export function surveySources(
       starts.set(raw, { id: ids[raw]!, stage, places: [], asteroid: true });
     }
   });
-  const made = new Set(recipes.flatMap(([, , , outputs]) => outputs.flatMap(members)));
   /** Neither made nor found, such as the combs of bees and the leaves of crops. */
   const foreign = (item: number) => !made.has(item) && !starts.has(item) && !ores.has(item);
   const oreForm = oreForms(graph, relevance, foreign);
-  return { starts, stages, popular, fluids, solid, foreign, oreForm };
+  return { starts, combs, gathered, stages, popular, fluids, solid, foreign, oreForm };
 }
 
 export type SourceSurvey = ReturnType<typeof surveySources>;

@@ -119,7 +119,7 @@
       />
     </div>
   {:else}
-    {#key source.id}
+    {#key source}
       <ChainOrigin
         {repository}
         pages={source.pages!}
@@ -167,7 +167,7 @@
         {@const ways = shown(chain.ways, way)}
         {#each ways as other (other)}
           <!-- Sources that meet on the way have one button, and more of them show below it. -->
-          {@const id = byMaterial(other) ? other.from! : other.sources[0]!.id}
+          {@const id = other.collector ?? (byMaterial(other) ? other.from! : other.sources[0]!.id)}
           <button
             class="mc-button small wrap"
             title={other.machine && hint(other)}
@@ -224,7 +224,9 @@
       Math.max(0, path.routes.length - 1),
     )}
     {@const route = path.routes[routeIndex] ?? path.recipes}
-    {@const found = path.status === 'found' && route.length > 0}
+    <!-- What a machine gathers from another planet takes no steps, only a look at where it is. -->
+    {@const gathered = !!way?.collector}
+    {@const found = path.status === 'found' && (route.length > 0 || gathered)}
     {@const methods = path.methods ?? []}
     {@const method = methods.find(({ routes }) => routes.includes(routeIndex))}
     {@const variations = method?.routes ?? path.routes.map((_, index) => index)}
@@ -240,7 +242,7 @@
       <h2>
         {#if target}<ItemIcon entry={target} size={40} />{/if}
         <span
-          >{label(path.targetId)}{#if found}<small
+          >{label(path.targetId)}{#if found && !gathered}<small
               >{route.length} {route.length === 1 ? 'step' : 'steps'}</small
             >{/if}</span
         >
@@ -317,7 +319,9 @@
           </div>
         {/if}
       {/snippet}
-      {#if found}
+      {#if gathered && found}
+        <div class="found-page">{@render page(chain.source!)}</div>
+      {:else if found}
         {#snippet place()}{@render page(chain.source!)}{/snippet}
         {@const origin =
           chain.source && paged(chain.source)
@@ -478,6 +482,9 @@
   .found-page {
     max-width: 550px;
     margin: 16px auto 0;
+  }
+  .chain-route .found-page {
+    margin-inline: 0;
   }
   .chain-expanding {
     height: 6px;

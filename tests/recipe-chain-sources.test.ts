@@ -95,6 +95,55 @@ describe('what the world gives', () => {
     expect(source('f:gregtech:liquid_light_oil')?.stage).toBe(10);
   });
 
+  const collector = (name: string) => `nei-gtnhintergalactic.nei.${name}RecipeHandler`;
+  const siphon = collector('GasSiphon');
+  const pump = collector('SpacePumpModule');
+  const hive = 'nei-net.bdew.neiaddons.forestry.bees.BeeProduceHandler';
+  const power = (text: string) => ({ texts: [{ text: 'EU/t:' }, { text }] });
+
+  it('knows what machines gather from other planets, by the power that they draw', () => {
+    const pages = chainSources([
+      page({ id: 'far', category: pump, productionGoodsIds: ['f:xenon'] }),
+      page({
+        id: 'hard',
+        category: siphon,
+        productionGoodsIds: ['f:xenon'],
+        payload: power('262,144 (§2§nUV§r)'),
+      }),
+      page({
+        id: 'easy',
+        category: siphon,
+        productionGoodsIds: ['f:xenon'],
+        payload: power('1,024 (§8EV§r)'),
+      }),
+      page({ category: 'fluid', productionGoodsIds: ['f:oil'], usageGoodsIds: [place('Ow')] }),
+      page({ id: 'oil', category: pump, productionGoodsIds: ['f:oil'] }),
+    ]);
+    const xenon = pages.find(({ id }) => id === 'f:xenon')!;
+    expect(xenon).toMatchObject({ stage: 4, places: [] });
+    expect(
+      xenon.collectors!.map(({ stage, pages }) => [stage, pages.map(({ id }) => id).join()]),
+    ).toEqual([
+      [4, 'easy,hard'],
+      [9, 'far'],
+    ]);
+    // What is in the ground is there long before the space elevator.
+    expect(pages.find(({ id }) => id === 'f:oil')).toMatchObject({
+      stage: 0,
+      places: [place('Ow')],
+      collectors: [{ stage: 9, pages: [{ viewType: pump, id: 'oil' }] }],
+    });
+  });
+
+  it('knows which bees make a comb', () => {
+    const pages = [{ viewType: hive, id: 'queen' }];
+    expect(
+      chainSources([
+        page({ id: 'queen', category: hive, productionGoodsIds: ['i:comb', 'i:minecraft:egg:0'] }),
+      ]).filter(({ bees }) => bees),
+    ).toEqual([{ id: 'i:comb', stage: 4, places: [], bees: true, pages }]);
+  });
+
   it('includes what there is everywhere', () => {
     expect(source('f:minecraft:water')).toEqual({ id: 'f:minecraft:water', stage: 0, places: [] });
   });
@@ -102,6 +151,8 @@ describe('what the world gives', () => {
   it('reads only the pages about ores and fluids', () => {
     expect(isSourcePage('special-gt-ore-vein-root')).toBe(true);
     expect(isSourcePage('special-meteor-ritual-root')).toBe(true);
+    for (const category of [siphon, pump, hive])
+      expect(isSourcePage(`special-${category}-root`)).toBe(true);
     expect(isSourcePage('special-thaumcraft-aspect-000')).toBe(false);
   });
 });
@@ -109,7 +160,7 @@ describe('what the world gives', () => {
 /** Recipes as text: items are separated by spaces, fluids start with `f:`. The press is not named. */
 async function sourcesOf(
   rows: Array<[inputs: string, outputs: string, machine?: string]>,
-  sources: string[],
+  sources: Array<string | ChainSource>,
   output: string,
   late: Record<string, number> = {},
   through?: string,
@@ -138,15 +189,14 @@ async function sourcesOf(
       machine.includes(':') ? machine : `recipeType:gregtech:${machine}`,
     ),
   });
-  const all = sources.map((id): ChainSource => ({
-    id,
-    stage: late[id] ?? 0,
-    places: [place('Ow')],
-  }));
+  const all = sources.map((id): ChainSource =>
+    typeof id === 'string' ? { id, stage: late[id] ?? 0, places: [place('Ow')] } : id,
+  );
   const ways = await graph.sources(all, output, 12, undefined, through);
-  return ways.map(({ machine, from, sources }) =>
+  return ways.map(({ machine, from, sources, collector }) =>
     [
       sources.map(({ id }) => id).join(' '),
+      collector,
       ...(machine?.endsWith(':Press') ? [] : [machine?.split(':').at(-1)]),
       from,
     ]
@@ -170,6 +220,41 @@ describe('where something comes from', () => {
       'i:near < i:crushed',
       'i:far < i:c',
     ]);
+  });
+
+  it('puts bees and machines in orbit behind every other way', async () => {
+    const comb = (id: string): ChainSource => ({ id, stage: 4, places: [], bees: true });
+    const gathered = (places: string[] = []): ChainSource => ({
+      id: 'f:gas',
+      stage: places.length ? 0 : 8,
+      places,
+      collectors: [
+        { machine: 'siphon', stage: 8, pages: [] },
+        { machine: 'pump', stage: 9, pages: [] },
+      ],
+    });
+    const rows: Array<[string, string, string?]> = [
+      ['i:own_comb', 'f:gas', 'Extractor'],
+      ['i:mixed_comb', 'i:oily_thing', 'Extractor'],
+      ['i:oily_thing', 'f:gas', 'Extractor'],
+      ['i:ore', 'i:a'],
+      ['i:a', 'i:b'],
+      ['i:b', 'f:gas'],
+      ['f:gas', 'f:product'],
+    ];
+    const all = ['i:ore', comb('i:own_comb'), comb('i:mixed_comb'), gathered()];
+    expect(await sourcesOf(rows, all, 'f:gas')).toEqual([
+      'i:ore < i:b',
+      'i:own_comb < Extractor',
+      'f:gas < siphon',
+      'f:gas < pump',
+    ]);
+    // Nobody waits for them to go on with a gas that they can make.
+    expect(await sourcesOf(rows, all, 'f:product')).toEqual(['i:ore < f:gas']);
+    // Without any other way, what is in the ground needs no machine in orbit.
+    expect(await sourcesOf([['f:gas', 'f:product']], [gathered([place('Ow')])], 'f:gas')).toEqual(
+      [],
+    );
   });
 
   it('only lists sources of ways that go through something', async () => {

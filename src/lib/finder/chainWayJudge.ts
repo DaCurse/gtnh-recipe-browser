@@ -43,7 +43,7 @@ export interface JudgedWay {
 /** Tells what a way from a source is about. */
 export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }: JudgeOptions) {
   const { recipes, ids, gains = [] } = graph;
-  const { starts, stages, popular, fluids, solid, foreign, oreForm } = survey;
+  const { stages, popular, fluids, solid, foreign, oreForm } = survey;
   const { family, whole, containers, weight, effort, origins, isFluid } = relevance;
   const { members } = relevance.links;
   // Europium oxide and europium make more europium, but steel and coal only change its shape.
@@ -64,8 +64,13 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
     return false;
   };
 
-  /** The way from a source, unless it is too long. */
-  const judge = (ways: Ways, start: number, lenient = false): JudgedWay | undefined => {
+  /** The way from a source that is there from some stage on, unless it is too long. */
+  const judge = (
+    ways: Ways,
+    start: number,
+    since: number,
+    lenient = false,
+  ): JudgedWay | undefined => {
     const { steps, nodes } = wayFrom(ways, start, target, passage);
     if (steps.length > maxDepth) return;
     const { ahead } = ways;
@@ -79,7 +84,7 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
     let loose = '';
     /** The ingredient that could do without. */
     let blame: number | undefined;
-    let { stage } = starts.get(start)!;
+    let stage = since;
     let machines = 0;
     let turn: number | undefined;
     for (const [index, recipe] of steps.entries()) {
