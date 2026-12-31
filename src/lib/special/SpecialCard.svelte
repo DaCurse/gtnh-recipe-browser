@@ -110,7 +110,7 @@
       {#if record.subtitle}<p>{record.subtitle}</p>{/if}
     </div>
     {#if lootBag?.combineWithTrash && enchantedBag}
-      <Checkbox bind:checked={fortune}>Fortune III</Checkbox>
+      <Checkbox bind:checked={fortune}><span class="fortune">Fortune III</span></Checkbox>
     {/if}
   </header>
   <div class="special-card-body">
@@ -200,6 +200,16 @@
   .special-card h2 {
     margin: 3px 0 0;
     overflow-wrap: anywhere;
+    color: var(--recipe-title);
+    font:
+      18px/24px Minecraft,
+      monospace;
+    text-shadow: var(--recipe-shadow);
+  }
+  .fortune {
+    display: block;
+    /* On one line with the title. */
+    margin-top: 3px;
     color: var(--recipe-title);
     font:
       18px/24px Minecraft,
