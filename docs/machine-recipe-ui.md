@@ -17,12 +17,23 @@ Recipes are drawn with the game's own slot positions, textures and progress bars
 - 166 of the 178 exported recipe types match. The rest are mostly crafting and aspects.
 - The capture tool fitted only that release and is gone. Commit `98609def` still has it in `tools/machine-ui-export`.
 
-A machine uses its captured layout only when `machineUiFor` finds the same release, mod, name, size and slots. Otherwise
-it keeps the exported grid. That is the case for:
+A machine uses its captured layout only when `machineUiFor` finds the same mod, name, size and slots, in a release that
+shares the layout. Otherwise it keeps the exported grid. That is the case for:
 
-- New or changed machines of later releases, and types that aren't GregTech's
+- New or changed machines of other releases, and types that aren't GregTech's
 - Different layouts with the same name. Identical ones may share a name
 - Overlapping slots, because some frontends replace them with rotating lists
+
+`sharedLayouts` in `machineUi.ts` lists the releases:
+
+| Release        | Captured layouts it uses                                            |
+| -------------- | ------------------------------------------------------------------- |
+| 2.9.0 to 2.9.3 | All. Centrifuges and the Heliofusion Exoticizer changed after 2.9.0 |
+| 2.9.0-RC-2     | All but fuels                                                       |
+| 2.8.0          | The three assembly lines                                            |
+
+Before adding a release, compare the `*Frontend` classes, `UIHelper` and the `*RecipeMaps` of its GT5-Unofficial tag with
+5.09.54.265. The slot check catches a changed number of slots, but not slots or arrows that only moved.
 
 Not captured: free OpenGL drawing and overlays that depend on the recipe. Known recipe data is shown as NEI-style text.
 
