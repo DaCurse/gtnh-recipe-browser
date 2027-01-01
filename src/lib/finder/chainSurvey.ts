@@ -65,8 +65,7 @@ export function surveySources(
   const starts = new Map<number, ChainSource>();
   for (const source of sources) {
     const node = lookup.get(source.id);
-    if (node === undefined) continue;
-    if (!source.aside) starts.set(node, source);
+    if (node !== undefined && !source.aside) starts.set(node, source);
   }
   // Meteors also bring whole landscapes, glass and blocks of metal. Of those only an ore counts, and
   // only if it gives something that no ore from elsewhere does.

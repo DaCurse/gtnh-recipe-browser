@@ -120,6 +120,55 @@ export interface AsideWays {
   lines: () => LastWay[];
 }
 
+function referenceOf({ recipes, shards }: ChainGraph, recipe: number): ChainReference {
+  const [shard, record] = recipes[recipe]!;
+  return { shardId: shards[shard]!, record };
+}
+
+/** The ways to come by the output itself, which take no steps. */
+function waysToItself({
+  graph,
+  relevance,
+  survey: { starts, asides, gathered },
+  target,
+}: Omit<AsideOptions, 'ahead' | 'wayOf'>): LastWay[] {
+  const { ids } = graph;
+  const found = starts.get(target);
+  const itself: LastWay[] = [];
+  const line = { steps: [], nodes: [target], cost: 0 };
+  if (!TERRAIN.includes(ids[target]!) && (!found?.places.length || found.collectors)) {
+    for (const { source, maker } of asides.flat().filter(({ node }) => node === target)) {
+      const { aside, stage, by } = source;
+      const own: Partial<ChainWay> =
+        maker !== undefined
+          ? { maker: relevance.machine(maker) }
+          : { collector: by ?? ids[target]!, ...(aside === 'mobs' && { mobs: true }) };
+      const first = maker === undefined ? undefined : referenceOf(graph, maker);
+      itself.push({
+        stage,
+        way: {
+          ...own,
+          sources: [
+            {
+              ...source,
+              line,
+              ...(first && { first }),
+              ...(aside === 'mobs' && found?.drop && { drop: true as const }),
+            },
+          ],
+        },
+      });
+    }
+  }
+  const afar = gathered.get(target);
+  for (const { machine, stage, pages } of afar?.collectors ?? [])
+    itself.push({
+      stage,
+      way: { collector: machine, sources: [{ ...afar!, stage, pages, line }] },
+    });
+  return itself;
+}
+
 export function asideWays({
   graph,
   relevance,
@@ -128,14 +177,10 @@ export function asideWays({
   ahead,
   wayOf,
 }: AsideOptions): AsideWays {
-  const { recipes, shards, ids } = graph;
+  const { recipes, ids } = graph;
   const { whole } = relevance;
-  const { starts, asides, gathered, stages } = survey;
+  const { starts, asides, stages } = survey;
   const hand = atHand(relevance, stages);
-  const reference = (recipe: number): ChainReference => {
-    const [shard, record] = recipes[recipe]!;
-    return { shardId: shards[shard]!, record };
-  };
   /** Whether the same machine makes the same of something that lies around, as methane of any plant. */
   const byAnything = (step: number, given: number) =>
     recipes.some(
@@ -195,7 +240,7 @@ export function asideWays({
           {
             ...source,
             line: { steps, nodes, cost },
-            ...(maker !== undefined && { first: reference(maker) }),
+            ...(maker !== undefined && { first: referenceOf(graph, maker) }),
           },
         ],
       },
@@ -254,41 +299,9 @@ export function asideWays({
     }
     return [...lines.values()];
   };
-  const itself: LastWay[] = [];
-  const line = { steps: [], nodes: [target], cost: 0 };
-  if (!TERRAIN.includes(ids[target]!) && (!found?.places.length || found.collectors)) {
-    for (const { source, maker } of asides.flat().filter(({ node }) => node === target)) {
-      const { aside, stage, by } = source;
-      const own: Partial<ChainWay> =
-        maker !== undefined
-          ? { maker: relevance.machine(maker) }
-          : { collector: by ?? ids[target]!, ...(aside === 'mobs' && { mobs: true }) };
-      const first = maker === undefined ? undefined : reference(maker);
-      itself.push({
-        stage,
-        way: {
-          ...own,
-          sources: [
-            {
-              ...source,
-              line,
-              ...(first && { first }),
-              ...(aside === 'mobs' && found?.drop && { drop: true as const }),
-            },
-          ],
-        },
-      });
-    }
-  }
-  const afar = gathered.get(target);
-  for (const { machine, stage, pages } of afar?.collectors ?? [])
-    itself.push({
-      stage,
-      way: { collector: machine, sources: [{ ...afar!, stage, pages, line }] },
-    });
   return {
     last,
-    itself,
+    itself: waysToItself({ graph, relevance, survey, target }),
     lines: linesOf,
     spare: spare.map(({ start, way }) => listed(start, way)),
   };

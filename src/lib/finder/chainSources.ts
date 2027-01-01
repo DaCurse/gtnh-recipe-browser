@@ -225,7 +225,10 @@ export function dugForms(block: string): string[] {
   return [`i:gregtech:gt.metaitem.03:${form}`, `i:gregtech:gt.metaitem.01:${form}`];
 }
 
-/** The same for what someone asks for, which may be an ore of BartWorks as well. */
+/**
+ * The same for an ore that someone asks for. Those of BartWorks are left out above, as their blocks
+ * stand for themselves among what meteors bring.
+ */
 export function minedForms(block: string): string[] {
   const meta = /^i:bartworks:bw\.blockores[\w.]*:(\d+)$/.exec(block)?.[1];
   return meta

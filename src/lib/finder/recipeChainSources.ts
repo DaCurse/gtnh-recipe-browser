@@ -158,9 +158,6 @@ export async function findSources(
       }
     }
   }
-  // What goes into the easiest step to the output's material may get there by another machine too: a
-  // reactor turns tungsten to osmium, and so does fusion with helium.
-  const others: SourceWay[] = [];
   const helps = pointless(found, utility);
   const own = found.filter((way) => !helps(way));
   if (!own.length) {
@@ -181,53 +178,64 @@ export async function findSources(
       helpers.length = 0;
     }
   }
-  /** What goes into the steps that ways are known for, or that any common machine does. */
-  const turned = new Set(
-    graph.recipes.flatMap(([, , , outputs], recipe) =>
-      !relevance.notable(recipe) && outputs.some((output) => family[output] === family[target])
-        ? [relevance.needsOf(recipe)]
-        : [],
-    ),
-  );
-  /** The material that each of them carries, by itself and with the machine. */
-  const direct = new Set<number>();
-  const methods = new Set<string>();
-  const methodOf = ({ turn, through }: SourceWay) =>
-    `${relevance.machine(turn!)} ${through.at(-2)!}`;
-  for (let round = 0, fresh = own; fresh.length && round < ROUNDS; round++) {
-    for (const way of fresh)
-      if (way.turn !== undefined) {
-        turned.add(relevance.needsOf(way.turn));
-        direct.add(way.through.at(-2)!);
-        methods.add(methodOf(way));
-      }
-    const ways = await waysTo(relevance, target, {
-      ...options,
-      idle: (recipe, slot, output) => {
-        const [own, made] = [family[slot]!, family[output]!];
-        if (own !== family[target] && made === family[target]) {
-          if (!relevance.notable(recipe) || relevance.assembles(recipe)) return true;
-          if (turned.has(relevance.needsOf(recipe))) return true;
-          // Going on from what turns into the output at once is only a longer form of that.
-        } else if (own !== made && direct.has(own)) return true;
-        return options.idle(recipe, slot, output);
-      },
-    });
-    fresh = [...starts].flatMap(([node, source]) => {
-      if (node === target) return [];
-      const way = wayOf(ways, node, source);
-      // Of what turns into the output anyway, the other ingredient may well be the harder one.
-      const known = way && !way.main && direct.has(way.through.at(-2)!);
-      const one = known ? wayOf(ways, node, source, true) : way;
-      return one?.main && one.turn !== undefined && one.cost <= best + SPREAD && !helps(one)
-        ? [one]
-        : [];
-    });
-    others.push(...fresh.filter((way) => !methods.has(methodOf(way))));
-  }
-  // A machine from the end of the game hides the way that everybody takes until then.
-  const late = own.filter(({ turn }) => turn !== undefined && relevance.isLate(stageOf(turn)));
-  if (late.length) {
+
+  /**
+   * What goes into the easiest step to the output's material may get there by another machine too: a
+   * reactor turns tungsten to osmium, and so does fusion with helium.
+   */
+  const waysByOthers = async () => {
+    const others: SourceWay[] = [];
+    /** What goes into the steps that ways are known for, or that any common machine does. */
+    const turned = new Set(
+      graph.recipes.flatMap(([, , , outputs], recipe) =>
+        !relevance.notable(recipe) && outputs.some((output) => family[output] === family[target])
+          ? [relevance.needsOf(recipe)]
+          : [],
+      ),
+    );
+    /** The material that each of them carries, by itself and with the machine. */
+    const direct = new Set<number>();
+    const methods = new Set<string>();
+    const methodOf = ({ turn, through }: SourceWay) =>
+      `${relevance.machine(turn!)} ${through.at(-2)!}`;
+    for (let round = 0, fresh = own; fresh.length && round < ROUNDS; round++) {
+      for (const way of fresh)
+        if (way.turn !== undefined) {
+          turned.add(relevance.needsOf(way.turn));
+          direct.add(way.through.at(-2)!);
+          methods.add(methodOf(way));
+        }
+      const ways = await waysTo(relevance, target, {
+        ...options,
+        idle: (recipe, slot, output) => {
+          const [own, made] = [family[slot]!, family[output]!];
+          if (own !== family[target] && made === family[target]) {
+            if (!relevance.notable(recipe) || relevance.assembles(recipe)) return true;
+            if (turned.has(relevance.needsOf(recipe))) return true;
+            // Going on from what turns into the output at once is only a longer form of that.
+          } else if (own !== made && direct.has(own)) return true;
+          return options.idle(recipe, slot, output);
+        },
+      });
+      fresh = [...starts].flatMap(([node, source]) => {
+        if (node === target) return [];
+        const way = wayOf(ways, node, source);
+        // Of what turns into the output anyway, the other ingredient may well be the harder one.
+        const known = way && !way.main && direct.has(way.through.at(-2)!);
+        const one = known ? wayOf(ways, node, source, true) : way;
+        return one?.main && one.turn !== undefined && one.cost <= best + SPREAD && !helps(one)
+          ? [one]
+          : [];
+      });
+      others.push(...fresh.filter((way) => !methods.has(methodOf(way))));
+    }
+    return others;
+  };
+  /** A machine from the end of the game hides the way that everybody takes until then. */
+  const waysUntilLate = async () => {
+    const sooner: SourceWay[] = [];
+    const late = own.filter(({ turn }) => turn !== undefined && relevance.isLate(stageOf(turn)));
+    if (!late.length) return sooner;
     const when = Math.min(...late.map(({ turn }) => stageOf(turn!)));
     const ways = await waysTo(relevance, target, {
       ...options,
@@ -236,46 +244,51 @@ export async function findSources(
     for (const { nodes, source, steps, cost } of late) {
       const way = wayOf(ways, nodes[0]!, source, true);
       if (!way?.main || way.turn === undefined || way.cost > cost + SPREAD) continue;
-      if (relevance.latestOf(way.steps) < relevance.latestOf(steps)) others.push(way);
+      if (relevance.latestOf(way.steps) < relevance.latestOf(steps)) sooner.push(way);
     }
-  }
-  // The easiest way from an ore hides the line that the pack has for it, which is worth a look too.
-  const lines: SourceWay[] = [];
-  /** What the shorter ways turn into the output's material, with whichever gas or machine. */
-  const short = new Set<number>();
-  const purposeMade = (item: number) =>
-    relevance.purposeMade(item) || oreForm[item] === 1 || family[item] === family[target];
-  const unlined = new Map(
-    found
-      .filter(({ source, nodes }) => isOre(source) || grown.has(nodes[0]!))
-      .map((one) => [one.nodes[0]!, one]),
-  );
-  const furthest = Math.max(...[...unlined.values()].map(({ cost }) => cost));
-  for (let round = 0; round < ROUNDS && unlined.size; round++) {
-    const ways = await waysTo(relevance, target, {
-      ...options,
-      idle: (recipe, slot, output) =>
-        (family[output] === family[target] && short.has(family[slot]!)) ||
-        options.idle(recipe, slot, output),
-      ends: new Set(unlined.keys()),
-      allowed: purposeMade,
-      spread: furthest * weights.longer,
-    });
-    const before = short.size;
-    for (const [node, { source, cost: least }] of unlined) {
-      const way = wayOf(ways, node, source);
-      if (!way || way.cost > least * weights.longer) continue;
-      if (relevance.isLine(way.nodes, new Set([whole[node]!]))) {
-        unlined.delete(node);
-        if (way.main && way.nodes.slice(1).every(purposeMade)) lines.push(way);
-      } else if (way.turn !== undefined) short.add(way.through.at(-2)!);
+    return sooner;
+  };
+  /** The easiest way from an ore hides the line that the pack has for it, which is worth a look too. */
+  const linesOfThePack = async () => {
+    const lines: SourceWay[] = [];
+    /** What the shorter ways turn into the output's material, with whichever gas or machine. */
+    const short = new Set<number>();
+    const purposeMade = (item: number) =>
+      relevance.purposeMade(item) || oreForm[item] === 1 || family[item] === family[target];
+    const unlined = new Map(
+      found
+        .filter(({ source, nodes }) => isOre(source) || grown.has(nodes[0]!))
+        .map((one) => [one.nodes[0]!, one]),
+    );
+    const furthest = Math.max(...[...unlined.values()].map(({ cost }) => cost));
+    for (let round = 0; round < ROUNDS && unlined.size; round++) {
+      const ways = await waysTo(relevance, target, {
+        ...options,
+        idle: (recipe, slot, output) =>
+          (family[output] === family[target] && short.has(family[slot]!)) ||
+          options.idle(recipe, slot, output),
+        ends: new Set(unlined.keys()),
+        allowed: purposeMade,
+        spread: furthest * weights.longer,
+      });
+      const before = short.size;
+      for (const [node, { source, cost: least }] of unlined) {
+        const way = wayOf(ways, node, source);
+        if (!way || way.cost > least * weights.longer) continue;
+        if (relevance.isLine(way.nodes, new Set([whole[node]!]))) {
+          unlined.delete(node);
+          if (way.main && way.nodes.slice(1).every(purposeMade)) lines.push(way);
+        } else if (way.turn !== undefined) short.add(way.through.at(-2)!);
+      }
+      if (short.size === before) break;
     }
-    if (short.size === before) break;
-  }
-  const isLater = relevance.laterFor(target);
-  // What only comes late in the game may have a later machine for it, which is no detour then.
-  let later: SourceWay[] = [];
-  if (isLater && best < Infinity) {
+    return lines;
+  };
+  /** What only comes late in the game may have a later machine for it, which is no detour then. */
+  const laterWays = async () => {
+    const isLater = relevance.laterFor(target);
+    if (!isLater || best === Infinity) return [];
+    const later: SourceWay[] = [];
     const ways = await laterWaysTo(relevance, target, isLater, options);
     /** What a way costs besides coming late. */
     const detour = ({ cost, stage, steps }: SourceWay) =>
@@ -293,8 +306,9 @@ export async function findSources(
         relevance.machine(turn!),
         Math.min(cost, least.get(relevance.machine(turn!)) ?? cost),
       );
-    later = later.filter(({ turn, cost }) => cost <= least.get(relevance.machine(turn!))! + JOINS);
-  }
+    return later.filter(({ turn, cost }) => cost <= least.get(relevance.machine(turn!))! + JOINS);
+  };
+
   // Each stands by itself, unless it is among the others now.
   const used = new Set(own.map(({ nodes }) => nodes[0]!));
   const apart = asides.last.filter(({ way: { sources } }) => !used.has(sources[0]!.line.nodes[0]!));
@@ -304,9 +318,9 @@ export async function findSources(
     target,
     found: own,
     helpers,
-    lines,
-    others,
-    later,
+    others: [...(await waysByOthers()), ...(await waysUntilLate())],
+    lines: await linesOfThePack(),
+    later: await laterWays(),
     asides: { ...asides, last: apart, itself: passage ? [] : asides.itself },
     instead: !!instead,
   });
