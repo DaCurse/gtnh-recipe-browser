@@ -1,6 +1,6 @@
 import { trackEvent } from '../analytics';
 import { questAnalyticsProperties } from './analytics';
-import { completeTouchGesture } from '../items/itemTouch.svelte';
+import { completeGesture } from '../items/itemTouch.svelte';
 import type { QuestPreviewRepository } from './linksTypes';
 
 interface Preview {
@@ -65,7 +65,7 @@ class QuestPreviewState {
         if (quest) trackEvent('quest_touch_preview', questAnalyticsProperties(quest, repository));
         return;
       }
-      completeTouchGesture('opened');
+      completeGesture('opened');
     }
     this.clear();
     open();

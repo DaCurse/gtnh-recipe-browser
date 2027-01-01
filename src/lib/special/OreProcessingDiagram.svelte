@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ItemTouch } from '../items/itemTouch.svelte';
+  import { ItemTouch, mouseHint } from '../items/itemTouch.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { oreCycle } from '../items/oreCycle';
@@ -200,8 +200,8 @@
     {y}
     notes={tooltip.notes}
     action={tooltip.machine
-      ? 'Click: Usages · Right-click: Recipes'
-      : 'Left-click: Recipes · Right-click: Usages'}
+      ? mouseHint('Click: Usages', 'Right-click: Recipes')
+      : mouseHint('Left-click: Recipes', 'Right-click: Usages')}
   />
 {/if}
 

@@ -1,5 +1,6 @@
 import { getContext, setContext } from 'svelte';
 import type { CatalogEntry } from '../types';
+import { completeGesture } from './itemTouch.svelte';
 
 interface ItemPlace {
   key: string;
@@ -49,7 +50,7 @@ export class ItemPlaces {
   /** What the tooltip of an item adds to its other mouse actions. */
   get hint(): string {
     const names = this.list.map(({ name }) => name);
-    return names.length ? ` · Drag: ${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : '';
+    return names.length ? `Drag: ${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : '';
   }
 
   put(place: string, id: string): void {
@@ -99,7 +100,9 @@ export class ItemPlaces {
       if (event.pointerId !== pointer?.id) return;
       const dragged = this.dragged;
       stop();
-      if (dragged?.over) this.put(dragged.over, dragged.entry.id);
+      if (!dragged?.over) return;
+      completeGesture('dragged');
+      this.put(dragged.over, dragged.entry.id);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !this.dragged) return;

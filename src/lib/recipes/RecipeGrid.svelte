@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ItemTouch } from '../items/itemTouch.svelte';
+  import { ItemTouch, mouseHint } from '../items/itemTouch.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import IngredientChoice from '../items/IngredientChoice.svelte';
   import ItemIcon from '../items/ItemIcon.svelte';
@@ -236,10 +236,12 @@
     x={tooltipX}
     y={tooltipY}
     action={tooltipGroupId
-      ? tooltipIngredient?.ingredientGroupKind === 'oreDict'
-        ? 'Click to choose current item or ore dictionary entry'
-        : 'Click to choose current item or interchangeable ingredient group'
-      : `Left-click: Recipes · Right-click: Usages${places.hint}`}
+      ? mouseHint(
+          tooltipIngredient?.ingredientGroupKind === 'oreDict'
+            ? 'Click to choose current item or ore dictionary entry'
+            : 'Click to choose current item or interchangeable ingredient group',
+        )
+      : mouseHint('Left-click: Recipes', 'Right-click: Usages', places)}
   />
 {/if}
 

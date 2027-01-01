@@ -1,7 +1,7 @@
 <script lang="ts">
   import { trackEvent } from '../analytics';
   import { thaumcraftUiFor } from './thaumcraftUi';
-  import { ItemTouch } from '../items/itemTouch.svelte';
+  import { ItemTouch, mouseHint } from '../items/itemTouch.svelte';
   import type { CatalogEntry, Recipe, RecipeView } from '../types';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import ItemActionRow from '../items/ItemActionRow.svelte';
@@ -218,7 +218,7 @@
     entry={crafter}
     x={tooltipX}
     y={tooltipY}
-    action="Click: Machines · Right-click: Usages"
+    action={mouseHint('Click: Machines', 'Right-click: Usages')}
   />
 {/if}
 

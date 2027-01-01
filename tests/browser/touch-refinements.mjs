@@ -180,7 +180,7 @@ try {
   );
   assert.deepEqual(
     await page.evaluate(() => JSON.parse(localStorage.getItem('gtnh-touch-tutorial-v1'))),
-    { opened: true, held: true },
+    { opened: true, held: true, clicked: false, rightClicked: false, dragged: false },
   );
 
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -201,6 +201,31 @@ try {
   );
   if (screenshots)
     await desktopPage.screenshot({ path: `${screenshots}/tooltip-help-desktop.png` });
+
+  // With a mouse too, each hint goes once the visitor did what it says.
+  const hint = desktopPage.locator('.floating-tooltip .tooltip-action');
+  const plainSlot = desktopPage.locator('.recipe-list .ingredient:not(:has(.ore-count))').first();
+  const inspect = async () => {
+    await desktopPage.mouse.move(2, 2);
+    await plainSlot.hover();
+    await desktopPage
+      .locator('.floating-tooltip .minecraft-tooltip:not(.tooltip-skeleton)')
+      .waitFor();
+    return (await hint.count()) ? hint.innerText() : undefined;
+  };
+  const listed = desktopPage.locator('.item-listed').first();
+  if (await listed.isVisible()) await listed.click({ button: 'right' });
+  assert.equal(await inspect(), 'Left-click: Recipes · Right-click: Usages');
+  const usages = desktopPage.waitForURL((url) => url.searchParams.get('view') === 'usages');
+  await plainSlot.click({ button: 'right' });
+  await usages;
+  await desktopPage.goto(itemUrl.href);
+  await plainSlot.waitFor({ timeout: 45_000 });
+  assert.equal(await inspect(), 'Left-click: Recipes');
+  await plainSlot.click();
+  await desktopPage.goto(itemUrl.href);
+  await plainSlot.waitFor({ timeout: 45_000 });
+  assert.equal(await inspect(), undefined, 'Nothing is left to explain');
   assert.deepEqual(errors, []);
   console.log(
     'Cold-start carousel placeholders, text-free tooltip skeletons, independent persistent gesture hints, smaller help, inert modal icon, single title and touch selection prevention passed.',

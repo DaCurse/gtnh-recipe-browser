@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ItemTouch } from '../items/itemTouch.svelte';
+  import { ItemTouch, mouseHint } from '../items/itemTouch.svelte';
   import { resolveCatalogVariant } from '../catalog/catalogVariants';
   import CatalogVariantIcon from '../catalog/CatalogVariantIcon.svelte';
   import VariantPicker from '../catalog/VariantPicker.svelte';
@@ -504,8 +504,10 @@
     x={tooltipX}
     y={tooltipY}
     action={tooltipGoods?.oreDictionaryId
-      ? 'Left-click: Recipes · Right-click: Usages · Ore dictionary'
-      : `Left-click: Recipes · Right-click: Usages${places.hint}`}
+      ? [mouseHint('Left-click: Recipes', 'Right-click: Usages'), 'Ore dictionary']
+          .filter(Boolean)
+          .join(' · ')
+      : mouseHint('Left-click: Recipes', 'Right-click: Usages', places)}
     notes={tooltipNotes}
   />
 {/if}

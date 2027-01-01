@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ItemTouch, clearItemTouch, openItemActions } from '../items/itemTouch.svelte';
+  import { ItemTouch, clearItemTouch, mouseHint, openItemActions } from '../items/itemTouch.svelte';
   import { keyboardModifiers } from '../ui/keyboardModifiers.svelte';
   import type { RecipeView } from '../types';
   import { onMount, untrack } from 'svelte';
@@ -536,7 +536,7 @@
 
   function variantAction(entry: CatalogBrowseEntry): string | undefined {
     if (entry.variantKind === 'single') return undefined;
-    return `Click to choose one of ${variantSummary(entry)}`;
+    return mouseHint(`Click to choose one of ${variantSummary(entry)}`);
   }
 
   function requestMoreItems() {

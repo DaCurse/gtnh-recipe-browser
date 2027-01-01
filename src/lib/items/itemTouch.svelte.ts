@@ -40,6 +40,16 @@ interface TouchOptions {
   clearHover?: () => void;
 }
 
+/** What tooltips explain until it was done once: two on touch, then three with a mouse. */
+const GESTURES = ['opened', 'held', 'clicked', 'rightClicked', 'dragged'] as const;
+type Gesture = (typeof GESTURES)[number];
+
+function learned(saved: Partial<Record<Gesture, unknown>> | null): Record<Gesture, boolean> {
+  return Object.fromEntries(
+    GESTURES.map((gesture) => [gesture, saved?.[gesture] === true]),
+  ) as Record<Gesture, boolean>;
+}
+
 interface TouchSession {
   owner: ItemTouch;
   key: string;
@@ -58,27 +68,35 @@ export const itemTouchState = $state<{
     opener?: HTMLElement;
     places?: ItemPlaces;
   };
-  tutorial: { opened: boolean; held: boolean };
-}>({ tutorial: { opened: false, held: false } });
+  tutorial: Record<Gesture, boolean>;
+}>({ tutorial: learned({}) });
 
 const tutorialKey = 'gtnh-touch-tutorial-v1';
 
 export function loadItemTouchTutorial(): void {
   try {
-    const saved = JSON.parse(localStorage.getItem(tutorialKey) ?? '{}');
-    itemTouchState.tutorial = { opened: saved?.opened === true, held: saved?.held === true };
+    itemTouchState.tutorial = learned(JSON.parse(localStorage.getItem(tutorialKey) ?? '{}'));
   } catch {
     /* Keep in-memory progress when storage is unavailable. */
   }
 }
 
-export function completeTouchGesture(gesture: 'opened' | 'held'): void {
+export function completeGesture(gesture: Gesture): void {
+  if (itemTouchState.tutorial[gesture]) return;
   itemTouchState.tutorial[gesture] = true;
   try {
     localStorage.setItem(tutorialKey, JSON.stringify(itemTouchState.tutorial));
   } catch {
     /* Gesture hints still disappear for this visit. */
   }
+}
+
+/** What a mouse can do with an item, without what the visitor has done before. */
+export function mouseHint(click: string, rightClick?: string, places?: ItemPlaces): string {
+  const { clicked, rightClicked, dragged } = itemTouchState.tutorial;
+  return [!clicked && click, !rightClicked && rightClick, !dragged && places?.hint]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function clearItemTouch(): void {
@@ -167,7 +185,7 @@ export class ItemTouch {
         const held = pointer;
         cancel();
         if (!held || itemTouchState.session?.node !== node) return;
-        completeTouchGesture('held');
+        completeGesture('held');
         trackEvent('item_touch_interaction', {
           action: 'hold',
           item_name: held.entry.name,
@@ -204,7 +222,7 @@ export class ItemTouch {
           item_name: tapped.entry.name,
           item_kind: tapped.entry.kind,
         });
-        completeTouchGesture('opened');
+        completeGesture('opened');
         clearItemTouch();
         tapped.options.activate(tapped.entry);
       } else {
@@ -227,13 +245,18 @@ export class ItemTouch {
       if (Date.now() < suppressUntil && event.detail !== 0) {
         event.preventDefault();
         event.stopImmediatePropagation();
-      }
+      } else if (event.detail !== 0) completeGesture('clicked');
     };
     const context = (event: MouseEvent) => {
       if (Date.now() < suppressUntil) {
         event.preventDefault();
         event.stopImmediatePropagation();
+        return;
       }
+      // Where the item has no use for it, the browser opens its own menu.
+      setTimeout(() => {
+        if (event.defaultPrevented) completeGesture('rightClicked');
+      });
     };
     // Capture before component handlers, which show the tooltip for mouse and keyboard.
     const focus = (event: FocusEvent) => {

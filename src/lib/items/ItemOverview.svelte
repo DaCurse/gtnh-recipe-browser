@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ItemTouch } from './itemTouch.svelte';
+  import { ItemTouch, mouseHint } from './itemTouch.svelte';
   import CatalogTooltipContent from '../tooltips/CatalogTooltipContent.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
@@ -35,7 +35,6 @@
   );
   const tooltip = new CatalogTooltipHover();
   const touch = new ItemTouch();
-  const tooltipAction = 'Left-click: Recipes · Right-click: Usages';
 </script>
 
 <div class="item-head" class:compact={selected.tooltipLayout === 'compact'}>
@@ -97,7 +96,7 @@
     entry={tooltip.entry}
     x={tooltip.x}
     y={tooltip.y}
-    action={tooltipAction}
+    action={mouseHint('Left-click: Recipes', 'Right-click: Usages')}
   />
 {/if}
 

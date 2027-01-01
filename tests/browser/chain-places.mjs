@@ -69,6 +69,10 @@ async function mouse() {
 
   await page.goBack();
   await page.locator('.chain-steps li').nth(3).waitFor();
+  // The tooltip explains dragging until it was done once.
+  await slotIn(page, 2).hover();
+  await page.getByText('Left-click: Recipes · Right-click: Usages').waitFor();
+  assert.equal(await page.getByText('Drag:').count(), 0);
   const output = await drag(slotIn(page, 2), 'outputs');
   await page.mouse.up();
   await settle('output', [output]);
