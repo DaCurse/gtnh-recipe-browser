@@ -130,7 +130,7 @@ async function checkCatalyst() {
   await page.close();
 }
 
-/** Fortune III leaves out the drops of the other bag, on the plain bag's page and on its own. */
+/** The slots show how Fortune changes a bag. III leaves out the other bag, also on the enchanted bag's own page. */
 async function checkFortuneBag() {
   const page = await newPage(390);
   await page.goto(itemUrl('i:enhancedlootbags:lootbag:6', 'usages'));
@@ -139,11 +139,26 @@ async function checkFortuneBag() {
     .filter({ hasText: /LootBag/i })
     .click(TIMEOUT);
   const card = page.locator('.special-card').first();
-  const fortune = card.getByRole('checkbox', { name: 'Fortune III' });
+  const fortune = card.getByRole('button', { name: /^Fortune level/ });
+  const level = async (name) => {
+    await fortune.click();
+    await page.getByRole('option', { name, exact: true }).click();
+  };
+  const chance = async () => parseFloat(await card.locator('.special-chance').first().innerText());
   const otherBag = card.getByText('Also has loot from:');
   await otherBag.waitFor(TIMEOUT);
   const plain = await card.locator('.special-good-cell').count();
-  await fortune.check();
+  const chances = [await chance()];
+  for (const name of ['Fortune I', 'Fortune II', 'Fortune III']) {
+    assert.equal(await otherBag.count(), 1);
+    await level(name);
+    chances.push(await chance());
+  }
+  assert.deepEqual(
+    chances,
+    [...new Set(chances)].sort((a, b) => a - b),
+    'Each level has more',
+  );
   await otherBag.waitFor({ state: 'detached' });
   assert.equal(await card.locator('.special-good-cell').count(), plain);
   await assertNoOverflow(page, 'fortune-bag');
@@ -157,7 +172,7 @@ async function checkFortuneBag() {
     .filter({ hasText: /LootBag/i })
     .click(TIMEOUT);
   await fortune.waitFor(TIMEOUT);
-  assert(await fortune.isChecked());
+  assert.match(await fortune.innerText(), /Fortune III$/);
   assert.equal(await otherBag.count(), 0);
   await page.close();
 }

@@ -85,13 +85,24 @@ describe('loot bags', () => {
   it('leaves out the other bag with Fortune III', () => {
     const plain = bag(drop('i:a:a:0', 60), drop('i:a:b:0', 40));
     expect(page(plain).texts.map(({ text }) => text)).toEqual(['Also has loot from:', 'Trash']);
-    const { slots, texts } = page(withFortune(plain, ENCHANTED));
+    const { slots, texts } = page(withFortune(plain, 3, ENCHANTED));
     expect(texts).toEqual([]);
     expect(slots.map(({ goods }) => [goods!.goodsId, goods!.chance])).toEqual([
       [ENCHANTED, undefined],
       ['i:a:a:0', 0.6],
       ['i:a:b:0', 0.4],
     ]);
+  });
+
+  it('makes the other bag rarer with Fortune I and II', () => {
+    const plain = bag(drop('i:a:a:0', 60), drop('i:a:b:0', 40));
+    const chances = [1, 2].map((level) => {
+      const { slots, texts } = page(withFortune(plain, level, ENCHANTED));
+      expect(texts.map(({ text }) => text)).toEqual(['Also has loot from:', 'Trash']);
+      expect(slots[0]!.goods!.goodsId).toBe(BAG);
+      return slots[1]!.goods!.chance;
+    });
+    expect(chances).toEqual([60 / 167, 60 / 134]);
   });
 
   it('knows enchanted bags from plain ones', () => {

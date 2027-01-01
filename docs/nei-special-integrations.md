@@ -86,9 +86,10 @@ From [EnhancedLootBags](https://github.com/GTNewHorizons/EnhancedLootBags/tree/1
   `trashGroup`. That is often the tier below and not Trash, and it doesn't chain further.
 - **Fortune.** Level III leaves out the other bag, so the Fortune III pool is the bag's own drops. Levels I and II make
   the other bag's drops 33% and 66% rarer. A bag without a second pool ignores Fortune.
-- **Pages.** The exported drops are always the bag's own, with NEI's chances for Fortune 0 to III in `fortune`. The
-  checkbox "Fortune III" shows the page NEI opens for the enchanted bag. The enchanted bags in the catalog open that page
-  too, because NEI compares bags without their enchantment.
+- **Pages.** The exported drops are always the bag's own, with NEI's chances for Fortune 0 to III in `fortune`. The page
+  has a choice of the level, and III is the page NEI opens for the enchanted bag. The enchanted bags in the catalog open
+  that page too, because NEI compares bags without their enchantment.
+- **Chances.** NEI has them only in the tooltips. The slots show them too, so that the effect of Fortune can be seen.
 - **Groups.** Drops with the same `group` are won together. They share a slot, and their chances add up.
 - **Limits.** `limitedDropCount` is how often one player can get a drop. After that the bag draws again, which NEI's
   chances ignore. Zero means no limit.

@@ -21,9 +21,8 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
         address: `page=finder&finder-mode=chain&output=${GUIDE_EXAMPLE}`,
       },
       {
-        text: 'Added Fortune III drops to loot bags',
-        address:
-          'item=i:enhancedlootbags:lootbag:7:30432707a57aba8767c24267c361cc8ce7763da0&view=usages&special=loot-bag',
+        text: 'Added chances and Fortune levels to loot bags',
+        address: 'item=i:enhancedlootbags:lootbag:7&view=usages&special=loot-bag&special-scope=all',
       },
     ],
   },
@@ -32,11 +31,11 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
     news: [
       {
         text: 'Added 3D mobs to Mob Info and quests',
-        address: 'item=i:minecraft:bone:0&view=recipes&special=mob-info',
+        address: 'item=i:minecraft:bone:0&view=recipes&special=mob-info&special-scope=all',
       },
       {
         text: 'Added 3D multiblocks',
-        address: `${ELECTRIC_BLAST_FURNACE}&view=recipes&special=nei-blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler`,
+        address: `${ELECTRIC_BLAST_FURNACE}&view=recipes&special=nei-blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler&special-scope=all`,
       },
       {
         text: 'Merged Machine Usages into Usages',
@@ -61,7 +60,7 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
     news: [
       {
         text: 'Added Mob Info and Infernal Drops',
-        address: 'item=i:minecraft:diamond:0&view=recipes&special=infernal-drops',
+        address: 'item=i:minecraft:diamond:0&view=recipes&special=infernal-drops&special-scope=all',
       },
       {
         text: 'Added block search by color (~red)',

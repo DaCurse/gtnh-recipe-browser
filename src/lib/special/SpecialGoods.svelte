@@ -710,7 +710,11 @@
     color: var(--mc-e);
     font-family: Minecraft, monospace;
     font-weight: 400;
-    text-shadow: 2px 2px var(--mc-text-shadow);
+    text-shadow:
+      -1px 0 var(--black),
+      1px 0 var(--black),
+      0 -1px var(--black),
+      0 1px var(--black);
   }
   .special-choices {
     position: absolute;

@@ -21,16 +21,26 @@ type LootBagPayload = {
 
 export const lootBagPayload = (record: SpecialRecord) => record.payload as LootBagPayload;
 
-/** The page NEI opens for the enchanted bag: only its own drops, with their Fortune III chances. */
-export function withFortune(record: SpecialRecord, enchantedBag: string): SpecialRecord {
+export const FORTUNE_LEVELS = [
+  { value: 0, label: 'No Fortune' },
+  { value: 1, label: 'Fortune I' },
+  { value: 2, label: 'Fortune II' },
+  { value: 3, label: 'Fortune III' },
+];
+
+/** The bag's page with the chances of a Fortune level. NEI opens the one of III for the enchanted bag. */
+export function withFortune(
+  record: SpecialRecord,
+  level: number,
+  enchantedBag?: string,
+): SpecialRecord {
   const { drops = [], ...payload } = lootBagPayload(record);
   return {
     ...record,
     payload: {
       ...payload,
-      bagGoodsId: enchantedBag,
-      combineWithTrash: false,
-      drops: drops.map((drop) => ({ ...drop, chance: drop.fortune?.[3] ?? drop.chance })),
+      ...(level === 3 && { bagGoodsId: enchantedBag, combineWithTrash: false }),
+      drops: drops.map((drop) => ({ ...drop, chance: drop.fortune?.[level] ?? drop.chance })),
     },
   };
 }

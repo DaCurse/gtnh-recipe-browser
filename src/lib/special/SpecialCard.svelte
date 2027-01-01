@@ -8,8 +8,8 @@
     type SpecialResolver,
     type SpecialViewType,
   } from './specialData';
-  import { lootBagPayload, plainLootBag, withFortune } from './lootBags';
-  import Checkbox from '../ui/Checkbox.svelte';
+  import { FORTUNE_LEVELS, lootBagPayload, plainLootBag, withFortune } from './lootBags';
+  import Select from '../ui/Select.svelte';
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { parseMinecraftCodes } from '../ui/minecraftText';
   import type { RecipeView } from '../types';
@@ -56,8 +56,10 @@
   const enchantedBag = $derived(
     lootBag && (plainLootBag(itemId) === lootBag.bagGoodsId ? itemId : lootBag.fortuneBagGoodsId),
   );
-  let fortune = $derived(enchantedBag === itemId);
-  const shown = $derived(fortune && enchantedBag ? withFortune(record, enchantedBag) : record);
+  let fortune = $derived(enchantedBag === itemId ? 3 : 0);
+  const shown = $derived(
+    fortune && enchantedBag ? withFortune(record, fortune, enchantedBag) : record,
+  );
   // NEI heads a page with its handler's name. The world-gen tables of datasets
   // exported before their native scenes also need their own title.
   const title = $derived(
@@ -113,7 +115,7 @@
       {#if record.subtitle}<p>{record.subtitle}</p>{/if}
     </div>
     {#if lootBag?.combineWithTrash && enchantedBag}
-      <Checkbox bind:checked={fortune}><span class="fortune">Fortune III</span></Checkbox>
+      <Select label="Fortune level" bind:value={fortune} options={FORTUNE_LEVELS} />
     {/if}
   </header>
   <div class="special-card-body">
@@ -203,16 +205,6 @@
   .special-card h2 {
     margin: 3px 0 0;
     overflow-wrap: anywhere;
-    color: var(--recipe-title);
-    font:
-      18px/24px Minecraft,
-      monospace;
-    text-shadow: var(--recipe-shadow);
-  }
-  .fortune {
-    display: block;
-    /* On one line with the title. */
-    margin-top: 3px;
     color: var(--recipe-title);
     font:
       18px/24px Minecraft,

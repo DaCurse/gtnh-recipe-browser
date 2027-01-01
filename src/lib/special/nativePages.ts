@@ -272,6 +272,8 @@ function lootBag(record: SpecialRecord): NeiPage {
     width: WIDTH,
     height: 38 + 18 * rows,
     picker: 'Items that drop together',
+    // NEI has them only in the tooltips, where Fortune's effect is hard to see.
+    showChance: true,
     grids: [
       { x: 2, y: 3, columns: 1, rows: 1 },
       { x: 2, y: 32, columns: 9, rows },
