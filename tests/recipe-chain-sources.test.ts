@@ -471,6 +471,19 @@ describe('where something comes from', () => {
     expect(await sourcesOf(rows, all, 'i:metal', {}, 'i:unknown')).toEqual([]);
   });
 
+  it('leaves out ways that only mix it into something and take it out again', async () => {
+    const rows: Array<[string, string]> = [
+      ['i:ore', 'i:tungsten'],
+      ['i:tungsten', 'i:osmium'],
+      ['i:coal', 'i:carbon'],
+      ['i:carbon i:tungsten', 'i:carbide'],
+      ['i:carbide', 'i:tungsten i:carbon'],
+    ];
+    expect(await sourcesOf(rows, ['i:ore', 'i:coal'], 'i:osmium', {}, 'i:tungsten')).toEqual([
+      'i:ore < i:tungsten',
+    ]);
+  });
+
   it('lists the ways to what the best way only takes too, each with the rest of that way', async () => {
     const rows: Array<[string, string, string?]> = [
       ['i:ore', 'i:shard'],

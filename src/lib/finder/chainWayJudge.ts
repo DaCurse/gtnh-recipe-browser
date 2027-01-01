@@ -81,6 +81,8 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
     const known = new Set([start]);
     const through = [family[start]!];
     const besides = new Set<number>();
+    /** What it is to go through, if that came from outside too. */
+    const lent = new Set<number>();
     let main = true;
     // Whatever acids it takes and however hard those are to make, a metal comes from its own ore.
     const refined = whole[start] === whole[target];
@@ -100,7 +102,8 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
       let hardest = 0;
       for (const slot of slots)
         if (members(slot).some((item) => known.has(item))) carried += weight[slot]!;
-        else if (!containers.has(slot) && !multiplies(recipe, slot) && !asked(slot)) {
+        else if (asked(slot)) for (const item of members(slot)) lent.add(family[item]!);
+        else if (!containers.has(slot) && !multiplies(recipe, slot)) {
           heaviest = Math.max(heaviest, weight[slot]!);
           hardest = Math.max(hardest, effort[slot]!);
           let extra = NEVER;
@@ -139,7 +142,8 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
       const entered = family[next]!;
       if (entered !== through.at(-1)) {
         // Bone makes a tank gauge, but the steel that it is melted to came from elsewhere.
-        if (besides.has(entered) || through.includes(entered)) main = false;
+        // Nor does a way go through tungsten that only mixes some into an alloy and takes it out.
+        if (besides.has(entered) || lent.has(entered) || through.includes(entered)) main = false;
         // Nearly every ore gives a little stone dust.
         if (next !== target && relevance.loss(recipe, next) && origins[entered]! >= COMMON)
           main = false;
