@@ -1,7 +1,6 @@
 import { GUIDE_EXAMPLE } from '../finder/chainExamples';
 
 interface News {
-  title: string;
   text: string;
   /** What the address of a page that shows it says. */
   address: string;
@@ -18,13 +17,11 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
     month: 'January 2027',
     news: [
       {
-        title: 'Recipe Chain revamp',
-        text: 'Much better routes and inputs are optional now',
+        text: 'Reworked Recipe Chain',
         address: `page=finder&finder-mode=chain&output=${GUIDE_EXAMPLE}`,
       },
       {
-        title: 'Fortune III loot bags',
-        text: 'Thanks to whoever sent the feedback',
+        text: 'Added Fortune III drops to loot bags (suggested in feedback)',
         address:
           'item=i:enhancedlootbags:lootbag:7:30432707a57aba8767c24267c361cc8ce7763da0&view=usages&special=loot-bag',
       },
@@ -34,23 +31,19 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
     month: 'December 2026',
     news: [
       {
-        title: '3D mobs',
-        text: 'In Mob Info and quests',
+        text: 'Added 3D mobs to Mob Info and quests',
         address: 'item=i:minecraft:bone:0&view=recipes&special=mob-info',
       },
       {
-        title: '3D multiblocks',
-        text: 'Same preview as in NEI',
+        text: 'Added 3D multiblocks',
         address: `${ELECTRIC_BLAST_FURNACE}&view=recipes&special=nei-blockrenderer6343.integration.gregtech.GTNEIMultiblockHandler`,
       },
       {
-        title: 'Machine recipes in Usages',
-        text: 'No more separate Machine Usages tab',
+        text: 'Merged Machine Usages into Usages',
         address: 'item=i:gregtech:gt.blockmachines:421&view=usages',
       },
       {
-        title: 'Version comparison',
-        text: 'Clock icon under any item',
+        text: 'Added version comparison for items and quests',
         address: `${ELECTRIC_BLAST_FURNACE}&view=recipes`,
       },
     ],
@@ -59,8 +52,7 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
     month: 'November 2026',
     news: [
       {
-        title: 'Block color search',
-        text: 'Try ~red',
+        text: 'Added block search by color (~red)',
         address: 'page=items&search=~red',
       },
     ],

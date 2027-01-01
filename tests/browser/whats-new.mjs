@@ -69,7 +69,7 @@ async function follow() {
   for (let index = 0; index < count; index++) {
     if (index) await link.click();
     const line = lines.nth(index);
-    const title = await line.locator('b').innerText();
+    const title = await line.innerText();
     const target = new URL(await line.getAttribute('href'));
     await line.click();
     await lines.first().waitFor({ state: 'detached' });
