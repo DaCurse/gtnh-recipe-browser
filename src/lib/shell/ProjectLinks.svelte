@@ -96,6 +96,14 @@
     flex: 0 0 17px;
     image-rendering: pixelated;
   }
+  @media (max-width: 380px) {
+    .project-links {
+      gap: 10px;
+    }
+    [href*='DaCurse'] .name {
+      display: none;
+    }
+  }
   /* The header has less room than the footer. */
   @media (max-width: 1360px) {
     .header-links .name {

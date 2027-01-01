@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { launchBrowser } from './harness.mjs';
-/* global document, innerWidth */
 
 /** The list of changes, the dot that points at it, and the pages that its lines open. */
 const [base] = process.argv.slice(2);
@@ -42,6 +41,14 @@ async function phone() {
   const { page, link, dot, lines } = await open('', { viewport: { width: 390, height: 844 } });
   await page.locator('.sequence a').first().waitFor();
   await dot.waitFor();
+  // Every width has the link, and room for the others beside it.
+  for (const width of [320, 360, 390, 800, 980, 981, 1360, 1361]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await link.count(), 1, `${width}px`);
+    const last = await page.locator('footer .project-links a').last().boundingBox();
+    assert(last.x + last.width <= width - 14, `The links fit in ${width}px`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await link.click();
   await lines.first().waitFor();
   assert.equal(await dot.count(), 0, 'Whoever opened the list has seen it');
@@ -50,12 +57,6 @@ async function phone() {
   await page.locator('.sequence a').first().waitFor();
   await link.waitFor();
   assert.equal(await dot.count(), 0);
-  // Every width has the link.
-  for (const width of [390, 800, 980, 981, 1360, 1361]) {
-    await page.setViewportSize({ width, height: 800 });
-    assert.equal(await link.count(), 1, `${width}px`);
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  }
   await page.context().close();
 }
 
