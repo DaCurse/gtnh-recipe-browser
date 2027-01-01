@@ -225,6 +225,14 @@ export function dugForms(block: string): string[] {
   return [`i:gregtech:gt.metaitem.03:${form}`, `i:gregtech:gt.metaitem.01:${form}`];
 }
 
+/** The same for what someone asks for, which may be an ore of BartWorks as well. */
+export function minedForms(block: string): string[] {
+  const meta = /^i:bartworks:bw\.blockores[\w.]*:(\d+)$/.exec(block)?.[1];
+  return meta
+    ? ['rawOre', 'crushed'].map((form) => `i:bartworks:gt.bwMetaGenerated${form}:${meta}`)
+    : dugForms(block);
+}
+
 /**
  * What the world gives, from NEI's pages about ore veins, small ores, fluids and bees. Many ores
  * exist only as items: no vein has them, so no route can start with them.

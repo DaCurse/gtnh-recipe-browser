@@ -24,6 +24,7 @@ a way has passed it yet, so that whole ways are compared, and none goes through 
 
 - Any form of the material will do: the dust, the molten form or a cell of it. If the start or the output is of the same
   material, it has to be the chosen item.
+- An ore block counts as the raw and crushed ore it breaks into, which no recipe says. Veins show the block.
 - A step may also take it beside what it carries, as platinum powder takes aqua regia. That costs a bit more than going
   through it, and has to be the chosen item, as a machine casing is no steel ingot.
 - Without an input, the best way may only take it beside. The list then has the ways to the intermediate itself, each

@@ -1,5 +1,5 @@
 import { materialsOf, pileOf, type Materials } from './chainMaterials';
-import { COLLECTED, TERRAIN } from './chainSources';
+import { COLLECTED, minedForms, TERRAIN } from './chainSources';
 import { listAt, packLists, Queue, type Lists } from './chainLists';
 import { NEVER, stagesFrom } from './chainStages';
 import type { ChainGraph } from './recipeChain';
@@ -534,6 +534,14 @@ export class ChainRelevance {
   /** When a player has the machine, whatever power the recipe takes. */
   machineStageOf(recipe: number): number {
     return this.machineStage[recipe]!;
+  }
+
+  /** What breaking an ore gives. */
+  dugFrom(ore: number): number[] {
+    const { ids } = this.graph;
+    return minedForms(ids[ore]!)
+      .map((form) => ids.indexOf(form))
+      .filter((form) => form >= 0);
   }
 
   /** A fluid and the cells of it. */

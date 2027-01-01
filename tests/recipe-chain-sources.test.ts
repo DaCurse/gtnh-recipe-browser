@@ -950,6 +950,31 @@ describe('where something comes from', () => {
     expect(await found(9)).toEqual([6, 'i:parts', 'vein', 'i:late']);
   });
 
+  it('goes through an ore block by what breaking it gives', async () => {
+    const [raw, crushed] = ['i:gregtech:gt.metaitem.03:5919', 'i:gregtech:gt.metaitem.01:5919'];
+    const block = 'i:gregtech:gt.blockores2:919';
+    const rows: Array<[string, string]> = [
+      [block, crushed],
+      [raw, crushed],
+      [crushed, 'i:metal'],
+      ['i:other', 'i:metal'],
+    ];
+    const all = [raw, 'i:other'];
+    expect(await sourcesOf(rows, all, 'i:metal', {}, block)).toEqual([`${raw} < ${crushed}`]);
+    // No recipe takes a small ore, which drops the crushed form.
+    const small = 'i:gregtech:gt.blockores2:16919';
+    expect(await sourcesOf(rows, all, 'i:metal', {}, small)).toEqual([`${raw} < ${crushed}`]);
+    expect(await sourcesOf(rows, all, 'i:metal', {}, 'i:unknown')).toEqual([]);
+
+    const graph = graphOf(rows);
+    const options = { maxDepth: 12, allowExtras: true, through: block };
+    expect((await graph.search([raw], ['i:metal'], options))[0]!.status).toBe('found');
+    expect((await graph.search(['i:other'], ['i:metal'], options))[0]!.status).toBe('not-found');
+    const source = { id: raw, stage: 0, places: [place('Ow')] };
+    expect(await graph.sources([source], block, 12)).toEqual([]);
+    expect(graph.sourceOf(block)).toEqual(source);
+  });
+
   it('lists a source only for the ingredient that it gives', async () => {
     const rows: Array<[string, string, string]> = [
       ['i:oreA', 'i:gem', 'Press'],

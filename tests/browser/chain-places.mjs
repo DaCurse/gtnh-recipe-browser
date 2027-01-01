@@ -109,6 +109,30 @@ async function mouse() {
   await page.context().close();
 }
 
+/** A vein shows its ore as the block, and the chain goes on with the raw ore that it breaks into. */
+async function ore() {
+  const { page, asked } = await open(
+    { viewport: { width: 1280, height: 800 } },
+    'i:gregtech:gt.metaitem.01:2043',
+  );
+  // The slot goes through the stones that the ore is found in.
+  const slot = page.locator('.chain-steps .special-good[aria-label$="Pollucite Ore"]').first();
+  await slot.waitFor();
+  await slot.scrollIntoViewIfNeeded();
+  const from = await slot.boundingBox();
+  await page.mouse.move(from.x + 15, from.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 3 });
+  const to = await page.locator('[data-item-place="through"]').boundingBox();
+  await page.mouse.move(to.x + 60, to.y + 20, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForFunction(() => new URL(location.href).searchParams.has('through'));
+  assert.match(asked('through').join(), /^i:gregtech:gt\.blockores\d:\d?919$/);
+  await page.locator('.chain-steps').getByText('Find Raw Pollucite Ore').waitFor();
+  if (screenshots) await page.screenshot({ path: `${screenshots}/chain-ore.png` });
+  await page.context().close();
+}
+
 const PHONE = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true };
 async function hold(page, slot) {
   const cdp = await page.context().newCDPSession(page);
@@ -186,7 +210,7 @@ async function touchGroup() {
 }
 
 try {
-  await Promise.all([mouse(), touch(), touchGroup()]);
+  await Promise.all([mouse(), ore(), touch(), touchGroup()]);
   assert.deepEqual(errors, []);
   console.log('Chain places: dragging with a mouse and the menu on touch passed');
 } finally {

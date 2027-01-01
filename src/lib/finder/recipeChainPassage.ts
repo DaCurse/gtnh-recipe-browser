@@ -39,7 +39,8 @@ export function passageOf(
   const { family, links } = relevance;
   const { members } = links;
   const forms = new Uint8Array(family.length);
-  const items = members(through);
+  // Breaking an ore gives the raw form of it, which no recipe says.
+  const items = members(through).flatMap((item) => [item, ...relevance.dugFrom(item)]);
   const exact = ends.some((end) => items.some((item) => family[item] === family[end]));
   const materials = new Set(items.map((item) => family[item]!));
   if (!exact)

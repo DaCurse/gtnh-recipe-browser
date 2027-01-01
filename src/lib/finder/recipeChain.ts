@@ -1,6 +1,6 @@
 import { machineStages } from '../generated/machineStages';
 import { ChainRelevance } from './chainRelevance';
-import type { ChainSource } from './chainSources';
+import { minedForms, type ChainSource } from './chainSources';
 import { searchWithExtras } from './recipeChainExtras';
 import { surveySources, type SourceSurvey } from './chainSurvey';
 import type { ChainLine, ChainWay } from './chainSourceWays';
@@ -235,7 +235,8 @@ export class RecipeChainGraph {
     through?: string,
   ): Promise<ChainWay[]> {
     const target = this.lookup.get(output);
-    const middle = through === undefined || through === output ? target : this.lookup.get(through);
+    const middle =
+      through === undefined || through === output ? target : this.lookup.get(this.known(through));
     if (target === undefined || middle === undefined) return [];
     const relevance = this.ranking();
     this.survey ??= surveySources(this.graph, relevance, this.lookup, all);
@@ -247,7 +248,14 @@ export class RecipeChainGraph {
 
   /** Where to find an item itself, once a search for sources has sorted them. */
   sourceOf(output: string): ChainSource | undefined {
-    return this.survey?.starts.get(this.lookup.get(output) ?? -1);
+    return [output, ...minedForms(output)]
+      .map((id) => this.survey?.starts.get(this.lookup.get(id) ?? -1))
+      .find((source) => source);
+  }
+
+  /** What stands for an item that no recipe has: small ores go by what they drop. */
+  private known(id: string): string {
+    return this.lookup.has(id) ? id : (minedForms(id)[1] ?? id);
   }
 
   async search(
@@ -282,7 +290,7 @@ export class RecipeChainGraph {
         signal,
         onProgress,
         line: options.line,
-        through: options.through,
+        through: options.through && this.known(options.through),
       });
     }
     const depth = new Int16Array(this.graph.ids.length).fill(-1);
