@@ -7,7 +7,7 @@
 </script>
 
 <footer class:landing>
-  <ProjectLinks {openNews} />
+  <ProjectLinks variant={landing ? 'landing-links' : 'footer-links'} {openNews} />
   {#if landing}
     <small class="build-revision">
       App build <code>{buildRevision}</code> · Built

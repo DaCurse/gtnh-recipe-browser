@@ -46,7 +46,7 @@ async function phone() {
     await page.setViewportSize({ width, height: 800 });
     assert.equal(await link.count(), 1, `${width}px`);
     const last = await page.locator('footer .project-links a').last().boundingBox();
-    assert(last.x + last.width <= width - 14, `The links fit in ${width}px`);
+    assert(last.x + last.width <= width - 4, `The links fit in ${width}px`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await link.click();

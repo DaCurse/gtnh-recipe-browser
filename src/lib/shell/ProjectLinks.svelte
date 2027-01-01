@@ -96,12 +96,26 @@
     flex: 0 0 17px;
     image-rendering: pixelated;
   }
-  @media (max-width: 380px) {
-    .project-links {
-      gap: 10px;
+  /* Phones have room for few words. The landing page keeps those of the thanks. */
+  @media (max-width: 600px) {
+    .footer-links,
+    .landing-links {
+      gap: 0;
     }
-    [href*='DaCurse'] .name {
+    .footer-links a,
+    .landing-links [href*='DaCurse'] {
+      min-width: 40px;
+      justify-content: center;
+    }
+    .footer-links .name,
+    .landing-links [href*='DaCurse'] .name {
       display: none;
+    }
+    .footer-links button {
+      margin-right: auto;
+    }
+    .footer-links a:last-child {
+      margin-right: -10px;
     }
   }
   /* The header has less room than the footer. */
