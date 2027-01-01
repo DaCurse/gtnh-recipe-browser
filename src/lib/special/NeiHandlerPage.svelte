@@ -25,7 +25,7 @@
   import { fadeOverflow } from '../ui/fadeOverflow';
   import { mutedValue, nativeInk } from './nativeInk';
   import { nativePage } from './nativePages';
-  import { nativeIcon, nativeSlotGoods, nativeSlotPosition } from './neiPage';
+  import { nativeIcon, nativeSlotGoods, nativeSlotPosition, spaceAbove } from './neiPage';
   import OreProcessingDiagram from './OreProcessingDiagram.svelte';
   import SpecialGoods from './SpecialGoods.svelte';
 
@@ -97,6 +97,7 @@
       class="stage"
       style:width={page.width * scale + 'px'}
       style:height={page.height * scale + 'px'}
+      style:margin-top={spaceAbove(page) * scale + 'px'}
     >
       {#if page.framed}
         {@const width = page.width + 4}
