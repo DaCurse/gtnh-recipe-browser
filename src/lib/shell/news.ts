@@ -21,7 +21,7 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
         address: `page=finder&finder-mode=chain&output=${GUIDE_EXAMPLE}`,
       },
       {
-        text: 'Added Fortune III drops to loot bags (suggested in feedback)',
+        text: 'Added Fortune III drops to loot bags',
         address:
           'item=i:enhancedlootbags:lootbag:7:30432707a57aba8767c24267c361cc8ce7763da0&view=usages&special=loot-bag',
       },
