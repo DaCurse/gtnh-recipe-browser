@@ -262,7 +262,8 @@
         >
       </h2>
       {#if found}
-        {#if path.farFetched}
+        <!-- A line that goes on from what it also needs is as long as both parts. -->
+        {#if path.farFetched && !way?.to}
           <p class="chain-note">
             Only far-fetched routes found. There may be no sensible way to do this.
           </p>

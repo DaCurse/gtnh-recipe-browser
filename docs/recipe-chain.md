@@ -208,6 +208,7 @@ every number from the graph:
   itself doesn't count this, so it is still found when there is no other.
 - When even the best route costs 19 steps or more, not counting how late its machines come, the page says that only
   far-fetched routes were found. It still shows them, because long crafting chains can cost as much.
+  It doesn't say so of a line that goes on from something it also needs, which is as long as both parts.
 - A cell counts as the fluid in it, both for how common it is and for what a route goes through. A cell of sulfuric acid
   is no better link between two lines than the acid. Containers are the items that hold at least three fluids, so a dust
   that gives back the oxygen that went into it isn't one.

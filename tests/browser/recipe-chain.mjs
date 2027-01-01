@@ -499,6 +499,16 @@ try {
   await through.getByRole('button', { name: /^Remove Boron Plasma/ }).waitFor();
   await finish();
   assert.match(await page.locator('.chain-overview').innerText(), /Boron Plasma[^]*Prismatic Gas/);
+  // A long line that goes on from what it also needs isn't far-fetched, as both parts are usual.
+  await open([
+    ['output', 'f:gregtech:prismaticacid'],
+    ['through', 'i:gregtech:gt.metaitem.01:2516'],
+  ]);
+  await page
+    .getByRole('region', { name: 'Certus Quartz Dust is made from', exact: true })
+    .waitFor({ timeout: 120000 });
+  await finish();
+  assert.equal(await page.getByText(/^Only far-fetched/).count(), 0);
   await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
   await lead.waitFor({ timeout: 120000 });
   const second = sources.getByRole('button', { name: 'Raw Miessiite Ore' });
