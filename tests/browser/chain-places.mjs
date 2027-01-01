@@ -141,6 +141,19 @@ async function touch() {
   await settle('input', [id]);
   assert.equal(await menu.count(), 0);
 
+  // Closing the menu gives the slot its focus back, which shows a tooltip only to a keyboard.
+  await slot.waitFor();
+  await hold(page, slot);
+  await menu.waitFor();
+  await page.waitForTimeout(1600);
+  await menu.getByRole('button', { name: /close/i }).tap();
+  await menu.waitFor({ state: 'detached' });
+  await page.waitForTimeout(200);
+  assert(await slot.evaluate((element) => element === document.activeElement));
+  assert.equal(await page.locator('.minecraft-tooltip').count(), 0);
+  await page.keyboard.press('Tab');
+  await page.locator('.minecraft-tooltip').getByText('Left-click').waitFor();
+
   // Elsewhere, the menu has nowhere to put an item.
   await page.goto(new URL('?item=i:minecraft:furnace:0&view=recipes', base).href);
   const elsewhere = page.locator('.recipe-list .ingredient').first();

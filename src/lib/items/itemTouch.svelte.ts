@@ -4,9 +4,17 @@ import type { ItemPlaces } from './itemPlaces.svelte';
 
 type ItemView = 'recipes' | 'usages';
 let suppressTouchEventUntil = 0;
+/** Whether the visitor last used touch. Focus then only returns from a window or another app. */
+let touching = false;
 
 export function resetItemTouchEvents(event: PointerEvent): void {
+  touching = event.pointerType === 'touch';
   if (event.isPrimary || event.pointerType !== 'touch') suppressTouchEventUntil = 0;
+}
+
+/** From here on, focus moves with the keyboard and shows what it is on. */
+export function endItemTouchFocus(): void {
+  touching = false;
 }
 
 /** A touch can replace its target with a modal before the compatibility click arrives. */
@@ -227,9 +235,9 @@ export class ItemTouch {
         event.stopImmediatePropagation();
       }
     };
-    // Capture before component handlers, including touch-generated focus and mouse events.
+    // Capture before component handlers, which show the tooltip for mouse and keyboard.
     const focus = (event: FocusEvent) => {
-      if (Date.now() < suppressUntil) event.stopImmediatePropagation();
+      if (touching) event.stopImmediatePropagation();
     };
     const outside = (event: PointerEvent) => {
       if (pointer && event.pointerId !== pointer.id) {

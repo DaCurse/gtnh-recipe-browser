@@ -5,6 +5,7 @@
   import {
     clearItemTouch,
     consumeItemTouchEvent,
+    endItemTouchFocus,
     itemTouchState,
     loadItemTouchTutorial,
     resetItemTouchEvents,
@@ -38,6 +39,7 @@
     };
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') clearItemTouch();
+      if (event.key === 'Tab') endItemTouchFocus();
     };
     const leave = () => {
       clearItemTouch();
