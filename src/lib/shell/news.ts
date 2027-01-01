@@ -25,10 +25,6 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
         address:
           'item=i:enhancedlootbags:lootbag:7:30432707a57aba8767c24267c361cc8ce7763da0&view=usages&special=loot-bag',
       },
-      {
-        text: 'Added in-game machine layouts to every 2.9 version',
-        address: 'item=i:gregtech:gt.metaitem.01:32619&view=recipes',
-      },
     ],
   },
   {
