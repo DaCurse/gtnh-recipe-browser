@@ -8,6 +8,8 @@ const BESIDE = 4;
 export interface Passage {
   /** Its forms, by item. */
   forms: Uint8Array;
+  /** Its material, and that of what it is a cell of. */
+  materials: ReadonlySet<number>;
   /**
    * What a step costs on top for going through it: nothing if it carries it on, a little if it only
    * takes it too, such as an acid, and Infinity if it does neither.
@@ -15,6 +17,11 @@ export interface Passage {
   toll(recipe: number, carried: number): number;
   /** Whether a route goes through it, given what it starts with. */
   passes(steps: readonly number[], seeds: ReadonlySet<number>): boolean;
+  /** The first step that takes it beside what it carries, and which form, if the way never carries it. */
+  beside(way: {
+    steps: readonly number[];
+    nodes: readonly number[];
+  }): { step: number; item: number } | undefined;
 }
 
 /**
@@ -27,6 +34,7 @@ export function passageOf(
   recipes: readonly ChainRecipe[],
   through: number,
   ends: readonly number[],
+  beside = BESIDE,
 ): Passage {
   const { family, links } = relevance;
   const { members } = links;
@@ -40,12 +48,12 @@ export function passageOf(
     });
   const own = new Set(items.flatMap((item) => relevance.carriers(relevance.bare(item))));
   for (const item of own) forms[item] = 1;
-  const taken = Uint8Array.from(recipes, ([, , slots]) =>
-    slots.some((slot) => members(slot).every((item) => own.has(item))) ? 1 : 0,
-  );
+  const takes = (slot: number) => members(slot).every((item) => own.has(item));
+  const taken = Uint8Array.from(recipes, ([, , slots]) => (slots.some(takes) ? 1 : 0));
   return {
     forms,
-    toll: (recipe, carried) => (forms[carried] ? 0 : taken[recipe] ? BESIDE : Infinity),
+    materials,
+    toll: (recipe, carried) => (forms[carried] ? 0 : taken[recipe] ? beside : Infinity),
     passes(steps, seeds) {
       const known = new Set(seeds);
       return steps.some((recipe) => {
@@ -56,6 +64,13 @@ export function passageOf(
         for (const item of made.flatMap(members)) known.add(item);
         return false;
       });
+    },
+    beside({ steps, nodes }) {
+      if (nodes.some((node) => forms[node])) return undefined;
+      const step = steps.findIndex((recipe) => taken[recipe]);
+      if (step < 0) return undefined;
+      const given = members(recipes[steps[step]!]![2].find(takes)!);
+      return { step, item: given.includes(through) ? through : given[0]! };
     },
   };
 }

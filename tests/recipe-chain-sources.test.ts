@@ -204,14 +204,7 @@ describe('what the world gives', () => {
 });
 
 /** Recipes as text: items are separated by spaces, fluids start with `f:`. The press is not named. */
-async function sourcesOf(
-  rows: Array<[inputs: string, outputs: string, machine?: string]>,
-  sources: Array<string | ChainSource>,
-  output: string,
-  late: Record<string, number> = {},
-  through?: string,
-  groups: Record<string, string> = {},
-) {
+function graphOf(rows: Array<[string, string, string?]>, groups: Record<string, string> = {}) {
   const ids: string[] = [];
   const nodes = (text: string) =>
     text.split(' ').map((id) => {
@@ -226,7 +219,7 @@ async function sourcesOf(
     nodes(outputs),
     [],
   ]);
-  const graph = new RecipeChainGraph({
+  return new RecipeChainGraph({
     recipes,
     groups: Object.entries(groups).map(([group, items]) => [nodes(group)[0]!, nodes(items)]),
     ids,
@@ -235,6 +228,17 @@ async function sourcesOf(
       machine.includes(':') ? machine : `recipeType:gregtech:${machine}`,
     ),
   });
+}
+
+async function sourcesOf(
+  rows: Array<[inputs: string, outputs: string, machine?: string]>,
+  sources: Array<string | ChainSource>,
+  output: string,
+  late: Record<string, number> = {},
+  through?: string,
+  groups: Record<string, string> = {},
+) {
+  const graph = graphOf(rows, groups);
   const all = sources.map((id): ChainSource =>
     typeof id === 'string' ? { id, stage: late[id] ?? 0, places: [place('Ow')] } : id,
   );
@@ -465,6 +469,35 @@ describe('where something comes from', () => {
       'i:near i:other < i:crystal',
     ]);
     expect(await sourcesOf(rows, all, 'i:metal', {}, 'i:unknown')).toEqual([]);
+  });
+
+  it('lists the ways to what the best way only takes too, each with the rest of that way', async () => {
+    const rows: Array<[string, string, string?]> = [
+      ['i:ore', 'i:shard'],
+      ['i:shard f:plasma', 'f:gas'],
+      ['f:gas f:water', 'f:acid'],
+      ['i:stone', 'i:lithium'],
+      ['i:lithium', 'f:plasma', 'Fusion'],
+      // It also leads to the output by itself, past the line that it belongs to.
+      ['f:plasma', 'i:0'],
+      ...Array.from({ length: 6 }, (_, index): [string, string] => [
+        `i:${index}`,
+        `i:${index + 1}`,
+      ]),
+      ['i:6', 'f:acid'],
+    ];
+    const all = ['i:ore', 'i:stone', 'f:water'];
+    const graph = graphOf(rows);
+    const sources = all.map((id): ChainSource => ({ id, stage: 0, places: [place('Ow')] }));
+    const linesOf = async (through: string) =>
+      (await graph.sources(sources, 'f:acid', 12, undefined, through)).map(({ to, sources }) => [
+        to,
+        ...sources.map(({ line }) => [...line.steps]),
+      ]);
+    expect(await linesOf('f:plasma')).toEqual([['f:plasma', [3, 4, 1, 2]]]);
+    expect(await linesOf('f:gas')).toEqual([['f:gas', [0, 1, 2]]]);
+    // Nobody makes water.
+    expect(await linesOf('f:water')).toEqual([[undefined, [2]]]);
   });
 
   it('lists the line of an ore beside its easiest way', async () => {

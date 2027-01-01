@@ -134,8 +134,8 @@
     closePicker();
   }
   let sidesView: HTMLElement;
-  function make(id: string) {
-    change({ inputs: [], outputs: [id] });
+  function startOver(wanted: RecipeConstraints) {
+    change(wanted);
     // The button that was pressed goes away with the old route.
     sidesView.focus({ preventScroll: true });
     sidesView.scrollIntoView({ block: 'start' });
@@ -250,7 +250,13 @@
       </div>{/if}
     {#if mode === 'chain'}
       {#if constraints.outputs.length && (constraints.inputs.length || constraints.outputs.length === 1)}
-        <RecipeChain {repository} {constraints} {navigate} {make} />
+        <RecipeChain
+          {repository}
+          {constraints}
+          {navigate}
+          make={(id) => startOver({ inputs: [], outputs: [id] })}
+          follow={(through, output) => startOver({ inputs: [], through, outputs: [output] })}
+        />
       {:else}
         <EmptyState
           search={hasConstraints}

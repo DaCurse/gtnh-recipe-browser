@@ -26,6 +26,8 @@ export interface ChainWay {
   machine?: string;
   /** What the step takes. */
   from?: string;
+  /** What the step makes, if that is only an ingredient of a later one, and not the output. */
+  to?: string;
   /** The item that stands for where the output comes from, if there is nothing else to do. */
   collector?: string;
   /** Whether that is any mob. */

@@ -52,6 +52,9 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
   );
   const multiplies = (recipe: number, slot: number) =>
     grows.has(recipe) && members(slot).every((item) => family[item] === family[target]);
+  /** Whether an ingredient is what the way is to go through, so that it can't do without. */
+  const asked = (slot: number) =>
+    !!passage && members(slot).every((item) => passage.materials.has(family[item]!));
   /** Water, oxygen and other fluids that so much takes that they are never the point of a route. */
   const utility = (material: number) =>
     fluids.has(material) && !solid.has(material) && popular[material]! >= UTILITY;
@@ -97,7 +100,7 @@ export function wayJudge({ graph, relevance, survey, target, maxDepth, passage }
       let hardest = 0;
       for (const slot of slots)
         if (members(slot).some((item) => known.has(item))) carried += weight[slot]!;
-        else if (!containers.has(slot) && !multiplies(recipe, slot)) {
+        else if (!containers.has(slot) && !multiplies(recipe, slot) && !asked(slot)) {
           heaviest = Math.max(heaviest, weight[slot]!);
           hardest = Math.max(hardest, effort[slot]!);
           let extra = NEVER;

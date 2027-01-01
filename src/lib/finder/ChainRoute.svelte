@@ -17,6 +17,7 @@
     machineIcon,
     navigate,
     make,
+    follow,
     load,
     switched,
     failure,
@@ -35,6 +36,8 @@
     navigate: (id: string, view: RecipeView) => void;
     /** Looks for routes to something that this one takes from outside. */
     make: (id: string) => void;
+    /** Looks for the routes that are made of something which this one only takes too. */
+    follow: (id: string) => void;
     load: (reference: ChainReplacement) => Promise<Recipe>;
     switched: (step: number, from: string, to: string) => void;
     failure: (error: unknown) => void;
@@ -249,6 +252,13 @@
                 >
               </button>
               {#if entry && !SETTING.test(entry.id)}
+                {#if extra.amount !== 0}
+                  <button
+                    class="mc-button small"
+                    aria-label={`Through ${name}`}
+                    onclick={() => follow(entry.id)}>Through</button
+                  >
+                {/if}
                 <button
                   class="mc-button small"
                   aria-label={`Routes to ${name}`}
@@ -359,16 +369,15 @@
   }
   /* The gaps between the rows are their dividers. */
   .chain-extras ul {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 1px;
     border: 2px solid var(--color-border);
     background: var(--color-border-subtle);
   }
   .chain-extras li {
     display: flex;
-    flex: 1 1 260px;
     align-items: center;
+    gap: 4px;
     min-width: 0;
     padding-right: 8px;
     background: var(--color-surface-sunken);
@@ -381,6 +390,19 @@
     min-width: 0;
     height: 100%;
     color: var(--color-text);
+  }
+  @media (max-width: 520px) {
+    .chain-extras {
+      padding-left: 0;
+    }
+    .chain-extras li {
+      gap: 0;
+      padding-right: 4px;
+    }
+    .chain-extras .row {
+      gap: 8px;
+      padding-inline: 8px 4px;
+    }
   }
   /*
    * With room to spare, the whole route stays on screen beside its recipes, so

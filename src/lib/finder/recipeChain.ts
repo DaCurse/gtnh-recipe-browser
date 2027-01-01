@@ -2,10 +2,10 @@ import { machineStages } from '../generated/machineStages';
 import { ChainRelevance } from './chainRelevance';
 import type { ChainSource } from './chainSources';
 import { searchWithExtras } from './recipeChainExtras';
-import { passageOf } from './recipeChainPassage';
 import { surveySources, type SourceSurvey } from './chainSurvey';
 import type { ChainLine, ChainWay } from './chainSourceWays';
 import { findSources } from './recipeChainSources';
+import { sourcesThrough } from './recipeChainThrough';
 /** Dataset-derived incidence graph. Nodes keep exact IDs, including NBT and fluid identity. */
 export type ChainRecipe = [
   shard: number,
@@ -239,12 +239,10 @@ export class RecipeChainGraph {
     if (target === undefined || middle === undefined) return [];
     const relevance = this.ranking();
     this.survey ??= surveySources(this.graph, relevance, this.lookup, all);
-    return findSources(this.graph, relevance, this.survey, target, {
-      maxDepth,
-      signal,
-      passage:
-        middle === target ? undefined : passageOf(relevance, this.graph.recipes, middle, [target]),
-    });
+    const options = { target, middle, maxDepth, signal };
+    return middle === target
+      ? findSources(this.graph, relevance, this.survey, target, options)
+      : sourcesThrough(this.graph, relevance, this.survey, options);
   }
 
   /** Where to find an item itself, once a search for sources has sorted them. */

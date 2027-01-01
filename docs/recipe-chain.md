@@ -26,9 +26,13 @@ a way has passed it yet, so that whole ways are compared, and none goes through 
   material, it has to be the chosen item.
 - A step may also take it beside what it carries, as platinum powder takes aqua regia. That costs a bit more than going
   through it, and has to be the chosen item, as a machine casing is no steel ingot.
+- Without an input, the best way may only take it beside. The list then has the ways to the intermediate itself, each
+  with the rest of that way from there on. Prismatic acid through boron plasma starts with lithium ore, goes through
+  fusion, and then on through prismatic gas. What nobody makes, such as water, starts the route itself.
 - Every way takes other ingredients then. **Allow other ingredients** isn't offered.
 
-`src/lib/finder/recipeChainPassage.ts` decides what counts.
+`src/lib/finder/recipeChainPassage.ts` decides what counts, and `src/lib/finder/recipeChainThrough.ts` puts the two halves
+together.
 
 ## Without an input
 
@@ -126,7 +130,8 @@ The four pages load only when this is used.
 - Counts mean routes found so far. When the limit is reached without a route, the page says **Nothing found so far** and
   offers to keep looking.
 - A route's recipes load when it is selected.
-- **Routes** beside an item under **Also needs** starts over with that item as the only output. Back returns to the route.
+- **Routes** beside an item under **Also needs** starts over with that item as the only output. **Through** keeps the
+  output and makes the item its intermediate, which shows the same line from another side. Back returns to the route.
 - The steps read downward. From 1,000px width an overview of the route stays beside them.
 - **The key step** has a diamond. It is the last step that turns something else into the output's material, such as
   the fusion that makes europium before it becomes an ingot and a dust. An ore already has its metal, so its own way

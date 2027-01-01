@@ -23,12 +23,15 @@
     constraints,
     navigate,
     make,
+    follow,
   }: {
     repository: DatasetRepository;
     constraints: RecipeConstraints;
     navigate: (id: string, view: RecipeView) => void;
     /** Starts over with an item as the only output. */
     make: (id: string) => void;
+    /** Starts over with an item between whatever makes it and one of the outputs. */
+    follow: (id: string, output: string) => void;
   } = $props();
   let selectedRoutes = $state<Record<string, number>>({});
   const chain = new RecipeChainState({
@@ -163,9 +166,12 @@
     />
   {/if}
   {#if chain.ways.length}
+    {@const { to } = chain.ways[0]!}
     <section class="chain-sources" aria-labelledby="chain-sources-title">
-      <h2 id="chain-sources-title">Made from</h2>
-      {#if chain.found && !chain.ways.some(({ mobs }) => mobs)}{@render where(chain.found)}{/if}
+      <h2 id="chain-sources-title">{to ? `${label(to)} is made from` : 'Made from'}</h2>
+      {#if !to && chain.found && !chain.ways.some(({ mobs }) => mobs)}{@render where(
+          chain.found,
+        )}{/if}
       <ChoiceRow labelledby="chain-sources-title">
         {@const ways = shown(chain.ways, way)}
         {#each ways as other (other)}
@@ -233,7 +239,7 @@
     )}
     {@const route = path.routes[routeIndex] ?? path.recipes}
     <!-- What a machine gathers from another planet takes no steps, only a look at where it is. -->
-    {@const gathered = !!way?.collector}
+    {@const gathered = !!way?.collector && !way.to}
     {@const found = path.status === 'found' && (route.length > 0 || gathered)}
     {@const methods = path.methods ?? []}
     {@const method = methods.find(({ routes }) => routes.includes(routeIndex))}
@@ -354,6 +360,7 @@
               chain.reportFollow(id);
               make(id);
             }}
+            follow={(id) => follow(id, path.targetId)}
             load={async (reference) => (await repository.chainRecipes([reference]))[0]!}
             switched={(step, from, to) => chain.reportSwitch(step, from, to)}
             failure={(error) => chain.reportFailure(error, 'machine')}

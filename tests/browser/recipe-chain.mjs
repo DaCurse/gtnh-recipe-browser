@@ -328,6 +328,7 @@ try {
   const open = (parameters) =>
     page.evaluate((parameters) => {
       const url = new URL(location.href);
+      url.searchParams.delete('through');
       url.searchParams.delete('input');
       url.searchParams.delete('output');
       for (const [name, value] of parameters) url.searchParams.append(name, value);
@@ -486,6 +487,20 @@ try {
   await finish();
   await lead.click();
   await finish();
+  // It also shows the same output through any of it, with the ways to that first.
+  await open([['output', 'f:gregtech:prismaticgas']]);
+  await finish();
+  await needed.getByRole('button', { name: 'Through Boron Plasma' }).click({ timeout: 120000 });
+  await page
+    .getByRole('region', { name: 'Boron Plasma is made from', exact: true })
+    .getByRole('button', { name: 'Molten Lithium' })
+    .waitFor({ timeout: 120000 });
+  assert.equal(new URL(page.url()).searchParams.get('output'), 'f:gregtech:prismaticgas');
+  await through.getByRole('button', { name: /^Remove Boron Plasma/ }).waitFor();
+  await finish();
+  assert.match(await page.locator('.chain-overview').innerText(), /Boron Plasma[^]*Prismatic Gas/);
+  await open([['output', 'i:gregtech:gt.metaitem.01:2059']]);
+  await lead.waitFor({ timeout: 120000 });
   const second = sources.getByRole('button', { name: 'Raw Miessiite Ore' });
   await second.click();
   await page.waitForFunction(
