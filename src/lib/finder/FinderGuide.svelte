@@ -20,6 +20,7 @@
   } = $props();
   const GUIDE = 'finder';
   const STEPS = 4;
+  const touch = matchMedia('(hover: none)').matches;
   const example: RecipeConstraints = { inputs: [], outputs: [GUIDE_EXAMPLE] };
   const key = ({ inputs, outputs, through }: RecipeConstraints) =>
     JSON.stringify([inputs, outputs, through]);
@@ -98,14 +99,16 @@
   )}
 {:else if step === 3}
   {@render bubble(
-    '.constraint-side[data-side="through"]',
-    'Go through an item',
-    'Add one here to only see routes that use it.',
-  )}
-{:else}
-  {@render bubble(
     '.chain-sources .choices',
     'Compare routes',
     'Each button is a different route. The first is usually the best.',
+  )}
+{:else}
+  {@render bubble(
+    '.constraint-side[data-side="through"]',
+    'Go through an item',
+    touch
+      ? 'Hold any item in the steps and tap Through to only see routes that use it.'
+      : 'Drag any item from the steps into this box to only see routes that use it.',
   )}
 {/if}

@@ -49,8 +49,7 @@ export class ItemPlaces {
 
   /** What the tooltip of an item adds to its other mouse actions. */
   get hint(): string {
-    const names = this.list.map(({ name }) => name);
-    return names.length ? `Drag: ${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : '';
+    return this.list.length ? 'Drag: Add to search' : '';
   }
 
   put(place: string, id: string): void {

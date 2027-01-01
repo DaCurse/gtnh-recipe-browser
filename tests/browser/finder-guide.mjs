@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { launchBrowser } from './harness.mjs';
 
+/* global location */
 /** The dot on the Recipe Finder and the guide behind it. */
 const [base] = process.argv.slice(2);
 const browser = await launchBrowser({ guided: true });
@@ -87,6 +88,29 @@ try {
     await page.getByRole('button', { name: 'Clear all' }).click();
     await bubble.waitFor({ state: 'detached' });
     assert.deepEqual(asked(), []);
+    await done();
+  }
+  {
+    // The last step is about dragging, and doing it ends the guide.
+    const { page, finder, bubble, step, next, done } = await open('?page=items');
+    await finder.click();
+    for (const number of [1, 2, 3]) {
+      await step(number);
+      await next();
+    }
+    await step(4);
+    await bubble.getByText('Drag any item').waitFor();
+    const slot = page.locator('.chain-steps .ingredient').first();
+    await slot.scrollIntoViewIfNeeded();
+    const from = await slot.boundingBox();
+    await page.mouse.move(from.x + 20, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y + 40, { steps: 3 });
+    const to = await page.locator('[data-item-place="through"]').boundingBox();
+    await page.mouse.move(to.x + 30, to.y + 20, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(() => new URL(location.href).searchParams.has('through'));
+    await bubble.waitFor({ state: 'detached' });
     await done();
   }
   console.log('The finder shows as new once, and its guide leads through an example');

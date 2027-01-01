@@ -53,7 +53,7 @@ async function mouse() {
   };
   const slot = slotIn(page, 3);
   await slot.hover();
-  await page.getByText('Drag: Inputs, Through or Outputs').waitFor();
+  await page.getByText('Drag: Add to search').waitFor();
   const first = await drag(slot, 'through');
   if (screenshots) await page.screenshot({ path: `${screenshots}/chain-drag.png` });
   await page.keyboard.press('Escape');
