@@ -107,16 +107,16 @@ export async function initializeShellUpdate(
     if (registration.installing) await activate(registration.installing);
     if (registration.waiting) await activate(registration.waiting);
   };
-  try {
-    await Promise.race([
-      update(),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, timeoutMs);
-      }),
-    ]);
-  } catch (error) {
-    console.warn('Service worker update unavailable', error);
-  } finally {
-    clearTimeout(timer);
-  }
+  const updated = update().catch((error: unknown) =>
+    console.warn('Service worker update unavailable', error),
+  );
+  // Without a worker in control, the page came from the network and is already current.
+  if (!previousController) return;
+  await Promise.race([
+    updated,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, timeoutMs);
+    }),
+  ]);
+  clearTimeout(timer);
 }

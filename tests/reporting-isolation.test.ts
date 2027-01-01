@@ -160,7 +160,7 @@ describe('reporting isolation', () => {
     });
     const result = await exercise();
     expect(result.direct).toBe('sent');
-    expect(requests).toContain('HEAD https://us.i.posthog.com/e/');
+    expect(requests).toContain('OPTIONS https://us.i.posthog.com/e/');
     expect(requests.filter((request) => request.startsWith('POST'))).toEqual([
       'POST https://feedback.example/feedback',
       'POST https://feedback.example/feedback',

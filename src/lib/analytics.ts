@@ -204,10 +204,9 @@ async function canReachPostHog({ host, workerUrl: worker }: ReportingConfig): Pr
   const signal = AbortSignal.timeout(3000);
   try {
     // Probe the SDK's ingestion URL without sending any event or browser identifiers.
-    // An opaque response, even an HTTP error, means the browser reached the host.
+    // PostHog answers OPTIONS with a success. Browsers log the error that other methods get.
     await fetch(host + '/e/', {
-      method: 'HEAD',
-      mode: 'no-cors',
+      method: 'OPTIONS',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',

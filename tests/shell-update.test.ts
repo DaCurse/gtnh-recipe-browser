@@ -55,6 +55,12 @@ describe('shell update before startup', () => {
     });
   });
 
+  it('starts a first visit without waiting for the worker', async () => {
+    const workers = setup(() => new Promise(() => {}), false);
+    await initializeShellUpdate(vi.fn(), 2 ** 30);
+    expect(workers.register).toHaveBeenCalledOnce();
+  });
+
   it('allows startup after failed worker installation', async () => {
     setup(() => Promise.reject(new Error('offline')));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

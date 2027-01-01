@@ -44,7 +44,7 @@ describe('focused analytics', () => {
     expect(request).toHaveBeenNthCalledWith(
       1,
       'https://us.i.posthog.com/e/',
-      expect.objectContaining({ method: 'HEAD', credentials: 'omit' }),
+      expect.objectContaining({ method: 'OPTIONS', credentials: 'omit' }),
     );
     expect(request).toHaveBeenNthCalledWith(2, new URL('https://feedback.example/visit'), {
       credentials: 'omit',
