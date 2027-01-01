@@ -42,7 +42,7 @@ async function phone() {
   await page.locator('.sequence a').first().waitFor();
   await dot.waitFor();
   // Every width has the link, and room for the others beside it.
-  for (const width of [320, 360, 390, 800, 980, 981, 1360, 1361]) {
+  for (const width of [320, 360, 390, 800, 1020, 1021, 1390, 1391]) {
     await page.setViewportSize({ width, height: 800 });
     assert.equal(await link.count(), 1, `${width}px`);
     const last = await page.locator('footer .project-links a').last().boundingBox();

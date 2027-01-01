@@ -31,7 +31,10 @@
       aria-haspopup="dialog"
       title={discovered.news ? undefined : 'New since your last visit'}
       onclick={openNews}
-      ><span
+      ><svg class="lines" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 3h14v18H5zM8.5 8h7m-7 4h7m-7 4h4" />
+      </svg>
+      <span
         >What’s new{#if !discovered.news}<NewBlip />{/if}</span
       ></button
     >{/if}
@@ -90,6 +93,11 @@
     flex: 0 0 19px;
     fill: currentColor;
   }
+  .project-links .lines {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8px;
+  }
   .project-links img {
     width: 17px;
     height: 17px;
@@ -118,12 +126,12 @@
     }
   }
   /* The header has less room than the footer. */
-  @media (max-width: 1360px) {
+  @media (max-width: 1390px) {
     .header-links .name {
       display: none;
     }
   }
-  @media (max-width: 980px) {
+  @media (max-width: 1020px) {
     .header-links {
       display: none;
     }

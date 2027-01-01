@@ -21,7 +21,7 @@
     margin-top: auto;
     padding: 0 16px;
   }
-  @media (max-width: 980px) {
+  @media (max-width: 1020px) {
     footer {
       display: block;
     }
