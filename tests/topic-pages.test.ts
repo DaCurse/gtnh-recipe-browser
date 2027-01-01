@@ -32,7 +32,12 @@ import {
 import { pageProblems } from '../tools/topic-pages/verify';
 import { renderListPage } from '../tools/topic-pages/render';
 import { pageBuilder, SHAPERS, type TopicPage } from '../tools/topic-pages/pages';
-import { roundStyle, shareSlotDrawings, SLOT_DRAWINGS } from '../tools/topic-pages/trim';
+import {
+  roundStyle,
+  shareSlotDrawings,
+  SLOT_DRAWINGS,
+  trimPositions,
+} from '../tools/topic-pages/trim';
 import { recipeTypeCrafters } from '../src/lib/recipes/recipePresentation';
 import { curationReport, curationTable } from '../tools/topic-pages/report';
 import { chooseTopics, commonName, linkRecipes, type Topic } from '../tools/topic-pages/topics';
@@ -695,6 +700,9 @@ describe('the check of finished pages', () => {
       'machines/a/ links to machines/c/, which is not there',
       'machines/a/ shows store/b.webp, which is not there',
     ]);
+    const code =
+      '<div class="topic-text"><i style="zoom: function(value) { return 1; }"></i></div>';
+    expect(problems([path, html(path, 'A', code)])).toEqual(['machines/a/ has code in a style']);
   });
 });
 
@@ -833,6 +841,31 @@ describe('the published version', () => {
     expect(SLOT_DRAWINGS).toContain('id="page-slot-item"');
     expect(roundStyle('background-position: 53.333333333333336% 100%')).toBe(
       'background-position: 53.3333% 100%',
+    );
+  });
+
+  it('writes the slots of a machine as one drawing if there are no gaps', () => {
+    const slot = (x: number, name = 'slot-item') =>
+      `<image href="./assets/machine-ui/${name}.png" x="${x}" y="0" width="18" height="18"></image>`;
+    const overlay =
+      '<svg x="18" viewBox="1 2 18 18"><image href="./assets/machine-ui/atlas-1.png"></image></svg>';
+    const surface = (width: number, content: string) =>
+      `<svg class="slot-surface" viewBox="0 0 ${width} 18">${content}</svg><a>Iron</a>`;
+    expect(shareSlotDrawings(surface(36, slot(0) + slot(18) + overlay))).toBe(
+      surface(36, `<rect width="36" height="18" fill="url(#page-slot-item)"></rect>${overlay}`),
+    );
+    expect(shareSlotDrawings(surface(18, slot(0, 'slot-fluid')))).toContain('#page-slot-fluid');
+    for (const spread of [surface(54, slot(0) + slot(36)), surface(36, slot(0) + slot(20))])
+      expect(shareSlotDrawings(spread)).toBe(spread);
+  });
+
+  it('takes out positions that change nothing', () => {
+    expect(
+      trimPositions(
+        '<i style="zoom: 1;"></i><i style="zoom: 1; left: 13.333333333333332px;"></i><svg viewBox="831 656 19 18.99999999999996"></svg><p>0.123456789</p>',
+      ),
+    ).toBe(
+      '<i></i><i style="left: 13.3333px;"></i><svg viewBox="831 656 19 19"></svg><p>0.123456789</p>',
     );
   });
 

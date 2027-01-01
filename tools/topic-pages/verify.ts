@@ -42,6 +42,7 @@ export function pageProblems(
     const isTopic = path.split('/').length > 2 && !path.startsWith(GLOSSARY);
     if (isTopic && !/noindex/.test(html) && !/class="topic-text"/.test(html))
       problems.push(`${path} has no text`);
+    if (/ style="[^"]*function\b/.test(html)) problems.push(`${path} has code in a style`);
     for (const [, written] of html.matchAll(/(?:href|src)="([^"]*)"|url\((?!#)[^)]*\)/g)) {
       if (written === undefined || /^(?:https?:|data:|#)/.test(written)) continue;
       const address = decode(written)

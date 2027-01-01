@@ -22,9 +22,11 @@
   const room = $derived(wrapWidth ? wrapWidth - 2 * PADDING : Infinity);
   const fits = (width: number) => width * RECIPE_UI_SCALE <= room;
   const whole = $derived(machineUiBounds(profile));
-  // Phones are narrower than the game's page, so that loses its empty sides first.
-  const bounds = $derived(fits(whole.width) ? whole : machineUiBounds(profile, true));
-  const zoom = $derived(fits(bounds.width) ? 1 : room / (bounds.width * RECIPE_UI_SCALE));
+  // Phones are narrower than the game's page, so that loses its empty sides first. So do topic pages,
+  // whose width is not known when they are made. They shrink it with `topics.css`.
+  const bounds = $derived(wrapWidth && fits(whole.width) ? whole : machineUiBounds(profile, true));
+  // As `zoom`, the short form `style:zoom` would print a function into the topic pages.
+  const scale = $derived(fits(bounds.width) ? 1 : room / (bounds.width * RECIPE_UI_SCALE));
   const ingredients = $derived(recipeUiIngredients(recipe));
   const groups = $derived(
     UI_GROUPS.filter((group) => profile[group].length).map((group) => {
@@ -47,16 +49,17 @@
 >
   <div
     class="machine-canvas"
-    style:width={`${bounds.width * RECIPE_UI_SCALE * zoom}px`}
-    style:height={`${bounds.height * RECIPE_UI_SCALE * zoom}px`}
+    style:--full-width={`${bounds.width * RECIPE_UI_SCALE}px`}
+    style:width={`${bounds.width * RECIPE_UI_SCALE * scale}px`}
+    style:height={`${bounds.height * RECIPE_UI_SCALE * scale}px`}
     aria-label={`${recipe.type} recipe layout`}
   >
     {#each profile.widgets as widget, index (index)}
       <div
         class="widget"
         data-ui-kind={widget.kind}
-        style:zoom
-        style:opacity={widget.opacity ?? 1}
+        style:zoom={scale}
+        style:opacity={widget.opacity}
         style:left={`${(widget.pos[0] - bounds.x) * RECIPE_UI_SCALE}px`}
         style:top={`${(widget.pos[1] - bounds.y) * RECIPE_UI_SCALE}px`}
         style:width={`${widget.size[0] * RECIPE_UI_SCALE}px`}
@@ -70,7 +73,7 @@
     {#if profile.specialPos}
       <div
         class="special-slot"
-        style:zoom
+        style:zoom={scale}
         style:width={`${18 * RECIPE_UI_SCALE}px`}
         style:height={`${18 * RECIPE_UI_SCALE}px`}
         style:left={`${(profile.specialPos[0] - bounds.x) * RECIPE_UI_SCALE}px`}
@@ -82,11 +85,11 @@
     {#each groups as group (group.group)}
       <div
         class="group"
-        style:left={`${(group.x - bounds.x) * RECIPE_UI_SCALE * zoom}px`}
-        style:top={`${(group.y - bounds.y) * RECIPE_UI_SCALE * zoom}px`}
+        style:left={`${(group.x - bounds.x) * RECIPE_UI_SCALE * scale}px`}
+        style:top={`${(group.y - bounds.y) * RECIPE_UI_SCALE * scale}px`}
       >
         <RecipeGrid
-          {zoom}
+          zoom={scale}
           dimensions={recipe.layout[group.group]}
           ingredients={ingredients[group.group]}
           positions={group.slots}

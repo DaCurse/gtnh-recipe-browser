@@ -86,7 +86,7 @@ The deploy runs `npm run topics:build` after `npm run build`. The pages are not 
 minutes, and `verify.ts` stops the deploy if
 
 - a link, icon or address in the sitemap has no file,
-- two pages have the same title, or a page has no text,
+- two pages have the same title, or a page has no text or code in a style,
 - the pages take more than 200 MB, or the service worker lists them. More than 4,000 topics stop it as well.
 
 ## Loading

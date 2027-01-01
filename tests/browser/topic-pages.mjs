@@ -28,7 +28,7 @@ async function prefilledPage(context, version, recipe) {
     text.innerHTML =
       `<h1>Steel</h1><p>A material.</p><details open><summary><h2>First</h2></summary>${paragraphs}</details>` +
       `<details><summary><h2>Second</h2></summary><p id="inside">More.</p></details>` +
-      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p><div data-recipe='${recipe}'><button>Before</button></div>` +
+      `<p><a href="./?item=i:minecraft:apple:0&view=usages">Apple</a></p><div data-recipe='${recipe}' style="width: 360px"><button>Before</button></div>` +
       `<details class="more"><summary>1 more recipe</summary><figure class="recipe"><div data-recipe='${recipe}'></div>` +
       `<figcaption><a href="./">In words</a></figcaption></figure></details>${paragraphs}`;
     const tabs = app.querySelector('.view-tabs');
@@ -95,7 +95,10 @@ const places = () =>
 
 try {
   const { version, manifest } = await publishedDataset(base);
-  const [{ id: shardId }] = manifest.manifest.recipeShards;
+  // Its layout in the game is wider than a panel.
+  const { id: shardId } = manifest.manifest.recipeShards.find(({ id }) =>
+    id.includes('Bricked_2520Blast'),
+  );
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     serviceWorkers: 'block',
@@ -225,6 +228,16 @@ try {
     await more.locator('article').waitFor();
     assert.equal(await more.locator('figcaption').innerText(), 'In words');
     assert.equal(await more.locator('figcaption a').count(), 0, 'No hidden links');
+    const layout = await panel.locator('.machine-canvas').evaluate((canvas) => {
+      const box = (element) => element.getBoundingClientRect();
+      const [group, slots] = ['.group', '.slot-grid'].map((name) => canvas.querySelector(name));
+      return {
+        room: box(canvas.parentElement).width - box(canvas).width,
+        shift: box(slots).left - box(group).left,
+      };
+    });
+    assert(layout.room >= 0, 'A machine fits into its panel');
+    assert(Math.abs(layout.shift) < 1, 'Its slots are where the game has them');
     const item = panel.locator('article .ingredient').last();
     await item.click();
     await page.waitForFunction(() => !document.querySelector('.topic-text'));

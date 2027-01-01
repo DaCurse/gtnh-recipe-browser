@@ -128,6 +128,13 @@ main.topic-list {
 .topic-text .recipe:has(.wide) {
   grid-column: 1 / -1;
 }
+/* The app shrinks the layouts of machines to their panel. Until it drew them, this does. */
+.topic-text [data-recipe]:not([data-ready]) .machine-stage-wrap {
+  container-type: inline-size;
+}
+.topic-text [data-recipe]:not([data-ready]) .machine-canvas {
+  zoom: min(1, tan(atan2(100cqw, var(--full-width))));
+}
 /* What a drawn recipe says, for screen readers and search engines. */
 .topic-text figcaption {
   position: absolute;
@@ -223,14 +230,14 @@ main.topic-list {
   font-size: var(--text-base);
 }
 /* A machine, with its recipes or products next to it. */
-.topic-text .group {
+.topic-text .machine-group {
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);
   gap: 0 var(--space-4);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
-.topic-text .group li + li {
+.topic-text .machine-group li + li {
   margin-top: var(--space-2);
 }
 .topic-text .columns {
@@ -265,7 +272,7 @@ main.topic-list {
   overflow-wrap: break-word;
 }
 @media (max-width: 800px) {
-  .topic-text .group {
+  .topic-text .machine-group {
     grid-template-columns: minmax(0, 1fr);
   }
   .topic-text :is(th, td):not(:last-child) {

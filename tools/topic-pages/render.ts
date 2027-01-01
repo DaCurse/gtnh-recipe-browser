@@ -4,7 +4,7 @@ import type { Capture } from './capture';
 import type { ListPage } from './lists';
 import type { renderText } from './text';
 import { PICTURE, type TopicPage } from './pages';
-import { roundStyle, shareSlotDrawings, shareStyles, SLOT_DRAWINGS } from './trim';
+import { roundStyle, shareSlotDrawings, shareStyles, SLOT_DRAWINGS, trimPositions } from './trim';
 
 export const SITE = 'https://dacurse.github.io/gtnh-recipe-browser/';
 const SITE_NAME = 'GTNH Recipe Browser';
@@ -173,7 +173,8 @@ export function renderPage(
     .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`);
   const [sheets, shared] = [[...icons.sheets], [...icons.shared]];
   const topicHtml = shareIconStyles(text.topic, sheets, shared);
-  let body = shareStyles(shareSlotDrawings(openText(html, { ...text, topic: topicHtml })), shared);
+  const opened = trimPositions(openText(html, { ...text, topic: topicHtml }));
+  let body = shareStyles(shareSlotDrawings(opened), shared);
   const preloads = firstSheets(html, topicHtml, sheets).map(
     (sheet) =>
       `<link rel="preload" as="image" href="./store/icons/${sheet}.webp" fetchpriority="high">`,

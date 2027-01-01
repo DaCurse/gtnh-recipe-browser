@@ -151,7 +151,7 @@
     {:else}
       {#each section.lists as { title, links: list, left }, at (at)}
         {#if title}
-          <div class="group">
+          <div class="machine-group">
             <h3>{@render link(title)}</h3>
             <p>
               {@render links(list)}{left ? ` and ${left.toLocaleString('en-US')} more` : ''}

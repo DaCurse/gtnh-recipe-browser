@@ -216,13 +216,8 @@
               <span class="chance">{Number((ingredient.chance * 100).toFixed(2))}%</span>
             {/if}
           </button>
-        {:else}
-          <span
-            class="empty-slot"
-            aria-hidden="true"
-            style:left={positions ? `${positions[slot]!.pos[0] * RECIPE_UI_SCALE}px` : undefined}
-            style:top={positions ? `${positions[slot]!.pos[1] * RECIPE_UI_SCALE}px` : undefined}
-          ></span>
+        {:else if !positions}
+          <span class="empty-slot" aria-hidden="true"></span>
         {/if}
       {/each}
     </div>
@@ -269,8 +264,7 @@
   .slot-grid.positioned {
     display: block;
   }
-  .positioned .ingredient,
-  .positioned .empty-slot {
+  .positioned .ingredient {
     position: absolute;
   }
   .ingredient {
