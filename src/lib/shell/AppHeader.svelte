@@ -16,6 +16,7 @@
     showHome,
     openDatasetManager,
     openFeedback,
+    openNews,
   }: {
     navigation?: Snippet;
     datasetVersion: string;
@@ -29,6 +30,7 @@
     /** Pages without the app have no versions to choose from. */
     openDatasetManager?: () => void;
     openFeedback?: () => void;
+    openNews?: () => void;
   } = $props();
 
   const news = $derived(newVersion ? `${newVersion} is new` : '');
@@ -62,7 +64,7 @@
   {#if navigation}{@render navigation()}{/if}
   <div class="header-utilities">
     {#if !landing}
-      <ProjectLinks variant="header-links" />
+      <ProjectLinks variant="header-links" {openNews} />
     {/if}
     <FeedbackButton {openFeedback} />
     {#if openDatasetManager}<button
@@ -183,11 +185,6 @@
     align-items: center;
     gap: 16px;
     flex: none;
-  }
-  @media (max-width: 1200px) {
-    :global(.header-utilities .header-links) {
-      display: none;
-    }
   }
   @media (max-width: 400px) {
     header:not(.landing) {

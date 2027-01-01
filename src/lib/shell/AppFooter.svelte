@@ -1,13 +1,13 @@
 <script lang="ts">
   import ProjectLinks from './ProjectLinks.svelte';
 
-  let { landing = false }: { landing?: boolean } = $props();
+  let { landing = false, openNews }: { landing?: boolean; openNews: () => void } = $props();
   const buildRevision = __SHELL_REVISION__;
   const buildDate = __BUILD_DATE__;
 </script>
 
 <footer class:landing>
-  <ProjectLinks />
+  <ProjectLinks {openNews} />
   {#if landing}
     <small class="build-revision">
       App build <code>{buildRevision}</code> · Built
@@ -46,7 +46,7 @@
   time {
     font-family: var(--font-mono);
   }
-  @media (max-width: 800px) {
+  @media (max-width: 980px) {
     footer:not(.landing) {
       display: block;
     }

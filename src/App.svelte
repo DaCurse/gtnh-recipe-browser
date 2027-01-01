@@ -27,6 +27,7 @@
   import RecipeBrowser from './lib/recipes/RecipeBrowser.svelte';
   import AppFooter from './lib/shell/AppFooter.svelte';
   import AppHeader from './lib/shell/AppHeader.svelte';
+  import WhatsNew from './lib/shell/WhatsNew.svelte';
   import ApplicationState from './lib/shell/ApplicationState.svelte';
   import { discover, discovered } from './lib/shell/featureDiscovery.svelte';
   import {
@@ -224,6 +225,20 @@
   function catalogUrl(base: string | URL): URL {
     const url = itemListUrl(base);
     url.searchParams.set('page', 'items');
+    return url;
+  }
+
+  let newsOpen = $state(false);
+  function openNews() {
+    discover('news');
+    newsOpen = true;
+  }
+  /** Something from the news, in the version that is open. */
+  function newsUrl(address: string): URL {
+    const url = new URL(navigationBase);
+    url.search = address;
+    const version = navigationBase.searchParams.get('version');
+    if (version) url.searchParams.set('version', version);
     return url;
   }
 
@@ -497,6 +512,7 @@
     {#snippet children(openFeedback)}
       <AppHeader
         {openFeedback}
+        {openNews}
         {navigation}
         {datasetVersion}
         activeDataset={datasetManager.activeDataset}
@@ -521,6 +537,7 @@
           openQuests={() => showQuests()}
           openItems={() => showItemList(true)}
           openFinder={() => openFinder({ inputs: [], outputs: [] })}
+          {openNews}
           navigate={select}
         />
       {:else if screen === 'quests'}
@@ -643,7 +660,7 @@
           </section>
         </main>
       {/if}
-      {#if screen !== 'landing'}<AppFooter />{/if}
+      {#if screen !== 'landing'}<AppFooter {openNews} />{/if}
     {/snippet}
   </Feedback>
 </div>
@@ -662,6 +679,17 @@
   />
 {/if}
 
+{#if newsOpen}
+  <WhatsNew
+    href={(address) => newsUrl(address).href}
+    open={(address) => {
+      newsOpen = false;
+      pushUrl(newsUrl(address));
+      applyRoute(routeFromUrl(appAddress()));
+    }}
+    close={() => (newsOpen = false)}
+  />
+{/if}
 <MultiblockGuide guide={multiblockGuide} />
 <ItemTouchOverlay />
 

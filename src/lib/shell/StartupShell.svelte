@@ -25,6 +25,7 @@
     openQuests={noop}
     openItems={noop}
     openFinder={noop}
+    openNews={noop}
     navigate={noop}
   />
 </div>

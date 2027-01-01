@@ -11,6 +11,9 @@ The site is at https://dacurse.github.io/gtnh-recipe-browser/.
 - Repository Settings > Pages must use **GitHub Actions** as its source.
 - [Analytics and feedback](analytics-and-feedback.md) are off unless the repository sets their Actions variables.
 
+If a release brings something that players notice, add a line to `src/lib/shell/news.ts` for **What’s new**. Visitors who
+have been here before then see a dot.
+
 Before and after a release:
 
 - `npm run quality`

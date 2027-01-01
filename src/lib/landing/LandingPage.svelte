@@ -29,6 +29,7 @@
     openQuests,
     openItems,
     openFinder,
+    openNews,
     navigate,
   }: {
     assetBase?: string;
@@ -46,6 +47,7 @@
     openQuests: () => void;
     openItems: () => void;
     openFinder: () => void;
+    openNews: () => void;
     navigate: (id: string, view: RecipeView) => void;
   } = $props();
   const rows = $derived(landingShowcase(families, exactEntries));
@@ -204,7 +206,7 @@
         >{groupLabel(group)}</a
       >{/each}
   </nav>
-  <AppFooter landing />
+  <AppFooter landing {openNews} />
 </main>
 {#if tooltipEntry}<FloatingCatalogTooltip entry={tooltipEntry} x={tooltip.x} y={tooltip.y} />{/if}
 {#if picker}
