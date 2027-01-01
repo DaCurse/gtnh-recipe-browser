@@ -88,6 +88,19 @@ describe('runtime-derived machine layouts', () => {
         expect(machineUiFor({ ...recipeFor(name), gtnhVersion }), gtnhVersion).toBeDefined();
     }
   });
+  it('trims only the empty space beside a layout', () => {
+    for (const profile of machineUiProfiles) {
+      const whole = machineUiBounds(profile);
+      const trimmed = machineUiBounds(profile, true);
+      const slots = UI_GROUPS.flatMap((group) => profile[group]);
+      expect(trimmed.width, profile.id).toBeLessThanOrEqual(whole.width);
+      expect([trimmed.y, trimmed.height], profile.id).toEqual([whole.y, whole.height]);
+      for (const { pos } of slots) {
+        expect(pos[0], profile.id).toBeGreaterThanOrEqual(trimmed.x);
+        expect(pos[0] + 18, profile.id).toBeLessThanOrEqual(trimmed.x + trimmed.width);
+      }
+    }
+  });
   it('leaves out the layouts that another release draws differently', () => {
     const fuel = recipeFor('Plasma Generator Fuels');
     expect(machineUiFor(fuel)).toBeDefined();

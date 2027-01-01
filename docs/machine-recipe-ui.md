@@ -35,6 +35,8 @@ shares the layout. Otherwise it keeps the exported grid. That is the case for:
 Before adding a release, compare the `*Frontend` classes, `UIHelper` and the `*RecipeMaps` of its GT5-Unofficial tag with
 5.09.54.265. The slot check catches a changed number of slots, but not slots or arrows that only moved.
 
+On phones a layout that is too wide loses the empty space beside its slots, then shrinks until it fits.
+
 Not captured: free OpenGL drawing and overlays that depend on the recipe. Known recipe data is shown as NEI-style text.
 
 Sources in GT5-Unofficial 5.09.54.265:

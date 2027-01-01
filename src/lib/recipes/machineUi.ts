@@ -158,7 +158,8 @@ export function machineUiFor(recipe: Recipe): MachineUiProfile | undefined {
   // A display-name collision must never silently choose a different machine.
   return matching.length === 1 && isShared(matching[0]!) ? matching[0] : undefined;
 }
-export function machineUiBounds(profile: MachineUiProfile) {
+/** The part of the page to draw. `trimmed` leaves out the empty space beside it. */
+export function machineUiBounds(profile: MachineUiProfile, trimmed = false) {
   const rects = [
     ...UI_GROUPS.flatMap((group) =>
       profile[group].map((slot) => ({ pos: slot.pos, size: [18, 18] })),
@@ -166,9 +167,11 @@ export function machineUiBounds(profile: MachineUiProfile) {
     ...profile.widgets,
     ...(profile.specialPos ? [{ pos: profile.specialPos, size: [18, 18] }] : []),
   ];
-  const x = Math.min(0, ...rects.map((rect) => rect.pos[0]));
+  const lefts = rects.map((rect) => rect.pos[0]);
   const y = Math.min(0, ...rects.map((rect) => rect.pos[1]));
-  const right = Math.max(profile.size[0], ...rects.map((rect) => rect.pos[0]! + rect.size[0]!));
+  const rights = rects.map((rect) => rect.pos[0]! + rect.size[0]!);
+  const x = Math.min(...lefts, ...(trimmed ? [] : [0]));
+  const right = Math.max(...rights, ...(trimmed ? [] : [profile.size[0]]));
   const bottom = Math.max(profile.size[1], ...rects.map((rect) => rect.pos[1]! + rect.size[1]!));
   return { x, y, width: right - x, height: bottom - y };
 }

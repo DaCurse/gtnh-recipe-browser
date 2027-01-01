@@ -172,6 +172,14 @@ try {
     if (screenshots) await page.screenshot({ path: `${screenshots}/${example.map}-desktop.png` });
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.waitForFunction(
+      (element) => {
+        const scroller = element.closest('.recipe-stage');
+        return scroller.scrollWidth <= scroller.clientWidth;
+      },
+      await stage.elementHandle(),
+      { timeout: 5000 },
+    );
     if (example.type === 'Distillation Tower') {
       await page.mouse.move(0, 0);
       const rulerCoversLabel = await page.evaluate(() => {

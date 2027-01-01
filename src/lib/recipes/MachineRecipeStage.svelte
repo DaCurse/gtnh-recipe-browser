@@ -17,7 +17,14 @@
     navigate: (id: string, view: RecipeView) => void;
     resolve: (id: string) => CatalogEntry | undefined;
   } = $props();
-  const bounds = $derived(machineUiBounds(profile));
+  const PADDING = 8;
+  let wrapWidth = $state(0);
+  const room = $derived(wrapWidth ? wrapWidth - 2 * PADDING : Infinity);
+  const fits = (width: number) => width * RECIPE_UI_SCALE <= room;
+  const whole = $derived(machineUiBounds(profile));
+  // Phones are narrower than the game's page, so that loses its empty sides first.
+  const bounds = $derived(fits(whole.width) ? whole : machineUiBounds(profile, true));
+  const zoom = $derived(fits(bounds.width) ? 1 : room / (bounds.width * RECIPE_UI_SCALE));
   const ingredients = $derived(recipeUiIngredients(recipe));
   const groups = $derived(
     UI_GROUPS.filter((group) => profile[group].length).map((group) => {
@@ -32,9 +39,15 @@
   );
 </script>
 
-<div class="machine-stage-wrap" data-machine-map={profile.id}>
+<div
+  class="machine-stage-wrap"
+  data-machine-map={profile.id}
+  style:padding={`10px ${PADDING}px`}
+  bind:clientWidth={wrapWidth}
+>
   <div
     class="machine-canvas"
+    style:zoom={zoom === 1 ? undefined : zoom}
     style:width={`${bounds.width * RECIPE_UI_SCALE}px`}
     style:height={`${bounds.height * RECIPE_UI_SCALE}px`}
     aria-label={`${recipe.type} recipe layout`}
@@ -90,9 +103,7 @@
 
 <style>
   .machine-stage-wrap {
-    min-width: max-content;
     width: 100%;
-    padding: 10px 14px;
     display: flex;
     flex-direction: column;
     align-items: center;
