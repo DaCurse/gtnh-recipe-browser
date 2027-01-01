@@ -60,6 +60,11 @@ describe('methods of a chain', () => {
     ]);
   });
 
+  it('tells a route that goes on for much longer from a short one with the same beginning', () => {
+    expect(methodsOf({ way: 'a b' }, { way: 'a b c d e f g' })).toHaveLength(2);
+    expect(methodsOf({ way: 'a b' }, { way: 'c d e f g a b' })).toHaveLength(1);
+  });
+
   it('takes a longer route around the same materials for a variation', () => {
     expect(methodsOf({ way: 'a b' }, { way: 'a b c d e' })).toHaveLength(1);
     expect(methodsOf({ way: 'a' }, { way: 'a b c d e' })).toHaveLength(2);

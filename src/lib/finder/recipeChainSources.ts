@@ -23,6 +23,8 @@ interface SourcesOptions {
   signal?: AbortSignal;
   /** What a way has to go through. */
   passage?: Passage;
+  /** The ways from what grows or comes from a machine, if nothing dug up leads to the output. */
+  instead?: AsideWays;
 }
 
 /** How often to look for another way from an ore whose best one doesn't need it. */
@@ -36,11 +38,18 @@ const UNLIKELY = 5;
 export async function findSources(
   graph: ChainGraph,
   relevance: ChainRelevance,
-  survey: SourceSurvey,
+  everything: SourceSurvey,
   target: number,
-  { maxDepth, signal, passage }: SourcesOptions,
+  { maxDepth, signal, passage, instead }: SourcesOptions,
 ): Promise<ChainWay[]> {
   const { slots } = relevance.links;
+  const stageOf = (recipe: number) => relevance.stageOf(recipe);
+  const grown = new Map(
+    instead?.last.flatMap(({ way: { sources } }) =>
+      sources.map((source) => [source.line.nodes[0]!, source] as const),
+    ),
+  );
+  const survey = { ...everything, starts: new Map([...everything.starts, ...grown]) };
   const { starts, oreForm } = survey;
   const { family, whole, containers, isFluid } = relevance;
   const { judge, grows, utility } = wayJudge({
@@ -103,9 +112,19 @@ export async function findSources(
   /** Those that only help something else along: water washes an ore, but gives no metal. */
   const helpers: SourceWay[] = [];
   let best = Infinity;
-  let asides: AsideWays = { last: [], itself: [], spare: [], lines: () => [] };
+  let asides: AsideWays = instead ?? { last: [], itself: [], spare: [], lines: () => [] };
+  const asidesOf = (ways: Ways) =>
+    asideWays({
+      graph,
+      relevance,
+      survey,
+      target,
+      ahead: (node) => ways.ahead[begin(node)]!,
+      wayOf: (node, source) => wayOf(ways, node, source),
+    });
   const left = new Map(starts);
   left.delete(target);
+  let last!: Ways;
   for (let round = 0, again = true; again && round < ROUNDS; round++) {
     const ways = await waysTo(relevance, target, options);
     const candidates = [...left]
@@ -116,15 +135,8 @@ export async function findSources(
       }))
       .filter(({ cost }) => cost < Infinity)
       .sort((one, other) => one.cost - other.cost);
-    if (!round)
-      asides = asideWays({
-        graph,
-        relevance,
-        survey,
-        target,
-        ahead: (node) => ways.ahead[begin(node)]!,
-        wayOf: (node, source) => wayOf(ways, node, source),
-      });
+    last = ways;
+    if (!round && !instead) asides = asidesOf(ways);
     again = false;
     for (const { node, source, cost } of candidates) {
       // The ore of the output itself is always worth a mention, however far away it is.
@@ -151,6 +163,24 @@ export async function findSources(
   const others: SourceWay[] = [];
   const helps = pointless(found, utility);
   const own = found.filter((way) => !helps(way));
+  if (!own.length) {
+    if (instead) return [];
+    // Nitrogen only helps to make prismatic acid. That is made of algae, which is what counts then.
+    const meantOf = ({ last, lines, spare }: AsideWays) => {
+      const meant = [...last, ...lines()];
+      return meant.length ? meant : spare;
+    };
+    let meant = meantOf(asides);
+    // The best way from there may not need it either.
+    if (!meant.length) meant = meantOf(asidesOf(last));
+    if (meant.length) {
+      asides = { ...asides, last: meant };
+      const options = { maxDepth, signal, passage, instead: asides };
+      const ways = await findSources(graph, relevance, everything, target, options);
+      if (ways.length) return ways;
+      helpers.length = 0;
+    }
+  }
   /** What goes into the steps that ways are known for, or that any common machine does. */
   const turned = new Set(
     graph.recipes.flatMap(([, , , outputs], recipe) =>
@@ -195,6 +225,20 @@ export async function findSources(
     });
     others.push(...fresh.filter((way) => !methods.has(methodOf(way))));
   }
+  // A machine from the end of the game hides the way that everybody takes until then.
+  const late = own.filter(({ turn }) => turn !== undefined && relevance.isLate(stageOf(turn)));
+  if (late.length) {
+    const when = Math.min(...late.map(({ turn }) => stageOf(turn!)));
+    const ways = await waysTo(relevance, target, {
+      ...options,
+      idle: (recipe, slot, output) => stageOf(recipe) >= when || options.idle(recipe, slot, output),
+    });
+    for (const { nodes, source, steps, cost } of late) {
+      const way = wayOf(ways, nodes[0]!, source, true);
+      if (!way?.main || way.turn === undefined || way.cost > cost + SPREAD) continue;
+      if (relevance.latestOf(way.steps) < relevance.latestOf(steps)) others.push(way);
+    }
+  }
   // The easiest way from an ore hides the line that the pack has for it, which is worth a look too.
   const lines: SourceWay[] = [];
   /** What the shorter ways turn into the output's material, with whichever gas or machine. */
@@ -202,7 +246,9 @@ export async function findSources(
   const purposeMade = (item: number) =>
     relevance.purposeMade(item) || oreForm[item] === 1 || family[item] === family[target];
   const unlined = new Map(
-    found.filter(({ source }) => isOre(source)).map((one) => [one.nodes[0]!, one]),
+    found
+      .filter(({ source, nodes }) => isOre(source) || grown.has(nodes[0]!))
+      .map((one) => [one.nodes[0]!, one]),
   );
   const furthest = Math.max(...[...unlined.values()].map(({ cost }) => cost));
   for (let round = 0; round < ROUNDS && unlined.size; round++) {
@@ -249,6 +295,9 @@ export async function findSources(
       );
     later = later.filter(({ turn, cost }) => cost <= least.get(relevance.machine(turn!))! + JOINS);
   }
+  // Each stands by itself, unless it is among the others now.
+  const used = new Set(own.map(({ nodes }) => nodes[0]!));
+  const apart = asides.last.filter(({ way: { sources } }) => !used.has(sources[0]!.line.nodes[0]!));
   return groupWays({
     graph,
     relevance,
@@ -258,6 +307,7 @@ export async function findSources(
     lines,
     others,
     later,
-    asides: passage ? { ...asides, itself: [] } : asides,
+    asides: { ...asides, last: apart, itself: passage ? [] : asides.itself },
+    instead: !!instead,
   });
 }

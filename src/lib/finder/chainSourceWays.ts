@@ -80,6 +80,8 @@ interface Found {
   later: readonly SourceWay[];
   /** Ways that work, but that few players have before one of the others. */
   asides: AsideWays;
+  /** Whether the others start with such things too, as nothing dug up leads to the output. */
+  instead: boolean;
 }
 
 /** Tells the sources of what others need too, and of what only helps them along, from the rest. */
@@ -113,7 +115,7 @@ export function pointless(
 
 /** Puts the sources together that meet in what the same machine turns into the output's material. */
 export function groupWays(all: Found): ChainWay[] {
-  const { graph, relevance, target, found, helpers, lines, others, later, asides } = all;
+  const { graph, relevance, target, found, helpers, lines, others, later, asides, instead } = all;
   const { ids } = graph;
   const { whole } = relevance;
   const named = (recipe?: number) => (recipe === undefined ? undefined : relevance.machine(recipe));
@@ -143,7 +145,10 @@ export function groupWays(all: Found): ChainWay[] {
     const from = turn === undefined ? undefined : one.nodes[one.steps.lastIndexOf(turn)]!;
     const machine = named(relevance.keyStep(one.steps, target));
     // An ore that has the output's material, or only something with it in it, stands for itself.
-    const alone = from === undefined || (!machine && whole[from] === whole[one.nodes[0]!]);
+    const alone =
+      from === undefined ||
+      (!machine && whole[from] === whole[one.nodes[0]!]) ||
+      (!!one.source.aside && from === one.nodes[0]);
     const built = turn !== undefined && !machine && (!alone || relevance.assembles(turn));
     const key = alone || turn === undefined ? one.source.id : relevance.needsOf(turn);
     return { ...one, machine, from: alone ? undefined : from, built, key };
@@ -169,6 +174,7 @@ export function groupWays(all: Found): ChainWay[] {
   const real = told.some(({ built, rank }) => !built && !rank)
     ? told.filter(({ built }) => !built)
     : told;
+  real.unshift(...real.splice(relevance.leading(real), 1));
   const [first] = real.filter((one) => !isAfar(one, whole, target)).concat(real);
   const ways = new Map<string, ChainWay>();
   /** The material of what the step of each takes. */
@@ -189,14 +195,17 @@ export function groupWays(all: Found): ChainWay[] {
     if (taken.get(way) !== material || way.sources.some(({ id }) => id === source.id)) continue;
     if (way.sources.length < SOURCES) way.sources.push({ ...source, line: { steps, nodes, cost } });
   }
-  const { last, itself, spare } = asides;
-  const rest = [...last, ...itself, ...(ways.size ? [] : asides.lines())];
-  if (!rest.length && !found.length) rest.push(...spare);
+  const { last, itself } = asides;
+  const rest = [...last, ...itself];
   if (!ways.size && !last.length && itself.length) {
     // Oil is in the ground, and a bee makes its comb. Where to find it is all there is to say.
     const { aside, places, drop } = itself[0]!.way.sources[0]!;
     const only = itself.length === 1 && (drop || (aside && aside !== 'trades'));
     if (places.length || only) return [];
+  }
+  if (instead) {
+    rest.push(...[...ways.values()].map((way) => ({ way, stage: way.sources[0]!.stage })));
+    ways.clear();
   }
   rest.sort((one, other) => one.stage - other.stage);
   // What everybody hunts mobs for comes before what a factory, or another planet, has to offer.

@@ -5,6 +5,8 @@ const ALIKE = 2 / 3;
 /** Or this much, or this many materials, if one goes through all that the other does. */
 const WITHIN = 1 / 2;
 const SEVERAL = 2;
+/** Unless it goes on for this many times as long after that. */
+const FURTHER = 2;
 
 export interface MethodRoute {
   /** What the route goes through, from the start to the target. */
@@ -91,7 +93,16 @@ export class ChainMethods<Route extends object> {
       one.size > 0 &&
       (one.size >= SEVERAL || one.size >= WITHIN * other.size) &&
       overlap(one, other) === one.size;
-    return inside(first.between, all) || inside(between, first.all);
+    /** Whether one goes on for so long after the other is done that only their beginning is alike. */
+    const goesOn = (one: ReadonlySet<number>, other: ReadonlySet<number>) => {
+      const way = [...other];
+      const parted = way.indexOf([...one].at(-1)!);
+      return parted >= 0 && way.length - parted - 1 > FURTHER * one.size;
+    };
+    return (
+      (inside(first.between, all) && !goesOn(first.between, between)) ||
+      (inside(between, first.all) && !goesOn(between, first.between))
+    );
   }
 
   /** The method that a route is a variation of, if it is one of those found so far. */
@@ -115,6 +126,18 @@ export class ChainMethods<Route extends object> {
     method.routes.push(index);
     const kept = [...method.common].filter((material) => shape.all.has(material));
     if (kept.length) method.common = new Set(kept);
+  }
+
+  /** Puts a method before all others, and its first route before all routes. Returns where that was. */
+  lead(index: number): number {
+    const [method] = this.found.splice(index, 1) as [Method];
+    this.found.unshift(method);
+    const first = method.routes[0]!;
+    for (const one of this.found)
+      one.routes = one.routes.map((route) =>
+        route === first ? 0 : route < first ? route + 1 : route,
+      );
+    return first;
   }
 
   /**

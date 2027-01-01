@@ -58,10 +58,11 @@ selects the first, and searches for routes from it as if it were the input.
   with something that has no other origin and mainly gives the output, as a silver comb does. If one gives the output
   itself, the button leads to its page, and there are no steps to show. A trade only counts if it sells the output, or a
   cell of it. What a player has from the start without digging, such as wood, needs none of these, unless one gives just
-  that: sticky resin is sold. If nothing else leads to an output, looser ways from them are better than none.
+  that: sticky resin is sold.
 
-  An output that nothing dug up leads to also gets the lines of materials made for it. UU-Matter takes amplifier, which is
-  made of scrap or UUA berries, so both share a button.
+  If nothing dug up leads to an output, all of these count as sources like any other, and the list goes by when each
+  comes. Prismatic acid is made of algae, and nitrogen only helps, so the algae are listed and the nitrogen isn't. Lines
+  of materials made for the output count then too: UU-Matter takes amplifier, which is made of scrap or UUA berries.
 
   Mobs come first instead if players hunt them for the item, or if they are there before the first of the other ways: a
   nether star comes from the Wither, not from an ore on a far planet. Nobody hunts mobs for the metal of a common ore.
@@ -80,6 +81,10 @@ selects the first, and searches for routes from it as if it were the input.
   look for machines that few players have early. They skip what a common machine does as well, what is put together, and
   ways that only go on from a material that turns into the output at once. The other ingredient may be the harder one
   then: helium plasma turns glowstone to sunnarium.
+- **Late machines.** If the easiest way turns something into the output in a machine from past the middle of the game,
+  another search leaves such machines out, and the list has both. The sooner one comes first if it costs at most a third
+  more: a Quantum Force Transformer turns a prismarine shard to prismatic acid at once, but long before that a player can
+  build the line through prismatic gas. Searches with an input sort their methods by the same rule.
 - **What a way is about.** The last step that turns something else into the output's material says most about a way, as
   those after it only shape it. It makes no difference whether an ingot, a dust or the molten form was asked for.
 - **Ways.** Sources whose ways put the same materials into that step share a button with the name and icon of the
@@ -223,7 +228,8 @@ every number from the graph:
 - Routes are sorted into methods, and the page lets the player pick a method first. Its other routes are variations that
   the arrows go through. `src/lib/finder/chainMethods.ts` takes a route for a variation of a shown one when it shares two
   thirds of the longer way, when one goes through all that the other does (at least two materials or half the way), or
-  when it borrows what the other makes. All stages of an ore count as one material here, and so do those of a cracked
+  when it borrows what the other makes. One that goes on for over twice as long after the other is done only shares its
+  beginning, and is a method of its own. All stages of an ore count as one material here, and so do those of a cracked
   fuel.
 - If the first variation of a method takes a machine or power from after stage 5 and another one comes sooner, that one
   changes places with it. Netherite scrap turns brittle in one step at UV, but at LuV it goes through a seed.

@@ -91,14 +91,14 @@ export function rankRoutes(
     });
   };
   /** The largest share of its materials that a route has in common with a chosen one. */
-  const alike = ({ stops }: Candidate) => {
+  const alike = ({ stops }: Candidate, known: boolean) => {
     const materials = new Set(stops);
     const between = materials.size - ENDS;
     let most = 0;
     for (const { stops: other } of chosen) {
       const shared = [...other].filter((stop) => materials.has(stop)).length;
-      // It goes through everything that the other does, and then some.
-      if (shared === other.size && (other.size !== ENDS || !between)) return 1;
+      // It goes through everything that the other does, and then some. A new method goes on for long.
+      if (known && shared === other.size && (other.size !== ENDS || !between)) return 1;
       const size = Math.max(between, other.size - ENDS);
       if (size) most = Math.max(most, (shared - ENDS) / size);
     }
@@ -108,7 +108,7 @@ export function rankRoutes(
     const way = repeated(route);
     const again =
       way < 0
-        ? weights.diverse * alike(route)
+        ? weights.diverse * alike(route, !!methods.of(route))
         : weights.diverse + weights.repeat * chosen[way]!.repeats;
     return route.cost + again;
   };
@@ -177,8 +177,7 @@ export function rankRoutes(
   }
 
   // Of the variations of a method, one that a player gets to sooner stands before a late shortcut.
-  const latest = (index: number) =>
-    Math.max(...routes[index]!.map(({ recipe }) => relevance.stageOf(recipe)));
+  const latest = (index: number) => relevance.latestOf(routes[index]!.map(({ recipe }) => recipe));
   for (const { routes: own } of methods.found) {
     const [shortcut] = own as [number];
     const near = own.filter((index) => costs[index]! <= relevance.methodLimit(costs[shortcut]!));
@@ -186,6 +185,16 @@ export function rankRoutes(
     if (!relevance.isLate(latest(shortcut)) || latest(shortcut) <= soonest) continue;
     const sooner = near.find((index) => latest(index) === soonest)!;
     [routes[shortcut], routes[sooner]] = [routes[sooner]!, routes[shortcut]!];
+  }
+  // The same goes for methods. The route that opens is the first of all.
+  if (!lead) {
+    const index = relevance.leading(
+      methods.found.map(({ routes: [own] }) => ({
+        steps: routes[own!]!.map(({ recipe }) => recipe),
+        cost: costs[own!]!,
+      })),
+    );
+    if (index) routes.unshift(...routes.splice(methods.lead(index), 1));
   }
   const names = methods.names();
   return {

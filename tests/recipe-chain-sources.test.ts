@@ -368,6 +368,38 @@ describe('where something comes from', () => {
     ]);
   });
 
+  it('starts with what grows rather than with what only helps, if no ore leads there', async () => {
+    const algae: ChainSource = { id: 'i:algae', stage: 1, places: [], aside: 'crops' };
+    const rows: Array<[string, string]> = [
+      ['i:air', 'f:nitrogen'],
+      ...Array.from({ length: 30 }, (_, index): [string, string] => ['f:nitrogen', `i:${index}`]),
+      ['i:algae', 'f:gas'],
+      ['f:gas f:nitrogen', 'f:acid'],
+    ];
+    expect(await sourcesOf(rows, ['i:air', algae], 'f:acid')).toEqual(['i:algae < f:gas']);
+    expect(await sourcesOf(rows, ['i:air'], 'f:acid')).toEqual(['i:air < f:nitrogen']);
+  });
+
+  it('lists the way without a machine from the end of the game, and puts it first', async () => {
+    const late = 'Quantum%20Force%20Transformer';
+    const line = ['i:shard', 'i:a', 'i:b', 'i:c', 'i:d', 'i:e', 'i:f', 'i:g', 'i:h', 'f:acid'];
+    const rows: Array<[string, string, string?]> = [
+      ['i:ore', 'i:shard'],
+      ['i:shard', 'f:acid', late],
+      // So it isn't only made for the line.
+      ...['i:1', 'i:2', 'i:3', 'i:4'].map((other): [string, string] => ['i:shard', other]),
+      // Each step also takes something.
+      ...line.slice(1).flatMap((to, index): Array<[string, string]> => [
+        ['i:rock', `i:with-${to}`],
+        [`${line[index]} i:with-${to}`, to],
+      ]),
+    ];
+    expect(await sourcesOf(rows, ['i:ore'], 'f:acid')).toEqual([
+      'i:ore < i:h',
+      `i:ore < ${late} < i:shard`,
+    ]);
+  });
+
   it('lists another machine for what an easier one hides, if few have it early', async () => {
     const rows = (machine: string): Array<[string, string, string?]> => [
       ['i:ore', 'i:tungsten'],

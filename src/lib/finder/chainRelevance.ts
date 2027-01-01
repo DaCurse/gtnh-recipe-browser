@@ -509,6 +509,28 @@ export class ChainRelevance {
     return this.stage[recipe]!;
   }
 
+  /** The last stage that a route takes a player to. */
+  latestOf(steps: readonly number[]): number {
+    return Math.max(...steps.map((recipe) => this.stageOf(recipe)));
+  }
+
+  /**
+   * Which of some routes to show first: the easiest, which is the first of them, or one that a
+   * player gets to long before it. How late each of them comes counts once more for that.
+   */
+  leading(routes: ReadonlyArray<{ steps: readonly number[]; cost: number }>): number {
+    const [easiest] = routes;
+    const when = easiest ? this.latestOf(easiest.steps) : 0;
+    if (!this.isLate(when)) return 0;
+    const most = this.methodLimit(easiest!.cost);
+    let [lead, least] = [0, Infinity];
+    for (const [index, { steps, cost }] of routes.entries()) {
+      const reckoned = cost + this.lateAt(this.latestOf(steps));
+      if (cost <= most && reckoned < least) [lead, least] = [index, reckoned];
+    }
+    return lead;
+  }
+
   /** When a player has the machine, whatever power the recipe takes. */
   machineStageOf(recipe: number): number {
     return this.machineStage[recipe]!;

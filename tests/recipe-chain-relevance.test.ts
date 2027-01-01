@@ -970,3 +970,32 @@ describe('machine stages', () => {
     ).toEqual({ 'recipeType:gregtech:Reactor': 5 });
   });
 });
+
+describe('which of some routes comes first', () => {
+  it('is the easiest, unless it needs a far later machine than another one', async () => {
+    const length = 17;
+    const rows: Row[] = [
+      ['shard', 'acid', 'Quantum Force Transformer'],
+      ['shard', '0'],
+      ...Array.from({ length }, (_, index): Row => [`${index}`, `${index + 1}`]),
+      [`${length}`, 'acid'],
+    ];
+    const search = async (own: Row[]) => {
+      const graph = new RecipeChainGraph(graphOf(own));
+      const [path] = await graph.search(['shard'], ['acid'], { maxDepth: 24, allowExtras: true });
+      const found = [path!.steps, ...(path!.alternatives ?? [])];
+      return path!.methods!.map(({ machine, routes: [first] }) => [
+        machine!.replace(/.*:/, ''),
+        first,
+        found[first!]!.length,
+      ]);
+    };
+    // It is also the one that opens.
+    expect(await search(rows)).toEqual([
+      ['Press', 0, length + 2],
+      ['Quantum%20Force%20Transformer', 1, 1],
+    ]);
+    const early = rows.map(([from, to]): Row => [from, to]);
+    expect(await search(early)).toEqual([['Press', 0, 1]]);
+  });
+});
