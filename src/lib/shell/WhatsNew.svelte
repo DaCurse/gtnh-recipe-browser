@@ -11,6 +11,8 @@
     open: (address: string) => void;
     close: () => void;
   } = $props();
+  const buildRevision = __SHELL_REVISION__;
+  const buildDate = __BUILD_DATE__;
 </script>
 
 <Window title="What’s new" name="whats-new" width={480} {close}>
@@ -33,6 +35,9 @@
       </ul>
     </section>
   {/each}
+  <small>
+    App build <code>{buildRevision}</code> · Built <time datetime={buildDate}>{buildDate}</time>
+  </small>
 </Window>
 
 <style>
@@ -63,6 +68,14 @@
   a:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+  small {
+    margin-top: var(--space-4);
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
+  }
+  time {
+    font-family: var(--font-mono);
   }
   @media (max-width: 800px) {
     a {

@@ -135,8 +135,8 @@ try {
   const credit = footer.getByRole('link', { name: 'Thanks to ShadowTheAge' });
   await credit.locator('img').evaluate((image) => image.decode());
   const creditBox = await credit.boundingBox();
-  const newsBox = await footer.getByRole('button', { name: 'What’s new' }).boundingBox();
-  assert.ok(newsBox.x < 24);
+  const sourceBox = await footer.getByRole('link', { name: /source code on GitHub/ }).boundingBox();
+  assert.ok(sourceBox.x < 24);
   assert.ok(creditBox.x + creditBox.width > 296);
   assert.ok(creditBox.x + creditBox.width <= 320 - 14);
   const form = page.getByRole('dialog', { name: 'Share feedback' });

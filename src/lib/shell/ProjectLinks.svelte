@@ -13,14 +13,6 @@
 </script>
 
 <nav class={`project-links ${variant}`} aria-label="Project links">
-  {#if openNews}<button
-      aria-haspopup="dialog"
-      title={discovered.news ? undefined : 'New since your last visit'}
-      onclick={openNews}
-      ><span
-        >What’s new{#if !discovered.news}<NewBlip />{/if}</span
-      ></button
-    >{/if}
   <a
     href="https://github.com/DaCurse/gtnh-recipe-browser"
     target="_blank"
@@ -35,6 +27,14 @@
     </svg>
     <span class="name">GitHub</span>
   </a>
+  {#if openNews}<button
+      aria-haspopup="dialog"
+      title={discovered.news ? undefined : 'New since your last visit'}
+      onclick={openNews}
+      ><span
+        >What’s new{#if !discovered.news}<NewBlip />{/if}</span
+      ></button
+    >{/if}
   <a
     href="https://github.com/ShadowTheAge/gtnh/"
     target="_blank"
@@ -96,26 +96,25 @@
     flex: 0 0 17px;
     image-rendering: pixelated;
   }
-  /* Phones have room for few words. The landing page keeps those of the thanks. */
+  .header-links button {
+    order: -1;
+  }
+  .footer-links {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .footer-links a:last-child {
+    justify-self: end;
+  }
   @media (max-width: 600px) {
-    .footer-links,
-    .landing-links {
-      gap: 0;
-    }
-    .footer-links a,
-    .landing-links [href*='DaCurse'] {
+    .footer-links a {
       min-width: 40px;
-      justify-content: center;
-    }
-    .footer-links .name,
-    .landing-links [href*='DaCurse'] .name {
-      display: none;
-    }
-    .footer-links button {
-      margin-right: auto;
     }
     .footer-links a:last-child {
-      margin-right: -10px;
+      justify-content: end;
+    }
+    .footer-links .name {
+      display: none;
     }
   }
   /* The header has less room than the footer. */
