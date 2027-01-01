@@ -472,16 +472,28 @@ describe('where something comes from', () => {
   });
 
   it('leaves out ways that only mix it into something and take it out again', async () => {
-    const rows: Array<[string, string]> = [
+    const [ore, metal] = ['i:oreOsmium', 'i:dustOsmium'];
+    const names = dictionary(ore, metal);
+    const rows: Array<[string, string, string?]> = [
       ['i:ore', 'i:tungsten'],
-      ['i:tungsten', 'i:osmium'],
+      ['i:tungsten', metal],
       ['i:coal', 'i:carbon'],
       ['i:carbon i:tungsten', 'i:carbide'],
       ['i:carbide', 'i:tungsten i:carbon'],
+      // Not even the ore of the metal itself goes that way.
+      ['', `i:rubble ${ore}`, 'Void%20Miner'],
+      [ore, 'i:carbon'],
     ];
-    expect(await sourcesOf(rows, ['i:ore', 'i:coal'], 'i:osmium', {}, 'i:tungsten')).toEqual([
-      'i:ore < i:tungsten',
-    ]);
+    const all = ['i:ore', 'i:coal'];
+    const through = (item: string, more: typeof rows = []) =>
+      sourcesOf([...rows, ...more], all, metal, {}, item, names);
+    expect(await through('i:tungsten')).toEqual(['i:ore < i:tungsten']);
+    expect(
+      await through('i:solution', [
+        [ore, 'i:solution'],
+        ['i:solution', metal],
+      ]),
+    ).toEqual([`${ore} < i:solution`]);
   });
 
   it('lists the ways to what the best way only takes too, each with the rest of that way', async () => {

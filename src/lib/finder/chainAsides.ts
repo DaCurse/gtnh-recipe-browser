@@ -159,12 +159,12 @@ export function asideWays({
     );
   /** Whether a way is about what it starts with, as some combs have a bit of everything in them. */
   const meant = (
-    { steps, nodes, turn }: SourceWay,
+    { steps, nodes, main, turn }: SourceWay,
     { node, source, own, byproduct }: AsideStart,
   ) => {
     if (whole[node] === whole[target] && source.aside !== 'bees')
-      // Nobody needs a rare tree for wood.
-      return !hand.has(whole[target]!);
+      // Nobody needs a rare tree for wood, or the ore itself to make it of something else.
+      return main && !hand.has(whole[target]!);
     if (!own || byproduct) return false;
     const [step, given] = [steps[0]!, nodes[1]!];
     return (
