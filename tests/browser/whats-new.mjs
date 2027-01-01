@@ -88,7 +88,7 @@ async function follow() {
     await page.locator(shown).first().waitFor();
   }
   await page.goBack();
-  await page.locator('.quest-canvas').waitFor();
+  await page.locator('.finder-page').waitFor();
   await page.context().close();
 }
 

@@ -82,4 +82,13 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
       },
     ],
   },
+  {
+    month: 'July 2026',
+    news: [
+      {
+        text: 'First version',
+        address: 'page=items',
+      },
+    ],
+  },
 ];
