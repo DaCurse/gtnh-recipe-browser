@@ -39,7 +39,8 @@ export function withFortune(
     ...record,
     payload: {
       ...payload,
-      ...(level === 3 && { bagGoodsId: enchantedBag, combineWithTrash: false }),
+      ...(level > 0 && { bagGoodsId: enchantedBag }),
+      ...(level === 3 && { combineWithTrash: false }),
       drops: drops.map((drop) => ({ ...drop, chance: drop.fortune?.[level] ?? drop.chance })),
     },
   };

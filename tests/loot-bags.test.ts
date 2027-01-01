@@ -99,7 +99,7 @@ describe('loot bags', () => {
     const chances = [1, 2].map((level) => {
       const { slots, texts } = page(withFortune(plain, level, ENCHANTED));
       expect(texts.map(({ text }) => text)).toEqual(['Also has loot from:', 'Trash']);
-      expect(slots[0]!.goods!.goodsId).toBe(BAG);
+      expect(slots[0]!.goods!.goodsId).toBe(ENCHANTED);
       return slots[1]!.goods!.chance;
     });
     expect(chances).toEqual([60 / 167, 60 / 134]);
