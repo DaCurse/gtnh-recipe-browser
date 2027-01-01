@@ -143,13 +143,13 @@
     sidesView.focus({ preventScroll: true });
     sidesView.scrollIntoView({ block: 'start' });
   }
-  /** The steps of a chain can go to any side of it. */
+  /** What is in the steps of a chain or on one of its sides can go to any side. */
   const places = new ItemPlaces(
     () => (mode === 'chain' ? sides.map((side) => ({ key: side, name: SIDES[side].title })) : []),
     (place, id) => {
       const side = place as Side;
       if (chosen(side).includes(id)) return;
-      trackAdded(side, id);
+      if (!selected.includes(id)) trackAdded(side, id);
       startOver(placeIngredient(constraints, side, id));
     },
   );
@@ -229,7 +229,11 @@
           <div class="ingredient-chips">
             {#each chosen(side) as id (id)}
               {@const entry = entries.get(id)}
-              <div class="ingredient-chip">
+              <div
+                class="ingredient-chip"
+                class:movable={entry && places.list.length}
+                use:places.drag={{ entry, started: () => tooltip.clear() }}
+              >
                 {#if entry}<ItemIcon {entry} size={32} />{/if}
                 <!-- svelte-ignore a11y_no_static_element_interactions (The tooltip repeats what the item's own page shows.) -->
                 <span
@@ -581,6 +585,10 @@
     align-items: center;
     gap: 10px;
     min-height: 52px;
+  }
+  .movable {
+    cursor: grab;
+    user-select: none;
   }
   .ingredient-chip > span {
     grid-column: 2;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { launchBrowser } from './harness.mjs';
 
-/* global document, location */
+/* global document, getSelection, location */
 /** Items in the steps of a chain go to its inputs, its middle or its outputs: dragged, or from their menu. */
 const [base, screenshots] = process.argv.slice(2);
 const browser = await launchBrowser();
@@ -73,6 +73,26 @@ async function mouse() {
   await page.mouse.up();
   await settle('output', [output]);
 
+  // What is on a side already moves the same way, and trades places where only one fits.
+  const chip = page.locator('.ingredient-chip');
+  const carry = async (from, to) => {
+    const start = await page.locator(`[data-item-place="${from}"] .ingredient-chip`).boundingBox();
+    const end = await page.locator(`[data-item-place="${to}"]`).boundingBox();
+    await page.mouse.move(start.x + 80, start.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(end.x + 60, end.y + 30, { steps: 6 });
+    await page.mouse.up();
+  };
+  await carry('outputs', 'inputs');
+  await settle('input', [output]);
+  assert.deepEqual(asked('output'), []);
+  await carry('inputs', 'through');
+  await settle('through', [output]);
+  await carry('through', 'outputs');
+  await settle('output', [output]);
+  assert.equal(await chip.count(), 1);
+  assert.equal(await page.evaluate(() => String(getSelection())), '', 'Names aren’t selected');
+
   // Dropped anywhere else, nothing happens. A plain click still opens the item.
   await page.locator('.chain-steps .ingredient').first().waitFor();
   const before = page.url();
@@ -138,6 +158,8 @@ async function touchGroup() {
   await group.waitFor();
   await hold(page, group);
   const choice = page.locator('dialog.ore-choice');
+  const count = Number((await group.locator('.ore-count').innerText()).replace('+', ''));
+  await choice.getByText(`Any of ${count} items`).waitFor();
   await choice.getByRole('button', { name: 'Through' }).waitFor();
   if (screenshots) await page.screenshot({ path: `${screenshots}/chain-hold-group.png` });
   await pick(choice, 'Through');

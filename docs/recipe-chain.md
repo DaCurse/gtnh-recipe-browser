@@ -35,7 +35,7 @@ a way has passed it yet, so that whole ways are compared, and none goes through 
 together.
 
 Any item in the steps can go to the inputs, the middle or the outputs. A mouse drags it there, and the sides stay in view
-meanwhile. On touch, the menu of an item has a button for each side. `src/lib/items/itemPlaces.svelte.ts` does both, and
+meanwhile. What is on a side can be dragged to another the same way. On touch, the menu of an item has a button for each side. `src/lib/items/itemPlaces.svelte.ts` does both, and
 `src/lib/finder/placeIngredient.ts` decides what the search becomes.
 
 ## Without an input

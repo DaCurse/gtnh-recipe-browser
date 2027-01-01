@@ -42,7 +42,7 @@
   $effect(() => {
     if (chain.loading && !chain.expanding) selectedRoutes = {};
   });
-  const entries = $derived(new Map(repository.entries.map((entry) => [entry.id, entry])));
+  const entries = $derived(repository.catalogEntriesById);
   const label = (id: string) => entries.get(id)?.name ?? id;
   const inputs = $derived(
     constraints.inputs.length ? constraints.inputs : [chain.source?.id ?? ''],

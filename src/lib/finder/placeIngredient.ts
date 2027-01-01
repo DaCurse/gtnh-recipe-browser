@@ -2,18 +2,27 @@ import type { RecipeConstraints } from './recipeFinder';
 
 export type ChainSide = 'inputs' | 'through' | 'outputs';
 
-/** Puts an item from a recipe chain on one side of the search, and takes it off the others. */
+/**
+ * Puts an item on one side of a recipe chain. One that was on another side moves, and trades
+ * places with the other item where only one fits.
+ */
 export function placeIngredient(
   constraints: RecipeConstraints,
   side: ChainSide,
   id: string,
 ): RecipeConstraints {
-  const others = (ids: readonly string[]) => ids.filter((other) => other !== id);
-  const inputs = others(constraints.inputs);
-  const outputs = others(constraints.outputs);
-  const through = constraints.through === id ? undefined : constraints.through;
-  if (side === 'through') return { inputs, through: id, outputs };
-  if (side === 'inputs') return { inputs: [...inputs, id], through, outputs };
+  const sides = {
+    inputs: constraints.inputs.filter((other) => other !== id),
+    through: constraints.through && constraints.through !== id ? [constraints.through] : [],
+    outputs: constraints.outputs.filter((other) => other !== id),
+  };
+  const from = (['inputs', 'through', 'outputs'] as const).find((other) =>
+    [constraints[other]].flat().includes(id),
+  );
   // Without an input, only a single output can be looked for.
-  return { inputs, through, outputs: inputs.length ? [...outputs, id] : [id] };
+  const single = side === 'through' || (side === 'outputs' && !sides.inputs.length);
+  const replaced = single ? sides[side] : [];
+  sides[side] = [...(single ? [] : sides[side]), id];
+  if (from) sides[from] = [...sides[from], ...replaced];
+  return { inputs: sides.inputs, through: sides.through[0], outputs: sides.outputs };
 }

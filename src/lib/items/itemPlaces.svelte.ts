@@ -56,7 +56,7 @@ export class ItemPlaces {
     this.#put(place, id);
   }
 
-  drag = (node: HTMLElement, initial: { entry: CatalogEntry; started: () => void }) => {
+  drag = (node: HTMLElement, initial: { entry?: CatalogEntry; started: () => void }) => {
     let options = initial;
     let pointer: { id: number; x: number; y: number; entry: CatalogEntry } | undefined;
     const stop = () => {
@@ -70,9 +70,11 @@ export class ItemPlaces {
       window.removeEventListener('keydown', escape, true);
     };
     const down = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' || event.button !== 0 || !this.list.length) return;
+      const { entry } = options;
+      if (!entry || event.pointerType === 'touch' || event.button !== 0 || !this.list.length)
+        return;
       stop();
-      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, entry: options.entry };
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, entry };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
       window.addEventListener('pointercancel', stop);

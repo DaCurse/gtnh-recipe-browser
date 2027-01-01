@@ -14,16 +14,29 @@ describe('putting an item of a chain on a side of the search', () => {
   });
   it('takes the item off the side it was on', () => {
     const asked = { inputs: ['a', 'b'], through: 't', outputs: ['c'] };
-    expect(placeIngredient(asked, 'through', 'a')).toEqual({
-      ...asked,
-      inputs: ['b'],
-      through: 'a',
-    });
     expect(placeIngredient(asked, 'inputs', 't').through).toBeUndefined();
+    expect(placeIngredient({ inputs: ['a'], outputs: ['c'] }, 'inputs', 'c')).toEqual({
+      inputs: ['a', 'c'],
+      through: undefined,
+      outputs: [],
+    });
+  });
+  it('trades places with the other item where only one fits', () => {
+    const asked = { inputs: ['a', 'b'], through: 't', outputs: ['c'] };
+    expect(placeIngredient(asked, 'through', 'a')).toEqual({
+      inputs: ['b', 't'],
+      through: 'a',
+      outputs: ['c'],
+    });
     expect(placeIngredient({ inputs: ['a'], outputs: ['c'] }, 'outputs', 'a')).toEqual({
-      inputs: [],
+      inputs: ['c'],
       through: undefined,
       outputs: ['a'],
+    });
+    expect(placeIngredient({ inputs: [], through: 't', outputs: ['c'] }, 'outputs', 't')).toEqual({
+      inputs: [],
+      through: 'c',
+      outputs: ['t'],
     });
   });
 });
