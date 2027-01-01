@@ -15,7 +15,7 @@
 <nav class={`project-links ${variant}`} aria-label="Project links">
   {#if openNews}<button
       aria-haspopup="dialog"
-      title={discovered.news ? undefined : 'Something changed since your last visit'}
+      title={discovered.news ? undefined : 'New since your last visit'}
       onclick={openNews}
       ><span
         >What’s new{#if !discovered.news}<NewBlip />{/if}</span
