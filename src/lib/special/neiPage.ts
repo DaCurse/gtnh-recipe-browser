@@ -117,6 +117,15 @@ export function nativeSlotPosition(
     : { pos: [slot.x - 1, slot.y - 1] };
 }
 
+/** How far a page reaches above its top edge. NEI draws there, but a scrolling box cuts it off. */
+export function spaceAbove({ slots, grids = [], icons = [], texts }: NeiPage): number {
+  const tops = [
+    ...slots.map((slot) => nativeSlotPosition(slot).pos[1]),
+    ...[...grids, ...icons, ...texts].map(({ y }) => y),
+  ];
+  return tops.reduce((space, y) => Math.max(space, -y), 0);
+}
+
 export function nativeSlotGoods(slot: NeiPage['slots'][number]): SpecialGoods {
   return (
     slot.goods ?? {

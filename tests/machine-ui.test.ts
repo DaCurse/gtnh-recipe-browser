@@ -72,6 +72,32 @@ describe('runtime-derived machine layouts', () => {
       [10, 18],
     ]);
   });
+  it('puts assembly line fluids beside the items in every release', () => {
+    for (const gtnhVersion of ['2.8.0', '2.9.0-RC-2', '2.9.0', '2.9.1', '2.9.2', '2.9.3']) {
+      const profile = machineUiFor({ ...recipeFor('Assemblyline Process'), gtnhVersion });
+      expect(
+        profile?.fluidInputs.map((slot) => slot.pos),
+        gtnhVersion,
+      ).toEqual([
+        [106, 8],
+        [106, 26],
+        [106, 44],
+        [106, 62],
+      ]);
+      for (const name of ['Circuit Assembly Line', 'Component Assembly Line'])
+        expect(machineUiFor({ ...recipeFor(name), gtnhVersion }), gtnhVersion).toBeDefined();
+    }
+  });
+  it('leaves out the layouts that another release draws differently', () => {
+    const fuel = recipeFor('Plasma Generator Fuels');
+    expect(machineUiFor(fuel)).toBeDefined();
+    expect(machineUiFor({ ...fuel, gtnhVersion: '2.9.0-RC-2' })).toBeUndefined();
+    expect(machineUiFor({ ...fuel, gtnhVersion: '2.9.3' })).toBeDefined();
+    expect(machineUiFor({ ...fuel, gtnhVersion: '2.10.0' })).toBeUndefined();
+    const centrifuge = recipeFor('Centrifuge');
+    const layout = { ...centrifuge.layout, itemOutputs: { columns: 3, rows: 3 } };
+    expect(machineUiFor({ ...centrifuge, layout, gtnhVersion: '2.9.3' })).toBeUndefined();
+  });
   it('uses identical geometry safely when upstream categories share a display name', () => {
     expect(machineUiFor(recipeFor('Furnace'))?.id).toBe('gt.recipe.furnace');
     expect(machineUiFor(recipeFor('Cutting Machine'))?.id).toBe('gt.recipe.cuttingsaw');

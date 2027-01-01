@@ -115,10 +115,27 @@ export function recipeUiIngredients(recipe: Recipe): Record<UiGroup, Ingredient[
     fluidOutputs: recipe.outputs.filter((item) => item.kind === 'fluid'),
   };
 }
-/** Only use a runtime snapshot when its release and source category agree. */
+const ASSEMBLY_LINES = new Set([
+  'bw.recipe.cal',
+  'gg.recipe.componentassemblyline',
+  'gt.recipe.fakeAssemblylineProcess',
+]);
+/**
+ * Which captured layouts each release shares, compared in GregTech's source. Machines whose
+ * number of slots changed are left out by the slot check in `machineUiFor`.
+ */
+const sharedLayouts = new Map<string, (profile: MachineUiProfile) => boolean>([
+  ['2.8.0', (profile) => ASSEMBLY_LINES.has(profile.id)],
+  ['2.9.0-RC-2', (profile) => !profile.frontend.endsWith('.FuelFrontend')],
+  [snapshot.gtnhVersion, () => true],
+  ['2.9.1', () => true],
+  ['2.9.2', () => true],
+  ['2.9.3', () => true],
+]);
+/** Only use a captured layout when the release shares it and the source category agrees. */
 export function machineUiFor(recipe: Recipe): MachineUiProfile | undefined {
-  if (recipe.gtnhVersion !== snapshot.gtnhVersion || !recipe.typeId?.includes(':gregtech:'))
-    return undefined;
+  const isShared = sharedLayouts.get(recipe.gtnhVersion ?? '');
+  if (!isShared || !recipe.typeId?.includes(':gregtech:')) return undefined;
   const ingredients = recipeUiIngredients(recipe);
   const matching = (byName.get(recipe.type) ?? []).filter((profile) =>
     UI_GROUPS.every((group) => {
@@ -139,7 +156,7 @@ export function machineUiFor(recipe: Recipe): MachineUiProfile | undefined {
     }),
   );
   // A display-name collision must never silently choose a different machine.
-  return matching.length === 1 ? matching[0] : undefined;
+  return matching.length === 1 && isShared(matching[0]!) ? matching[0] : undefined;
 }
 export function machineUiBounds(profile: MachineUiProfile) {
   const rects = [

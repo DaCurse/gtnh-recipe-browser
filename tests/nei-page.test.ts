@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nativePage } from '../src/lib/special/nativePages';
-import { nativeSlotGoods, nativeSlotPosition } from '../src/lib/special/neiPage';
+import { nativeSlotGoods, nativeSlotPosition, spaceAbove } from '../src/lib/special/neiPage';
 import type { SpecialRecord } from '../src/lib/special/specialData';
 
 const page = (artKey: string, payload: object) =>
@@ -40,6 +40,17 @@ describe('backgrounds that depend on the recipe', () => {
     expect(nasa.grids).toEqual([
       { x: 8, y: 4, columns: 1, rows: 1 },
       { x: 26, y: 4, columns: 1, rows: 1 },
+    ]);
+  });
+
+  it('leaves room for slots that the game draws above the page', () => {
+    const slot = (y: number) => ({ x: 9, y, goodsIds: ['i:a:b:0'], amounts: [1] });
+    expect(spaceAbove(page('x|y', { slots: [slot(5), slot(-6)] }))).toBe(7);
+    expect(spaceAbove(page('nasa|Workbench', { slotPositions: [[9, -2]] }))).toBe(3);
+    expect(spaceAbove(page('x|y', { slots: [slot(5)] }))).toBe(0);
+    const cargo = 'micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler|x';
+    expect(page(cargo, { slots: [slot(5), slot(-6)] }).grids).toEqual([
+      { x: 8, y: -7, columns: 1, rows: 1 },
     ]);
   });
 

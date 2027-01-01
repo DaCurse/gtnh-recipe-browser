@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { launchBrowser, publishedDataset } from './harness.mjs';
 /* global document, getComputedStyle, innerWidth, Image */
 const [base, screenshots] = process.argv.slice(2);
-// Machine layouts were captured from GTNH 2.9.0. Other releases use plain grids.
+// Machine layouts and the amounts of Eye of Harmony were captured from GTNH 2.9.0.
 const {
   version: { datasetId },
 } = await publishedDataset(base, '2.9.0');
@@ -197,6 +197,23 @@ try {
     if (screenshots) await page.screenshot({ path: `${screenshots}/${example.map}-mobile.png` });
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
+  const later = new URL(machineUrl);
+  later.searchParams.set('version', (await publishedDataset(base, '2.9.3')).version.datasetId);
+  later.searchParams.set('item', 'i:gregtech:gt.metaitem.01:32619');
+  later.searchParams.set('view', 'recipes');
+  await page.goto(later.href);
+  await page
+    .getByRole('button', { name: 'Assemblyline Process', exact: true })
+    .click({ timeout: 45_000 });
+  const laterStage = page.locator('[data-machine-map="gt.recipe.fakeAssemblylineProcess"]').first();
+  await laterStage.waitFor({ timeout: 45_000 });
+  const [items, fluids] = await laterStage
+    .locator('.group')
+    .evaluateAll((groups) => groups.map((group) => group.getBoundingClientRect().toJSON()));
+  assert(
+    fluids.left > items.right && fluids.top === items.top,
+    'Later releases draw fluids beside the items',
+  );
   const tower = new URL(machineUrl);
   tower.searchParams.set('item', 'i:gregtech:gt.blockmachines:1126');
   tower.searchParams.set('view', 'usages');

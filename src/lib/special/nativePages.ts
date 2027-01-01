@@ -911,6 +911,12 @@ const BACKGROUNDS: Record<string, (page: HandlerPage) => Partial<NeiPage>> = {
     artHeight: 35,
     grids: [{ x: 2, y: 35, columns: 9, rows: Math.max(1, Math.round((page.height - 42) / 18)) }],
   }),
+  'micdoodle8.mods.galacticraft.planets.mars.nei.CargoRocketRecipeHandler': (page) => ({
+    // The chest slot starts above the page, where the captured art ends.
+    grids: page.slots
+      .filter(({ y }) => y < 1)
+      .map(({ x, y }) => ({ x: x - 1, y: y - 1, columns: 1, rows: 1 })),
+  }),
   'com.kuba6000.mobsinfo.nei.VillagerTradesHandler': (page) => ({
     pieces: [
       { from: [0, 0, 168, 94], to: [0, 0] },
