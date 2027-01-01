@@ -43,6 +43,14 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
         address: 'item=i:gregtech:gt.blockmachines:421&view=usages',
       },
       {
+        text: 'Added filters to the item list',
+        address: 'page=items',
+      },
+      {
+        text: 'Added all NEI tabs',
+        address: 'item=i:minecraft:diamond:0&view=recipes',
+      },
+      {
         text: 'Added version comparison for items and quests',
         address: `${ELECTRIC_BLAST_FURNACE}&view=recipes`,
       },
@@ -52,8 +60,25 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
     month: 'November 2026',
     news: [
       {
+        text: 'Added Mob Info and Infernal Drops',
+        address: 'item=i:minecraft:diamond:0&view=recipes&special=infernal-drops',
+      },
+      {
         text: 'Added block search by color (~red)',
         address: 'page=items&search=~red',
+      },
+      {
+        text: 'Added the quest book',
+        address: 'page=quests',
+      },
+    ],
+  },
+  {
+    month: 'October 2026',
+    news: [
+      {
+        text: 'Added Recipe Finder and Recipe Chain',
+        address: 'page=finder',
       },
     ],
   },

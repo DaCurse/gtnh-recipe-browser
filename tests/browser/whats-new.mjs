@@ -80,13 +80,15 @@ async function follow() {
       ? '.special-tab.active'
       : target.searchParams.has('item')
         ? '.recipe-list'
-        : target.searchParams.get('page') === 'finder'
+        : target.searchParams.has('output')
           ? '.chain-sources .choices'
-          : '.item-tile';
+          : { finder: '.finder-page', quests: '.quest-canvas', items: '.item-tile' }[
+              target.searchParams.get('page')
+            ];
     await page.locator(shown).first().waitFor();
   }
   await page.goBack();
-  await page.locator('.recipe-list').waitFor();
+  await page.locator('.quest-canvas').waitFor();
   await page.context().close();
 }
 
