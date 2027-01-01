@@ -3,7 +3,7 @@ import { GUIDE_EXAMPLE } from '../finder/chainExamples';
 interface News {
   text: string;
   /** What the address of a page that shows it says. */
-  address: string;
+  address?: string;
 }
 
 const ELECTRIC_BLAST_FURNACE = 'item=i:gregtech:gt.blockmachines:1000';
@@ -84,11 +84,6 @@ export const NEWS: ReadonlyArray<{ month: string; news: readonly News[] }> = [
   },
   {
     month: 'July 2026',
-    news: [
-      {
-        text: 'First version',
-        address: 'page=items',
-      },
-    ],
+    news: [{ text: 'First version' }],
   },
 ];

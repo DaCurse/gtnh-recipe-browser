@@ -22,14 +22,16 @@
       <ul>
         {#each news as { text, address } (text)}
           <li>
-            <a
-              href={href(address)}
-              onclick={(event) => {
-                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                event.preventDefault();
-                open(address);
-              }}>{text}</a
-            >
+            {#if address}
+              <a
+                href={href(address)}
+                onclick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  event.preventDefault();
+                  open(address);
+                }}>{text}</a
+              >
+            {:else}<span>{text}</span>{/if}
           </li>
         {/each}
       </ul>
@@ -55,10 +57,13 @@
     padding: 0;
     list-style: none;
   }
-  a {
+  a,
+  span {
     display: block;
     padding: 6px 0;
     color: var(--color-text);
+  }
+  a {
     text-decoration-color: var(--color-border-strong);
     text-underline-offset: 3px;
   }
@@ -78,7 +83,8 @@
     font-family: var(--font-mono);
   }
   @media (max-width: 800px) {
-    a {
+    a,
+    span {
       padding: 10px 0;
     }
   }
