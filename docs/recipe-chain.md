@@ -34,6 +34,10 @@ a way has passed it yet, so that whole ways are compared, and none goes through 
 `src/lib/finder/recipeChainPassage.ts` decides what counts, and `src/lib/finder/recipeChainThrough.ts` puts the two halves
 together.
 
+Any item in the steps can go to the inputs, the middle or the outputs. A mouse drags it there, and the sides stay in view
+meanwhile. On touch, the menu of an item has a button for each side. `src/lib/items/itemPlaces.svelte.ts` does both, and
+`src/lib/finder/placeIngredient.ts` decides what the search becomes.
+
 ## Without an input
 
 With one output and no input, the page works back to what the world gives. It lists sources under **Made from**,

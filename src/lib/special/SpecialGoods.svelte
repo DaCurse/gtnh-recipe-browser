@@ -11,6 +11,7 @@
   import MinecraftText from '../ui/MinecraftText.svelte';
   import { parseMinecraftCodes } from '../ui/minecraftText';
   import { machineUiAsset, RECIPE_UI_SCALE, type UiSlot } from '../recipes/machineUi';
+  import { useItemPlaces } from '../items/itemPlaces.svelte';
   import { oreCycle } from '../items/oreCycle';
   import {
     boundedSpecialPage,
@@ -82,6 +83,7 @@
   let availableWidth = $state(432);
   let page = $state(0);
   const touch = new ItemTouch();
+  const places = useItemPlaces();
   let tooltipGoods = $state.raw<SpecialGoods>();
   let tooltipX = $state(0);
   let tooltipY = $state(0);
@@ -352,6 +354,7 @@
             <button
               class:sized-region={Boolean(region)}
               class="special-good"
+              use:places.drag={{ entry: displayed, started: hideTooltip }}
               use:touch.action={{
                 key: touchKey,
                 entry: displayed,
@@ -370,6 +373,7 @@
                     ? (frozen) => inspect(item, 'recipes', frozen.id)
                     : undefined,
                 navigate,
+                places,
               }}
               aria-label={`${displayed.name}${item.amount !== undefined ? `, ${item.amount}` : ''}`}
               onpointerenter={(event) => showPointerTooltip(event, item)}
@@ -501,7 +505,7 @@
     y={tooltipY}
     action={tooltipGoods?.oreDictionaryId
       ? 'Left-click: Recipes · Right-click: Usages · Ore dictionary'
-      : 'Left-click: Recipes · Right-click: Usages'}
+      : `Left-click: Recipes · Right-click: Usages${places.hint}`}
     notes={tooltipNotes}
   />
 {/if}

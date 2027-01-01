@@ -2,6 +2,7 @@
   import CatalogPane from '../catalog/CatalogPane.svelte';
   import { trackEvent } from '../analytics';
   import ItemIcon from '../items/ItemIcon.svelte';
+  import { ItemPlaces, provideItemPlaces } from '../items/itemPlaces.svelte';
   import FloatingCatalogTooltip from '../tooltips/FloatingCatalogTooltip.svelte';
   import { CatalogTooltipHover } from '../tooltips/catalogTooltipHover.svelte';
   import RecipeCard from '../recipes/RecipeCard.svelte';
@@ -17,6 +18,7 @@
   import ChainExamples from './ChainExamples.svelte';
   import RecipeChain from './RecipeChain.svelte';
   import RecipeChoices from './RecipeChoices.svelte';
+  import { placeIngredient, type ChainSide as Side } from './placeIngredient';
   import { choicesByMachine } from './recipeChoices';
   import { RecipeFinderState } from './recipeFinderState.svelte';
   import type { DatasetRepository } from '../dataset/dataset';
@@ -76,7 +78,6 @@
   const pageCount = $derived(Math.max(1, Math.ceil(listed / PAGE)));
   const onPage = <Item,>(items: readonly Item[]) =>
     items.slice(finderState.page * PAGE, (finderState.page + 1) * PAGE);
-  type Side = 'inputs' | 'through' | 'outputs';
   const SIDES = {
     inputs: { title: 'Inputs', region: 'Required inputs', one: 'input' },
     through: { title: 'Through', region: 'Intermediate', one: 'intermediate' },
@@ -117,16 +118,18 @@
   function closePicker() {
     picker = null;
   }
+  function trackAdded(side: Side, id: string) {
+    trackEvent('finder_ingredient_added', {
+      ingredient_id: id,
+      ingredient_name: entries.get(id)?.name ?? id,
+      side,
+      mode,
+      dataset_version: repository.gtnhVersion,
+    });
+  }
   function add(id: string) {
     if (!picker) return;
-    if (!chosen(picker).includes(id))
-      trackEvent('finder_ingredient_added', {
-        ingredient_id: id,
-        ingredient_name: entries.get(id)?.name ?? id,
-        side: picker,
-        mode,
-        dataset_version: repository.gtnhVersion,
-      });
+    if (!chosen(picker).includes(id)) trackAdded(picker, id);
     change({
       ...constraints,
       [picker]: picker === 'through' ? id : [...new Set([...constraints[picker], id])],
@@ -140,6 +143,17 @@
     sidesView.focus({ preventScroll: true });
     sidesView.scrollIntoView({ block: 'start' });
   }
+  /** The steps of a chain can go to any side of it. */
+  const places = new ItemPlaces(
+    () => (mode === 'chain' ? sides.map((side) => ({ key: side, name: SIDES[side].title })) : []),
+    (place, id) => {
+      const side = place as Side;
+      if (chosen(side).includes(id)) return;
+      trackAdded(side, id);
+      startOver(placeIngredient(constraints, side, id));
+    },
+  );
+  provideItemPlaces(places);
   function remove(side: Side, id: string) {
     tooltip.clear();
     change({
@@ -188,6 +202,7 @@
     <div
       class="finder-constraints"
       class:three={sides.length > 2}
+      class:dropping={places.dragged}
       tabindex="-1"
       bind:this={sidesView}
     >
@@ -197,6 +212,8 @@
         <section
           class="constraint-side"
           data-side={side}
+          data-item-place={side}
+          class:over={places.dragged?.over === side}
           class:later={side === 'through' && !hasConstraints}
           aria-label={region}
         >
@@ -423,6 +440,13 @@
   <FloatingCatalogTooltip entry={tooltip.entry} x={tooltip.x} y={tooltip.y} />
 {/if}
 
+{#if places.dragged}
+  {@const { entry, x, y } = places.dragged}
+  <div class="dragged" style:left={`${x}px`} style:top={`${y}px`} aria-hidden="true">
+    <ItemIcon {entry} size={48} frame={false} />
+  </div>
+{/if}
+
 {#if picker}
   <Window
     name="finder-picker"
@@ -529,6 +553,24 @@
     padding: 14px;
     border: 2px solid var(--color-border);
     background: var(--color-surface-sunken);
+  }
+  /* Stays in view while an item from further down is dragged to it. */
+  .dropping {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .dropping > .constraint-side {
+    border-color: var(--color-border-strong);
+  }
+  .dropping > .over {
+    border-color: var(--color-selected);
+  }
+  .dragged {
+    position: fixed;
+    z-index: 2000;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
   }
   .ingredient-chips > :first-child {
     margin-top: 10px;

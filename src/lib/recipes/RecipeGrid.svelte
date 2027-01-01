@@ -5,6 +5,7 @@
   import ItemIcon from '../items/ItemIcon.svelte';
   import SlotSurface from '../ui/SlotSurface.svelte';
   import { RECIPE_UI_SCALE, type UiSlot } from './machineUi';
+  import { useItemPlaces } from '../items/itemPlaces.svelte';
   import { oreCycle } from '../items/oreCycle';
   import {
     ingredientGroupLabel,
@@ -24,6 +25,7 @@
     fluid = false,
     compactAmounts = false,
     showSlots = true,
+    zoom = 1,
   }: {
     dimensions: GridDimensions;
     ingredients: Ingredient[];
@@ -35,6 +37,8 @@
     fluid?: boolean;
     compactAmounts?: boolean;
     showSlots?: boolean;
+    /** Shrinks the slots, but not the windows that they open. */
+    zoom?: number;
   } = $props();
 
   const cellCount = $derived(positions?.length ?? dimensions.columns * dimensions.rows);
@@ -48,6 +52,7 @@
   const slotIngredients = $derived(ingredientsByGridSlot(ingredients, dimensions));
   let chooserOpen = $state(false);
   const touch = new ItemTouch();
+  const places = useItemPlaces();
   let chosenItemId = $state('');
   let chosenGroupId = $state('');
   let tooltipSlot = $state(-1);
@@ -120,7 +125,7 @@
 </script>
 
 {#if cellCount > 0}
-  <div class="grid-wrap">
+  <div class="grid-wrap" style:zoom>
     <div
       class="slot-grid"
       class:positioned={positions !== undefined}
@@ -151,6 +156,7 @@
         {#if ingredient && entry}
           <button
             class="ingredient"
+            use:places.drag={{ entry, started: hideTooltip }}
             use:touch.action={{
               key: String(slot),
               entry,
@@ -164,6 +170,7 @@
                 ? (item) => openGroupChooser(item.id, ingredient.ingredientGroupId!)
                 : undefined,
               navigate,
+              places,
             }}
             style:left={positions ? `${positions[slot]!.pos[0] * RECIPE_UI_SCALE}px` : undefined}
             style:top={positions ? `${positions[slot]!.pos[1] * RECIPE_UI_SCALE}px` : undefined}
@@ -232,7 +239,7 @@
       ? tooltipIngredient?.ingredientGroupKind === 'oreDict'
         ? 'Click to choose current item or ore dictionary entry'
         : 'Click to choose current item or interchangeable ingredient group'
-      : 'Left-click: Recipes · Right-click: Usages'}
+      : `Left-click: Recipes · Right-click: Usages${places.hint}`}
   />
 {/if}
 

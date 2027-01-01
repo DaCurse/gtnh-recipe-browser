@@ -47,15 +47,15 @@
 >
   <div
     class="machine-canvas"
-    style:zoom={zoom === 1 ? undefined : zoom}
-    style:width={`${bounds.width * RECIPE_UI_SCALE}px`}
-    style:height={`${bounds.height * RECIPE_UI_SCALE}px`}
+    style:width={`${bounds.width * RECIPE_UI_SCALE * zoom}px`}
+    style:height={`${bounds.height * RECIPE_UI_SCALE * zoom}px`}
     aria-label={`${recipe.type} recipe layout`}
   >
     {#each profile.widgets as widget, index (index)}
       <div
         class="widget"
         data-ui-kind={widget.kind}
+        style:zoom
         style:opacity={widget.opacity ?? 1}
         style:left={`${(widget.pos[0] - bounds.x) * RECIPE_UI_SCALE}px`}
         style:top={`${(widget.pos[1] - bounds.y) * RECIPE_UI_SCALE}px`}
@@ -70,6 +70,7 @@
     {#if profile.specialPos}
       <div
         class="special-slot"
+        style:zoom
         style:width={`${18 * RECIPE_UI_SCALE}px`}
         style:height={`${18 * RECIPE_UI_SCALE}px`}
         style:left={`${(profile.specialPos[0] - bounds.x) * RECIPE_UI_SCALE}px`}
@@ -81,10 +82,11 @@
     {#each groups as group (group.group)}
       <div
         class="group"
-        style:left={`${(group.x - bounds.x) * RECIPE_UI_SCALE}px`}
-        style:top={`${(group.y - bounds.y) * RECIPE_UI_SCALE}px`}
+        style:left={`${(group.x - bounds.x) * RECIPE_UI_SCALE * zoom}px`}
+        style:top={`${(group.y - bounds.y) * RECIPE_UI_SCALE * zoom}px`}
       >
         <RecipeGrid
+          {zoom}
           dimensions={recipe.layout[group.group]}
           ingredients={ingredients[group.group]}
           positions={group.slots}

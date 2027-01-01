@@ -1,6 +1,8 @@
 <script lang="ts">
   import Window from '../ui/Window.svelte';
   import ItemActionRow from './ItemActionRow.svelte';
+  import PlaceButtons from './PlaceButtons.svelte';
+  import { useItemPlaces } from './itemPlaces.svelte';
   import { oreDictionaryName } from './oreDictionaryName';
   import type { CatalogEntry } from '../types';
   let {
@@ -15,6 +17,7 @@
     choose: (id: string, view: 'recipes' | 'usages') => void;
     close: () => void;
   } = $props();
+  const places = useItemPlaces();
   const count = $derived(group.members?.length ?? 0);
   const actions = (id: string) => [
     { label: 'Recipes', run: () => choose(id, 'recipes') },
@@ -30,5 +33,14 @@
     symbol={group.kind === 'oreDict'}
     note={`Any of ${count.toLocaleString()} ${count === 1 ? 'item' : 'items'}`}
     actions={actions(group.id)}
+  />
+  <PlaceButtons
+    {places}
+    label={`Add ${item.name} to`}
+    put={(place) => {
+      const { id } = item;
+      close();
+      places.put(place, id);
+    }}
   />
 </Window>

@@ -3,7 +3,9 @@
   import Window from '../ui/Window.svelte';
   import CatalogTooltipContent from '../tooltips/CatalogTooltipContent.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import PlaceButtons from './PlaceButtons.svelte';
   import { useCatalogEntry } from './catalogEntryLoad.svelte';
+  import type { ItemPlaces } from './itemPlaces.svelte';
   import type { CatalogEntry } from '../types';
 
   let {
@@ -11,11 +13,13 @@
     navigate,
     close,
     opener,
+    places,
   }: {
     entry: CatalogEntry;
     navigate: (id: string, view: 'recipes' | 'usages') => void;
     close: () => void;
     opener?: HTMLElement;
+    places?: ItemPlaces;
   } = $props();
   const detail = useCatalogEntry(() => entry.id, true);
   function choose(view: 'recipes' | 'usages') {
@@ -24,6 +28,12 @@
     const destination = navigate;
     close();
     destination(id, view);
+  }
+  function put(place: string) {
+    const id = entry.id;
+    const target = places;
+    close();
+    target?.put(place, id);
   }
 </script>
 
@@ -46,6 +56,7 @@
     <button class="mc-button" onclick={() => choose('recipes')}>Recipes</button>
     <button class="mc-button" onclick={() => choose('usages')}>Usages</button>
   </div>
+  {#if places}<PlaceButtons {places} {put} />{/if}
 </Window>
 
 <style>

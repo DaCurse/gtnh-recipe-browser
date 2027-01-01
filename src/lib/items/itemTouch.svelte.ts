@@ -1,5 +1,6 @@
 import { trackEvent } from '../analytics';
 import type { CatalogEntry } from '../types';
+import type { ItemPlaces } from './itemPlaces.svelte';
 
 type ItemView = 'recipes' | 'usages';
 let suppressTouchEventUntil = 0;
@@ -25,6 +26,7 @@ interface TouchOptions {
   activate: (entry: CatalogEntry) => void;
   hold?: (entry: CatalogEntry) => void;
   navigate?: (id: string, view: ItemView) => void;
+  places?: ItemPlaces;
   notes?: readonly string[];
   enabled?: boolean;
   clearHover?: () => void;
@@ -46,6 +48,7 @@ export const itemTouchState = $state<{
     entry: CatalogEntry;
     navigate: (id: string, view: ItemView) => void;
     opener?: HTMLElement;
+    places?: ItemPlaces;
   };
   tutorial: { opened: boolean; held: boolean };
 }>({ tutorial: { opened: false, held: false } });
@@ -78,12 +81,13 @@ export function clearItemTouch(): void {
 export function openItemActions(
   entry: CatalogEntry,
   navigate: (id: string, view: ItemView) => void,
+  places?: ItemPlaces,
 ): void {
   const opener =
     itemTouchState.session?.node ??
     (document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
   clearItemTouch();
-  itemTouchState.menu = { entry, navigate, opener };
+  itemTouchState.menu = { entry, navigate, opener, places };
 }
 
 /** One active touch inspection across all item surfaces, with per-feature destinations. */
@@ -165,7 +169,8 @@ export class ItemTouch {
         if (held.options.hold) {
           clearItemTouch();
           held.options.hold(held.entry);
-        } else if (held.options.navigate) openItemActions(held.entry, held.options.navigate);
+        } else if (held.options.navigate)
+          openItemActions(held.entry, held.options.navigate, held.options.places);
       }, 500);
     };
     const move = (event: PointerEvent) => {
