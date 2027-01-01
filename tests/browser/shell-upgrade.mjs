@@ -24,7 +24,7 @@ const targetDatasetId =
 const oldDataset = oldIndex.versions[0].packManifestUrl;
 const manifest = await json(join(oldRoot, oldDataset));
 const stalledUrl = manifest.storeVersion
-  ? manifest.files.at(-1).name
+  ? manifest.files[manifest.parts.find(({ key }) => key?.startsWith('ids')).file].name
   : manifest.recordPages.find((page) => page.family === 'bootstrap' || !page.family).url;
 const stalledPath = new URL(stalledUrl, `http://localhost/${oldDataset}`).pathname;
 let upgraded = false;

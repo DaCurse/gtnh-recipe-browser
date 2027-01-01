@@ -17,6 +17,8 @@ have been here before then see a dot.
 Before and after a release:
 
 - `npm run quality`
+- `npm run test:browser`
+- `node tests/browser/shell-upgrade.mjs <old-dist> <new-dist>` with builds of the published commit and the new one
 - `npm run smoke:deploy -- https://dacurse.github.io/gtnh-recipe-browser/`
 - In a browser: fonts, icons, links with parameters, worker requests, service worker scope and an offline refresh
 

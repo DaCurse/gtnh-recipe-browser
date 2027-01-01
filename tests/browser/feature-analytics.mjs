@@ -106,7 +106,6 @@ try {
       if (/^(multiblock|guide|offline|dataset_version|quest_secrets)/.test(event))
         assert.doesNotMatch(JSON.stringify(properties), /i:[a-z]|\/store\//, `${event} has no IDs`);
     assert.deepEqual(errors, []);
-    await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
 
@@ -124,7 +123,6 @@ try {
     await page.getByRole('button', { name: 'Multiblock Structure' }).click({ timeout: 120000 });
     const failed = await waitEvent('multiblock_failed', (p) => p.reason === 'draw');
     assert.match(failed.properties.error_detail, /^This browser has no WebGL 2/);
-    await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
   {
@@ -147,7 +145,6 @@ try {
     await page.locator(".view-tabs [data-view='usages']").click();
     const failed = await waitEvent('recipes_load_failed', (p) => p.view === 'usages');
     assert.equal(failed.properties.failure, 'network');
-    await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
   console.log('Usage of the newer features is reported');

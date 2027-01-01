@@ -331,7 +331,6 @@ try {
     !events.some((event) => ['$autocapture', '$snapshot', '$exception'].includes(event.event)),
   );
   assert.deepEqual(errors, []);
-  await context.unrouteAll({ behavior: 'wait' });
   await context.close();
 
   for (const preference of ['blocked', 'dnt', 'gpc']) {
@@ -367,19 +366,14 @@ try {
     await tab.getByRole('link', { name: 'Open item catalogue', exact: true }).click();
     await tab.locator('.item-tile').first().waitFor({ timeout: 120000 });
     await tab.waitForTimeout(3500);
-    const expectsFallback = process.env.EXPECT_ANALYTICS_FALLBACK === '1';
     if (preference !== 'blocked') {
       assert.equal(requests, 0);
       assert.equal(fallbackVisits, 0);
     } else {
-      assert(requests > 0);
-      if (expectsFallback) {
-        assert.equal(requests, 1, 'Blocked browsers only try the reachability check');
-        assert.equal(fallbackVisits, 1, 'One visit survives multiple in-app navigations');
-      }
+      assert.equal(requests, 1, 'Blocked browsers only try the reachability check');
+      assert.equal(fallbackVisits, 1, 'One visit survives multiple in-app navigations');
     }
     assert.deepEqual(pageErrors, []);
-    await isolated.unrouteAll({ behavior: 'wait' });
     await isolated.close();
   }
   console.log(

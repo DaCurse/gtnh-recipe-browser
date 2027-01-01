@@ -28,6 +28,9 @@ const LOOKED_FOR_PASSWORD = {
   password_manager: { os_password_blank: false, os_password_last_changed: String(2n ** 62n) },
 };
 
+/** A request that a route still answers while its page closes would crash the check. */
+const stopRoutes = (context) => context.unrouteAll({ behavior: 'ignoreErrors' });
+
 async function launch(options) {
   const profile = await mkdtemp(join(tmpdir(), 'gtnh-browser-check-'));
   const remove = () =>
@@ -38,6 +41,7 @@ async function launch(options) {
     const browser = context.browser();
     const close = browser.close.bind(browser);
     browser.close = async () => {
+      await Promise.all(browser.contexts().map(stopRoutes));
       await close();
       await remove();
     };
@@ -119,6 +123,11 @@ export const SITE_URL = 'https://dacurse.github.io/gtnh-recipe-browser/';
  * and nothing reaches the analytics project or the feedback worker.
  */
 export async function serveSite(context, appUrl, edit = (body) => body) {
+  const close = context.close.bind(context);
+  context.close = async (options) => {
+    await stopRoutes(context);
+    await close(options);
+  };
   await context.route(/posthog\.com|workers\.dev|feedback\.example/, (route) => route.abort());
   await context.route(`${SITE_URL}**`, async (route) => {
     const { pathname, href } = new URL(route.request().url());
