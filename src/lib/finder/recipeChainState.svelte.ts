@@ -356,11 +356,12 @@ export class RecipeChainState {
     });
     this.loadedIn = undefined;
   }
-  /** The person goes on to the routes to something that a route also needs. */
-  reportFollow(id: string) {
+  /** The person goes on to the routes to or through something that a route also needs. */
+  reportFollow(id: string, button: 'routes' | 'through') {
     trackEvent('chain_ingredient_followed', {
       ...this.asked,
       ingredient_name: this.context.ingredientName(id),
+      button,
     });
   }
   reportSwitch(step: number, from: string, to: string) {

@@ -111,10 +111,16 @@ try {
 
   // Going on to something that the route also needs tells what it was and where it was needed.
   await page.goto(`${SITE_URL}?page=finder&finder-mode=chain&output=i:gregtech:gt.blockcasings:1`);
+  const middle = page.locator('.chain-extras button', { hasText: /^Through$/ }).first();
+  await middle.click(TIMEOUT);
+  await waitEvent('chain_ingredient_followed', (p) => p.button === 'through');
+  await waitEvent('chain_search_completed', (p) => p.through_name);
+  await page.goBack();
   const needed = page.getByRole('button', { name: /^Routes to / }).first();
   const ingredient = (await needed.getAttribute('aria-label', TIMEOUT)).replace('Routes to ', '');
   await needed.click();
-  const followed = (await waitEvent('chain_ingredient_followed')).properties;
+  const followed = (await waitEvent('chain_ingredient_followed', (p) => p.button === 'routes'))
+    .properties;
   assert.equal(followed.ingredient_name, ingredient);
   assert.equal(followed.output_names, 'LV Machine Casing');
   await waitEvent('chain_search_completed', (p) => p.output_names === ingredient);
