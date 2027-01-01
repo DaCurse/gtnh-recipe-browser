@@ -207,11 +207,14 @@
     pushUrl(url, destination ? { questReturnTo: returnTo } : null);
   }
 
-  /** The guide starts with a click on the dot, never over a link that someone shared. */
+  /** The guide starts with a click in the app, never over a link that someone shared. */
   let finderGuided = $state(false);
-  function openFinder(next?: RecipeConstraints) {
+  function guideFinder() {
     if (!discovered.finder) finderGuided = true;
     discover('finder');
+  }
+  function openFinder(next?: RecipeConstraints) {
+    guideFinder();
     if (screen !== 'finder') showFinder(next);
   }
 
@@ -686,6 +689,7 @@
       newsOpen = false;
       pushUrl(newsUrl(address));
       applyRoute(routeFromUrl(appAddress()));
+      if (screen === 'finder') guideFinder();
     }}
     close={() => (newsOpen = false)}
   />

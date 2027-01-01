@@ -58,6 +58,20 @@ try {
     await done();
   }
   {
+    // So does the line about it under What's new.
+    const { page, bubble, isNew, step, next, asked, done } = await open('?page=items');
+    await page.getByRole('button', { name: 'What’s new' }).filter({ visible: true }).click();
+    await page.getByRole('link', { name: 'Reworked Recipe Chain' }).click();
+    for (const number of [1, 2, 3, 4]) {
+      await step(number);
+      await next();
+    }
+    await bubble.waitFor({ state: 'detached' });
+    assert.equal(asked().length, 1);
+    assert.equal(await isNew(), false);
+    await done();
+  }
+  {
     // A shared link opens without the guide, which gives it back afterwards.
     const shared = 'i:minecraft:iron_ingot:0';
     const { page, finder, bubble, isNew, step, asked, done } = await open(
