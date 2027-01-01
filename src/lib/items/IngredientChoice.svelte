@@ -40,7 +40,7 @@
     put={(place) => {
       const { id } = item;
       close();
-      places.put(place, id);
+      places.put(place, id, 'menu');
     }}
   />
 </Window>

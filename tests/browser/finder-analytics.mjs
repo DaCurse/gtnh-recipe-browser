@@ -91,8 +91,23 @@ try {
   const picker = page.locator('dialog.finder-picker');
   await picker.getByRole('textbox', { name: 'Search catalog', exact: true }).fill('Bauxite Dust');
   await picker.getByRole('button', { name: 'Bauxite Dust', exact: true }).first().click(TIMEOUT);
-  await waitEvent('finder_ingredient_added', (p) => p.side === 'through' && p.mode === 'chain');
+  const isAdded = (side, by) => (p) => p.side === side && p.added_by === by && p.mode === 'chain';
+  await waitEvent('finder_ingredient_added', isAdded('through', 'picker'));
   await waitEvent('chain_search_completed', (p) => p.through_name === 'Bauxite Dust');
+  await steps.waitFor(TIMEOUT);
+  const asked = [...new URL(page.url()).searchParams.values()];
+  const slots = page.locator('.chain-steps .ingredient:not(:has(.ore-count))');
+  const ids = await slots.evaluateAll((all) => all.map(({ dataset }) => dataset.item));
+  const slot = slots.nth(ids.findIndex((id) => !asked.includes(id)));
+  await slot.scrollIntoViewIfNeeded();
+  const from = await slot.boundingBox();
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 3 });
+  const inputs = await page.locator('[data-item-place="inputs"]').boundingBox();
+  await page.mouse.move(inputs.x + 60, inputs.y + 20, { steps: 5 });
+  await page.mouse.up();
+  await waitEvent('finder_ingredient_added', isAdded('inputs', 'drag'));
 
   // Going on to something that the route also needs tells what it was and where it was needed.
   await page.goto(`${SITE_URL}?page=finder&finder-mode=chain&output=i:gregtech:gt.blockcasings:1`);

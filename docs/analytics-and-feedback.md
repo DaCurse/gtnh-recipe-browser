@@ -101,19 +101,19 @@ project on the official address, and local development. It also fails when a `ph
 
 ## Recipe Finder and Recipe Chain
 
-| Event                       | Tells                                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `finder_ingredient_added`   | What was picked, and for which `side`: `inputs`, `outputs` or `through`                                             |
-| `chain_example_opened`      | Which example was clicked                                                                                           |
-| `chain_search_completed`    | What was asked and what came out, also if that is nothing                                                           |
-| `chain_source_selected`     | Which starting point replaced the suggested one, from the `ways` or the `sources` of one                            |
-| `chain_route_viewed`        | Which route or variation was opened                                                                                 |
-| `chain_machine_switched`    | Which machine a step was switched from and to                                                                       |
-| `chain_ingredient_followed` | Which ingredient under Also needs someone asked routes for, and from which search                                   |
-| `chain_more_requested`      | That more routes were wanted, and how many there were                                                               |
-| `finder_machine_selected`   | Which machine the matches were narrowed to                                                                          |
-| `finder_choice_picked`      | Which recipe of a machine was picked, and what sets it apart (`row`: `choices`, `swaps` or `batches`)               |
-| `finder_search_failed`      | What failed in which `mode` and `stage`: `load` (the recipes for chains), `sources`, `search`, `route` or `machine` |
+| Event                       | Tells                                                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `finder_ingredient_added`   | What was added, for which `side` (`inputs`, `outputs` or `through`), and `added_by` what: `picker`, `drag` or `menu` |
+| `chain_example_opened`      | Which example was clicked                                                                                            |
+| `chain_search_completed`    | What was asked and what came out, also if that is nothing                                                            |
+| `chain_source_selected`     | Which starting point replaced the suggested one, from the `ways` or the `sources` of one                             |
+| `chain_route_viewed`        | Which route or variation was opened                                                                                  |
+| `chain_machine_switched`    | Which machine a step was switched from and to                                                                        |
+| `chain_ingredient_followed` | Which ingredient under Also needs someone asked routes for, and from which search                                    |
+| `chain_more_requested`      | That more routes were wanted, and how many there were                                                                |
+| `finder_machine_selected`   | Which machine the matches were narrowed to                                                                           |
+| `finder_choice_picked`      | Which recipe of a machine was picked, and what sets it apart (`row`: `choices`, `swaps` or `batches`)                |
+| `finder_search_failed`      | What failed in which `mode` and `stage`: `load` (the recipes for chains), `sources`, `search`, `route` or `machine`  |
 
 `chain_search_completed` has these properties that need explaining:
 

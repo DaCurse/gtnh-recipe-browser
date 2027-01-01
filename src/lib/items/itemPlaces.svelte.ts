@@ -6,6 +6,8 @@ interface ItemPlace {
   key: string;
   name: string;
 }
+/** How an item got to a place. */
+type PlacedBy = 'drag' | 'menu';
 interface DraggedItem {
   entry: CatalogEntry;
   x: number;
@@ -36,9 +38,12 @@ function swallowClick(): void {
 export class ItemPlaces {
   dragged = $state.raw<DraggedItem>();
   #list: () => readonly ItemPlace[];
-  #put: (place: string, id: string) => void;
+  #put: (place: string, id: string, by: PlacedBy) => void;
 
-  constructor(list: () => readonly ItemPlace[], put: (place: string, id: string) => void) {
+  constructor(
+    list: () => readonly ItemPlace[],
+    put: (place: string, id: string, by: PlacedBy) => void,
+  ) {
     this.#list = list;
     this.#put = put;
   }
@@ -52,8 +57,8 @@ export class ItemPlaces {
     return this.list.length ? 'Drag: Add to search' : '';
   }
 
-  put(place: string, id: string): void {
-    this.#put(place, id);
+  put(place: string, id: string, by: PlacedBy): void {
+    this.#put(place, id, by);
   }
 
   drag = (node: HTMLElement, initial: { entry?: CatalogEntry; started: () => void }) => {
@@ -101,7 +106,7 @@ export class ItemPlaces {
       stop();
       if (!dragged?.over) return;
       completeGesture('dragged');
-      this.put(dragged.over, dragged.entry.id);
+      this.put(dragged.over, dragged.entry.id, 'drag');
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !this.dragged) return;

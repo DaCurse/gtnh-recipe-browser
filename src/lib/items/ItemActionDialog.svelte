@@ -33,7 +33,7 @@
     const id = entry.id;
     const target = places;
     close();
-    target?.put(place, id);
+    target?.put(place, id, 'menu');
   }
 </script>
 

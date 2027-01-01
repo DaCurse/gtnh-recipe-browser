@@ -118,18 +118,19 @@
   function closePicker() {
     picker = null;
   }
-  function trackAdded(side: Side, id: string) {
+  function trackAdded(side: Side, id: string, added_by: 'picker' | 'drag' | 'menu') {
     trackEvent('finder_ingredient_added', {
       ingredient_id: id,
       ingredient_name: entries.get(id)?.name ?? id,
       side,
+      added_by,
       mode,
       dataset_version: repository.gtnhVersion,
     });
   }
   function add(id: string) {
     if (!picker) return;
-    if (!chosen(picker).includes(id)) trackAdded(picker, id);
+    if (!chosen(picker).includes(id)) trackAdded(picker, id, 'picker');
     change({
       ...constraints,
       [picker]: picker === 'through' ? id : [...new Set([...constraints[picker], id])],
@@ -146,10 +147,10 @@
   /** What is in the steps of a chain or on one of its sides can go to any side. */
   const places = new ItemPlaces(
     () => (mode === 'chain' ? sides.map((side) => ({ key: side, name: SIDES[side].title })) : []),
-    (place, id) => {
+    (place, id, by) => {
       const side = place as Side;
       if (chosen(side).includes(id)) return;
-      if (!selected.includes(id)) trackAdded(side, id);
+      if (!selected.includes(id)) trackAdded(side, id, by);
       startOver(placeIngredient(constraints, side, id));
     },
   );
